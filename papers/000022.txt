@@ -1,0 +1,247 @@
+**3** **Approach**
+
+
+**3.1** **Overview**
+
+Given a new task with a test set _Dtest_ and a validation set _val_, we aim to efficiently adapt a generic,
+_D_
+pre-trained large multimodal model (LMM) to it
+without requiring extensive task-specific training
+samples. To achieve this, we propose an errordriven data-efficient tuning framework, as shown
+in Figure 1, consisting of three iterative steps: Step
+1 ( **Error** **Collection** ) identifies error samples by
+evaluating the student model’s predictions and rationales on validation samples. Step 2 ( **Mistake**
+**Identification and Skill Analysis** ) uses a teacher
+model to pinpoint the key erroneous step and infer
+
+
+
+the missing skill needed for improvement. Note
+that while most downstream tasks require diverse
+skills, a pre-trained LLM may have already excelled in some, so we mainly focus on identifying
+and enhancing the missing skills in the given LMM.
+Step 3 ( **Targeted Tuning** ) further retrieves targeted
+samples from existing datasets to fine-tune the student model, refining its capabilities for the missing
+skills. These three steps iterate until the maximum
+number of iterations is reached. In the following,
+we provide details for each component.
+
+
+**3.2** **Error Collection from Student Model**
+
+Given a target task with a validation set _val_, we
+_D_
+leverage a generic and pre-trained LMM as the student model _S_, which is prompted to generate
+_M_
+a sequence of intermediate reasoning steps (Wei
+et al., 2023) and a final answer for each validation sample. The intermediate reasoning steps are
+viewed as a rationale for the predicted answer. The
+LMM is prompted to specifically follow an answer
+format such as “The final answer is option A”, and
+we will directly parse the final answer from the
+model’s response based on the answer format. [2] An
+example prompt for ScienceQA task is shown in
+Figure 3 in Appendix B.1. We finally compare the
+predicted answer with gold answer for each validation example and obtain a set of error samples and
+their corresponding intermediate reasoning steps
+as rationales.
+
+
+**3.3** **Mistake Identification**
+
+Given an error sample containing a question _q_, a
+wrong prediction _y_ with a rationale _r_ from the
+
+
+2We also consider the variants of the answer format shown
+in Table 10 in Appendix A.
+
+
+
+20291
+
+
+**Option A** **Option B**
+
+
+0% 20% 40% 60% 80% 100%
+
+
+
+
+
+Figure 2: Example for illustrating the process of mistake identification. At each iteration, we append one more
+reasoning step into the prompt to ask the teacher model to answer the question and track the probability changes of
+all the candidate option tokens.
+
+
+
+student model, and a gold answer _y_ ˜, we first
+split the rationale _r_ into a sequence of reasoning
+steps _r_ = [ _r_ 1 _, r_ 2 _, ..._ ]. Here, we follow previous
+study (Tyen et al., 2024) and treat each sentence
+in the rationale as one reasoning step. The goal of
+**Mistake Identification** is to apply a new large multimodal model, e.g., GPT-4o-mini (Achiam et al.,
+2023), as a teacher model _T_ to analyze the incor_M_
+rect predictions from the student model, and locate
+the _Mistake_ _Step_ _rm_, a.k.a., the most significant
+erroneous reasoning step that leads to the final incorrect answer, from the rationale. Motivated by
+previous studies (Tyen et al., 2024), we define the
+most significant erroneous reasoning step _rm_ as the
+first rationale step that leads to the prediction of the
+wrong answer _y_ . For example, for the error sample
+shown in Figure 1, the second step “ _one magnet’s_
+_south end facing the other magnet’s north end_ ” is
+identified as the mistake step as it contributes most
+to the final wrong prediction of the student model.
+We propose an _answer-switch_ based method to
+identify the mistake step, as shown in Figure 2. The
+core idea is to prompt the teacher model to respond
+to the same question using the rationales provided
+by the student model. We then analyze the changes
+in the probabilities of the candidate answers as each
+individual rationale step is incrementally appended.
+To encourage the teacher model to favor the correct
+answer at the beginning, we modify the prompt
+to include prior knowledge that indicates a higher
+probability for the correct answer, e.g., “ _There is_
+_a probability of 60% that option B (repel) is cor-_
+_rect_ ”, and instruct the teacher model to rely on this
+prior knowledge if it lacks sufficient information to
+determine the answer. We then gradually append
+each reasoning step into the prompt of the teacher
+model _T_ and monitor the changes in the model
+_M_
+prediction, with the expectation that the probability
+of wrong answer _y_ will gradually become higher
+after we append the erroneous reasoning steps.
+
+
+
+Our preliminary experiments on ScienceQA with
+100 error samples have shown that when the teacher
+model is provided with the correct answer as prior
+knowledge, it initially could assign a higher probability to the correct answer in 89% of cases. As
+the student model’s incorrect reasoning steps are
+added, the teacher model shifts to the wrong answer in 70% of cases. Without prior knowledge,
+the correct answer receives a higher initial probability in 60% of cases, with a shift to the wrong
+answer in 43%. These results support the design of
+our _answer-switch_ based approach for mistake identification. In addition, we also restrict the teacher
+model from accessing the image so that it’s forced
+to choose the answer solely based on the reasoning
+steps of the student model.
+Figure 4 in Appendix B.2 shows the prompt
+template for mistake identification. For each round
+of inference, the input prompt to _T_ consists
+_M_
+of the question “ _Will_ _these_ _magnets_ _attract_ _or_
+_repel_ _each_ _other?_ ”, the prior knowledge about
+the correct answer “ _There_ _is_ _a_ _probability_ _of_
+_60%_ _that_ _option_ _B_ _is_ _correct_ ”, and a subset of
+reasoning steps, while the output consists of a
+template-based answer, e.g., “ _The_ _answer_ _is_ _the_
+_option A_ ”. [3] To determine the probability of each
+candidate option, we first identify the position
+of the option token (e.g., “A”) in the answer,
+and obtain the probabilities of other candidate
+option tokens such as “B”, “C”, and “D”, from
+the teacher model. This process is repeated as
+we sequentially append each reasoning step to
+the prompt, enabling us to track the probabilities of all answer options across iterations, e.g.,
+_P_ ( _A_ _q, r_ 1) _, P_ ( _A_ _q, r_ 1 _, r_ 2) _, ..., P_ ( _A_ _q, r_ 1 _, ..., ri_ ),
+_{_ _|_ _|_ _|_ _}_
+_P_ ( _B_ _q, r_ 1) _, P_ ( _B_ _q, r_ 1 _, r_ 2) _, ..., P_ ( _B_ _q, r_ 1 _, ..., ri_ ),
+_{_ _|_ _|_ _|_ _}_
+respectively. Based on the change in probabilities
+of the correct answer “B” and the wrong answer
+
+
+3For non-multiple-choice tasks, we convert them by setting
+the gold answer and the wrong prediction as two options.
+
+
+
+20292
+
+
+“A”, we identify the mistake step _rm_ as the first
+reasoning step that causes the probability of the
+wrong answer to be higher than the probability of
+the correct answer by a predefined margin _δ_ and the
+margin is maintained for the following _λ_ iterations:
+
+
+_m_ := min _{i | ∀j_ _∈{_ 0 _, . . ., λ −_ 1 _},_
+
+_P_ ( _A_ _q, r_ 1 _, . . ., ri_ + _j_ ) _δ_ _P_ ( _B_ _q, r_ 1 _, . . ., ri_ + _j_ )
+_|_ _−_ _≥_ _|_ _}_
+
+
+where _δ_ is the probability gap between the wrong
+answer and the correct answer, and _λ_ is the number
+of steps where the probability gap persists. [4]
+
+
+**3.4** **Skill Analysis**
+
+After identifying the erroneous reasoning step _rm_
+from the rationale of each error sample, we further
+perform **Skill Analysis**, where the teacher model
+_T_ is prompted to summarize one missing skill
+_M_
+_s_, [5] such as _identifying_ _the_ _poles_ _of_ _a_ _magnet_ in
+Figure 1, which is required to correct the wrong
+reasoning step _rm_ . Note that, for each error sample,
+we focus on one missing skill in one iteration and
+leave other missing skills for the following iterations. To achieve this goal, we design an in-context
+learning (ICL) (Wei et al., 2022a,b) based approach
+where the input of each in-context exemplar consists of a question together with its correct answer,
+complete rationale steps and a mistake step, and
+the output is the missing skill which is required to
+correct the mistake. The prompt template for **Skill**
+**Analysis** is shown in Figure 5 in Appendix B.3.
+
+
+**3.5** **Targeted Tuning**
+
+After analyzing the missing skills for all the error samples from the validation set _val_, we then
+_D_
+retrieve a set of relevant training samples from a
+domain-agnostic large-scale supporting dataset [6]
+
+to construct a targeted tuning dataset _train_ and
+_D_
+utilize _Dtrain_ to fine-tune the student model to enhance its capability and address the identified skill
+gaps for the target downstream task.
+
+
+4We manually labeled the mistake step for 100 ScienceQA
+validation error examples and tuned _δ_ and _λ_ on them (see
+results and probability gap statistics in Appendix C and Section 4.5).
+5We follow (Chen et al., 2023c) and define a skill as a
+unit of behavior with associated data _X_ such that if the LMM
+is trained on dataset _D_, where _D_ _⊆_ _X_, it has improved
+performance on samples belonging to _X\D_ . See Appendix D
+for more details on skill definition.
+6Our framework does not require the supporting dataset to
+be semantically similar to the downstream tasks. Instead, it
+capitalizes on underlying skills—such as counting and spatial
+relation recognition—that are shared between target tasks and
+existing task-agnostic instruction-tuning datasets.
+
+
+
+Specifically, for each sample in the supporting
+dataset, we pre-compute a set of required skills by
+prompting the teacher model to follow in-context
+exemplars and provide detailed analysis of the
+skills that are required to achieve the correct answer. The prompt template is shown in Figure 6
+in Appendix B.4. Then, for each error sample in
+_val_, we apply BM25 (Robertson et al., 2009) to
+_D_
+calculate similarity scores between its missing skill
+_s_ and the concatenation of all required skills of
+each sample in the supporting dataset. The samples
+in the supporting dataset are then ranked according to the similarity scores, and the top- _K_ samples
+are selected as the training samples to improve the
+missing skills of the student model.

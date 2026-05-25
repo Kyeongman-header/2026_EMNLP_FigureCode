@@ -1,0 +1,444 @@
+<!DOCTYPE html>`
+*   `<html>`
+*   `<head>`: CSS for layout, colors, typography.
+*   `<body>`:
+    *   `.diagram-container`: Relative positioning to allow absolute SVG overlay.
+    *   `.legend-container`: Top section.
+    *   `.content-area`: Flex/Grid for the main diagram parts.
+        *   `.input-section`: Left side.
+        *   `.columns-section`: Middle columns.
+        *   `.output-section`: Right side.
+    *   `.connections-layer`: Absolute positioned SVG for arrows.
+
+**4. Refining CSS & Styling:**
+
+*   **Colors:**
+    *   Red: `#ff4d4d` (Contaminated)
+    *   Green: `#4caf50` (Uncontaminated)
+    *   Orange: `#ff9800` (Shortcut Path)
+    *   Blue: `#2196f3` (Patching Path)
+    *   Black: `#000000`
+*   **Typography:** Sans-serif (Arial/Helvetica), bold for headers, specific font sizes.
+*   **Layout:**
+    *   Use `display: flex` for the main row.
+    *   Use `display: flex; flex-direction: column` for neuron columns.
+    *   Use `writing-mode: vertical-rl` for the vertical text.
+
+**5. Implementing the SVG Connections (The Tricky Part):**
+
+*   I need to map the visual connections described in the CoT to SVG coordinates.
+*   Since I'm using a responsive-ish layout (flexbox), absolute pixel coordinates in SVG might break if the container resizes.
+*   *Strategy:* I will use a fixed aspect ratio container or specific widths to ensure the SVG coordinates remain valid relative to the layout. The prompt asks for "stable and deterministic" layout. I will use a fixed width container (e.g., 800px) to ensure the diagram looks exactly like the target without complex responsive math that might distort the arrows.
+*   **Arrows to draw:**
+    1.  Input to Col 1 (Black): 9 parallel lines.
+    2.  Col 1 (Block 3) to Col 2 (Block 1) (Blue).
+    3.  Col 1 (Block 3) to Col 2 (Block 3) (Orange).
+    4.  Col 2 (Block 1) to Col 3 (Block 1) (Blue).
+    5.  Col 2 (Block 3) to Col 3 (Block 5) (Orange).
+    6.  Col 3 (Block 1) to Output "0" (Blue).
+    7.  Col 3 (Block 5) to Output "36" (Orange).
+
+**6. Step-by-Step Construction:**
+
+*   **HTML Skeleton:** Create the divs for legend, input, columns, output.
+*   **CSS:** Define the block colors, text styles, and flex layouts.
+*   **SVG:** Add the `<svg>` element at the bottom of the container with `pointer-events: none` and `overflow: visible`.
+*   **Fine-tuning:** Adjust margins and padding to match the visual spacing of a standard scientific figure. Ensure the vertical text is perfectly aligned.
+
+**7. Self-Correction/Refinement during thought process:**
+
+*   *Issue:* The vertical text "GSM8K Sample" needs to be outside the main flow but aligned.
+*   *Fix:* Place it in the `.input-section` alongside the text block.
+*   *Issue:* The ellipsis (dots) in the columns need to look like standard mathematical ellipsis.
+*   *Fix:* Use a small flex container with 3 dots.
+*   *Issue:* The arrows need arrowheads.
+*   *Fix:* Define `<defs>` in SVG for markers.
+
+**8. Final Code Assembly:** (Mental check of the generated code against the prompt requirements).
+*   Single HTML file? Yes.
+*   No external images? Yes.
+*   Valid HTML/CSS/SVG? Yes.
+*   Preserves nodes/labels/arrows? Yes.
+
+Let's write the code.
+</think>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neuron Patching Diagram</title>
+<style>
+    body {
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        background-color: #ffffff;
+        font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .diagram-container {
+        width: 800px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+    }
+
+    /* Legend Styles */
+    .legend-container {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 15px;
+        font-size: 14px;
+        color: #000;
+    }
+
+    .legend-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin: 0 15px;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .legend-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .legend-box {
+        width: 16px;
+        height: 16px;
+        margin-right: 8px;
+        border: 1px solid #000;
+    }
+
+    .red-box {
+        background-color: #ff4d4d;
+    }
+
+    .green-box {
+        background-color: #4caf50;
+    }
+
+    .legend-arrow {
+        width: 24px;
+        height: 10px;
+        margin-right: 8px;
+    }
+
+    .orange-arrow {
+        stroke: #ff9800;
+        stroke-width: 2;
+    }
+
+    .blue-arrow {
+        stroke: #2196f3;
+        stroke-width: 2;
+    }
+
+    /* Main Content Layout */
+    .content-area {
+        display: flex;
+        align-items: flex-start;
+        position: relative;
+    }
+
+    /* Input Section */
+    .input-section {
+        display: flex;
+        align-items: flex-start;
+        margin-right: 10px;
+        padding-top: 10px;
+    }
+
+    .label-gsm8k {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        font-size: 14px;
+        font-weight: bold;
+        margin-right: 10px;
+        margin-top: 120px;
+        white-space: nowrap;
+    }
+
+    .vertical-text-container {
+        display: flex;
+        flex-direction: column;
+        font-size: 14px;
+        line-height: 1.2;
+        color: #000;
+    }
+
+    .highlight {
+        font-weight: bold;
+    }
+
+    /* Columns Section */
+    .columns-section {
+        display: flex;
+        align-items: flex-start;
+        margin-left: 10px;
+    }
+
+    .column-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-right: 20px;
+    }
+
+    .column-container:last-child {
+        margin-right: 0;
+    }
+
+    .block {
+        width: 20px;
+        height: 20px;
+        border: 1px solid #000;
+        margin-bottom: 10px;
+    }
+
+    .dots-vertical {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin: 5px 0;
+        height: 20px;
+    }
+
+    .dot {
+        width: 4px;
+        height: 4px;
+        background-color: #000;
+        border-radius: 50%;
+        margin: 2px 0;
+    }
+
+    .diagonal-dots {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        margin-top: 10px;
+        margin-right: 5px;
+        height: 20px;
+    }
+
+    .diagonal-dots .dot {
+        margin: 0 2px;
+    }
+
+    /* Output Section */
+    .output-section {
+        display: flex;
+        flex-direction: column;
+        margin-left: 10px;
+        padding-top: 10px;
+    }
+
+    .result-box {
+        width: 40px;
+        height: 40px;
+        border: 1px solid #000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+
+    .result-box:last-child {
+        margin-bottom: 0;
+    }
+
+    /* SVG Connections */
+    .connections-layer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 10;
+    }
+
+    .line {
+        stroke-width: 1.5;
+        fill: none;
+    }
+
+    .line-black {
+        stroke: #000;
+    }
+
+    .line-orange {
+        stroke: #ff9800;
+    }
+
+    .line-blue {
+        stroke: #2196f3;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="diagram-container">
+    
+    <!-- Legend -->
+    <div class="legend-container">
+        <div class="legend-col">
+            <div class="legend-item">
+                <svg class="legend-arrow orange-arrow" viewBox="0 0 24 10">
+                    <line x1="0" y1="5" x2="20" y2="5" />
+                    <polygon points="20,2 24,5 20,8" fill="#ff9800" />
+                </svg>
+                <span>Shortcut Path</span>
+            </div>
+            <div class="legend-item">
+                <svg class="legend-arrow blue-arrow" viewBox="0 0 24 10">
+                    <line x1="0" y1="5" x2="20" y2="5" />
+                    <polygon points="20,2 24,5 20,8" fill="#2196f3" />
+                </svg>
+                <span>Patching Path</span>
+            </div>
+        </div>
+        <div class="legend-col">
+            <div class="legend-item">
+                <div class="legend-box red-box"></div>
+                <span>Contaminated Region</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-box green-box"></div>
+                <span>Uncontaminated Region</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="content-area">
+        
+        <!-- Input Section -->
+        <div class="input-section">
+            <div class="label-gsm8k">GSM8K Sample</div>
+            <div class="vertical-text-container">
+                <div>If James has a</div>
+                <div>routine...? Answer</div>
+                <div class="highlight">is</div>
+            </div>
+        </div>
+
+        <!-- Columns Section -->
+        <div class="columns-section">
+            
+            <!-- Column 1 -->
+            <div class="column-container">
+                <div class="block green-box"></div>
+                <div class="block green-box"></div>
+                <div class="block green-box"></div>
+                <div class="dots-vertical">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+                <div class="block green-box"></div>
+                <div class="block green-box"></div>
+                <div class="block green-box"></div>
+            </div>
+
+            <!-- Diagonal Dots -->
+            <div class="diagonal-dots">
+                <div class="dot"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+
+            <!-- Column 2 -->
+            <div class="column-container">
+                <div class="block green-box"></div>
+                <div class="block green-box"></div>
+                <div class="block red-box"></div>
+                <div class="dots-vertical">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+                <div class="block red-box"></div>
+                <div class="block red-box"></div>
+                <div class="block red-box"></div>
+            </div>
+
+            <!-- Column 3 -->
+            <div class="column-container">
+                <div class="block green-box"></div>
+                <div class="block green-box"></div>
+                <div class="block green-box"></div>
+                <div class="dots-vertical">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+                <div class="block red-box"></div>
+                <div class="block red-box"></div>
+                <div class="block red-box"></div>
+            </div>
+
+        </div>
+
+        <!-- Output Section -->
+        <div class="output-section">
+            <div class="result-box">36</div>
+            <div class="result-box">0</div>
+        </div>
+
+        <!-- SVG Connections Overlay -->
+        <svg class="connections-layer" viewBox="0 0 800 250" preserveAspectRatio="none">
+            <defs>
+                <marker id="arrow-black" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                    <polygon points="0 0, 6 3, 0 6" fill="#000" />
+                </marker>
+                <marker id="arrow-orange" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                    <polygon points="0 0, 6 3, 0 6" fill="#ff9800" />
+                </marker>
+                <marker id="arrow-blue" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                    <polygon points="0 0, 6 3, 0 6" fill="#2196f3" />
+                </marker>
+            </defs>
+
+            <!-- Input to Column 1 (Black Arrows) -->
+            <line x1="105" y1="40" x2="155" y2="40" class="line line-black" marker-end="url(#arrow-black)" />
+            <line x1="105" y1="60" x2="155" y2="60" class="line line-black" marker-end="url(#arrow-black)" />
+            <line x1="105" y1="80" x2="155" y2="80" class="line line-black" marker-end="url(#arrow-black)" />
+            <line x1="105" y1="100" x2="155" y2="100" class="line line-black" marker-end="url(#arrow-black)" />
+            <line x1="105" y1="120" x2="155" y2="120" class="line line-black" marker-end="url(#arrow-black)" />
+            <line x1="105" y1="140" x2="155" y2="140" class="line line-black" marker-end="url(#arrow-black)" />
+            <line x1="105" y1="160" x2="155" y2="160" class="line line-black" marker-end="url(#arrow-black)" />
+            <line x1="105" y1="180" x2="155" y2="180" class="line line-black" marker-end="url(#arrow-black)" />
+            <line x1="105" y1="200" x2="155" y2="200" class="line line-black" marker-end="url(#arrow-black)" />
+
+            <!-- Column 1 to Column 2 -->
+            <line x1="165" y1="80" x2="285" y2="40" class="line line-blue" marker-end="url(#arrow-blue)" />
+            <line x1="165" y1="80" x2="285" y2="80" class="line line-orange" marker-end="url(#arrow-orange)" />
+
+            <!-- Column 2 to Column 3 -->
+            <line x1="295" y1="40" x2="415" y2="40" class="line line-blue" marker-end="url(#arrow-blue)" />
+            <line x1="295" y1="80" x2="415" y2="160" class="line line-orange" marker-end="url(#arrow-orange)" />
+
+            <!-- Column 3 to Output -->
+            <line x1="425" y1="40" x2="545" y2="200" class="line line-blue" marker-end="url(#arrow-blue)" />
+            <line x1="425" y1="160" x2="545" y2="40" class="line line-orange" marker-end="url(#arrow-orange)" />
+
+        </svg>
+
+    </div>
+</div>
+
+</body>
+</html>

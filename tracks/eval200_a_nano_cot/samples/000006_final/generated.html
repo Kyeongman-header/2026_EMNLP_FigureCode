@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Data Ingestion and Experiment Workflow</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #f0f2f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: #333333;
+    }
+
+    /* Canvas Container */
+    .canvas {
+      position: relative;
+      width: 1220px;
+      height: 960px;
+      background-color: #ffffff;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    /* Panel Components */
+    .panel {
+      position: absolute;
+      background-color: #f4f5f7;
+      border: 1px solid #d3d6db;
+      border-radius: 8px;
+    }
+
+    .panel-header {
+      width: 100%;
+      height: 42px;
+      line-height: 42px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      border-top-left-radius: 7px;
+      border-top-right-radius: 7px;
+      color: #1e293b;
+    }
+
+    /* Distinct Column Headers */
+    .header-ingestion {
+      background-color: #e1ecf4;
+      border-bottom: 3px solid #b9cde3;
+    }
+    .header-exp1 {
+      background-color: #cfe2f3;
+      border-bottom: 3px solid #1464ac;
+    }
+    .header-exp2 {
+      background-color: #d9ead3;
+      border-bottom: 3px solid #6aa84f;
+    }
+
+    /* Global Node Classes */
+    .node {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 8px;
+      background-color: #ffffff;
+      font-size: 12px;
+      box-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .node-title {
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #0f172a;
+      margin-bottom: 2px;
+    }
+
+    .node-subtitle {
+      font-size: 11px;
+      color: #475569;
+      line-height: 1.25;
+    }
+
+    /* Node Variations */
+    .pill {
+      border-radius: 30px;
+      border: 1.5px solid #1464ac;
+      background-color: #dae8fc;
+    }
+
+    .dashed-black {
+      border: 1.5px dashed #000000;
+      border-radius: 8px;
+    }
+
+    .dashed-blue {
+      border: 1.5px dashed #6c8ebf;
+      background-color: #f9fbfd;
+      border-radius: 8px;
+    }
+
+    .dashed-green {
+      border: 1.5px dashed #82b366;
+      background-color: #f5faf3;
+      border-radius: 8px;
+    }
+
+    .solid-blue {
+      border: 1.5px solid #6c8ebf;
+      background-color: #dae8fc;
+      border-radius: 10px;
+    }
+
+    .solid-green {
+      border: 1.5px solid #82b366;
+      background-color: #d5e8d4;
+      border-radius: 10px;
+    }
+
+    .thick-black {
+      border: 2.5px solid #000000;
+      border-radius: 8px;
+    }
+
+    .solid-grey {
+      border: 1px solid #94a3b8;
+      background-color: #cbd5e1;
+      border-radius: 8px;
+    }
+
+    .solid-grey-light {
+      border: 1.5px solid #777777;
+      background-color: #f3f3f3;
+      border-radius: 10px;
+    }
+
+    /* Column Placements */
+    /* Column 1: Data Ingestion */
+    #col-ingestion {
+      left: 15px;
+      top: 15px;
+      width: 230px;
+      height: 385px;
+    }
+
+    /* Column 2: Experiment 1 */
+    #col-exp1 {
+      left: 265px;
+      top: 15px;
+      width: 450px;
+      height: 750px;
+    }
+
+    /* Column 3: Experiment 2 */
+    #col-exp2 {
+      left: 735px;
+      top: 15px;
+      width: 470px;
+      height: 750px;
+    }
+
+    /* Bottom Substrate Panel */
+    #panel-substrate {
+      left: 265px;
+      top: 780px;
+      width: 940px;
+      height: 165px;
+    }
+
+    /* Pair Formation Container - Exp 1 */
+    .pair-container-blue {
+      position: absolute;
+      border: 2px solid #1464ac;
+      background-color: #ffffff;
+      border-radius: 8px;
+      padding: 6px;
+    }
+
+    /* Pair Formation Container - Exp 2 */
+    .pair-container-green {
+      position: absolute;
+      border: 2px solid #82b366;
+      background-color: #ffffff;
+      border-radius: 8px;
+      padding: 6px;
+    }
+
+    .pair-header-blue {
+      text-align: center;
+      font-weight: 700;
+      font-size: 13px;
+      color: #1464ac;
+      margin-bottom: 6px;
+    }
+
+    .pair-header-green {
+      text-align: center;
+      font-weight: 700;
+      font-size: 13px;
+      color: #568037;
+      margin-bottom: 6px;
+    }
+
+    .inner-pair-box {
+      position: absolute;
+      border: 1.5px solid #444444;
+      background-color: #ffffff;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    /* Transform Label */
+    .transform-text {
+      position: absolute;
+      font-size: 11px;
+      font-style: italic;
+      color: #475569;
+      font-weight: 500;
+    }
+
+    /* Mathematical Formula Layout */
+    .formula-container {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .fraction {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin-left: 5px;
+    }
+
+    .numerator {
+      border-bottom: 1.2px solid #000000;
+      padding: 0 4px;
+      font-weight: bold;
+      font-style: italic;
+    }
+
+    .denominator {
+      padding-top: 2px;
+      font-weight: bold;
+      font-style: italic;
+    }
+
+    /* 3D Stacked Deck Effect for Substrate */
+    .stack-container {
+      position: absolute;
+    }
+
+    .stacked-card {
+      position: absolute;
+      width: 195px;
+      height: 100px;
+      border-radius: 12px;
+      box-shadow: 1px 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .stacked-card-blue {
+      background-color: #dae8fc;
+      border: 1.5px solid #6c8ebf;
+    }
+
+    .stacked-card-green {
+      background-color: #d5e8d4;
+      border: 1.5px solid #82b366;
+    }
+
+    /* Connector Overlay SVG */
+    .connector-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1220px;
+      height: 960px;
+      pointer-events: none;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="canvas">
+
+    <!-- ==================== COLUMN 1: DATA INGESTION ==================== -->
+    <div class="panel" id="col-ingestion">
+      <div class="panel-header header-ingestion">Data Ingestion</div>
+      
+      <!-- BNC Corpus Source -->
+      <div class="node pill" style="left: 20px; top: 60px; width: 190px; height: 60px;">
+        <span class="node-title">BNC Corpus</span>
+        <span class="node-subtitle">Source</span>
+      </div>
+
+      <!-- NLTK Extraction & Filtering -->
+      <div class="node dashed-black" style="left: 20px; top: 160px; width: 190px; height: 100px;">
+        <span class="node-title">NLTK Extraction<br>&amp; Filtering</span>
+        <span class="node-subtitle" style="margin-top: 4px;">Subject-position,<br>Single-clause constraint</span>
+      </div>
+
+      <!-- Normalized Dataset -->
+      <div class="node solid-blue" style="left: 15px; top: 300px; width: 200px; height: 60px; box-shadow: 0 2px 4px rgba(0,0,0,0.08);">
+        <span class="node-title">Normalized Dataset</span>
+        <span class="node-subtitle">198 small <i>some</i>-sentences</span>
+      </div>
+    </div>
+
+
+    <!-- ==================== COLUMN 2: EXPERIMENT 1 ==================== -->
+    <div class="panel" id="col-exp1">
+      <div class="panel-header header-exp1">Experiment 1: Context-Free Interpretation</div>
+
+      <!-- Pair Formation Container -->
+      <div class="pair-container-blue" style="left: 20px; top: 60px; width: 410px; height: 115px;">
+        <div class="pair-header-blue">Pair Formation</div>
+        <!-- Sentence 1 -->
+        <div class="inner-pair-box" style="left: 12px; top: 32px; width: 185px; height: 70px;">
+          <span class="node-title" style="font-size: 11.5px;">SENTENCE1</span>
+          <span class="node-subtitle" style="font-size: 10.5px; font-style: italic;">(some-sentence)</span>
+        </div>
+        <!-- Sentence 2 -->
+        <div class="inner-pair-box" style="left: 209px; top: 32px; width: 185px; height: 70px;">
+          <span class="node-title" style="font-size: 11.5px;">SENTENCE2</span>
+          <span class="node-subtitle" style="font-size: 10.5px; line-height: 1.15;">(Semantic or<br>Pragmatic Variant)</span>
+        </div>
+      </div>
+
+      <!-- BERT -->
+      <div class="node solid-blue" style="left: 30px; top: 205px; width: 165px; height: 60px;">
+        <span class="node-title">BERT</span>
+        <span class="node-subtitle">(Encoder layers)</span>
+      </div>
+
+      <!-- GPT-2 -->
+      <div class="node solid-green" style="left: 255px; top: 205px; width: 165px; height: 60px;">
+        <span class="node-title">GPT-2</span>
+        <span class="node-subtitle">(Decoder layers)</span>
+      </div>
+
+      <!-- Transforms -->
+      <div class="transform-text" style="left: 30px; top: 280px; width: 165px; text-align: center;">Transform</div>
+      <div class="transform-text" style="left: 255px; top: 280px; width: 165px; text-align: center;">Transform</div>
+
+      <!-- [CLS] Token Embedding -->
+      <div class="node dashed-blue" style="left: 30px; top: 305px; width: 165px; height: 55px;">
+        <span class="node-title" style="font-size: 12px;">[CLS] Token<br>Embedding</span>
+      </div>
+
+      <!-- Mean Token Embedding -->
+      <div class="node dashed-green" style="left: 255px; top: 305px; width: 165px; height: 55px;">
+        <span class="node-title" style="font-size: 12px;">Mean Token<br>Embedding</span>
+      </div>
+
+      <!-- Cosine Similarity Calculator -->
+      <div class="node dashed-black" style="left: 95px; top: 395px; width: 260px; height: 85px;">
+        <span class="node-title">Cosine Similarity Calculator</span>
+        <div class="formula-container">
+          <span>cos(θ) = </span>
+          <div class="fraction">
+            <span class="numerator">A · B</span>
+            <span class="denominator">||A|| ||B||</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Normalization Chain -->
+      <div class="node dashed-black" style="left: 95px; top: 510px; width: 260px; height: 75px;">
+        <span class="node-title">Normalization Chain</span>
+        <span class="node-subtitle" style="margin-top: 2px;">Linear Transform [-1, 1] to [0, 1]<br>Sigmoid Compression</span>
+      </div>
+
+      <!-- Similarity Metric -->
+      <div class="node thick-black" style="left: 95px; top: 610px; width: 260px; height: 75px;">
+        <span class="node-title">Similarity Metric</span>
+        <span class="node-subtitle" style="font-weight: 600; color: #1e293b; margin-top: 1px;">Proxy for semantic/pragmatic bias</span>
+        <span class="node-subtitle" style="font-style: italic;">(Semantic &lt;-&gt; Pragmatic)</span>
+      </div>
+
+      <!-- Statistical Validator -->
+      <div class="node solid-grey" style="left: 95px; top: 700px; width: 260px; height: 40px; justify-content: center; padding: 4px;">
+        <span class="node-title" style="font-size: 11px; margin-bottom: 0;">Statistical Validator:<br><span style="font-weight: 500;">lme4 Linear Mixed-Effects</span></span>
+      </div>
+    </div>
+
+
+    <!-- ==================== COLUMN 3: EXPERIMENT 2 ==================== -->
+    <div class="panel" id="col-exp2">
+      <div class="panel-header header-exp2">Experiment 2: QUD Contextual Processing</div>
+
+      <!-- QUD Context Generator -->
+      <div class="node solid-grey-light" style="left: 15px; top: 60px; width: 215px; height: 75px;">
+        <span class="node-title" style="font-size: 12px;">QUD Context Generator</span>
+        <span class="node-subtitle" style="margin-top: 3px;">Upper-bound (<i>all</i>) vs<br>Lower-bound (<i>any</i>)</span>
+      </div>
+
+      <!-- Normalized Dataset (some-sentences) -->
+      <div class="node solid-blue" style="left: 245px; top: 60px; width: 210px; height: 75px;">
+        <span class="node-title" style="font-size: 12px;">Normalized Dataset</span>
+        <span class="node-subtitle" style="font-style: italic; margin-top: 3px;">some-sentences</span>
+      </div>
+
+      <!-- Pair Formation Container - Green -->
+      <div class="pair-container-green" style="left: 20px; top: 165px; width: 430px; height: 115px;">
+        <div class="pair-header-green">Pair Formation</div>
+        <!-- Question -->
+        <div class="inner-pair-box" style="left: 12px; top: 32px; width: 195px; height: 70px;">
+          <span class="node-title" style="font-size: 11.5px;">QUESTION</span>
+          <span class="node-subtitle" style="font-size: 10.5px; font-style: italic;">(all / any)</span>
+        </div>
+        <!-- Answer -->
+        <div class="inner-pair-box" style="left: 219px; top: 32px; width: 195px; height: 70px;">
+          <span class="node-title" style="font-size: 11.5px;">ANSWER</span>
+          <span class="node-subtitle" style="font-size: 10.5px; font-style: italic;">(some-sentence)</span>
+        </div>
+      </div>
+
+      <!-- BERT NSP Task -->
+      <div class="node solid-blue" style="left: 30px; top: 305px; width: 165px; height: 60px;">
+        <span class="node-title">BERT</span>
+        <span class="node-subtitle">(NSP Task)</span>
+      </div>
+
+      <!-- GPT-2 Autoregressive -->
+      <div class="node solid-green" style="left: 275px; top: 305px; width: 165px; height: 60px;">
+        <span class="node-title">GPT-2</span>
+        <span class="node-subtitle">(Autoregressive)</span>
+      </div>
+
+      <!-- Transforms -->
+      <div class="transform-text" style="left: 30px; top: 380px; width: 165px; text-align: center;">Transform</div>
+      <div class="transform-text" style="left: 275px; top: 380px; width: 165px; text-align: center;">Transform</div>
+
+      <!-- Next Sentence Prediction -->
+      <div class="node dashed-blue" style="left: 15px; top: 405px; width: 195px; height: 75px;">
+        <span class="node-title" style="font-size: 11.5px;">Next Sentence<br>Prediction (NSP)</span>
+        <span class="node-subtitle" style="margin-top: 2px;">Probability via [CLS]</span>
+      </div>
+
+      <!-- Autoregressive Next-Token -->
+      <div class="node dashed-green" style="left: 260px; top: 405px; width: 195px; height: 75px;">
+        <span class="node-title" style="font-size: 11.5px;">Autoregressive<br>Next-Token</span>
+        <span class="node-subtitle" style="margin-top: 2px;">Probability</span>
+      </div>
+
+      <!-- Logarithmic Transform -->
+      <div class="node dashed-black" style="left: 65px; top: 515px; width: 340px; height: 65px;">
+        <span class="node-title" style="font-size: 12.5px;">Logarithmic Transform (Surprisal)</span>
+        <span class="node-subtitle" style="font-family: 'Times New Roman', Times, serif; font-size: 13px; font-weight: bold; margin-top: 2px;">–log P(S | Context)</span>
+      </div>
+
+      <!-- Surprisal Score -->
+      <div class="node thick-black" style="left: 110px; top: 605px; width: 250px; height: 75px;">
+        <span class="node-title">Surprisal Score</span>
+        <span class="node-subtitle" style="font-weight: 600; color: #1e293b; margin-top: 1px;">Proxy for processing difficulty</span>
+        <span class="node-subtitle" style="font-style: italic;">(Cognitive Effort)</span>
+      </div>
+
+      <!-- Comparative Analysis -->
+      <div class="node solid-grey" style="left: 110px; top: 695px; width: 250px; height: 45px; justify-content: center; padding: 4px;">
+        <span class="node-title" style="font-size: 11px; margin-bottom: 0;">Comparative Analysis Engine:<br><span style="font-weight: 500;">Upper vs Lower QUD</span></span>
+      </div>
+    </div>
+
+
+    <!-- ==================== BOTTOM PANEL: SHARED COMP SUBSTRATE ==================== -->
+    <div class="panel" id="panel-substrate">
+      <div class="panel-header" style="height: 35px; line-height: 35px; background: transparent; border-bottom: none; font-size: 13.5px;">
+        Shared Computational Substrate: Transformer Architecture Specs
+      </div>
+
+      <!-- BERT Stacked Deck -->
+      <div class="stack-container" style="left: 135px; top: 40px; width: 235px; height: 110px;">
+        <!-- Layers behind -->
+        <div class="stacked-card stacked-card-blue" style="left: 30px; z-index: 5;"></div>
+        <div class="stacked-card stacked-card-blue" style="left: 24px; z-index: 6;"></div>
+        <div class="stacked-card stacked-card-blue" style="left: 18px; z-index: 7;"></div>
+        <div class="stacked-card stacked-card-blue" style="left: 12px; z-index: 8;"></div>
+        <div class="stacked-card stacked-card-blue" style="left: 6px; z-index: 9;"></div>
+        <!-- Front Card -->
+        <div class="stacked-card stacked-card-blue" style="left: 0px; z-index: 10; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 8px;">
+          <span class="node-title" style="font-size: 13px;">BERT</span>
+          <span class="node-subtitle" style="font-size: 10.5px; line-height: 1.25; margin-top: 2px;">12 Layers, Hidden Size 768,<br>12 Attention Heads,<br>~110M/117M Params</span>
+        </div>
+      </div>
+
+      <!-- Model Parity Controls -->
+      <div class="node" style="left: 420px; top: 40px; width: 100px; height: 110px; background: transparent; box-shadow: none;">
+        <!-- SVG Parenthesis background -->
+        <svg width="100" height="75" viewBox="0 0 100 75" style="position: absolute; left: 0; top: 5px;">
+          <path d="M 22 5 C 10 20, 10 55, 22 70" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M 78 5 C 90 20, 90 55, 78 70" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <!-- Sliders Icon -->
+        <div style="position: absolute; top: 16px; color: #334155;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14" />
+            <line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" />
+            <line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="1.5" y1="14" x2="6.5" y2="14" />
+            <line x1="9.5" y1="8" x2="14.5" y2="8" />
+            <line x1="17.5" y1="16" x2="22.5" y2="16" />
+          </svg>
+        </div>
+        <span class="node-title" style="position: absolute; bottom: 16px; font-size: 11px; color: #1e293b; width: 100%; text-align: center;">Model<br>Parity</span>
+      </div>
+
+      <!-- GPT-2 Stacked Deck -->
+      <div class="stack-container" style="left: 570px; top: 40px; width: 235px; height: 110px;">
+        <!-- Layers behind -->
+        <div class="stacked-card stacked-card-green" style="left: 30px; z-index: 5;"></div>
+        <div class="stacked-card stacked-card-green" style="left: 24px; z-index: 6;"></div>
+        <div class="stacked-card stacked-card-green" style="left: 18px; z-index: 7;"></div>
+        <div class="stacked-card stacked-card-green" style="left: 12px; z-index: 8;"></div>
+        <div class="stacked-card stacked-card-green" style="left: 6px; z-index: 9;"></div>
+        <!-- Front Card -->
+        <div class="stacked-card stacked-card-green" style="left: 0px; z-index: 10; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 8px;">
+          <span class="node-title" style="font-size: 13px;">GPT-2</span>
+          <span class="node-subtitle" style="font-size: 10.5px; line-height: 1.25; margin-top: 2px;">12 Layers, Hidden Size 768,<br>12 Attention Heads,<br>~110M/117M Params</span>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ==================== CONNECTOR ARROWS & PIPELINES ==================== -->
+    <svg class="connector-svg" width="1220" height="960">
+      <defs>
+        <!-- Arrowhead Definitions -->
+        <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#475569" />
+        </marker>
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#6c8ebf" />
+        </marker>
+        <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#82b366" />
+        </marker>
+      </defs>
+
+      <!-- ==================== COLUMN 1 ARROWS ==================== -->
+      <!-- BNC Corpus -> NLTK -->
+      <path d="M 130 135 L 130 175" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+      
+      <!-- NLTK -> Normalized Dataset -->
+      <path d="M 130 275 L 130 315" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Normalized Dataset -> Pair Formation Exp 1 -->
+      <path d="M 230 345 L 250 345 L 250 132.5 L 285 132.5" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+
+      <!-- ==================== COLUMN 2 ARROWS ==================== -->
+      <!-- Pair Formation -> BERT & GPT-2 Splitting Pipeline -->
+      <path d="M 490 190 L 490 205" stroke="#475569" stroke-width="1.8" fill="none" />
+      <path d="M 377.5 205 L 602.5 205" stroke="#475569" stroke-width="1.8" fill="none" />
+      <path d="M 377.5 205 L 377.5 220" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+      <path d="M 602.5 205 L 602.5 220" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+      <!-- BERT -> Transform -> CLS -->
+      <path d="M 377.5 280 L 377.5 320" stroke="#6c8ebf" stroke-width="1.5" fill="none" marker-end="url(#arrow-blue)" />
+
+      <!-- GPT-2 -> Transform -> Mean -->
+      <path d="M 602.5 280 L 602.5 320" stroke="#82b366" stroke-width="1.5" fill="none" marker-end="url(#arrow-green)" />
+
+      <!-- Embedding Converging -> Cosine Similarity -->
+      <path d="M 377.5 375 L 377.5 395 L 490 395" stroke="#475569" stroke-width="1.8" fill="none" />
+      <path d="M 602.5 375 L 602.5 395 L 490 395" stroke="#475569" stroke-width="1.8" fill="none" />
+      <path d="M 490 395 L 490 410" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Cosine Similarity -> Normalization Chain -->
+      <path d="M 490 495 L 490 525" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Normalization Chain -> Similarity Metric -->
+      <path d="M 490 600 L 490 625" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Similarity Metric -> Statistical Validator -->
+      <path d="M 490 700 L 490 715" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+
+      <!-- ==================== COLUMN 3 ARROWS ==================== -->
+      <!-- QUD Context Gen & Normalized Dataset -> Pair Formation Splitting -->
+      <path d="M 872.5 150 L 872.5 165" stroke="#475569" stroke-width="1.8" fill="none" />
+      <path d="M 1100 150 L 1100 165" stroke="#475569" stroke-width="1.8" fill="none" />
+      <path d="M 872.5 165 L 1100 165" stroke="#475569" stroke-width="1.8" fill="none" />
+      <path d="M 985 165 L 985 180" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Pair Formation -> BERT NSP & GPT-2 Auto splitting -->
+      <path d="M 985 295 L 985 307.5" stroke="#475569" stroke-width="1.8" fill="none" />
+      <path d="M 847.5 307.5 L 1092.5 307.5" stroke="#475569" stroke-width="1.8" fill="none" />
+      <path d="M 847.5 307.5 L 847.5 320" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+      <path d="M 1092.5 307.5 L 1092.5 320" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+      <!-- BERT -> Transform -> NSP Prediction -->
+      <path d="M 847.5 380 L 847.5 420" stroke="#6c8ebf" stroke-width="1.5" fill="none" marker-end="url(#arrow-blue)" />
+
+      <!-- GPT-2 -> Transform -> Autoregressive Next-Token -->
+      <path d="M 1092.5 380 L 1092.5 420" stroke="#82b366" stroke-width="1.5" fill="none" marker-end="url(#arrow-green)" />
+
+      <!-- NSP / Autoregressive -> Logarithmic Transform -->
+      <path d="M 847.5 495 L 847.5 515 M 1092.5 495 L 1092.5 515" stroke="#475569" stroke-width="1.8" fill="none" />
+      <path d="M 847.5 515 L 1092.5 515" stroke="#475569" stroke-width="1.8" fill="none" />
+      <path d="M 970 515 L 970 530" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Logarithmic Transform -> Surprisal Score -->
+      <path d="M 970 595 L 970 620" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Surprisal Score -> Comparative Analysis Engine -->
+      <path d="M 970 695 L 970 710" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+
+      <!-- ==================== SECONDARY & INTER-COLUMN PIPELINES (Dashed/Long Lines) ==================== -->
+      <!-- Long Solid Grey line from Exp 1 Pair Formation (Right edge) -> Down to Shared Substrate -->
+      <path d="M 695 132.5 L 725 132.5 L 725 795" stroke="#7f8c8d" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Dashed Line: BERT Exp 1 (Left edge) -> Left, Down, Right -> Cosine Similarity (Left edge) -->
+      <path d="M 295 250 L 275 250 L 275 450 L 360 450" stroke="#7f8c8d" stroke-width="1.3" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Dashed Line: GPT-2 Exp 1 (Right edge) -> Right -> Exp 2 Pair Formation (Left edge) -->
+      <path d="M 685 250 L 710 250 L 710 237.5 L 755 237.5" stroke="#7f8c8d" stroke-width="1.3" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Dashed Line: Vertical pipeline (at dividing line) -> Cosine Similarity (Right edge) -->
+      <path d="M 725 450 L 620 450" stroke="#7f8c8d" stroke-width="1.3" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Dashed Line: Normalization Chain (Left edge) -> Left, Down -> BERT Substrate -->
+      <path d="M 360 562.5 L 245 562.5 L 245 865 L 400 865" stroke="#7f8c8d" stroke-width="1.3" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Dashed Line: BERT NSP Task -> GPT-2 Autoregressive -->
+      <path d="M 930 350 L 1010 350" stroke="#7f8c8d" stroke-width="1.3" stroke-dasharray="4,4" fill="none" />
+
+      <!-- Dashed Line: GPT-2 Autoregressive (Right edge) -> Right, Down -> Logarithmic Transform (Right edge) -->
+      <path d="M 1175 350 L 1195 350 L 1195 562.5 L 1125 562.5" stroke="#7f8c8d" stroke-width="1.3" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Dashed Line: Substrate Model Parity (Left Parenthesis) -> BERT Substrate Stack (Right edge) -->
+      <path d="M 685 865 L 635 865" stroke="#7f8c8d" stroke-width="1.3" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Dashed Line: Substrate Model Parity (Right Parenthesis) -> GPT-2 Substrate Stack (Left edge) -->
+      <path d="M 785 865 L 835 865" stroke="#7f8c8d" stroke-width="1.3" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Dashed Line: Continuation of Right Pipeline down to bottom GPT-2 Substrate -->
+      <path d="M 1195 562.5 L 1195 865 L 1070 865" stroke="#7f8c8d" stroke-width="1.3" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow)" />
+    </svg>
+
+  </div>
+
+</body>
+</html>

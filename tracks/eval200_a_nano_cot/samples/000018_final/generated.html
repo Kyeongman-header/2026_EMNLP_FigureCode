@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Architecture Diagram Stage</title>
+    <style>
+        /* Modern CSS resets and professional font stack */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Scalable Canvas Container to preserve absolute positioning precision */
+        .wrapper {
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        .canvas {
+            position: relative;
+            width: 1050px;
+            height: 780px;
+            background-color: #ffffff;
+            flex-shrink: 0;
+        }
+
+        /* Stage Titles */
+        .stage-title {
+            position: absolute;
+            font-size: 24px;
+            font-weight: 800;
+            color: #000000;
+            text-align: center;
+        }
+        .left-title {
+            left: 30px;
+            width: 605px;
+            top: 25px;
+        }
+        .right-title {
+            left: 635px;
+            width: 385px;
+            top: 25px;
+        }
+
+        /* Appending to Input subtitle */
+        .subtitle {
+            position: absolute;
+            left: 30px;
+            width: 605px;
+            top: 90px;
+            text-align: right;
+            padding-right: 42px;
+            font-size: 16px;
+            font-weight: 750;
+            color: #000000;
+        }
+
+        /* Outer Container with Dashed Border */
+        .outer-container {
+            position: absolute;
+            left: 30px;
+            top: 60px;
+            width: 990px;
+            height: 690px;
+            border: 2px dashed #a1a1aa;
+            border-radius: 40px;
+            pointer-events: none;
+        }
+
+        /* Vertical Dashed Stage Divider */
+        .stage-divider {
+            position: absolute;
+            left: 605px;
+            top: 0;
+            height: 690px;
+            border-left: 2px dashed #a1a1aa;
+        }
+
+        /* Flow Components Base Styling */
+        .box {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .title-bold {
+            font-size: 14px;
+            font-weight: 800;
+            color: #000000;
+            line-height: 1.2;
+        }
+        .title-sub {
+            font-size: 12px;
+            color: #4b5563;
+            margin-top: 2px;
+            line-height: 1.2;
+        }
+
+        /* Box Color Variations */
+        .gray-box {
+            background-color: #f1f5f9;
+            border: 2px solid #94a3b8;
+        }
+        .red-box {
+            background-color: #fee2e2;
+            border: 2px solid #ef4444;
+            color: #b91c1c;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .yellow-box {
+            background-color: #fef9c3;
+            border: 2px solid #eab308;
+        }
+        .green-box {
+            background-color: #f0fdf4;
+            border: 2px solid #22c55e;
+        }
+
+        /* Reader Model Outer Box */
+        .reader-container {
+            position: absolute;
+            border: 2.5px solid #2563eb;
+            border-radius: 24px;
+            background-color: #ffffff;
+            padding: 16px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .reader-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #000000;
+            text-align: center;
+            line-height: 1.25;
+            margin-bottom: 12px;
+        }
+
+        /* Inner Boxes */
+        .inner-box {
+            width: 100%;
+            height: 54px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 12px;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.02);
+        }
+
+        .blue-inner {
+            background-color: #eff6ff;
+            border: 2px solid #3b82f6;
+            color: #1e3a8a;
+        }
+        .red-inner {
+            background-color: #fef2f2;
+            border: 2px solid #f87171;
+            color: #991b1b;
+        }
+
+        .inner-text {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: left;
+            line-height: 1.2;
+        }
+        .inner-text .bold {
+            font-size: 14px;
+            font-weight: 855;
+        }
+        .inner-text .regular {
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .inner-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+        }
+
+        /* Labels */
+        .marking-tokens-label {
+            position: absolute;
+            font-size: 14.5px;
+            font-weight: 750;
+            color: #000000;
+        }
+
+        /* Legend Box */
+        .legend-box {
+            position: absolute;
+            border: 2px solid #cbd5e1;
+            border-radius: 16px;
+            background-color: #ffffff;
+            display: flex;
+            justify-content: space-evenly;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            width: 110px;
+        }
+
+        .legend-icon-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            margin-bottom: 6px;
+        }
+
+        .legend-text {
+            font-size: 12.5px;
+            font-weight: 750;
+            color: #1e293b;
+            line-height: 1.2;
+        }
+
+        /* Flashback Logo */
+        .flashback-container {
+            position: absolute;
+        }
+
+        /* Global SVG Arrows Overlay */
+        .svg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1000px;
+            height: 750px;
+            pointer-events: none;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <div class="canvas">
+            
+            <!-- Outer Stage Border and Dividers -->
+            <div class="outer-container">
+                <div class="stage-divider"></div>
+            </div>
+
+            <!-- Header Titles -->
+            <div class="stage-title left-title">Fine-tune Stage</div>
+            <div class="stage-title right-title">Inference Stage</div>
+
+            <!-- Subtitle -->
+            <div class="subtitle">Appending to Input</div>
+
+            <!-- Flow Elements Left Side -->
+            <!-- Input (KV Preserved) -->
+            <div class="box gray-box" style="left: 50px; top: 310px; width: 110px; height: 75px;">
+                <div class="title-bold">Input</div>
+                <div class="title-sub">(KV<br>Preserved)</div>
+            </div>
+
+            <!-- <L> -->
+            <div class="box red-box" style="left: 165px; top: 310px; width: 42px; height: 75px; font-weight: 800; font-size: 16px;">
+                &lt;L&gt;
+            </div>
+
+            <!-- Retrieved Content -->
+            <div class="box yellow-box" style="left: 230px; top: 310px; width: 100px; height: 75px;">
+                <div class="title-bold">Retrieved</div>
+                <div class="title-sub" style="font-weight: bold; color: #000;">Content</div>
+            </div>
+
+            <!-- <R> -->
+            <div class="box red-box" style="left: 345px; top: 310px; width: 42px; height: 75px; font-weight: 800; font-size: 16px;">
+                &lt;R&gt;
+            </div>
+
+            <!-- Left Reader Model Container -->
+            <div class="reader-container" style="left: 418px; top: 247px; width: 166px; height: 210px;">
+                <div class="reader-title">Reader Model<br><span style="font-weight: 800; font-size: 14.5px;">(LLM)</span></div>
+                
+                <!-- Frozen Weights -->
+                <div class="inner-box blue-inner">
+                    <div class="inner-text">
+                        <div class="bold">Frozen</div>
+                        <div class="regular">Weights</div>
+                    </div>
+                    <div class="inner-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="2" x2="12" y2="22"></line>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                            <line x1="4.93" y1="19.07" x2="19.07" y2="4.93"></line>
+                            <path d="M12 5l3 3M12 5L9 8" />
+                            <path d="M12 19l3-3M12 19l-3-3" />
+                            <path d="M19 12l-3-3M19 12l-3 3" />
+                            <path d="M5 12l3-3M5 12l3 3" />
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- LoRA Trainable -->
+                <div class="inner-box red-inner" style="margin-top: 10px;">
+                    <div class="inner-text">
+                        <div class="bold">LoRA</div>
+                        <div class="regular">(Trainable)</div>
+                    </div>
+                    <div class="inner-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="#ef4444">
+                            <path d="M12 23c4.97 0 9-4.03 9-9 0-3.12-1.56-6.17-4.17-8.31a.5.5 0 0 0-.81.42c.16 1.48-.19 2.92-1.04 4.13-1.06 1.51-2.88 2.34-4.52 2.98C8.84 13.88 8 15.36 8 17c0 3.31 2.69 6 6 6zm-2.82-5.46c.15-.31.33-.61.54-.9 1.06-1.51 2.88-2.34 4.52-2.98.54-.21 1.06-.44 1.54-.73.4.52.62 1.15.62 1.83 0 1.77-1.44 3.2-3.2 3.2-1.39 0-2.57-.89-2.98-2.12-.13-.37-.15-.81-.04-1.23z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Labels & Legend Left Side -->
+            <div class="marking-tokens-label" style="left: 140px; top: 440px; width: 250px; text-align: center;">
+                Marking Tokens (Trainable)
+            </div>
+
+            <!-- Legend Box -->
+            <div class="legend-box" style="left: 133px; top: 515px; width: 320px; height: 95px;">
+                <div class="legend-item">
+                    <div class="legend-icon-wrapper">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="2" x2="12" y2="22"></line>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                            <line x1="4.93" y1="19.07" x2="19.07" y2="4.93"></line>
+                            <path d="M12 5l3 3M12 5L9 8" />
+                            <path d="M12 19l3-3M12 19l-3-3" />
+                            <path d="M19 12l-3-3M19 12l-3 3" />
+                            <path d="M5 12l3-3M5 12l3 3" />
+                        </svg>
+                    </div>
+                    <div class="legend-text">Frozen<br>Parameters</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-icon-wrapper">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="#ef4444">
+                            <path d="M12 23c4.97 0 9-4.03 9-9 0-3.12-1.56-6.17-4.17-8.31a.5.5 0 0 0-.81.42c.16 1.48-.19 2.92-1.04 4.13-1.06 1.51-2.88 2.34-4.52 2.98C8.84 13.88 8 15.36 8 17c0 3.31 2.69 6 6 6zm-2.82-5.46c.15-.31.33-.61.54-.9 1.06-1.51 2.88-2.34 4.52-2.98.54-.21 1.06-.44 1.54-.73.4.52.62 1.15.62 1.83 0 1.77-1.44 3.2-3.2 3.2-1.39 0-2.57-.89-2.98-2.12-.13-.37-.15-.81-.04-1.23z"/>
+                        </svg>
+                    </div>
+                    <div class="legend-text">Trainable<br>Parameters</div>
+                </div>
+            </div>
+
+
+            <!-- Flow Elements Right Side -->
+            <!-- Right Reader Model Container -->
+            <div class="reader-container" style="left: 632px; top: 247px; width: 176px; height: 215px;">
+                <div class="reader-title">Reader Model<br><span style="font-weight: 800; font-size: 14.5px;">(LLM)</span></div>
+                
+                <!-- Frozen Weights -->
+                <div class="inner-box blue-inner">
+                    <div class="inner-text">
+                        <div class="bold">Frozen</div>
+                        <div class="regular">Weights</div>
+                    </div>
+                    <div class="inner-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="2" x2="12" y2="22"></line>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                            <line x1="4.93" y1="19.07" x2="19.07" y2="4.93"></line>
+                            <path d="M12 5l3 3M12 5L9 8" />
+                            <path d="M12 19l3-3M12 19l-3-3" />
+                            <path d="M19 12l-3-3M19 12l-3 3" />
+                            <path d="M5 12l3-3M5 12l3 3" />
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- LoRA Fixed -->
+                <div class="inner-box blue-inner" style="margin-top: 10px;">
+                    <div class="inner-text">
+                        <div class="bold">LoRA</div>
+                        <div class="regular">(Fixed)</div>
+                    </div>
+                    <div class="inner-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="2" x2="12" y2="22"></line>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                            <line x1="4.93" y1="19.07" x2="19.07" y2="4.93"></line>
+                            <path d="M12 5l3 3M12 5L9 8" />
+                            <path d="M12 19l3-3M12 19l-3-3" />
+                            <path d="M19 12l-3-3M19 12l-3 3" />
+                            <path d="M5 12l3-3M5 12l3 3" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Predicted Token -->
+            <div class="box green-box" style="left: 855px; top: 317px; width: 102px; height: 58px;">
+                <div class="title-bold" style="color: #15803d; font-size: 13.5px;">Predicted</div>
+                <div class="title-sub" style="color: #15803d; font-weight: bold; font-size: 13.5px;">Token</div>
+            </div>
+
+            <!-- Flashback Logo Box -->
+            <div class="flashback-container" style="left: 655px; top: 512px; width: 220px; height: 130px;">
+                <svg width="220" height="130" viewBox="0 0 220 130" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Geometric perspective badge -->
+                    <polygon points="110,10 180,35 160,115 65,115 25,85" fill="#eff6ff" stroke="#0284c7" stroke-width="2.5" stroke-linejoin="round" />
+                    <!-- Centered Custom Texts -->
+                    <text x="106" y="70" font-family="-apple-system, sans-serif" font-weight="900" font-size="19" fill="#1d4ed8" text-anchor="middle" letter-spacing="0.5">FLASHBACK</text>
+                    <text x="106" y="93" font-family="-apple-system, sans-serif" font-weight="700" font-size="13" fill="#0f172a" text-anchor="middle">Fast &amp; Efficient</text>
+                </svg>
+            </div>
+
+            <!-- Arrow Connectors SVG Overlay -->
+            <svg class="svg-overlay" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <!-- Standard black triangle arrow head -->
+                    <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+                    </marker>
+                </defs>
+
+                <!-- Dotted/dashed connector <L> to Retrieved Content -->
+                <line x1="207" y1="347.5" x2="230" y2="347.5" stroke="#000000" stroke-width="2.2" stroke-dasharray="3,3" />
+
+                <!-- Dotted/dashed connector Retrieved Content to <R> -->
+                <line x1="330" y1="347.5" x2="345" y2="347.5" stroke="#000000" stroke-width="2.2" stroke-dasharray="3,3" />
+
+                <!-- Solid arrow from <R> to Left Reader Model -->
+                <line x1="387" y1="347.5" x2="410" y2="347.5" stroke="#000000" stroke-width="2.2" marker-end="url(#arrow)" />
+
+                <!-- Solid arrow from Left Reader Model to Right Reader Model -->
+                <line x1="584" y1="347.5" x2="624" y2="347.5" stroke="#000000" stroke-width="2.2" marker-end="url(#arrow)" />
+
+                <!-- Solid arrow from Right Reader Model to Predicted Token -->
+                <line x1="808" y1="347.5" x2="847" y2="347.5" stroke="#000000" stroke-width="2.2" marker-end="url(#arrow)" />
+
+                <!-- Upward arrow to <L> -->
+                <line x1="186" y1="432" x2="186" y2="393" stroke="#000000" stroke-width="2.2" marker-end="url(#arrow)" />
+
+                <!-- Upward arrow to <R> -->
+                <line x1="366" y1="432" x2="366" y2="393" stroke="#000000" stroke-width="2.2" marker-end="url(#arrow)" />
+            </svg>
+
+        </div>
+    </div>
+
+</body>
+</html>

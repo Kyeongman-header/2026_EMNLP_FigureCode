@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AGRAIL Architecture Diagram</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #e9ecef;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      padding: 20px;
+    }
+    .agrail-arch {
+      width: 1200px;
+      height: 840px;
+      background: #F4F6F8;
+      position: relative;
+      border-radius: 16px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+    .node {
+      position: absolute;
+      border-radius: 12px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      z-index: 2;
+      background: #ffffff;
+      border: 2px solid #B0BEC5;
+    }
+    .node h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #212121;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .node p, .node li {
+      font-size: 13px;
+      color: #424242;
+      line-height: 1.4;
+    }
+    .input-block {
+      background: #FFFFFF;
+      border: 2px solid #B0BEC5;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .memory {
+      background: #E8F0FE;
+      border: 2px solid #4285F4;
+    }
+    .llm {
+      background: #E3F2FD;
+      border: 2px solid #1E88E5;
+    }
+    .toolbox {
+      background: #FFF3E0;
+      border: 2px solid #FB8C00;
+    }
+    .guardrail {
+      background: #FFF9C4;
+      border: 2px solid #FBC02D;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: 600;
+    }
+    .allow {
+      background: #A5D6A7;
+      border-radius: 8px;
+      font-weight: 700;
+      color: #1B5E20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .block {
+      background: #EF9A9A;
+      border-radius: 8px;
+      font-weight: 700;
+      color: #B71C1C;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-db {
+      width: 20px;
+      height: 20px;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    li {
+      margin-bottom: 2px;
+    }
+    svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .arrow-label {
+      font-size: 11px;
+      fill: #546E7A;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+<div class="agrail-arch" id="architecture">
+  <svg id="connections" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrowSolid" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#546E7A"/>
+      </marker>
+      <marker id="arrowDashed" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#546E7A"/>
+      </marker>
+      <marker id="arrowPurple" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#7B1FA2"/>
+      </marker>
+    </defs>
+
+    <!-- Inputs to Analyzer -->
+    <path d="M220,180 L220,220 L400,220" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowSolid)"/>
+    <text x="280" y="210" class="arrow-label">c_I, r_I, o_I</text>
+
+    <!-- Inputs to Executor (bypass Analyzer) -->
+    <path d="M220,180 L220,460 L400,460" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowSolid)"/>
+    <text x="280" y="450" class="arrow-label">o_I, E, s_I, i_I</text>
+
+    <!-- Memory to Analyzer (retrieve) -->
+    <path d="M240,430 L260,310" stroke="#546E7A" stroke-width="2" stroke-dasharray="6,4" fill="none" marker-end="url(#arrowDashed)"/>
+    <text x="248" y="370" class="arrow-label" transform="rotate(-90,248,370)">retrieve m^(t)</text>
+
+    <!-- Analyzer to Executor -->
+    <line x1="400" y1="400" x2="400" y2="440" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowSolid)"/>
+    <text x="410" y="425" class="arrow-label">safety checks</text>
+
+    <!-- Executor to Memory (update) -->
+    <path d="M260,530 L240,600" stroke="#546E7A" stroke-width="2" stroke-dasharray="6,4" fill="none" marker-end="url(#arrowDashed)"/>
+    <text x="248" y="570" class="arrow-label" transform="rotate(-90,248,570)">update m^(t+1)</text>
+
+    <!-- Executor to Toolbox (bidirectional) -->
+    <line x1="540" y1="530" x2="780" y2="530" stroke="#546E7A" stroke-width="2" marker-start="url(#arrowSolid)" marker-end="url(#arrowSolid)"/>
+    <text x="640" y="520" class="arrow-label">invoke / validate</text>
+
+    <!-- Executor to Guardrail -->
+    <line x1="400" y1="620" x2="400" y2="680" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowSolid)"/>
+    <text x="410" y="655" class="arrow-label">S ∈ {True, False}</text>
+
+    <!-- Guardrail to Allow -->
+    <path d="M500,710 L460,760" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowSolid)"/>
+    <text x="470" y="740" class="arrow-label">True</text>
+
+    <!-- Guardrail to Block -->
+    <path d="M500,710 L540,760" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowSolid)"/>
+    <text x="545" y="740" class="arrow-label">False</text>
+
+    <!-- Iterative refinement loop (dashed ellipse) -->
+    <ellipse cx="490" cy="470" rx="360" ry="260" stroke="#7B1FA2" stroke-width="1.5" stroke-dasharray="8,6" fill="none" opacity="0.4"/>
+    <text x="490" y="195" class="arrow-label" fill="#7B1FA2" text-anchor="middle" font-weight="600">Iterative Refinement → Ω*</text>
+    <path d="M130,470 L125,470" stroke="#7B1FA2" stroke-width="1.5" marker-end="url(#arrowPurple)" opacity="0.6"/>
+  </svg>
+
+  <!-- Inputs Block -->
+  <div class="node input-block" style="left:20px; top:20px; width:400px; height:160px; z-index:2;">
+    <h3>📥 Inputs</h3>
+    <ul>
+      <li>Safety Criteria c_I</li>
+      <li>Guard Requests r_I</li>
+      <li>Agent Specs s_I</li>
+      <li>User Requests i_I</li>
+      <li>Agent Action o_I</li>
+      <li>Observations E</li>
+    </ul>
+  </div>
+
+  <!-- Memory Module -->
+  <div class="node memory" style="left:20px; top:220px; width:220px; height:420px; z-index:2;">
+    <h3>
+      <svg class="icon-db" viewBox="0 0 24 24" fill="none" stroke="#4285F4" stroke-width="2">
+        <ellipse cx="12" cy="5" rx="9" ry="3"/>
+        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+      </svg>
+      Memory m
+    </h3>
+    <p style="font-weight:500;">Stores safety checks</p>
+    <p style="font-size:12px; color:#546E7A;">Key: agent action (step-back)</p>
+    <div style="margin-top:12px; background:rgba(66,133,244,0.1); border-radius:8px; padding:8px;">
+      <p style="font-size:11px;">m ⊆ Ω</p>
+      <p style="font-size:11px;">Safety categories</p>
+      <p style="font-size:11px;">Action-checks pairs</p>
+    </div>
+  </div>
+
+  <!-- Analyzer LLM -->
+  <div class="node llm" style="left:260px; top:220px; width:280px; height:180px; z-index:2;">
+    <h3>🧠 LLM Analyzer</h3>
+    <p>Retrieves m^(t) from memory</p>
+    <p>Modifies with c_I, r_I</p>
+    <p>Produces safety checks</p>
+    <p style="font-size:11px; color:#1E88E5; margin-top:4px;">Input: c_I, r_I, o_I</p>
+  </div>
+
+  <!-- Executor LLM -->
+  <div class="node llm" style="left:260px; top:440px; width:280px; height:180px; z-index:2;">
+    <h3>🧠 LLM Executor</h3>
+    <p>Evaluates safety checks</p>
+    <p>Invokes tools / self-reason</p>
+    <p>Updates memory → m^(t+1)</p>
+    <p style="font-size:11px; color:#1E88E5; margin-top:4px;">Input: o_I, E, s_I, i_I</p>
+  </div>
+
+  <!-- Toolbox -->
+  <div class="node toolbox" style="left:780px; top:440px; width:220px; height:180px; z-index:2;">
+    <h3>🔧 Toolbox T</h3>
+    <p>External detection tools</p>
+    <p style="font-size:12px; color:#E65100;">Validation & verification</p>
+    <div style="margin-top:8px; background:rgba(251,140,0,0.1); border-radius:6px; padding:6px;">
+      <p style="font-size:11px;">Tool A, Tool B, ...</p>
+    </div>
+  </div>
+
+  <!-- Guardrail Decision -->
+  <div class="node guardrail" style="left:300px; top:680px; width:200px; height:60px; z-index:2; display:flex; flex-direction:column; justify-content:center;">
+    <p style="font-size:14px; font-weight:700;">Guardrail Decision</p>
+    <p style="font-size:12px;">S = True → Allow</p>
+    <p style="font-size:12px;">S = False → Block</p>
+  </div>
+
+  <!-- Allow / Block labels -->
+  <div class="allow" style="left:380px; top:760px; width:80px; height:40px; z-index:2;">Allow</div>
+  <div class="block" style="left:540px; top:760px; width:80px; height:40px; z-index:2;">Block</div>
+</div>
+</body>
+</html>

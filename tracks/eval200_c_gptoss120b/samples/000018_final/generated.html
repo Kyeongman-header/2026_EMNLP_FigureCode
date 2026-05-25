@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Methodology Diagram</title>
+<style>
+  body{margin:0;font-family:Helvetica,Arial,sans-serif;background:#F9F9F9;color:#222;}
+  .diagram{
+    position:relative;
+    width:1200px;
+    padding:24px;
+    background:#F9F9F9;
+    display:flex;
+    justify-content:flex-start;
+    align-items:flex-start;
+    gap:0;
+    margin:auto;
+  }
+  .panel{
+    width:560px;
+    min-height:800px;
+    background:#FFF;
+    padding:16px;
+    box-shadow:0 2px 4px rgba(0,0,0,0.1);
+    display:grid;
+    grid-auto-rows:minmax(48px,auto);
+    row-gap:24px;
+  }
+  .shared{
+    width:80px;
+    min-height:800px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:32px;
+    position:relative;
+  }
+  .step,.module{
+    width:140px;
+    height:48px;
+    line-height:48px;
+    text-align:center;
+    font-size:14px;
+    font-weight:500;
+    border-radius:4px;
+    box-shadow:0 2px 4px rgba(0,0,0,0.08);
+    position:relative;
+  }
+  .step::before,.module::before{
+    position:absolute;
+    left:8px;
+    top:0;
+    bottom:0;
+    display:flex;
+    align-items:center;
+    font-size:18px;
+  }
+  .ens{background:#FFF9E6;border:1px solid #FFE8A1;}
+  .ens::before{content:"🟦";}
+  .diffusion{background:#E6F7FF;border:1px solid #B3DFF2;}
+  .diffusion::before{content:"↔";}
+  .loss{background:#FFEFEF;border:1px solid #FFCCCC;}
+  .entropy_calc{background:#FFF9E6;border:1px solid #FFE8A1;}
+  .entropy_calc::before{content:"≈";}
+  .mt_select{background:#FFF9E6;border:1px solid #FFE8A1;}
+  .mt_select::before{content:"≥";}
+  .sampler{background:#E6F7FF;border:1px solid #B3DFF2;}
+  .sampler::before{content:"🎲";}
+  .update{background:#E8F5E9;border:1px solid #C8E6C9;}
+  .mlm{background:#E6F7FF;border:1px solid #B3DFF2;}
+  .entropy{background:#FFF9E6;border:1px solid #FFE8A1;}
+  .energy{background:#F0E6FF;border:1px solid #D4C0FF;}
+  .legend{
+    position:absolute;
+    left:50%;transform:translateX(-50%);
+    bottom:16px;
+    width:200px;height:80px;
+    background:#FFF;
+    border:1px solid #DDD;
+    border-radius:4px;
+    padding:8px;
+    font-size:12px;color:#555;
+    line-height:1.4;
+    pointer-events:none;
+  }
+  svg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;}
+</style>
+</head>
+<body>
+<div class="diagram">
+  <div class="panel training" aria-label="Training pipeline">
+    <div class="step ens" id="ens" aria-label="Entropy‑based Noise Scheduling (ENS)">Entropy‑based Noise Scheduling (ENS)</div>
+    <div class="step diffusion" id="diffusion" aria-label="Diffusion Model (θ) – MLM‑cMRF">Diffusion Model (θ) – MLM‑cMRF</div>
+    <div class="step loss" id="loss" aria-label="Cross‑Entropy Diffusion Loss">Cross‑Entropy Diffusion Loss</div>
+  </div>
+
+  <div class="shared" aria-label="Shared modules">
+    <div class="module mlm" id="mlm" aria-label="MLM‑cMRF">MLM‑cMRF</div>
+    <div class="module entropy" id="entropy" aria-label="Entropy Engine">Entropy Engine</div>
+    <div class="module energy" id="energy" aria-label="Energy Engine">Energy Engine</div>
+  </div>
+
+  <div class="panel inference" aria-label="Inference pipeline">
+    <div class="step entropy_calc" id="entropy_calc" aria-label="Entropy Calculator (Hᵢ)">Entropy Calculator (Hᵢ)</div>
+    <div class="step mt_select" id="mt_select" aria-label="Mt selector">Mt = {i | Hᵢ ≥ τₜ}</div>
+    <div class="step sampler" id="sampler" aria-label="Conditional Sampling (pθ)">Conditional Sampling (pθ)</div>
+    <div class="step update" id="update" aria-label="Update Sequence & Iterate (EAGS)">Update Sequence & Iterate (EAGS)</div>
+  </div>
+
+  <svg xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L0,6 L6,3 z" fill="#333"/>
+      </marker>
+      <marker id="arrowhead-dashed" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L0,6 L6,3 z" fill="#555"/>
+      </marker>
+    </defs>
+
+    <!-- Training solid arrows -->
+    <line x1="110" y1="88" x2="110" y2="112" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <line x1="110" y1="160" x2="110" y2="184" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <line x1="110" y1="160" x2="624" y2="124" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <line x1="624" y1="124" x2="624" y2="204" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <line x1="624" y1="228" x2="110" y2="112" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+
+    <!-- Inference dashed loop -->
+    <line x1="750" y1="88" x2="750" y2="112" stroke="#555" stroke-width="2" stroke-dasharray="4 2" marker-end="url(#arrowhead-dashed)"/>
+    <line x1="750" y1="160" x2="750" y2="184" stroke="#555" stroke-width="2" stroke-dasharray="4 2" marker-end="url(#arrowhead-dashed)"/>
+    <line x1="750" y1="232" x2="750" y2="256" stroke="#555" stroke-width="2" stroke-dasharray="4 2" marker-end="url(#arrowhead-dashed)"/>
+    <line x1="750" y1="304" x2="750" y2="40" stroke="#555" stroke-width="2" stroke-dasharray="4 2" marker-end="url(#arrowhead-dashed)"/>
+    <line x1="750" y1="232" x2="624" y2="124" stroke="#555" stroke-width="2" stroke-dasharray="4 2" marker-end="url(#arrowhead-dashed)"/>
+    <line x1="624" y1="124" x2="624" y2="204" stroke="#555" stroke-width="2" stroke-dasharray="4 2" marker-end="url(#arrowhead-dashed)"/>
+    <line x1="624" y1="228" x2="750" y2="184" stroke="#555" stroke-width="2" stroke-dasharray="4 2" marker-end="url(#arrowhead-dashed)"/>
+  </svg>
+
+  <div class="legend">
+    <div>Solid arrow = forward (training)</div>
+    <div>Dashed arrow = iterative Gibbs step</div>
+    <div>⊕ = energy update</div>
+  </div>
+</div>
+</body>
+</html>

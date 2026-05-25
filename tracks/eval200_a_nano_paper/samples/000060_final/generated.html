@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MARVEL Framework Architecture</title>
+  <style>
+    /* Global Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      background-color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* Container */
+    .canvas {
+      width: 1024px;
+      height: 820px;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      position: relative;
+      overflow: hidden;
+      padding: 20px;
+    }
+
+    /* Header Title */
+    .header-title {
+      font-size: 24px;
+      font-weight: 800;
+      text-align: center;
+      color: #000000;
+      margin-bottom: 25px;
+      letter-spacing: -0.5px;
+    }
+
+    /* Layout Columns */
+    .left-column {
+      position: absolute;
+      left: 20px;
+      top: 65px;
+      width: 480px;
+      height: 735px;
+    }
+    .right-column {
+      position: absolute;
+      left: 515px;
+      top: 65px;
+      width: 490px;
+      height: 735px;
+    }
+
+    /* Section Headers */
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #000000;
+      margin-bottom: 4px;
+    }
+    .section-subtitle {
+      font-size: 14px;
+      font-weight: 500;
+      color: #000000;
+      margin-bottom: 15px;
+    }
+    .centered-title {
+      text-align: center;
+    }
+
+    /* Interactive / Card Boxes */
+    .outer-panel {
+      border: 1.5px solid #000000;
+      border-radius: 12px;
+      padding: 15px;
+      background-color: #ffffff;
+      position: relative;
+    }
+
+    /* Stage 2 Panel Specifics */
+    .stage2-panel {
+      height: 485px;
+    }
+    /* Inference Panel Specifics */
+    .inference-panel {
+      height: 215px;
+      margin-top: 15px;
+    }
+
+    /* Math & Labels General formatting */
+    .math {
+      font-family: 'Times New Roman', Times, serif;
+      font-style: italic;
+    }
+    .math-bold {
+      font-family: 'Times New Roman', Times, serif;
+      font-weight: bold;
+      font-style: italic;
+    }
+
+    /* Node Components */
+    .image-node {
+      position: absolute;
+      left: 10px;
+      top: 165px;
+      width: 90px;
+      text-align: center;
+    }
+    .image-box {
+      width: 90px;
+      height: 72px;
+      border: 1px solid #000000;
+      border-radius: 2px;
+      overflow: hidden;
+      background-color: #e2e8f0;
+    }
+    .image-label {
+      font-size: 14px;
+      margin-top: 5px;
+    }
+
+    /* Visual Module Plugin Container Box */
+    .plugin-bg-box {
+      position: absolute;
+      left: 110px;
+      top: 120px;
+      width: 365px;
+      height: 155px;
+      background-color: #d6ebf6;
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .plugin-header {
+      font-size: 13.5px;
+      font-weight: 700;
+      text-align: center;
+      color: #000000;
+      margin-bottom: 8px;
+    }
+
+    /* Visual Encoder & Linear Projection */
+    .encoder-box {
+      position: absolute;
+      left: 20px;
+      top: 35px;
+      width: 125px;
+      height: 100px;
+      background-color: #94c1e9;
+      border: 1.5px solid #3c78b4;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 5px;
+      font-size: 13px;
+      color: #000000;
+    }
+    .encoder-box strong, .projection-box strong, .lm-box strong {
+      font-size: 14px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .projection-box {
+      position: absolute;
+      left: 175px;
+      top: 35px;
+      width: 115px;
+      height: 100px;
+      background-color: #fce3c5;
+      border: 2px dashed #e69138;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 5px;
+      font-size: 13px;
+      color: #000000;
+    }
+
+    /* Language Model (Stage 1) */
+    .lm-box-s1 {
+      position: absolute;
+      left: 130px;
+      top: 410px;
+      width: 125px;
+      height: 115px;
+      background-color: #cccccc;
+      border: 1.5px solid #7f7f7f;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 5px;
+      font-size: 13px;
+      color: #000000;
+    }
+
+    .caption-node {
+      position: absolute;
+      left: 15px;
+      top: 435px;
+      width: 80px;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    /* Label text positions */
+    .vec-i-label {
+      position: absolute;
+      left: 400px;
+      top: 175px;
+      font-size: 14px;
+    }
+    .vec-c-label {
+      position: absolute;
+      left: 265px;
+      top: 435px;
+      font-size: 14px;
+    }
+    .loss-label-s1 {
+      position: absolute;
+      left: 280px;
+      top: 310px;
+      font-size: 13.5px;
+      text-align: right;
+      line-height: 1.3;
+    }
+
+    /* Document Collection Column (Stage 2) */
+    .doc-collection-container {
+      position: absolute;
+      left: 15px;
+      top: 235px;
+      width: 95px;
+      text-align: center;
+    }
+    .doc-collection-label {
+      font-size: 12px;
+      line-height: 1.2;
+      margin-bottom: 5px;
+    }
+    .doc-item {
+      width: 85px;
+      height: 60px;
+      border: 1px solid #000000;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-size: 11.5px;
+      margin: 0 auto 5px auto;
+      padding: 2px;
+      line-height: 1.15;
+    }
+    .doc-item strong {
+      font-size: 12px;
+      display: block;
+    }
+    .doc-item.positive {
+      background-color: #d6ebf6;
+    }
+    .doc-item.negative {
+      background-color: #f2f2f2;
+    }
+    .doc-footer-label {
+      font-size: 12.5px;
+      margin-top: 3px;
+      line-height: 1.2;
+    }
+
+    /* Language Model Purple Box (Stage 2) */
+    .lm-box-s2 {
+      position: absolute;
+      left: 147px;
+      top: 215px;
+      width: 165px;
+      height: 195px;
+      background-color: #d9d2e9;
+      border: 1.5px solid #8e7cc3;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 10px;
+      font-size: 13px;
+      color: #000000;
+      z-index: 2;
+    }
+
+    /* Query q above Stage 2 LM */
+    .query-q-label {
+      position: absolute;
+      left: 147px;
+      top: 130px;
+      width: 165px;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    /* Loss label above Stage 2 LM */
+    .loss-label-s2 {
+      position: absolute;
+      left: 280px;
+      top: 130px;
+      width: 200px;
+      text-align: center;
+      font-size: 13.5px;
+      line-height: 1.2;
+    }
+
+    /* Visual Module Plugin (Stage 2) */
+    .vmp-s2-container {
+      position: absolute;
+      left: 120px;
+      top: 425px;
+      display: flex;
+      align-items: center;
+    }
+    .vmp-s2-slider {
+      width: 20px;
+      height: 100px;
+      background-color: #cccccc;
+      border: 1.5px solid #7f7f7f;
+      border-radius: 6px;
+      margin-right: 6px;
+    }
+    .vmp-s2-box {
+      width: 90px;
+      height: 100px;
+      background-color: #cccccc;
+      border: 1.5px solid #7f7f7f;
+      border-radius: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      font-size: 12px;
+      padding: 5px;
+      font-weight: 600;
+    }
+
+    /* Labels for output vectors in Stage 2 */
+    .vec-label-row {
+      position: absolute;
+      font-size: 13px;
+      left: 316px;
+      white-space: nowrap;
+    }
+
+    /* Inference Components */
+    .inf-query {
+      position: absolute;
+      left: 20px;
+      top: 50px;
+      font-size: 14px;
+    }
+    .inf-doc-container {
+      position: absolute;
+      left: 10px;
+      top: 105px;
+      width: 95px;
+      text-align: center;
+    }
+    .inf-doc-box {
+      width: 88px;
+      height: 65px;
+      background-color: #f2f2f2;
+      border: 1px solid #000000;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-size: 12px;
+    }
+    .inf-doc-subtext {
+      font-size: 12px;
+      margin-top: 4px;
+      line-height: 1.2;
+    }
+    .inf-encoder-box {
+      position: absolute;
+      left: 130px;
+      top: 45px;
+      width: 110px;
+      height: 110px;
+      background-color: #f2f2f2;
+      border: 1px solid #000000;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 5px;
+      font-size: 12px;
+    }
+    .inf-ann-box {
+      position: absolute;
+      left: 290px;
+      top: 52px;
+      width: 85px;
+      height: 95px;
+      background-color: #f2f2f2;
+      border: 1px solid #000000;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 5px;
+      font-size: 12.5px;
+    }
+    .inf-results-box {
+      position: absolute;
+      left: 405px;
+      top: 65px;
+      width: 65px;
+      height: 75px;
+      border: 1px solid #000000;
+      background-color: #f2f2f2;
+      border-radius: 4px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .inf-results-line {
+      display: flex;
+      align-items: center;
+    }
+    .inf-results-bullet {
+      width: 7px;
+      height: 7px;
+      margin-right: 5px;
+      flex-shrink: 0;
+    }
+    .inf-results-bar {
+      height: 4px;
+      background-color: #949494;
+      width: 100%;
+      border-radius: 1px;
+    }
+    .inf-results-label {
+      position: absolute;
+      left: 380px;
+      top: 145px;
+      width: 110px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: bold;
+      line-height: 1.25;
+    }
+
+    /* Inline Vector Labels on Inference Arrows */
+    .inf-arrow-label {
+      position: absolute;
+      font-size: 12px;
+      left: 243px;
+    }
+
+    /* Global SVG Layer styling */
+    .svg-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="canvas">
+    <!-- Header -->
+    <h1 class="header-title">MARVEL Framework: Multi-Modal Retrieval via Visual Module Plugin</h1>
+
+    <!-- ================= LEFT COLUMN (STAGE 1) ================= -->
+    <div class="left-column">
+      <h2 class="section-title centered-title">(a) Stage 1: Visual Module Adaption</h2>
+      <p class="section-subtitle centered-title">(Image-Caption Alignment)</p>
+
+      <!-- Image I Node -->
+      <div class="image-node">
+        <div class="image-box">
+          <!-- Stylized Inline SVG representing a nature landscape/animal sketch -->
+          <svg width="100%" height="100%" viewBox="0 0 90 72" preserveAspectRatio="none">
+            <rect width="90" height="72" fill="#87CEEB"/>
+            <!-- Sun -->
+            <circle cx="70" cy="20" r="8" fill="#FFD700"/>
+            <!-- Branch/Tree -->
+            <path d="M 0 55 C 30 55, 40 45, 90 35 L 90 45 C 50 50, 40 65, 0 72 Z" fill="#8B4513"/>
+            <!-- Small Animal Outline (Squirrel/Bird) -->
+            <path d="M 42 35 C 40 30, 45 20, 50 22 C 55 24, 52 32, 55 35 C 58 38, 55 45, 48 44 C 42 43, 44 38, 42 35 Z" fill="#D2691E"/>
+            <path d="M 50 22 C 48 22, 47 20, 48 18 C 50 18, 51 21, 50 22 Z" fill="#A0522D"/>
+          </svg>
+        </div>
+        <div class="image-label">Image <span class="math-bold">I</span></div>
+      </div>
+
+      <!-- Visual Module Plugin BG Box -->
+      <div class="plugin-bg-box">
+        <div class="plugin-header">Visual Module Plugin</div>
+        <!-- Visual Encoder Box -->
+        <div class="encoder-box">
+          <strong>Visual<br>Encoder</strong>
+          (CLIP, Frozen)
+        </div>
+        <!-- Linear Projection Box -->
+        <div class="projection-box">
+          <strong>Linear<br>Projection</strong>
+          (Trainable)
+        </div>
+      </div>
+
+      <!-- Language Model (Stage 1) -->
+      <div class="lm-box-s1">
+        <strong>Language<br>Model</strong>
+        (T5-ANCE,<br>Frozen)
+      </div>
+
+      <!-- Caption C Node -->
+      <div class="caption-node">
+        Caption<br><span class="math-bold">C</span>
+      </div>
+
+      <!-- Math Labels -->
+      <div class="vec-i-label"><span class="math">vec<sub>I</sub></span></div>
+      <div class="vec-c-label"><span class="math">vec<sub>C</sub></span></div>
+      <div class="loss-label-s1">
+        Contrastive Loss<br>
+        (<span class="math">ℒ<sub>VM</sub> = ℒ<sub>IC</sub> + ℒ<sub>CI</sub></span>)
+      </div>
+
+      <!-- SVG Drawing for Connections in Stage 1 -->
+      <svg class="svg-layer" width="480" height="735">
+        <defs>
+          <!-- Arrow marker -->
+          <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#000"/>
+          </marker>
+        </defs>
+
+        <!-- Arrow: Image I to Visual Encoder -->
+        <line x1="100" y1="200" x2="124" y2="200" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+        <!-- Arrow: Visual Encoder to Linear Projection -->
+        <line x1="255" y1="200" x2="279" y2="200" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+        <!-- Path: Linear Projection output to Contrastive Loss -->
+        <!-- Starts at (390, 200), goes right, curves down to cross circle at (440, 330) -->
+        <path d="M 390 200 Q 450 200 450 290" fill="none" stroke="#000" stroke-width="1.5" />
+        <path d="M 450 290 L 450 304" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+        <!-- Arrow: Caption C to Language Model -->
+        <line x1="95" y1="465" x2="124" y2="465" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+        <!-- Path: Language Model output to Contrastive Loss -->
+        <!-- Starts at (255, 465), goes right, curves up to (450, 360) area -->
+        <path d="M 255 465 Q 450 465 450 366" fill="none" stroke="#000" stroke-width="1.5" />
+        <path d="M 450 366 L 450 351" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+        <!-- Cross Circle (Contrastive Loss Symbol) at (450, 328) -->
+        <circle cx="450" cy="328" r="18" fill="#ffffff" stroke="#000" stroke-width="2"/>
+        <line x1="438" y1="316" x2="462" y2="340" stroke="#000" stroke-width="2"/>
+        <line x1="438" y1="340" x2="462" y2="316" stroke="#000" stroke-width="2"/>
+
+        <!-- Feedback Loops (Curved Arrows back to Linear Projection) -->
+        <!-- Feedback 1: From Loss circle back to bottom of Linear Projection (340, 255) -->
+        <path d="M 432 328 C 370 320, 340 300, 340 263" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+        
+        <!-- Feedback 2: From LM connection line back to bottom of Linear Projection (320, 255) -->
+        <path d="M 350 465 C 270 460, 310 320, 320 263" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+      </svg>
+    </div>
+
+    <!-- ================= RIGHT COLUMN (STAGE 2 & INFERENCE) ================= -->
+    <div class="right-column">
+      
+      <!-- STAGE 2 PANEL -->
+      <div class="outer-panel stage2-panel">
+        <h2 class="section-title centered-title">(b) Stage 2: Modality-Balanced Finetuning</h2>
+        <p class="section-subtitle centered-title">(Multi-Modal Retrieval)</p>
+
+        <!-- Document Collection Group -->
+        <div class="doc-collection-container">
+          <div class="doc-collection-label">Document<br>Collection <span class="math-bold">ℳ</span></div>
+          
+          <div class="doc-item positive">
+            <strong>Positive</strong>
+            <span class="math">d<sup>+</sup></span>
+          </div>
+          <div class="doc-item negative">
+            <strong>Negative<br>Text</strong>
+            <span class="math">d<sub>text-</sub></span>
+          </div>
+          <div class="doc-item negative">
+            <strong>Negative<br>Image</strong>
+            <span class="math">d<sub>image-</sub></span>
+          </div>
+          
+          <div class="doc-footer-label">(Texts<br>&amp; Images)</div>
+        </div>
+
+        <!-- Language Model Purple Box -->
+        <div class="lm-box-s2">
+          <strong>Language<br>Model</strong>
+          (T5-ANCE-CLIP,<br>Trainable)
+        </div>
+
+        <!-- Query q label -->
+        <div class="query-q-label">Query <span class="math">q</span></div>
+
+        <!-- Loss label top right -->
+        <div class="loss-label-s2">
+          Modality-Balanced<br>Contrastive Loss<br>(<span class="math">ℒ<sub>LM</sub></span>)
+        </div>
+
+        <!-- Visual Module Plugin (Stage 2) -->
+        <div class="vmp-s2-container">
+          <div class="vmp-s2-slider"></div>
+          <div class="vmp-s2-box">
+            Visual<br>Module<br>Plugin<br>(Frozen)
+          </div>
+        </div>
+
+        <!-- Vector output labels positioning -->
+        <div class="vec-label-row" style="top: 172px;"><span class="math">vec<sub>q</sub></span></div>
+        <div class="vec-label-row" style="top: 215px;"><span class="math">vec<sub>d<sup>+</sup></sub></span></div>
+        <div class="vec-label-row" style="top: 260px;"><span class="math">vec<sub>d<sub>text-</sub></sub></span></div>
+        <div class="vec-label-row" style="top: 305px;"><span class="math">vec<sub>d<sub>image-</sub></sub></span></div>
+
+        <div style="position: absolute; left: 360px; top: 405px; width: 130px; font-size: 13px; font-weight: bold; line-height: 1.25; text-align: center;">
+          Balanced Hard Negatives<br>(Text &amp; Image)
+        </div>
+
+        <!-- Stage 2 Connections SVG -->
+        <svg class="svg-layer" width="490" height="485">
+          <!-- Arrow from Positive d+ to LM -->
+          <line x1="110" y1="185" x2="142" y2="185" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+          <!-- Arrow from Negative Text d_text- to LM -->
+          <path d="M 110 255 Q 125 255 125 240 T 142 240" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+          <!-- Arrow from Negative Image d_image- to LM -->
+          <path d="M 110 325 C 130 325, 120 280, 142 280" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+          <!-- Arrow from Query q down to LM -->
+          <line x1="230" y1="105" x2="230" y2="152" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+          <!-- Arrow from Loss text label area to LM -->
+          <path d="M 375 105 Q 355 152 322 152" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+          <!-- Arrow from Visual Module Plugin up to LM -->
+          <line x1="230" y1="365" x2="230" y2="350" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+          <!-- Output Arrows with Color Bars -->
+          <!-- Row 1: vec_q -->
+          <line x1="312" y1="185" x2="415" y2="185" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+          <rect x="420" y="172" width="4" height="24" fill="#5494da" />
+
+          <!-- Row 2: vec_d+ -->
+          <line x1="312" y1="228" x2="415" y2="228" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+          <rect x="420" y="215" width="4" height="24" fill="#f6b26b" />
+
+          <!-- Row 3: vec_d_text- -->
+          <line x1="312" y1="273" x2="415" y2="273" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+          <rect x="420" y="260" width="4" height="24" fill="#b4a7d6" />
+
+          <!-- Row 4: vec_d_image- -->
+          <line x1="312" y1="318" x2="415" y2="318" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+          <rect x="420" y="305" width="4" height="24" fill="#d5a6bd" />
+
+          <!-- Connection paths leading to circle on the far right -->
+          <!-- We draw lines starting from the right side of the color bars (x=424) -->
+          <!-- All converge into a single loop / path to the gray circle -->
+          <path d="M 424 185 C 435 185, 435 240, 442 245" fill="none" stroke="#000" stroke-width="1" />
+          <path d="M 424 228 C 432 228, 435 242, 442 245" fill="none" stroke="#000" stroke-width="1" />
+          <path d="M 424 273 C 432 273, 435 248, 442 245" fill="none" stroke="#000" stroke-width="1" />
+          <path d="M 424 318 C 435 318, 435 250, 442 245" fill="none" stroke="#000" stroke-width="1" />
+
+          <!-- Gray Circle on Right -->
+          <circle cx="454" cy="245" r="16" fill="#e6e6e6" stroke="#000" stroke-width="1.5" />
+
+          <!-- Curved lines from/to Gray Circle -->
+          <!-- Upwards to Loss label -->
+          <path d="M 454 229 C 454 180, 445 120, 440 120" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+          <!-- Downwards feedback loop to bottom-right of LM -->
+          <path d="M 454 261 C 454 360, 350 400, 290 355" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+        </svg>
+      </div>
+
+      <!-- INFERENCE PANEL -->
+      <div class="outer-panel inference-panel">
+        <h2 class="section-title centered-title">Inference: Universal Multi-Modal Encoding &amp; Retrieval</h2>
+
+        <!-- Query q -->
+        <div class="inf-query">Query <span class="math">q</span></div>
+
+        <!-- Document Collection -->
+        <div class="inf-doc-container">
+          <div class="inf-doc-box">
+            Document<br>Collection<br><span class="math-bold">ℳ</span>
+          </div>
+          <div class="inf-doc-subtext">(Texts &amp;<br>Images)</div>
+        </div>
+
+        <!-- Encoder Box -->
+        <div class="inf-encoder-box">
+          <strong>T5-ANCE-<br>CLIP<br>Encoder</strong>
+          (Final Model)
+        </div>
+
+        <!-- ANN Search & Retrieval -->
+        <div class="inf-ann-box">
+          <strong>ANN<br>Search &amp;<br>Retrieval</strong>
+        </div>
+
+        <!-- Top-k Results List graphic with matching bar colors -->
+        <div class="inf-results-box">
+          <div class="inf-results-line">
+            <div class="inf-results-bullet" style="background-color: #5494da;"></div>
+            <div class="inf-results-bar"></div>
+          </div>
+          <div class="inf-results-line">
+            <div class="inf-results-bullet" style="background-color: #f6b26b;"></div>
+            <div class="inf-results-bar"></div>
+          </div>
+          <div class="inf-results-line">
+            <div class="inf-results-bullet" style="background-color: #b4a7d6;"></div>
+            <div class="inf-results-bar"></div>
+          </div>
+          <div class="inf-results-line">
+            <div class="inf-results-bullet" style="background-color: #d5a6bd;"></div>
+            <div class="inf-results-bar"></div>
+          </div>
+        </div>
+        <div class="inf-results-label">Top-k<br>Multi-Modal<br>Results</div>
+
+        <!-- Vector output labels on arrows -->
+        <div class="inf-arrow-label" style="top: 72px;"><span class="math">vec<sub>q</sub></span></div>
+        <div class="inf-arrow-label" style="top: 102px;"><span class="math">vec<sub>d</sub></span></div>
+        <div class="inf-arrow-label" style="top: 138px;"><span class="math">vec<sub>d</sub></span></div>
+
+        <!-- Inference Connections SVG -->
+        <svg class="svg-layer" width="490" height="215">
+          <!-- Arrow: Query q to Encoder -->
+          <line x1="85" y1="62" x2="124" y2="62" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+          <!-- Arrow: Doc Collection to Encoder -->
+          <line x1="98" y1="135" x2="124" y2="135" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+          <!-- Three Arrows from Encoder to ANN Search -->
+          <!-- Top Arrow -->
+          <line x1="240" y1="90" x2="284" y2="90" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+          <!-- Middle Arrow -->
+          <line x1="240" y1="118" x2="284" y2="118" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+          <!-- Bottom Arrow -->
+          <line x1="240" y1="145" x2="284" y2="145" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+          <!-- Arrow: ANN Search to Results List -->
+          <line x1="375" y1="100" x2="399" y2="100" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+        </svg>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>

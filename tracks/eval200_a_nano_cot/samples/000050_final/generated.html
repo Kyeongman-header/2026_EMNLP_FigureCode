@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Speech Encoder & Unit Decoder Diagram</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #f5f7f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: "Times New Roman", Times, Baskerville, Georgia, serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    
+    /* Main Canvas Container */
+    .diagram-canvas {
+      width: 1024px;
+      height: 745px;
+      background-color: #ffffff;
+      position: relative;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #e0e0e0;
+    }
+
+    /* Common Box Styles */
+    .box {
+      border: 1.8px solid #000000;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background-color: #ffffff;
+      font-weight: bold;
+      font-size: 16px;
+      color: #000000;
+    }
+    .box-gray {
+      background-color: #ededed;
+    }
+
+    /* Column Container Boxes (Grey Wrappers) */
+    .container-box {
+      position: absolute;
+      border: 1.8px solid #000000;
+      border-radius: 10px;
+      background-color: #ededed;
+    }
+
+    /* Circle Styles */
+    .circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid #000000;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: bold;
+      color: #000000;
+    }
+    .c-orange { background-color: #f38b43; }
+    .c-amber { background-color: #f5b041; }
+    .c-yellow { background-color: #f4cc44; }
+    .c-green { background-color: #60ac5d; }
+    .c-lightgreen { background-color: #acd896; }
+    .c-blue { background-color: #5291cd; }
+    .c-white { background-color: #ffffff; }
+
+    /* --- Speech Encoder Column --- */
+    .speech-encoder-container {
+      left: 15px;
+      top: 310px;
+      width: 305px;
+      height: 375px;
+    }
+    .encoder-title {
+      position: absolute;
+      left: 15px;
+      top: 692px;
+      width: 305px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+    }
+    .x-speech-box {
+      position: absolute;
+      left: 29px;
+      top: 620px;
+      width: 254px;
+      height: 45px;
+    }
+    .subsampling-box {
+      position: absolute;
+      left: 29px;
+      top: 540px;
+      width: 254px;
+      height: 45px;
+    }
+
+    /* Stacked Conformer Layers */
+    .conformer-stack-back {
+      position: absolute;
+      left: 41px;
+      top: 319px;
+      width: 254px;
+      height: 180px;
+      background-color: #d9d9d9;
+      z-index: 5;
+    }
+    .conformer-stack-mid {
+      position: absolute;
+      left: 35px;
+      top: 325px;
+      width: 254px;
+      height: 180px;
+      background-color: #e6e6e6;
+      z-index: 6;
+    }
+    .conformer-stack-front {
+      position: absolute;
+      left: 29px;
+      top: 331px;
+      width: 254px;
+      height: 180px;
+      background-color: #f5f5f5;
+      z-index: 7;
+      display: block;
+    }
+    .conformer-header {
+      text-align: center;
+      margin-top: 10px;
+      font-size: 17px;
+      font-weight: bold;
+    }
+    .global-local-box {
+      position: absolute;
+      left: 15px;
+      top: 48px;
+      width: 220px;
+      height: 112px;
+      background-color: #ffffff;
+      font-size: 16px;
+      line-height: 1.3;
+    }
+
+    /* --- H Box (Above Speech Encoder) --- */
+    .h-label {
+      position: absolute;
+      left: 80px;
+      top: 204px;
+      width: 160px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .h-box {
+      position: absolute;
+      left: 80px;
+      top: 235px;
+      width: 160px;
+      height: 38px;
+      display: flex;
+      gap: 6px;
+    }
+
+    /* --- Decoder Input Box --- */
+    .decoder-input-label {
+      position: absolute;
+      left: 380px;
+      top: 142px;
+      width: 250px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .decoder-input-box {
+      position: absolute;
+      left: 380px;
+      top: 172px;
+      width: 250px;
+      height: 75px;
+      line-height: 1.2;
+      font-size: 15px;
+    }
+
+    /* --- E Box (Middle Sequence) --- */
+    .e-box {
+      position: absolute;
+      left: 380px;
+      top: 285px;
+      width: 620px;
+      height: 38px;
+      background-color: #ffffff;
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      padding: 0 10px;
+    }
+    .e-label {
+      position: absolute;
+      left: 380px;
+      top: 328px;
+      width: 250px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    /* --- Unit Decoder Column --- */
+    .unit-decoder-container {
+      left: 645px;
+      top: 350px;
+      width: 355px;
+      height: 335px;
+    }
+    .decoder-title {
+      position: absolute;
+      left: 645px;
+      top: 692px;
+      width: 355px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+    }
+    .decoder-outer-label {
+      position: absolute;
+      left: 645px;
+      top: 612px;
+      width: 355px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: bold;
+      line-height: 1.2;
+    }
+
+    /* Stacked Decoder Layers */
+    .decoder-stack-back {
+      position: absolute;
+      left: 671px;
+      top: 359px;
+      width: 309px;
+      height: 232px;
+      background-color: #d9d9d9;
+      z-index: 5;
+    }
+    .decoder-stack-mid {
+      position: absolute;
+      left: 665px;
+      top: 365px;
+      width: 309px;
+      height: 232px;
+      background-color: #e6e6e6;
+      z-index: 6;
+    }
+    .decoder-stack-front {
+      position: absolute;
+      left: 659px;
+      top: 371px;
+      width: 309px;
+      height: 232px;
+      background-color: #f5f5f5;
+      z-index: 7;
+    }
+    .decoder-header {
+      text-align: center;
+      margin-top: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      line-height: 1.2;
+    }
+    .decoder-sub-box {
+      position: absolute;
+      left: 15px;
+      width: 279px;
+      height: 42px;
+      background-color: #ffffff;
+      font-size: 15px;
+    }
+    .ff-box { top: 50px; }
+    .cross-attn-box { top: 105px; }
+    .self-attn-box { top: 160px; }
+
+    /* Cross-Attention Conn. Text Overlay */
+    .cross-attn-conn-text {
+      position: absolute;
+      left: 395px;
+      top: 468px;
+      background: #ffffff;
+      padding: 2px 6px;
+      font-size: 15px;
+      font-weight: bold;
+      z-index: 10;
+    }
+
+    /* --- Parallel Alignment Box --- */
+    .alignment-label {
+      position: absolute;
+      left: 645px;
+      top: 172px;
+      width: 360px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .alignment-box {
+      position: absolute;
+      left: 645px;
+      top: 202px;
+      width: 360px;
+      height: 38px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      padding: 0 8px;
+      z-index: 30;
+    }
+
+    /* --- CTC Collapse Box --- */
+    .ctc-box {
+      position: absolute;
+      left: 725px;
+      top: 110px;
+      width: 200px;
+      height: 38px;
+    }
+
+    /* --- Target Discrete Units --- */
+    .target-label {
+      position: absolute;
+      left: 715px;
+      top: 8px;
+      width: 220px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .target-box {
+      position: absolute;
+      left: 735px;
+      top: 38px;
+      width: 180px;
+      height: 38px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Micro typography helpers */
+    sub {
+      font-size: 65%;
+      bottom: -0.2em;
+    }
+    .blank-text {
+      font-size: 7px;
+      font-family: Arial, sans-serif;
+      font-weight: normal;
+    }
+    .dots-text {
+      font-size: 11px;
+      position: relative;
+      top: -2px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="diagram-canvas">
+    
+    <!-- SVG Vector Connections Overlay (drawn behind UI boxes but visible in gaps) -->
+    <svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8;" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Standard Arrow Marker -->
+        <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+        </marker>
+      </defs>
+
+      <!-- Vertical: Speech Encoder Box Inside Connections -->
+      <!-- X Box to Subsampling -->
+      <path d="M 156 620 L 156 591" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+      <!-- Subsampling to Conformer front bottom -->
+      <path d="M 156 540 L 156 517" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+      <!-- Conformer front top to H-Box -->
+      <path d="M 156 331 L 156 279" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Horizontal & Branching Dashed Connections from H-Box -->
+      <!-- H-Box right center to turn point (x=350) -->
+      <path d="M 240 254 L 350 254" stroke="#000000" stroke-width="1.8" stroke-dasharray="5,4" fill="none" />
+      <!-- From turn point up, then right into Decoder Input left center -->
+      <path d="M 350 254 L 350 210 L 374 210" stroke="#000000" stroke-width="1.8" stroke-dasharray="5,4" fill="none" marker-end="url(#arrow)" />
+      <!-- From turn point down, then right into Unit Decoder Cross-Attn left edge -->
+      <path d="M 350 254 L 350 491 L 671 491" stroke="#000000" stroke-width="1.8" stroke-dasharray="5,4" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Decoder Input bottom center to E-Box top center -->
+      <path d="M 505 247 L 505 281" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Unit Decoder top center straight up to Parallel Alignment bottom center (drawn behind E-Box) -->
+      <path d="M 825 350 L 825 246" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Parallel Alignment top center to CTC Collapse bottom center -->
+      <path d="M 825 202 L 825 154" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+
+      <!-- CTC Collapse top center to Target Discrete Units bottom center -->
+      <path d="M 825 110 L 825 82" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+    </svg>
+
+    <!-- ================= SPEECH ENCODER COLUMN ================= -->
+    <div class="container-box speech-encoder-container"></div>
+    <div class="encoder-title">Speech Encoder</div>
+
+    <!-- X (Source Speech) Box -->
+    <div class="box x-speech-box">X (Source Speech)</div>
+
+    <!-- Subsampling Box -->
+    <div class="box subsampling-box">Subsampling (4&times;&darr;)</div>
+
+    <!-- Conformer Layers Stack (3 Layers) -->
+    <div class="box conformer-stack-back"></div>
+    <div class="box conformer-stack-mid"></div>
+    <div class="box conformer-stack-front">
+      <div class="conformer-header">Conformer Layers (<i>L<sub>e</sub></i> &times;)</div>
+      <div class="box global-local-box">
+        Global & Local Features<br>(Attn & Conv)
+      </div>
+    </div>
+
+    <!-- ================= H BOX (Above Speech Encoder) ================= -->
+    <div class="h-label">H = (h<sub>1</sub>, ..., h<sub>N'</sub>)</div>
+    <div class="box h-box">
+      <div class="circle c-orange"></div>
+      <div class="circle c-yellow"></div>
+      <div class="circle c-green"></div>
+      <div class="circle c-blue"></div>
+    </div>
+
+    <!-- ================= DECODER INPUT ================= -->
+    <div class="decoder-input-label">Decoder Input</div>
+    <div class="box box-gray decoder-input-box">
+      Uniform Upsampling (&lambda;&times;)<br>&amp;<br>Positional Encoding
+    </div>
+
+    <!-- ================= E BOX (Middle Sequence) ================= -->
+    <div class="box e-box">
+      <div class="circle c-orange"></div>
+      <div class="circle c-orange"></div>
+      <div class="circle c-orange"></div>
+      <div class="circle c-orange"></div>
+      <div class="circle c-orange"></div>
+      <div class="circle c-yellow"></div>
+      <div class="circle c-yellow"></div>
+      <div class="circle c-yellow"></div>
+      <div class="circle c-yellow"></div>
+      <div class="circle c-yellow"></div>
+      <div class="circle c-green"></div>
+      <div class="circle c-green"></div>
+      <div class="circle c-green"></div>
+      <div class="circle c-green"></div>
+      <div class="circle c-green"></div>
+      <div class="circle c-blue"></div>
+      <div class="circle c-blue"></div>
+      <div class="circle c-blue"></div>
+      <div class="circle c-blue"></div>
+      <div class="circle c-blue"></div>
+    </div>
+    <div class="e-label">E = (e<sub>1</sub>, ..., e<sub>T</sub>)</div>
+
+    <!-- ================= UNIT DECODER COLUMN ================= -->
+    <div class="container-box unit-decoder-container"></div>
+    <div class="decoder-title">Unit Decoder</div>
+    <div class="decoder-outer-label">Non-autoregressive<br>Decoder Layers (<i>L<sub>d</sub></i> &times;)</div>
+
+    <!-- Decoder Layers Stack (3 Layers) -->
+    <div class="box decoder-stack-back"></div>
+    <div class="box decoder-stack-mid"></div>
+    <div class="box decoder-stack-front">
+      <div class="decoder-header">Non-autoregressive<br>Decoder Layers (<i>L<sub>d</sub></i> &times;)</div>
+      <div class="box decoder-sub-box ff-box">Feed-Forward</div>
+      <div class="box decoder-sub-box cross-attn-box">Cross-Attn</div>
+      <div class="box decoder-sub-box self-attn-box">Bidirectional Self-Attn</div>
+    </div>
+
+    <!-- Cross-Attention Conn. Text Box Overlay -->
+    <div class="cross-attn-conn-text">Cross-Attention Conn.</div>
+
+    <!-- ================= PARALLEL ALIGNMENT ================= -->
+    <div class="alignment-label">Parallel Alignment A (<i>T</i> steps)</div>
+    <div class="box alignment-box">
+      <div class="circle c-orange">y<sub>1</sub></div>
+      <div class="circle c-white"><span class="blank-text">blank</span></div>
+      <div class="circle c-amber">y<sub>2</sub></div>
+      <div class="circle c-yellow"></div>
+      <div class="circle c-yellow">y<sub>4</sub></div>
+      <div class="circle c-green"></div>
+      <div class="circle c-green"></div>
+      <div class="circle c-lightgreen"></div>
+      <div class="circle c-blue">y<sub>3</sub></div>
+      <div class="circle c-blue"><span class="dots-text">...</span></div>
+      <div class="circle c-blue">y<sub>6</sub></div>
+    </div>
+
+    <!-- ================= CTC COLLAPSE ================= -->
+    <div class="box ctc-box">CTC Collapse (&beta;)</div>
+
+    <!-- ================= TARGET DISCRETE UNITS ================= -->
+    <div class="target-label">Target Discrete Units Y</div>
+    <div class="box target-box">
+      <div class="circle c-orange">y<sub>1</sub></div>
+      <div class="circle c-amber">y<sub>2</sub></div>
+      <div class="circle c-yellow">y<sub>3</sub></div>
+      <div class="circle c-green">y<sub>4</sub></div>
+      <div class="circle c-green">y<sub>5</sub></div>
+      <div class="circle c-blue">y<sub>6</sub></div>
+    </div>
+
+  </div>
+
+</body>
+</html>

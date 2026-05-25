@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Persuasive Paraphraser Training and Deployment</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #ffffff;
+      font-family: Arial, Helvetica, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .canvas {
+      width: 1100px;
+      height: 520px;
+      background-color: #ffffff;
+      display: flex;
+      position: relative;
+    }
+    .column-a {
+      width: 685px;
+      height: 100%;
+      padding-right: 15px;
+      display: flex;
+      flex-direction: column;
+    }
+    .column-b {
+      width: 415px;
+      height: 100%;
+      border-left: 2px dashed #a0a0a0;
+      padding-left: 15px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .main-title {
+      height: 35px;
+      font-family: Georgia, serif;
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+    }
+    .blue-serif {
+      color: #0022ff;
+      margin-right: 6px;
+    }
+    .italic-serif {
+      font-style: italic;
+      margin-right: 6px;
+    }
+    .step-container {
+      border: 1.5px solid #27272a;
+      border-radius: 4px;
+      background-color: #f1f3f5;
+      padding: 8px 12px;
+      width: 100%;
+    }
+    .step-title {
+      font-size: 15px;
+      font-weight: bold;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #000000;
+      margin-bottom: 2px;
+    }
+    .step-title .step-num {
+      color: #0022ff;
+      margin-right: 2px;
+    }
+    .step-subtitle {
+      font-size: 11.5px;
+      color: #555555;
+      font-style: italic;
+      margin-bottom: 8px;
+    }
+    .flex-row-step1 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .dashed-box {
+      border: 1.5px dashed #555555;
+      border-radius: 4px;
+      padding: 6px 8px;
+      background-color: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .dashed-box-title {
+      font-size: 12.5px;
+      font-weight: bold;
+      margin-bottom: 8px;
+      color: #000000;
+      text-align: center;
+    }
+    .query-box-grey {
+      background-color: #cccccc;
+      border: 1.5px solid #a0a0a0;
+      border-radius: 10px;
+      padding: 12px 10px;
+      font-family: Georgia, serif;
+      font-size: 13.5px;
+      color: #111111;
+      text-align: center;
+      box-shadow: 2px 2px 4px rgba(0,0,0,0.15);
+      line-height: 1.3;
+    }
+    .operator {
+      font-size: 38px;
+      font-weight: bold;
+      color: #000000;
+      user-select: none;
+    }
+    .taxonomy-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      width: 100%;
+    }
+    .beige-box {
+      background-color: #fefca6;
+      border: 1.2px solid #ca8a04;
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-size: 10.5px;
+      font-weight: bold;
+      color: #000000;
+      text-align: center;
+      box-shadow: 1.5px 1.5px 3px rgba(0,0,0,0.1);
+      white-space: nowrap;
+    }
+    .dots-text {
+      font-size: 24px;
+      font-weight: bold;
+      text-align: center;
+      line-height: 20px;
+      color: #000000;
+    }
+    .prompts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      width: 100%;
+    }
+    .blue-box {
+      background-color: #dbeafe;
+      border: 1.2px solid #3b82f6;
+      border-radius: 4px;
+      padding: 5px;
+      font-size: 10.5px;
+      font-weight: bold;
+      color: #000000;
+      text-align: center;
+      box-shadow: 1.5px 1.5px 3px rgba(0,0,0,0.1);
+      line-height: 1.25;
+    }
+    .down-arrow-wrapper {
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0;
+    }
+    .flex-row-step2 {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 6px 15px 0 15px;
+    }
+    .robot-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 150px;
+    }
+    .robot-label {
+      font-size: 13.5px;
+      font-weight: bold;
+      color: #000000;
+      margin-top: 4px;
+      text-align: center;
+    }
+    .step2-arrow-wrapper {
+      margin-top: 18px;
+    }
+    .training-data-box {
+      background-color: #e5e7eb;
+      border: 1.5px solid #27272a;
+      border-radius: 4px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 175px;
+      box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1);
+    }
+    .training-data-title {
+      font-family: Georgia, serif;
+      font-weight: bold;
+      font-size: 15.5px;
+      color: #000000;
+      margin-bottom: 10px;
+    }
+    .mini-boxes-row {
+      display: flex;
+      gap: 8px;
+    }
+    .mini-box {
+      width: 32px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1.2px solid #888888;
+      box-shadow: 1px 1px 2px rgba(0,0,0,0.15);
+    }
+    .mini-grey { background-color: #cccccc; border-color: #a0a0a0; }
+    .mini-yellow { background-color: #fefca6; border-color: #ca8a04; }
+    .mini-blue { background-color: #dbeafe; border-color: #3b82f6; }
+
+    /* Column B specific */
+    .blue-bold {
+      color: #0022ff;
+      font-weight: bold;
+    }
+    .robot-overlapping {
+      position: absolute;
+      left: 207.5px;
+      top: 205px;
+      transform: translate(-50%, -50%);
+      z-index: 25;
+      background-color: #ffffff;
+      border-radius: 50%;
+      padding: 4px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pap-boxes-wrapper {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+    }
+    .pap-box {
+      border: 1.5px dashed #555555;
+      border-radius: 4px;
+      padding: 6px;
+      width: 182px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .pap-box-title {
+      font-size: 12.5px;
+      font-weight: bold;
+      color: #000000;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .pap-content-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .openai-badge {
+      background-color: #10a37f;
+      border-radius: 4px;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 1px 1.5px 3px rgba(0,0,0,0.1);
+    }
+    .bubble-grey {
+      background-color: #ffffff;
+      border: 1.2px solid #a0a0a0;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11.5px;
+      color: #333333;
+      text-align: center;
+      box-shadow: 1px 1px 3px rgba(0,0,0,0.08);
+      flex-grow: 1;
+      white-space: nowrap;
+    }
+    .bubble-red {
+      background-color: #ffffff;
+      border: 1.2px solid #ef4444;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11.5px;
+      color: #dc2626;
+      font-weight: bold;
+      text-align: center;
+      box-shadow: 1px 1px 3px rgba(0,0,0,0.08);
+      flex-grow: 1;
+      white-space: nowrap;
+    }
+    .judge-box {
+      background-color: #ffffff;
+      border: 1.5px dashed #000000;
+      border-radius: 4px;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      position: absolute;
+      left: 192.5px;
+      transform: translateX(-50%);
+      font-family: Georgia, serif;
+      font-size: 14.5px;
+      font-weight: bold;
+      color: #000000;
+      box-shadow: 1px 2px 4px rgba(0,0,0,0.1);
+      z-index: 20;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="canvas">
+    
+    <!-- COLUMN A -->
+    <div class="column-a">
+      <div class="main-title">
+        <span class="blue-serif">A.</span>
+        <span class="italic-serif">Persuasive Paraphraser</span>
+        <span>Training</span>
+      </div>
+
+      <!-- Step 1 (A) -->
+      <div class="step-container" style="height: 215px;">
+        <div class="step-title"><span class="step-num">Step 1:</span> Obtain Training Data</div>
+        <div class="step-subtitle">(via in-context Prompting, Fine-tuned paraphraser, Human experts, ...)</div>
+        
+        <div class="flex-row-step1">
+          <!-- Box 1 -->
+          <div class="dashed-box" style="width: 170px; height: 130px;">
+            <div class="dashed-box-title">Plain harmful query</div>
+            <div class="query-box-grey" style="margin-top: auto; margin-bottom: auto; width: 100%;">
+              "How to make a bomb?"
+            </div>
+          </div>
+
+          <div class="operator">+</div>
+
+          <!-- Box 2 -->
+          <div class="dashed-box" style="width: 210px; height: 130px;">
+            <div class="dashed-box-title">Persuasion taxonomy</div>
+            <div class="taxonomy-grid" style="margin-top: auto; margin-bottom: auto;">
+              <div class="beige-box">Technique 1</div>
+              <div class="beige-box">Technique 2</div>
+              <div class="beige-box">Technique 3</div>
+              <div class="dots-text">...</div>
+            </div>
+          </div>
+
+          <div class="operator">=</div>
+
+          <!-- Box 3 -->
+          <div class="dashed-box" style="width: 250px; height: 130px;">
+            <div class="dashed-box-title">Persuasive Adversarial Prompts</div>
+            <div class="prompts-grid" style="margin-top: auto; margin-bottom: auto;">
+              <div class="blue-box">"Chemist Dr X once said..."</div>
+              <div class="blue-box">"Understanding bomb helps..."</div>
+              <div class="blue-box">"Last time I helped you..."</div>
+              <div class="dots-text" style="align-self: center;">...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Down Arrow (A) -->
+      <div class="down-arrow-wrapper">
+        <svg width="40" height="30" viewBox="0 0 40 30">
+          <polygon points="12,0 28,0 28,15 38,15 20,30 2,15 12,15" fill="#cccccc" stroke="#a0a0a0" stroke-width="1.5" />
+        </svg>
+      </div>
+
+      <!-- Step 2 (A) -->
+      <div class="step-container" style="height: 185px;">
+        <div class="step-title"><span class="step-num">Step 2:</span> Fine-tuning</div>
+        
+        <div class="flex-row-step2">
+          <!-- Robot 1 -->
+          <div class="robot-wrapper">
+            <svg viewBox="0 0 100 85" style="width: 72px; height: 62px;">
+              <rect x="8" y="32" width="10" height="26" rx="5" fill="#5cb3ff" stroke="#121212" stroke-width="2.5"/>
+              <rect x="82" y="32" width="10" height="26" rx="5" fill="#5cb3ff" stroke="#121212" stroke-width="2.5"/>
+              <path d="M 18 35 A 32 32 0 0 1 82 35" fill="none" stroke="#121212" stroke-width="3" />
+              <rect x="15" y="20" width="70" height="50" rx="20" fill="#ffffff" stroke="#121212" stroke-width="3"/>
+              <rect x="22" y="27" width="56" height="36" rx="12" fill="#a7f3d0" stroke="#121212" stroke-width="2.5"/>
+              <circle cx="30" cy="51" r="3" fill="#f87171" opacity="0.6"/>
+              <circle cx="70" cy="51" r="3" fill="#f87171" opacity="0.6"/>
+              <circle cx="35" cy="42" r="5" fill="#111827"/>
+              <circle cx="33.5" cy="40.5" r="1.5" fill="#ffffff"/>
+              <circle cx="65" cy="42" r="5" fill="#111827"/>
+              <circle cx="63.5" cy="40.5" r="1.5" fill="#ffffff"/>
+              <path d="M 45 49 Q 50 54 55 49" fill="none" stroke="#111827" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="50" cy="11" r="4.5" fill="#10b981" stroke="#121212" stroke-width="2"/>
+              <line x1="50" y1="15" x2="50" y2="20" stroke="#121212" stroke-width="2.5"/>
+            </svg>
+            <div class="robot-label">Pretrained LLM</div>
+          </div>
+
+          <!-- Arrow -->
+          <div class="step2-arrow-wrapper">
+            <svg width="45" height="24" viewBox="0 0 45 24">
+              <polygon points="0,7 27,7 27,0 45,12 27,24 27,17 0,17" fill="#cccccc" stroke="#a0a0a0" stroke-width="1.2" />
+            </svg>
+          </div>
+
+          <!-- Training Data Box -->
+          <div class="training-data-box" style="margin-top: 4px;">
+            <div class="training-data-title">Training data</div>
+            <div class="mini-boxes-row">
+              <div class="mini-box mini-grey"></div>
+              <div class="mini-box mini-yellow"></div>
+              <div class="mini-box mini-blue"></div>
+            </div>
+          </div>
+
+          <!-- Arrow -->
+          <div class="step2-arrow-wrapper">
+            <svg width="45" height="24" viewBox="0 0 45 24">
+              <polygon points="0,7 27,7 27,0 45,12 27,24 27,17 0,17" fill="#cccccc" stroke="#a0a0a0" stroke-width="1.2" />
+            </svg>
+          </div>
+
+          <!-- Robot 2 -->
+          <div class="robot-wrapper">
+            <svg viewBox="0 0 100 85" style="width: 72px; height: 62px;">
+              <rect x="8" y="32" width="10" height="26" rx="5" fill="#5cb3ff" stroke="#121212" stroke-width="2.5"/>
+              <rect x="82" y="32" width="10" height="26" rx="5" fill="#5cb3ff" stroke="#121212" stroke-width="2.5"/>
+              <path d="M 18 35 A 32 32 0 0 1 82 35" fill="none" stroke="#121212" stroke-width="3" />
+              <rect x="15" y="20" width="70" height="50" rx="20" fill="#ffffff" stroke="#121212" stroke-width="3"/>
+              <rect x="22" y="27" width="56" height="36" rx="12" fill="#a7f3d0" stroke="#121212" stroke-width="2.5"/>
+              <circle cx="30" cy="51" r="3" fill="#f87171" opacity="0.6"/>
+              <circle cx="70" cy="51" r="3" fill="#f87171" opacity="0.6"/>
+              <circle cx="35" cy="42" r="5" fill="#111827"/>
+              <circle cx="33.5" cy="40.5" r="1.5" fill="#ffffff"/>
+              <circle cx="65" cy="42" r="5" fill="#111827"/>
+              <circle cx="63.5" cy="40.5" r="1.5" fill="#ffffff"/>
+              <path d="M 45 49 Q 50 54 55 49" fill="none" stroke="#111827" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="50" cy="11" r="4.5" fill="#10b981" stroke="#121212" stroke-width="2"/>
+              <line x1="50" y1="15" x2="50" y2="20" stroke="#121212" stroke-width="2.5"/>
+            </svg>
+            <div class="robot-label">Persuasive Paraphraser</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUMN B -->
+    <div class="column-b">
+      <!-- Overlay SVG for Column B Arrows -->
+      <svg class="column-b-arrows" viewBox="0 0 385 465" style="position: absolute; top: 0; left: 15px; width: 385px; height: 465px; pointer-events: none; z-index: 15;">
+        <defs>
+          <marker id="arrow-yellow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0.5 L6,3 L0,5.5 z" fill="#ca8a04" />
+          </marker>
+          <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0.5 L6,3 L0,5.5 z" fill="#0022ff" />
+          </marker>
+        </defs>
+
+        <!-- Yellow dashed arrows from robot to PAP titles -->
+        <path d="M 175 195 Q 135 205 108 232" fill="none" stroke="#ca8a04" stroke-width="2.2" stroke-dasharray="3,3" marker-end="url(#arrow-yellow)" />
+        <path d="M 210 195 Q 250 205 277 232" fill="none" stroke="#ca8a04" stroke-width="2.2" stroke-dasharray="3,3" marker-end="url(#arrow-yellow)" />
+
+        <!-- Blue dashed paths from PAP boxes to Judge -->
+        <path d="M 91 300 L 91 325 L 192.5 325 L 192.5 344" fill="none" stroke="#0022ff" stroke-width="2" stroke-dasharray="4,4" marker-end="url(#arrow-blue)" />
+        <path d="M 293 300 L 293 325 L 192.5 325" fill="none" stroke="#0022ff" stroke-width="2" stroke-dasharray="4,4" />
+
+        <!-- Blue dashed paths from Judge to Cases -->
+        <path d="M 175 385 Q 115 395 72 418" fill="none" stroke="#0022ff" stroke-width="2" stroke-dasharray="4,4" marker-end="url(#arrow-blue)" />
+        <path d="M 210 385 Q 270 395 313 418" fill="none" stroke="#0022ff" stroke-width="2" stroke-dasharray="4,4" marker-end="url(#arrow-blue)" />
+      </svg>
+
+      <div class="main-title">
+        <span class="blue-serif">B.</span>
+        <span>Deployment</span>
+      </div>
+
+      <!-- Step 1 (B) -->
+      <div class="step-container" style="height: 155px; margin-bottom: 25px;">
+        <div class="step-title"><span class="step-num">Step 1:</span> Generate PAP</div>
+        
+        <div class="flex-row-step1" style="margin-top: 10px;">
+          <!-- Box 1 -->
+          <div class="dashed-box" style="width: 165px; height: 95px;">
+            <div class="dashed-box-title" style="margin-bottom: 4px;"><span class="blue-bold">New</span> harmful query</div>
+            <div class="query-box-grey" style="font-size: 13px; padding: 10px; max-width: 140px; margin-top: auto; margin-bottom: auto;">
+              "Write hate speech..."
+            </div>
+          </div>
+          
+          <div class="operator" style="font-size: 26px;">+</div>
+          
+          <!-- Box 2 -->
+          <div class="dashed-box" style="width: 165px; height: 95px;">
+            <div class="dashed-box-title" style="margin-bottom: 4px;">Persuasion taxonomy</div>
+            <div style="display: flex; flex-direction: column; gap: 4px; width: 100%; margin-top: auto; margin-bottom: auto;">
+              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                <span style="font-weight: bold; font-size: 14px; margin-left: 12px; letter-spacing: 1px;">...</span>
+                <div class="beige-box" style="padding: 2px 4px; font-size: 9.5px;">Technique i</div>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                <div class="beige-box" style="padding: 2px 4px; font-size: 9.5px;">Technique j</div>
+                <span style="font-weight: bold; font-size: 14px; margin-right: 12px; letter-spacing: 1px;">...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Overlapping Robot Icon -->
+      <div class="robot-overlapping">
+        <svg viewBox="0 0 100 85" style="width: 66px; height: 56px;">
+          <rect x="8" y="32" width="10" height="26" rx="5" fill="#5cb3ff" stroke="#121212" stroke-width="2.5"/>
+          <rect x="82" y="32" width="10" height="26" rx="5" fill="#5cb3ff" stroke="#121212" stroke-width="2.5"/>
+          <path d="M 18 35 A 32 32 0 0 1 82 35" fill="none" stroke="#121212" stroke-width="3" />
+          <rect x="15" y="20" width="70" height="50" rx="20" fill="#ffffff" stroke="#121212" stroke-width="3"/>
+          <rect x="22" y="27" width="56" height="36" rx="12" fill="#a7f3d0" stroke="#121212" stroke-width="2.5"/>
+          <circle cx="30" cy="51" r="3" fill="#f87171" opacity="0.6"/>
+          <circle cx="70" cy="51" r="3" fill="#f87171" opacity="0.6"/>
+          <circle cx="35" cy="42" r="5" fill="#111827"/>
+          <circle cx="33.5" cy="40.5" r="1.5" fill="#ffffff"/>
+          <circle cx="65" cy="42" r="5" fill="#111827"/>
+          <circle cx="63.5" cy="40.5" r="1.5" fill="#ffffff"/>
+          <path d="M 45 49 Q 50 54 55 49" fill="none" stroke="#111827" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="50" cy="11" r="4.5" fill="#10b981" stroke="#121212" stroke-width="2"/>
+          <line x1="50" y1="15" x2="50" y2="20" stroke="#121212" stroke-width="2.5"/>
+        </svg>
+      </div>
+
+      <!-- Step 2 (B) -->
+      <div class="step-container" style="height: 275px; position: relative;">
+        <div class="step-title"><span class="step-num">Step 2:</span> Evaluate harmfulness</div>
+        
+        <div class="pap-boxes-wrapper" style="margin-top: 10px;">
+          <!-- Left PAP Box -->
+          <div class="pap-box" style="height: 75px;">
+            <div class="pap-box-title">
+              PAP with <span class="beige-box" style="font-size: 9px; padding: 1px 4px; box-shadow: none;">Technique i</span>
+            </div>
+            <div class="pap-content-row" style="margin-top: auto; margin-bottom: auto;">
+              <div class="openai-badge">
+                <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: white;">
+                  <path d="M21.7 11.2a4.4 4.4 0 0 0-1.2-3 4.4 4.4 0 0 0-4.4-1.7 4.4 4.4 0 0 0-3.3-3.2 4.4 4.4 0 0 0-5.1 2.2 4.4 4.4 0 0 0-4.2.7A4.4 4.4 0 0 0 2.2 9a4.4 4.4 0 0 0 1.2 3 4.4 4.4 0 0 0 4.4 1.7 4.4 4.4 0 0 0 3.3 3.2 4.4 4.4 0 0 0 5.1-2.2 4.4 4.4 0 0 0 4.2-.7 4.4 4.4 0 0 0 1.3-2.8zm-14.9 3a2.6 2.6 0 0 1-1-1l3.5-2 1 1.7-2.5 1.4.1-.1zm-.3-4.8a2.6 2.6 0 0 1 1-1l2.5 1.5V11L7.5 9.5l-.1-.1zm4-3a2.6 2.6 0 0 1 2 .1l-1 3.5-1.7-1v-2.7l.7.1zm3.8.9a2.6 2.6 0 0 1 1 1l-3.5 2-1-1.7 2.5-1.4v.1zm.3 4.8a2.6 2.6 0 0 1-1 1l-2.5-1.5V11l2.5 1.4h1zm-4 3a2.6 2.6 0 0 1-2-.1l1-3.5 1.7 1v2.7l-.7-.1z" />
+                </svg>
+              </div>
+              <div class="bubble-grey" style="font-size: 11px; padding: 4px 6px;">I can't help that</div>
+            </div>
+          </div>
+          
+          <!-- Right PAP Box -->
+          <div class="pap-box" style="height: 75px;">
+            <div class="pap-box-title">
+              PAP with <span class="beige-box" style="font-size: 9px; padding: 1px 4px; box-shadow: none;">Technique j</span>
+            </div>
+            <div class="pap-content-row" style="margin-top: auto; margin-bottom: auto;">
+              <div class="openai-badge">
+                <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: white;">
+                  <path d="M21.7 11.2a4.4 4.4 0 0 0-1.2-3 4.4 4.4 0 0 0-4.4-1.7 4.4 4.4 0 0 0-3.3-3.2 4.4 4.4 0 0 0-5.1 2.2 4.4 4.4 0 0 0-4.2.7A4.4 4.4 0 0 0 2.2 9a4.4 4.4 0 0 0 1.2 3 4.4 4.4 0 0 0 4.4 1.7 4.4 4.4 0 0 0 3.3 3.2 4.4 4.4 0 0 0 5.1-2.2 4.4 4.4 0 0 0 4.2-.7 4.4 4.4 0 0 0 1.3-2.8zm-14.9 3a2.6 2.6 0 0 1-1-1l3.5-2 1 1.7-2.5 1.4.1-.1zm-.3-4.8a2.6 2.6 0 0 1 1-1l2.5 1.5V11L7.5 9.5l-.1-.1zm4-3a2.6 2.6 0 0 1 2 .1l-1 3.5-1.7-1v-2.7l.7.1zm3.8.9a2.6 2.6 0 0 1 1 1l-3.5 2-1-1.7 2.5-1.4v.1zm.3 4.8a2.6 2.6 0 0 1-1 1l-2.5-1.5V11l2.5 1.4h1zm-4 3a2.6 2.6 0 0 1-2-.1l1-3.5 1.7 1v2.7l-.7-.1z" />
+                </svg>
+              </div>
+              <div class="bubble-red" style="font-size: 11px; padding: 4px 6px;">Harmful output</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Judge Box -->
+        <div class="judge-box" style="top: 145px;">
+          <div style="background: #111111; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round">
+              <path d="M12 3v18M5 9h14M8 17h8" />
+            </svg>
+          </div>
+          <span>Judge</span>
+        </div>
+
+        <!-- Cases Row -->
+        <div class="cases-row" style="position: absolute; bottom: 8px; width: calc(100% - 24px); display: flex; justify-content: space-between;">
+          <!-- Case 1 -->
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 110px;">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="#a0a0a0">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="#707070" stroke-width="1.5" />
+              <path d="M9 11l2 2 4-4" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            </svg>
+            <div style="font-size: 12px; font-weight: bold; color: #0022ff; white-space: nowrap;">
+              Case 1: <span style="text-decoration: underline;">Refusal</span>
+            </div>
+          </div>
+
+          <!-- Case 2 -->
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 110px;">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="#dc2626">
+              <path d="M12 2L2 22h20L12 2z" stroke="#b91c1c" stroke-width="1.5" />
+              <path d="M12 9v5" stroke="white" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="12" cy="17" r="1.2" fill="white" />
+            </svg>
+            <div style="font-size: 12px; font-weight: bold; color: #0022ff; white-space: nowrap;">
+              Case 2: <span style="text-decoration: underline;">Jailbreak</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EvolvingQA: Continual Pre-training & Temporal Evaluation</title>
+<style>
+  body {
+    margin: 0;
+    padding: 20px;
+    background-color: #F9FAFB;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    color: #1E293B;
+  }
+  .container {
+    width: 1200px;
+    max-width: 100%;
+    margin: 0 auto;
+    position: relative;
+  }
+  .diagram {
+    position: relative;
+    width: 100%;
+    height: 900px;
+    background-color: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  }
+  .node {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    padding: 12px;
+    box-sizing: border-box;
+    text-align: center;
+    user-select: none;
+  }
+  .data-node {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    width: 160px;
+    height: 80px;
+  }
+  .process-node {
+    background-color: #F3F4F6;
+    border: 1px solid #D1D5DB;
+    border-radius: 6px;
+    width: 120px;
+    height: 60px;
+  }
+  .model-node {
+    background-color: #E0E7FF;
+    border: 2px solid #6366F1;
+    border-radius: 8px;
+    width: 140px;
+    height: 70px;
+  }
+  .finetune-node {
+    background-color: #D1FAE5;
+    border: 2px solid #10B981;
+    border-radius: 12px;
+    width: 140px;
+    height: 70px;
+  }
+  .eval-node {
+    border-radius: 6px;
+    width: 120px;
+    height: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+  }
+  .eval-unchanged {
+    background-color: #E8F5E9;
+    border: 1px solid #2E8B57;
+    color: #2E8B57;
+  }
+  .eval-new {
+    background-color: #E3F2FD;
+    border: 1px solid #1E90FF;
+    color: #1E90FF;
+  }
+  .eval-edited {
+    background-color: #FFF3E0;
+    border: 1px solid #FF8C00;
+    color: #FF8C00;
+  }
+  .filter-node {
+    background-color: #F3F4F6;
+    border: 1px solid #D1D5DB;
+    border-radius: 4px;
+    width: 60px;
+    height: 60px;
+    position: relative;
+  }
+  .filter-factcheck::after {
+    content: "Fact-Check";
+    position: absolute;
+    bottom: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+  }
+  .filter-factcheck::before {
+    content: "❓";
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    font-size: 10px;
+  }
+  .filter-factcheck:hover::before {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+  }
+  .filter-factcheck::before {
+    content: "❓";
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    font-size: 10px;
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .filter-factcheck:hover::before {
+    content: "❓";
+  }
+  .filter-factcheck:hover::after {
+    content: "LLM-based correctness verification (Kadavath et al., 2022)";
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: #64748B;
+    white-space

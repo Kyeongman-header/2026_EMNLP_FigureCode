@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AdaRewriter: Prompting-based CQR with Best-of-N</title>
+<style>
+  :root{
+    --ink:#172033;
+    --muted:#536171;
+    --blue:#2468b2;
+    --blue2:#e9f2ff;
+    --teal:#0f8b8d;
+    --teal2:#e8fbfb;
+    --violet:#7a4cc2;
+    --violet2:#f2ecff;
+    --orange:#c56a12;
+    --orange2:#fff4e6;
+    --green:#218653;
+    --green2:#eaf8f0;
+    --line:#8fa1b5;
+    --panel:#f7f9fc;
+    --paper:#ffffff;
+  }
+  html,body{margin:0;background:#eef2f7;font-family:Arial,Helvetica,sans-serif;color:var(--ink);}
+  .wrap{width:1400px;height:850px;margin:0 auto;background:var(--paper);box-sizing:border-box;padding:26px 34px 30px 34px;}
+  .title{font-size:28px;font-weight:800;letter-spacing:.2px;text-align:center;margin:0 0 18px;color:#101827;}
+  .subtitle{font-size:14px;text-align:center;color:var(--muted);margin-top:-10px;margin-bottom:12px;}
+  svg{display:block;width:1332px;height:755px;}
+  .panel{fill:var(--panel);stroke:#d5dde8;stroke-width:1.5;rx:20;}
+  .panel-title{font-size:18px;font-weight:800;letter-spacing:.5px;}
+  .panel-note{font-size:12px;font-weight:600;fill:var(--muted);}
+  .box{stroke-width:2;rx:12;filter:url(#shadow);}
+  .box-blue{fill:var(--blue2);stroke:var(--blue);}
+  .box-teal{fill:var(--teal2);stroke:var(--teal);}
+  .box-violet{fill:var(--violet2);stroke:var(--violet);}
+  .box-orange{fill:var(--orange2);stroke:var(--orange);}
+  .box-green{fill:var(--green2);stroke:var(--green);}
+  .box-gray{fill:#f4f6f9;stroke:#6f7c8b;}
+  .label{font-size:15px;font-weight:700;fill:var(--ink);}
+  .small{font-size:13px;font-weight:500;fill:#263445;}
+  .tiny{font-size:11px;font-weight:600;fill:var(--muted);}
+  .math{font-family:Arial,Helvetica,sans-serif;font-style:italic;}
+  .candidate{fill:#fff;stroke:#9aa9bb;stroke-width:1.5;rx:18;}
+  .candidateText{font-size:15px;font-weight:700;fill:#202b3a;}
+  .arrow{stroke:#64758a;stroke-width:2.2;fill:none;marker-end:url(#arrow);}
+  .arrow-soft{stroke:#8a9aad;stroke-width:1.8;fill:none;marker-end:url(#arrowSoft);}
+  .side-note{font-size:12px;font-weight:600;fill:#5c6c7d;}
+  .badge{rx:14;stroke-width:1.4;}
+  .badge-text{font-size:12px;font-weight:800;letter-spacing:.4px;}
+  .shared{stroke:#b84a62;stroke-width:2;stroke-dasharray:7 6;fill:none;rx:16;}
+  .shared-label{font-size:12px;font-weight:800;fill:#9f2f45;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="title">AdaRewriter: Prompting-based Conversational Query Reformulation with Best-of-N</h1>
+  <div class="subtitle">Implicit reward construction during training and plug-and-play reward-guided selection during inference</div>
+
+  <svg viewBox="0 0 1332 755" role="img" aria-label="AdaRewriter methodology diagram">
+    <defs>
+      <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+        <path d="M2,2 L10,6 L2,10 Z" fill="#64758a"></path>
+      </marker>
+      <marker id="arrowSoft" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto" markerUnits="strokeWidth">
+        <path d="M2,2 L9,5.5 L2,9 Z" fill="#8a9aad"></path>
+      </marker>
+      <filter id="shadow" x="-8%" y="-8%" width="116%" height="125%">
+        <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#1b2738" flood-opacity=".13"/>
+      </filter>
+    </defs>
+
+    <!-- Panels -->
+    <rect class="panel" x="8" y="10" width="646" height="725" rx="20"></rect>
+    <rect class="panel" x="678" y="10" width="646" height="725" rx="20"></rect>
+
+    <text class="panel-title" x="34" y="45" fill="#1b5fa8">TRAINING</text>
+    <text class="panel-note" x="139" y="45">implicit reward construction</text>
+    <text class="panel-title" x="704" y="45" fill="#177a54">INFERENCE</text>
+    <text class="panel-note" x="815" y="45">Best-of-N query reformulation</text>
+
+    <!-- TRAINING FLOW -->
+    <rect class="box box-blue" x="120" y="72" width="210" height="70" rx="12"></rect>
+    <text class="label" x="225" y="101" text-anchor="middle">Conversational input</text>
+    <text class="small" x="225" y="123" text-anchor="middle">current <tspan class="math">q</tspan> + history <tspan class="math">H</tspan></text>
+
+    <path class="arrow" d="M225 142 L225 194"></path>
+    <text class="side-note" x="244" y="169">prompt = instructions <tspan class="math">I</tspan> + few-shot <tspan class="math">D</tspan> + {<tspan class="math">q,H</tspan>}</text>
+
+    <rect class="box box-teal" x="120" y="194" width="210" height="72" rx="12"></rect>
+    <text class="label" x="225" y="224" text-anchor="middle">Vanilla LLM</text>
+    <text class="small" x="225" y="246" text-anchor="middle">generate <tspan class="math">n</tspan> rewrites</text>
+
+    <path class="arrow" d="M225 266 L225 306"></path>
+    <rect class="candidate" x="88" y="306" width="274" height="42" rx="18"></rect>
+    <text class="candidateText" x="225" y="333" text-anchor="middle">{ <tspan class="math">S</tspan>(1), <tspan class="math">S</tspan>(2), ... , <tspan class="math">S</tspan>(<tspan class="math">n</tspan>) }</text>
+
+    <path class="arrow" d="M225 348 L225 388"></path>
+
+    <rect class="box box-orange" x="48" y="388" width="565" height="128" rx="12"></rect>
+    <text class="label" x="330" y="416" text-anchor="middle">End-to-end ranking assessment</text>
+    <text class="small" x="330" y="440" text-anchor="middle">retrieve with each <tspan class="math">S</tspan>(<tspan class="math">i</tspan>) against gold passage <tspan class="math">p</tspan></text>
+    <text class="small" x="330" y="464" text-anchor="middle">dense rank <tspan class="math">r</tspan><tspan baseline-shift="sub" font-size="10">s</tspan>(<tspan class="math">S</tspan>(<tspan class="math">i</tspan>),<tspan class="math">p</tspan>) + sparse rank <tspan class="math">r</tspan><tspan baseline-shift="sub" font-size="10">d</tspan>(<tspan class="math">S</tspan>(<tspan class="math">i</tspan>),<tspan class="math">p</tspan>)</text>
+    <text class="small" x="330" y="489" text-anchor="middle">fusion: <tspan class="math">M</tspan>(<tspan class="math">S</tspan>(<tspan class="math">i</tspan>)) = 1/<tspan class="math">r</tspan><tspan baseline-shift="sub" font-size="10">s</tspan> + 1/<tspan class="math">r</tspan><tspan baseline-shift="sub" font-size="10">d</tspan></text>
+
+    <path class="arrow" d="M330 516 L330 554"></path>
+    <rect class="candidate" x="102" y="554" width="456" height="42" rx="18"></rect>
+    <text class="candidateText" x="330" y="581" text-anchor="middle">ranked candidates: top &nbsp; &gt; &nbsp; ... &nbsp; &gt; &nbsp; bottom</text>
+    <text class="side-note" x="358" y="620">relative order signals</text>
+
+    <path class="arrow" d="M330 596 L330 635"></path>
+    <rect class="box box-violet" x="48" y="635" width="565" height="88" rx="12"></rect>
+    <text class="label" x="330" y="661" text-anchor="middle">Reward model <tspan class="math">g</tspan><tspan baseline-shift="sub" font-size="10">θ</tspan>  (BERT-sized)</text>
+    <text class="small" x="330" y="684" text-anchor="middle">input: <tspan class="math">S</tspan>(<tspan class="math">i</tspan>), {<tspan class="math">q,H</tspan>} → score <tspan class="math">r</tspan><tspan baseline-shift="sub" font-size="10">i</tspan>; train with contrastive ranking loss</text>
+    <text class="small" x="330" y="706" text-anchor="middle">enforce: <tspan class="math">r</tspan><tspan baseline-shift="sub" font-size="10">top</tspan> higher than <tspan class="math">r</tspan><tspan baseline-shift="sub" font-size="10">bottom</tspan> + margin</text>
+
+    <!-- Shared reward model bridge -->
+    <path class="arrow-soft" d="M613 679 C645 679, 652 679, 686 679"></path>
+    <rect class="badge" x="568" y="611" width="204" height="29" fill="#fff2f5" stroke="#b84a62"></rect>
+    <text class="badge-text" x="670" y="630" text-anchor="middle" fill="#9f2f45">trained reward reused</text>
+
+    <!-- INFERENCE FLOW -->
+    <rect class="box box-blue" x="867" y="72" width="210" height="70" rx="12"></rect>
+    <text class="label" x="972" y="101" text-anchor="middle">Conversational input</text>
+    <text class="small" x="972" y="123" text-anchor="middle">current <tspan class="math">q</tspan> + history <tspan class="math">H</tspan></text>
+
+    <path class="arrow" d="M972 142 L972 190"></path>
+    <text class="side-note" x="990" y="169">prompt = <tspan class="math">I</tspan> + <tspan class="math">D</tspan> + {<tspan class="math">q,H</tspan>}</text>
+
+    <rect class="box box-teal" x="867" y="190" width="210" height="86" rx="12"></rect>
+    <text class="label" x="972" y="218" text-anchor="middle">LLM / API / local</text>
+    <text class="small" x="972" y="240" text-anchor="middle">generate <tspan class="math">N</tspan> rewrites</text>
+    <text class="small" x="972" y="262" text-anchor="middle"><tspan class="math">N</tspan> = test-time budget</text>
+
+    <path class="arrow" d="M972 276 L972 318"></path>
+    <rect class="candidate" x="835" y="318" width="274" height="42" rx="18"></rect>
+    <text class="candidateText" x="972" y="345" text-anchor="middle">{ <tspan class="math">S</tspan>(1), <tspan class="math">S</tspan>(2), ... , <tspan class="math">S</tspan>(<tspan class="math">N</tspan>) }</text>
+
+    <path class="arrow" d="M972 360 L972 400"></path>
+    <rect class="box box-violet" x="867" y="400" width="210" height="72" rx="12"></rect>
+    <text class="label" x="972" y="430" text-anchor="middle">Trained reward <tspan class="math">g</tspan><tspan baseline-shift="sub" font-size="10">θ</tspan></text>
+    <text class="small" x="972" y="452" text-anchor="middle">score each <tspan class="math">S</tspan>(<tspan class="math">j</tspan>)</text>
+
+    <path class="arrow" d="M972 472 L972 510"></path>
+    <rect class="box box-orange" x="776" y="510" width="392" height="80" rx="12"></rect>
+    <text class="label" x="972" y="538" text-anchor="middle">Select best rewrite</text>
+    <text class="small" x="972" y="563" text-anchor="middle"><tspan class="math">S*</tspan> = <tspan class="math">S</tspan>(<tspan class="math">k</tspan>), &nbsp;<tspan class="math">k</tspan> = argmax<tspan baseline-shift="sub" font-size="10">j</tspan> <tspan class="math">g</tspan><tspan baseline-shift="sub" font-size="10">θ</tspan>(<tspan class="math">S</tspan>(<tspan class="math">j</tspan>), <tspan class="math">q,H</tspan>)</text>
+
+    <path class="arrow" d="M972 590 L972 625"></path>
+    <rect class="box box-gray" x="867" y="625" width="210" height="64" rx="12"></rect>
+    <text class="label" x="972" y="652" text-anchor="middle">Conversational search</text>
+    <text class="small" x="972" y="674" text-anchor="middle">retrieve passages</text>
+
+    <path class="arrow" d="M972 689 L972 706"></path>
+    <rect class="box box-green" x="867" y="706" width="210" height="44" rx="12"></rect>
+    <text class="label" x="972" y="726" text-anchor="middle">Improved results</text>
+    <text class="tiny" x="972" y="742" text-anchor="middle">relevant passages</text>
+
+    <!-- Extra semantic badges -->
+    <rect class="badge" x="390" y="74" width="178" height="30" fill="#eef6ff" stroke="#2468b2"></rect>
+    <text class="badge-text" x="479" y="94" text-anchor="middle" fill="#1b5fa8">offline supervision</text>
+    <rect class="badge" x="1126" y="74" width="150" height="30" fill="#eaf8f0" stroke="#218653"></rect>
+    <text class="badge-text" x="1201" y="94" text-anchor="middle" fill="#177a54">plug-and-play</text>
+  </svg>
+</div>
+</body>
+</html>

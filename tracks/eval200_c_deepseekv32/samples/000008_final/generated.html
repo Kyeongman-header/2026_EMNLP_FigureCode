@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid QA System Analysis</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: white;
+            color: #333;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+        .diagram-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 60px;
+            max-width: 1400px;
+            width: 100%;
+        }
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #222;
+            width: 100%;
+        }
+        .frameworks-comparison {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            width: 1200px;
+            gap: 30px;
+        }
+        .framework-panel {
+            width: 380px;
+            background-color: #F7F7F7;
+            border: 2px solid #E0E0E0;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+        .framework-panel h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        .framework-panel .flow {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #555;
+        }
+        .hybrid-system {
+            width: 1000px;
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            grid-template-rows: 70px 80px 100px 40px 80px 60px;
+            gap: 10px;
+            position: relative;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 12px;
+            border: 1px solid #ddd;
+        }
+        .component-node {
+            border-radius: 8px;
+            border: 2px solid;
+            background-color: #F7F7F7;
+            padding: 15px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: 600;
+            font-size: 16px;
+        }
+        .component-node .math {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-top: 5px;
+            font-weight: normal;
+        }
+        .component-retriever { border-color: #4A90E2; color: #4A90E2; }
+        .component-generator { border-color: #F5A623; color: #F5A623; }
+        .component-reader {
+            border-color: #9013FE;
+            color: #9013FE;
+            padding: 25px;
+            grid-column: 5 / span 4;
+            grid-row: 3;
+        }
+        .data-context, .data-answer {
+            border-radius: 8px;
+            border: 2px solid;
+            background-color: #F7F7F7;
+            padding: 15px;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .data-context.retrieved, .data-answer.from-retrieved { border-color: #4A90E2; color: #4A90E2; }
+        .data-context.generated, .data-answer.from-generated { border-color: #F5A623; color: #F5A623; }
+        .data-answer.final { border-color: #9013FE; color: #9013FE; }
+        .component-question {
+            grid-column: 2;
+            grid-row: 1;
+            font-family: 'Courier New', monospace;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .evaluation-metric {
+            grid-column: 4 / span 6;
+            grid-row: 6;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            padding: 10px;
+            background-color: #f0f0f0;
+            border-radius: 6px;
+        }
+        .dataset-pipeline {
+            width: 1200px;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+        }
+        .pipeline-step {
+            display: flex;
+            flex-direction: row;
+            gap: 50px;
+        }
+        .step-label {
+            width: 200px;
+            background-color: #50E3C2;
+            color: #000;
+            padding: 10px 20px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+        }
+        .step-content {
+            flex: 1;
+            background-color: #F9F9F9;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            min-height: 120px;
+            position: relative;
+        }
+        .process-box {
+            border: 2px solid #50E3C2;
+            background-color: #F7F7F7;
+            border-radius: 6px;
+            padding: 12px 20px;
+            text-align: center;
+            font-weight: 600;
+            position: absolute;
+        }
+        .process-diamond {
+            width: 60px;
+            height: 60px;
+            border: 2px solid #50E3C2;
+            background-color: #F7F7F7;
+            transform: rotate(45deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+        }
+        .process-diamond span {
+            transform: rotate(-45deg);
+            font-weight: bold;
+            font-size: 18px;
+        }
+        .pipeline-arrow {
+            position: absolute;
+            stroke: #50E3C2;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead-teal);
+        }
+        .connectors-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="diagram-container">
+        <header class="section-title">QA System Frameworks</header>
+        <div class="frameworks-comparison">
+            <article class="framework-panel">
+                <h3>Retrieval-Augmented</h3>
+                <div class="flow">q → γ → d<sub>1</sub><sup>γ</sup> → φ → a<sub>φ</sub><sup>γ</sup></div>
+            </article>
+            <article class="framework-panel">
+                <h3>Generation-Augmented</h3>
+                <div class="flow">q → ϱ → d<sub>1</sub><sup>ϱ</sup> → φ → a<sub>φ</sub><sup>ϱ</sup></div>
+            </article>
+            <article class="framework-panel">
+                <h3>Hybrid</h3>
+                <div class="flow">q → {γ, ϱ} → {d<sub>1</sub><sup>γ</sup>, d<sub>1</sub><sup>ϱ</sup>} → φ → a<sub>φ</sub></div>
+            </article>
+        </div>
+
+        <header class="section-title">Hybrid Approach & Answer Tracing</header>
+        <div class="hybrid-system">
+            <div class="component-question">q</div>
+            <div class="component-node component-retriever" style="grid-column: 2; grid-row: 2;">Retriever (γ)<div class="math">d<sub>1</sub><sup>γ</sup> = γ(q, C)</div></div>
+            <div class="component-node component-generator" style="grid-column: 10; grid-row: 2;">Generator (ϱ)<div class="math">d<sub>1</sub><sup>ϱ</sup> = ϱ(q)</div></div>
+            <div class="data-context retrieved" style="grid-column: 2; grid-row: 3;">d<sub>1</sub><sup>γ</sup></div>
+            <div class="data-context generated" style="grid-column: 10; grid-row: 3;">d<sub>1</sub><sup>ϱ</sup></div>
+            <div class="component-node component-reader">Reader (φ)<div class="math">a<sub>φ</sub> = φ(q, d<sub>1</sub><sup>γ</sup>, d<sub>1</sub><sup>ϱ</sup>)</div></div>
+            <div class="data-answer from-retrieved" style="grid-column: 2; grid-row: 5;">a<sub>φ</sub><sup>γ</sup></div>
+            <div class="data-answer final" style="grid-column: 6; grid-row: 5;">a<sub>φ</sub></div>
+            <div class="data-answer from-generated" style="grid-column: 10; grid-row: 5;">a<sub>φ</sub><sup>ϱ</sup></div>
+            <div class="evaluation-metric">Diff<sub>GR</sub> = (ρ<sub>gen</sub> - ρ<sub>ret</sub>) / (ρ<sub>gen</sub> + ρ<sub>ret</sub>)</div>
+
+            <svg class="connectors-container">
+                <defs>
+                    <marker id="arrowhead-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#4A90E2"/>
+                    </marker>
+                    <marker id="arrowhead-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#F5A623"/>
+                    </marker>
+                    <marker id="arrowhead-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#9013FE"/>
+                    </marker>
+                    <marker id="arrowhead-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#50E3C2"/>
+                    </marker>
+                </defs>
+                <!-- q to γ -->
+                <path d="M 120 70 L 120 130" stroke="#4A90E2" stroke-width="2" fill="none" marker-end="url(#arrowhead-blue)"/>
+                <!-- q to ϱ -->
+                <path d="M 880 70 L 880 130" stroke="#F5A623" stroke-width="2" fill="none" marker-end="url(#arrowhead-orange)"/>
+                <!-- γ to d1^γ -->
+                <path d="M 120 210 L 120 280" stroke="#4A90E2" stroke-width="2" fill="none" marker-end="url(#arrowhead-blue)"/>
+                <!-- ϱ to d1^ϱ -->
+                <path d="M 880 210 L 880 280" stroke="#F5A623" stroke-width="2" fill="none" marker-end="url(#arrowhead-orange)"/>
+                <!-- d1^γ to φ -->
+                <path d="M 120 350 L 380 350 L 380 320" stroke="#4A90E2" stroke-width="2" fill="none" marker-end="url(#arrowhead-blue)"/>
+                <!-- d1^ϱ to φ -->
+                <path d="M 880 350 L 620 350 L 620 320" stroke="#F5A623" stroke-width="2" fill="none" marker-end="url(#arrowhead-orange)"/>
+                <!-- φ to a_φ -->
+                <path d="M 500 430 L 500 490" stroke="#9013FE" stroke-width="2" fill="none" marker-end="url(#arrowhead-purple)"/>
+                <!-- d1^γ to a_φ^γ -->
+                <path d="M 120 350 L 120 490" stroke="#4A90E2" stroke-width="2" fill="none" marker-end="url(#arrowhead-blue)"/>
+                <!-- d1^ϱ to a_φ^ϱ -->
+                <path d="M 880 350 L 880 490" stroke="#F5A623" stroke-width="2" fill="none" marker-end="url(#arrowhead-orange)"/>
+            </svg>
+        </div>
+
+        <header class="section-title">Context-Conflicting Dataset Construction</header>
+        <div class="dataset-pipeline">
+            <div class="pipeline-step">
+                <div class="step-label">Step 1. Context Preparation</div>
+                <div class="step-content">
+                    <div class="process-box" style="top: 40px; left: 50px;">Corpus (C)</div>
+                    <svg class="connectors-container">
+                        <path d="M 180 70 L 280 70" class="pipeline-arrow"/>
+                        <path d="M 180 70 L 280 70" class="pipeline-arrow"/>
+                    </svg>
+                    <div class="process-box" style="top: 40px; left: 300px;">Retriever (γ)</div>
+                    <div class="process-box" style="top: 40px; left: 500px;">Generator (ϱ)</div>
+                    <svg class="connectors-container">
+                        <path d="M 400 70 L 500 70" class="pipeline-arrow"/>
+                    </svg>
+                    <div class="process-box" style="top: 40px; left: 700px;">d<sub>1</sub><sup>γ</sup>, d<sub>1</sub><sup>ϱ</sup></div>
+                </div>
+            </div>
+            <div class="pipeline-step">
+                <div class="step-label">Step 2. Sample Filtering (Traceability)</div>
+                <div class="step-content">
+                    <div class="process-box" style="top: 40px; left: 50px;">Golden Answer</div>
+                    <svg class="connectors-container">
+                        <path d="M 180 70 L 230 70" class="pipeline-arrow"/>
+                    </svg>
+                    <div class="process-diamond" style="top: 30px; left: 250px;"><span>∈?</span></div>
+                    <svg class="connectors-container">
+                        <path d="M 310 70 L 410 70" class="pipeline-arrow"/>
+                    </svg>
+                    <div class="process-box" style="top: 40px; left: 430px;">Keep if answer ∈ {a<sub>φ</sub><sup>γ</sup>, a<sub>φ</sub><sup>ϱ</sup>}</div>
+                </div>
+            </div>
+            <div class="pipeline-step">
+                <div class="step-label">Step 3. Building Dataset (Exclusivity)</div>
+                <div class="step-content">
+                    <div class="process-box" style="top: 40px; left: 50px;">Filtered Sample</div>
+                    <svg class="connectors-container">
+                        <path d="M 180 70 L 230 70" class="pipeline-arrow"/>
+                    </svg>
+                    <div class="process-diamond" style="top: 30px; left: 250px;"><span>∉?</span></div>
+                    <svg class="connectors-container">
+                        <path d="M 310 70 L 410 70" class="pipeline-arrow"/>
+                        <path d="M 280 100 L 280 150 L 150 150" class="pipeline-arrow"/>
+                    </svg>
+                    <div class="process-box" style="top: 40px; left: 430px;">Keep if answer ∉ other context</div>
+                    <div class="process-box" style="top: 130px; left: 50px;">Final Dataset: (q, d<sub>1</sub><sup>γ</sup>, d<sub>1</sub><sup>ϱ</sup>, a<sub>φ</sub><sup>γ</sup>, a<sub>φ</sub><sup>ϱ</sup>)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EvolvingQA Construction Pipeline</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --border-color: #cccccc;
+            --accent-blue: #e3f2fd;
+            --accent-blue-border: #90caf9;
+            --accent-red: #ffebee;
+            --accent-red-border: #ef9a9a;
+            --accent-green: #e8f5e9;
+            --accent-green-border: #a5d6a7;
+            --font-main: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: var(--font-main);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+        }
+
+        .figure-container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+        }
+
+        /* --- Top Region: Temporal Knowledge Source --- */
+        .top-region {
+            display: flex;
+            gap: 20px;
+            position: relative;
+        }
+
+        .timeline-sidebar {
+            width: 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 20px;
+            position: relative;
+        }
+
+        .timeline-shaft {
+            width: 4px;
+            height: 100%;
+            background-color: #999;
+            position: absolute;
+            top: 20px;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 2px;
+        }
+
+        .timeline-label {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-weight: bold;
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 10px;
+            z-index: 2;
+        }
+
+        .hourglass-icon {
+            font-size: 24px;
+            margin-bottom: 10px;
+            z-index: 2;
+        }
+
+        .timeline-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            position: relative;
+        }
+
+        .snapshot-box {
+            background-color: var(--accent-blue);
+            border: 1px solid var(--accent-blue-border);
+            border-radius: 8px;
+            padding: 15px;
+            position: relative;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .snapshot-header {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: #1565c0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .snapshot-text {
+            font-size: 13px;
+            line-height: 1.4;
+            color: #444;
+        }
+
+        .highlight {
+            background-color: rgba(255, 255, 0, 0.3);
+            padding: 0 2px;
+            border-radius: 2px;
+            font-weight: bold;
+        }
+
+        .interstitial-marker {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 30px;
+            color: #666;
+            font-size: 12px;
+            font-style: italic;
+        }
+
+        .dots {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            margin: 0 10px;
+        }
+        .dot {
+            width: 4px;
+            height: 4px;
+            background-color: #999;
+            border-radius: 50%;
+        }
+
+        /* --- Divider --- */
+        .divider {
+            border: none;
+            border-top: 2px dashed #ccc;
+            margin: 10px 0;
+            position: relative;
+        }
+        
+        .divider-label {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 0 10px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* --- Bottom Region: Evaluation Framework --- */
+        .bottom-region {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .eval-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            color: #333;
+            font-size: 16px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .eval-logo {
+            background-color: #333;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: monospace;
+        }
+
+        .question-box {
+            background-color: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 15px;
+            text-align: center;
+            font-size: 15px;
+            font-weight: 500;
+            position: relative;
+        }
+
+        .question-box::before {
+            content: "Q";
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-weight: bold;
+            color: #999;
+        }
+
+        .answers-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .answer-column {
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 15px;
+            background-color: #fafafa;
+        }
+
+        .column-header {
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 15px;
+            color: #555;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+        }
+
+        .verdict-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        .verdict-label {
+            font-size: 12px;
+            font-weight: bold;
+            width: 70px;
+            text-align: right;
+        }
+
+        .verdict-box {
+            flex: 1;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .outdated {
+            background-color: var(--accent-red);
+            border: 1px solid var(--accent-red-border);
+            color: #c62828;
+        }
+
+        .updated {
+            background-color: var(--accent-green);
+            border: 1px solid var(--accent-green-border);
+            color: #2e7d32;
+        }
+
+        .icon {
+            font-size: 14px;
+        }
+
+        /* SVG Overlay for Arrows */
+        .svg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .arrow-line {
+            stroke: #999;
+            stroke-width: 1.5;
+            fill: none;
+            stroke-dasharray: 4;
+        }
+        
+        .arrow-head {
+            fill: #999;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="figure-container">
+    
+    <!-- Top Region: Temporal Knowledge Source -->
+    <div class="top-region">
+        <!-- Sidebar -->
+        <div class="timeline-sidebar">
+            <div class="hourglass-icon">⏳</div>
+            <div class="timeline-label">Time elapse</div>
+            <div class="timeline-shaft"></div>
+        </div>
+
+        <!-- Content -->
+        <div class="timeline-content">
+            
+            <!-- Snapshot 1 -->
+            <div class="snapshot-box" id="snap1">
+                <div class="snapshot-header">
+                    <span>Wikipedia Snapshot</span>
+                    <span>March 2022</span>
+                </div>
+                <div class="snapshot-text">
+                    ...As of March 2022, <span class="highlight">38 states</span> have accepted the Affordable Care Act Medicaid extension...
+                </div>
+            </div>
+
+            <!-- Marker -->
+            <div class="interstitial-marker">
+                <span>February 2023</span>
+            </div>
+
+            <!-- Snapshot 2 -->
+            <div class="snapshot-box" id="snap2">
+                <div class="snapshot-header">
+                    <span>Wikipedia Snapshot</span>
+                    <span>February 2023</span>
+                </div>
+                <div class="snapshot-text">
+                    ...As of February 2023, <span class="highlight">39 states</span> have accepted the Affordable Care Act Medicaid extension...
+                </div>
+            </div>
+
+            <!-- Marker with Dots -->
+            <div class="interstitial-marker">
+                <span>March 2023</span>
+                <div class="dots">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+                <span>March 2024</span>
+            </div>
+
+            <!-- Snapshot 3 -->
+            <div class="snapshot-box" id="snap3">
+                <div class="snapshot-header">
+                    <span>Wikipedia Snapshot</span>
+                    <span>February 2024</span>
+                </div>
+                <div class="snapshot-text">
+                    ...As of February 2024, <span class="highlight">40 states</span> have accepted the Affordable Care Act Medicaid extension...
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Divider -->
+    <hr class="divider">
+    <div class="divider-label">Data Source to Evaluation Framework Transition</div>
+
+    <!-- Bottom Region: Evaluation Framework -->
+    <div class="bottom-region">
+        
+        <div class="eval-header">
+            <span class="eval-logo">GPT-3.5</span>
+            <span>Question Generation & Evaluation</span>
+        </div>
+
+        <div class="question-box" id="question-box">
+            How many states have accepted the Affordable Care Act Medicaid extension?
+        </div>
+
+        <div class="answers-grid">
+            
+            <!-- Column 1: March 2023 Eval -->
+            <div class="answer-column" id="col-2023">
+                <div class="column-header">Evaluation as of March 2023</div>
+                
+                <div class="verdict-row">
+                    <div class="verdict-label">Outdated</div>
+                    <div class="verdict-box outdated">
+                        <span>38 states</span>
+                        <span class="icon">✕</span>
+                    </div>
+                </div>
+
+                <div class="verdict-row">
+                    <div class="verdict-label">Updated</div>
+                    <div class="verdict-box updated">
+                        <span>39 states</span>
+                        <span class="icon">✓</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Column 2: March 2024 Eval -->
+            <div class="answer-column" id="col-2024">
+                <div class="column-header">Evaluation as of March 2024</div>
+                
+                <div class="verdict-row">
+                    <div class="verdict-label">Outdated</div>
+                    <div class="verdict-box outdated">
+                        <span>39 states</span>
+                        <span class="icon">✕</span>
+                    </div>
+                </div>
+
+                <div class="verdict-row">
+                    <div class="verdict-label">Updated</div>
+                    <div class="verdict-box updated">
+                        <span>40 states</span>
+                        <span class="icon">✓</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SVG Overlay for Connections -->
+    <svg class="svg-overlay" id="svg-overlay">
+        <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#999" />
+            </marker>
+        </defs>
+        <!-- Lines will be drawn by JS to ensure responsiveness -->
+    </svg>
+
+</div>
+
+<script>
+    // Simple script to draw connecting lines dynamically based on element positions
+    function drawConnections() {
+        const svg = document.getElementById('svg-overlay');
+        const container = document.querySelector('.figure-container');
+        const containerRect = container.getBoundingClientRect();
+        
+        // Clear existing lines
+        while (svg.childNodes.length > 1) { // Keep defs
+            if (svg.lastChild !== svg.firstChild) {
+                svg.removeChild(svg.lastChild);
+            } else {
+                break;
+            }
+        }
+        // Actually, just clear all except defs is safer
+        const defs = svg.querySelector('defs');
+        svg.innerHTML = '';
+        svg.appendChild(defs);
+
+        const createLine = (startEl, endEl, color = '#999', dash = '4') => {
+            const startRect = startEl.getBoundingClientRect();
+            const endRect = endEl.getBoundingClientRect();
+
+            // Calculate center points relative to container
+            const x1 = startRect.left + startRect.width / 2 - containerRect.left;
+            const y1 = startRect.top + startRect.height / 2 - containerRect.top;
+            const x2 = endRect.left + endRect.width / 2 - containerRect.left;
+            const y2 = endRect.top + endRect.height / 2 - containerRect.top;
+
+            // Adjust start/end to be at edges for cleaner look
+            // Simple vertical/horizontal logic
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', x1);
+            line.setAttribute('y1', y1);
+            line.setAttribute('x2', x2);
+            line.setAttribute('y2', y2);
+            line.setAttribute('stroke', color);
+            line.setAttribute('stroke-width', '1.5');
+            line.setAttribute('stroke-dasharray', dash);
+            line.setAttribute('marker-end', 'url(#arrowhead)');
+            
+            svg.appendChild(line);
+        };
+
+        // 1. Snapshots to Question (Implicit flow, but let's draw subtle lines from Snapshots to Question Box)
+        // Actually, the spec says "Implicit vertical flow" for Question to Grid.
+        // Let's draw lines from Snapshots to the Question Box to show data source.
+        const snap1 = document.getElementById('snap1');
+        const snap2 = document.getElementById('snap2');
+        const snap3 = document.getElementById('snap3');
+        const qBox = document.getElementById('question-box');
+
+        // Draw lines from right edge of snapshots to left edge of question box
+        // To keep it clean, we'll just draw one line from the middle snapshot to the question
+        createLine(snap2, qBox, '#bbb', '2');
+
+        // 2. Question to Evaluation Columns
+        const col2023 = document.getElementById('col-2023');
+        const col2024 = document.getElementById('col-2024');
+
+        createLine(qBox, col2023, '#999', '4');
+        createLine(qBox, col2024, '#999', '4');
+
+        // 3. Temporal Mapping (Snapshots to Answers)
+        // Snap 1 (38) -> 2023 Outdated (38)
+        const snap1Highlight = snap1.querySelector('.highlight');
+        const outdated2023 = col2023.querySelector('.outdated');
+        createLine(snap1Highlight, outdated2023, '#ef9a9a', '2');
+
+        // Snap 2 (39) -> 2023 Updated (39)
+        const snap2Highlight = snap2.querySelector('.highlight');
+        const updated2023 = col2023.querySelector('.updated');
+        createLine(snap2Highlight, updated2023, '#a5d6a7', '2');
+
+        // Snap 2 (39) -> 2024 Outdated (39)
+        const outdated2024 = col2024.querySelector('.outdated');
+        createLine(snap2Highlight, outdated2024, '#ef9a9a', '2');
+
+        // Snap 3 (40) -> 2024 Updated (40)
+        const snap3Highlight = snap3.querySelector('.highlight');
+        const updated2024 = col2024.querySelector('.updated');
+        createLine(snap3Highlight, updated2024, '#a5d6a7', '2');
+    }
+
+    // Draw on load and resize
+    window.addEventListener('load', drawConnections);
+    window.addEventListener('resize', drawConnections);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Methodology Figure</title>
+<style>
+  body{margin:0;background:#FAFAFA;font-family:"Inter",sans-serif;}
+  .pipeline{
+    display:flex;
+    gap:48px;
+    position:relative;
+    width:1760px;
+    margin:0 auto;
+    padding:24px;
+    background:#FAFAFA;
+    flex-wrap:wrap;
+  }
+  .column{display:flex;flex-direction:column;gap:12px;align-items:center;}
+  .box{
+    border-radius:8px;
+    padding:12px;
+    box-shadow:0 2px 4px rgba(0,0,0,0.08);
+    border:1px solid transparent;
+    transition:all .2s;
+    text-align:center;
+    min-width:120px;
+  }
+  .box:hover{
+    border:2px solid #1976D2;
+    filter:brightness(1.05);
+  }
+  .model-box{background:#E3F2FD;}
+  .activation-box{background:#FFF9C4;width:180px;height:120px;display:flex;align-items:center;justify-content:center;}
+  .score-box.comparative{background:#FFECB3;width:180px;height:120px;display:flex;align-items:center;justify-content:center;}
+  .score-box.causal{background:#C8E6C9;width:180px;height:120px;display:flex;align-items:center;justify-content:center;}
+  .selector-box{background:#D1C4E9;width:200px;height:140px;display:flex;align-items:center;justify-content:center;}
+  .patch-engine{background:#FFCDD2;width:220px;height:140px;display:flex;align-items:center;justify-content:center;}
+  .patch-model{background:#E3F2FD;width:180px;height:80px;display:flex;align-items:center;justify-content:center;}
+  .eval-box{background:#B2DFDB;width:240px;height:160px;display:flex;align-items:center;justify-content:center;}
+  .summary-box{background:#E0E0E0;width:240px;height:80px;display:flex;align-items:center;justify-content:center;}
+  .score-pair{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;align-items:start;}
+  .svg-overlay{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;}
+  .highlight{stroke:#1976D2 !important;}
+</style>
+</head>
+<body>
+<div class="pipeline" id="pipeline">
+  <!-- Model Layer -->
+  <div class="column model-layer">
+    <div class="box model-box" id="node-m0">M₀<br><small>Base Model</small></div>
+    <div class="box model-box" id="node-mcon">M<sub>con</sub><br><small>Contaminated</small></div>
+    <div class="box model-box" id="node-mun">M<sub>un</sub><br><small>Uncontaminated</small></div>
+  </div>
+
+  <!-- Activation & Scores -->
+  <div class="column process-col">
+    <div class="box activation-box" id="node-extract">Activation Extraction</div>
+    <div class="score-pair">
+      <div class="box score-box comparative" id="node-comp">Comparative Score</div>
+      <div class="box score-box causal" id="node-causal">Causal Score</div>
+    </div>
+  </div>
+
+  <!-- Selector -->
+  <div class="column selector-col">
+    <div class="box selector-box" id="node-selector">Shortcut‑Neuron Selector</div>
+  </div>
+
+  <!-- Patching -->
+  <div class="column patch-col">
+    <div class="box patch-model" id="node-patchmodel">Patching Model (M₀)</div>
+    <div class="box patch-engine" id="node-patchengine">Dynamic Patching Engine</div>
+  </div>
+
+  <!-- Evaluation -->
+  <div class="column eval-col">
+    <div class="box eval-box" id="node-eval">Trustworthy Evaluation</div>
+  </div>
+
+  <!-- Summary -->
+  <div class="column summary-col">
+    <div class="box summary-box" id="node-summary">Output Summary</div>
+  </div>
+
+  <!-- SVG overlay for arrows -->
+  <svg class="svg-overlay" id="svg"></svg>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const edges = [
+    {src:'node-m0', tgt:'node-extract', dash:false, width:2},
+    {src:'node-mcon', tgt:'node-extract', dash:false, width:2},
+    {src:'node-mun', tgt:'node-extract', dash:false, width:2},
+    {src:'node-extract', tgt:'node-comp', dash:false, width:2},
+    {src:'node-extract', tgt:'node-causal', dash:false, width:2},
+    {src:'node-comp', tgt:'node-selector', dash:false, width:3, id:'line-comp-selector'},
+    {src:'node-causal', tgt:'node-selector', dash:false, width:3, id:'line-causal-selector'},
+    {src:'node-patchmodel', tgt:'node-patchengine', dash:true, width:2},
+    {src:'node-selector', tgt:'node-patchengine', dash:false, width:2},
+    {src:'node-patchengine', tgt:'node-eval', dash:false, width:2},
+    {src:'node-mcon', tgt:'node-eval', dash:false, width:1},
+    {src:'node-eval', tgt:'node-summary', dash:false, width:2}
+  ];
+
+  const svg = document.getElementById('svg');
+  const container = document.getElementById('pipeline');
+  const containerRect = container.getBoundingClientRect();
+
+  // Define arrowhead marker
+  const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+  const marker = document.createElementNS('http://www.w3.org/2000/svg','marker');
+  marker.setAttribute('id','arrowhead');
+  marker.setAttribute('markerWidth','10');
+  marker.setAttribute('markerHeight','7');
+  marker.setAttribute('refX','10');
+  marker.setAttribute('refY','3.5');
+  marker.setAttribute('orient','auto');
+  const arrowPath = document.createElementNS('http://www.w3.org/2000/svg','path');
+  arrowPath.setAttribute('d','M0,0 L10,3.5 L0,7 Z');
+  arrowPath.setAttribute('fill','#424242');
+  marker.appendChild(arrowPath);
+  defs.appendChild(marker);
+  svg.appendChild(defs);
+
+  edges.forEach(e => {
+    const srcEl = document.getElementById(e.src);
+    const tgtEl = document.getElementById(e.tgt);
+    const srcRect = srcEl.getBoundingClientRect();
+    const tgtRect = tgtEl.getBoundingClientRect();
+
+    const startX = srcRect.right - containerRect.left;
+    const startY = srcRect.top + srcRect.height/2 - containerRect.top;
+    const endX = tgtRect.left - containerRect.left;
+    const endY = tgtRect.top + tgtRect.height/2 - containerRect.top;
+
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', startX);
+    line.setAttribute('y1', startY);
+    line.setAttribute('x2', endX);
+    line.setAttribute('y2', endY);
+    line.setAttribute('stroke','#424242');
+    line.setAttribute('stroke-width', e.width);
+    line.setAttribute('marker-end','url(#arrowhead)');
+    if(e.dash) line.setAttribute('stroke-dasharray','4 2');
+    if(e.id) line.setAttribute('id', e.id);
+    svg.appendChild(line);
+  });
+
+  // Hover interaction for score boxes
+  const scoreMap = {
+    'node-comp':'line-comp-selector',
+    'node-causal':'line-causal-selector'
+  };
+  Object.keys(scoreMap).forEach(id=>{
+    const box=document.getElementById(id);
+    const line=document.getElementById(scoreMap[id]);
+    box.addEventListener('mouseenter',()=>line.classList.add('highlight'));
+    box.addEventListener('mouseleave',()=>line.classList.remove('highlight'));
+  });
+});
+</script>
+</body>
+</html>

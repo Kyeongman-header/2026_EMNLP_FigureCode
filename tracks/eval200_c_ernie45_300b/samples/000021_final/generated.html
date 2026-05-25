@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Multi-Hop Reasoning Architecture</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 400px 400px 400px;
+            gap: 20px;
+            width: 1200px;
+            margin: 0 auto;
+        }
+        .zone {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 15px;
+            position: relative;
+        }
+        .zone-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #2C3E50;
+        }
+        .prompt-group {
+            background: #F8F9FA;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: #2C3E50;
+        }
+        .flow-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            height: 350px;
+        }
+        .flow-step {
+            background: #EBF5FB;
+            border: 2px solid #3498DB;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 14px;
+            position: relative;
+        }
+        .result-container {
+            display: flex;
+            height: 200px;
+            gap: 20px;
+        }
+        .bar-chart {
+            flex: 1;
+            background: white;
+            border-radius: 6px;
+            padding: 10px;
+            box-shadow: inset 0 0 0 1px #ddd;
+        }
+        .bar {
+            height: 30px;
+            margin: 10px 0;
+            border-radius: 4px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        .positive { background: #27AE60; }
+        .negative { background: #E74C3C; }
+        .neutral { background: #BDC3C7; }
+        .threshold-line {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 0;
+            border-top: 2px dashed #999;
+            top: 50%;
+        }
+        .matrix-viz {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+            background: #ddd;
+            padding: 2px;
+            border-radius: 4px;
+        }
+        .matrix-cell {
+            background: #3498DB;
+            height: 20px;
+        }
+        .gaussian-curve {
+            stroke: #3498DB;
+            stroke-width: 2;
+            fill: none;
+        }
+        .arrow-connector {
+            position: absolute;
+            z-index: 2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Input Prompt Zone -->
+        <div class="zone">
+            <div class="zone-title">Input Prompt Zone</div>
+            <div class="prompt-group">Original two-hop: τ<sub>2H</sub> = "r1(e1,e2) ∧ r2(e2,e3)"</div>
+            <div class="prompt-group">Entity substitution: τ<sub>2H'</sub> = "r1(e1,<mark>e2'</mark>) ∧ r2(<mark>e2'</mark>,e3)"</div>
+            <div class="prompt-group">Relation substitution: τ<sub>2H''</sub> = "<mark>r1'</mark>(e1,e2) ∧ <mark>r2'</mark>(e2,e3)"</div>
+            <div class="prompt-group">One-hop reference: τ<sub>1H</sub> = "r1(e1,e2)"</div>
+            
+            <svg class="arrow-connector" width="120" height="30" style="top: 120px; left: 280px;">
+                <path d="M0,15 L100,15 L110,8 L120,15 L110,22 Z" fill="#2C3E50" stroke="#2C3E50" stroke-width="2"/>
+            </svg>
+            <svg class="arrow-connector" width="120" height="30" style="top: 170px; left: 280px;">
+                <path d="M0,15 L100,15 L110,8 L120,15 L110,22 Z" fill="#2C3E50" stroke="#2C3E50" stroke-width="2"/>
+            </svg>
+        </div>
+
+        <!-- Internal Processing Zone -->
+        <div class="zone">
+            <div class="zone-title">Internal Processing Zone</div>
+            
+            <div class="flow-container">
+                <div class="flow-step">
+                    <strong>ENTREC Calculation</strong><br>
+                    <div style="margin-top: 8px;">
+                        <div>Input: x<sub>l</sub> with highlighted token</div>
+                        <div style="display: flex; align-items: center; margin-top: 8px;">
+                            <div style="width: 24px; height: 24px; border-radius: 50%; border: 2px solid #3498DB; display: flex; align-items: center; justify-content: center; margin-right: 8px;">σ</div>
+                            <span>LayerNorm</span>
+                        </div>
+                        <div class="matrix-viz" style="margin: 8px 0;">
+                            <div class="matrix-cell"></div><div class="matrix-cell"></div><div class="matrix-cell"></div>
+                            <div class="matrix-cell"></div><div class="matrix-cell"></div><div class="matrix-cell"></div>
+                            <div class="matrix-cell"></div><div class="matrix-cell"></div><div class="matrix-cell"></div>
+                        </div>
+                        <div style="margin-top: 8px;">Projection: W<sub>U</sub>x<sub>l</sub> → log p(e<sub>2</sub>)</div>
+                    </div>
+                </div>
+                
+                <svg width="370" height="20" style="margin-left: -15px;">
+                    <path d="M15,10 L365,10" stroke="#3498DB" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="#3498DB"/>
+                        </marker>
+                    </defs>
+                </svg>
+                
+                <div class="flow-step">
+                    <strong>CNSTSCORE Calculation</strong><br>
+                    <div style="display: flex; align-items: center; margin-top: 8px;">
+                        <svg width="120" height="60" viewBox="0 0 120 60">
+                            <path class="gaussian-curve" d="M20,50 Q40,10 60,50 T100,50"/>
+                            <text x="60" y="55" text-anchor="middle" font-size="10" fill="#3498DB">p<sub>τ2H</sub></text>
+                        </svg>
+                        <svg width="40" height="60" style="margin: 0 10px;">
+                            <text x="20" y="30" text-anchor="middle" font-size="16" font-weight="bold">H</text>
+                            <path d="M10,35 L30,35 M10,40 L30,40" stroke="#3498DB" stroke-width="1"/>
+                            <path d="M20,10 L20,25" stroke="#3498DB" stroke-width="2" marker-end="url(#biarrow)"/>
+                        </svg>
+                        <svg width="120" height="60" viewBox="0 0 120 60">
+                            <path class="gaussian-curve" d="M20,50 Q40,30 60,50 T100,50"/>
+                            <text x="60" y="55" text-anchor="middle" font-size="10" fill="#3498DB">p<sub>τ1H</sub></text>
+                        </svg>
+                        <div style="margin-left: 10px; font-size: 12px;">
+                            <div>Symmetric average:</div>
+                            <div style="font-weight: bold; margin-top: 4px;">CNSTSCORE = 0.72 ± 0.05</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Output Zone -->
+        <div class="zone">
+            <div class="zone-title">Output Zone</div>
+            
+            <div class="result-container">
+                <div class="bar-chart">
+                    <div style="font-size: 12px; margin-bottom: 8px;">First-hop ENTREC Increases</div>
+                    <div class="bar positive" style="width: 68%;">
+                        <span>68%</span>
+                        <div class="threshold-line"></div>
+                    </div>
+                    <div class="bar negative" style="width: 32%;">
+                        <span>32%</span>
+                    </div>
+                </div>
+                
+                <div class="bar-chart">
+                    <div style="font-size: 12px; margin-bottom: 8px;">Second-hop Gradient Analysis</div>
+                    <div class="bar positive" style="width: 54%;">
+                        <span>54%</span>
+                        <div class="threshold-line"></div>
+                    </div>
+                    <div class="bar negative" style="width: 46%;">
+                        <span>46%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

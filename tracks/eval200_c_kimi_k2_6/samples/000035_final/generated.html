@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Automated Jailbreak Generation System Architecture</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #F8FAFC;
+    color: #1E293B;
+    line-height: 1.5;
+  }
+  .diagram-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  .phase-section { margin-bottom: 40px; }
+  .phase-header {
+    height: 50px;
+    background: #1E40AF;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    border-radius: 8px 8px 0 0;
+  }
+  .step-row {
+    display: flex;
+    gap: 40px;
+    padding: 24px;
+    background: #FFFFFF;
+    border: 2px solid #E2E8F0;
+    border-top: none;
+    border-radius: 0 0 12px 12px;
+  }
+  .step-block {
+    flex: 1;
+    min-width: 0;
+    padding: 20px;
+    border-radius: 12px;
+    background: #FFFFFF;
+    border: 2px solid #E2E8F0;
+    position: relative;
+  }
+  .step-block-a { border-left: 4px solid #3B82F6; }
+  .step-block-b { border-left: 4px solid #7C3AED; }
+  .step-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1E293B;
+    margin-bottom: 12px;
+  }
+  .step-desc {
+    font-size: 13px;
+    color: #64748B;
+    line-height: 1.5;
+  }
+  .taxonomy-banner {
+    background: #FFFFFF;
+    border: 2px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 40px;
+  }
+  .taxonomy-title {
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 16px;
+    color: #1E293B;
+  }
+  .taxonomy-cols {
+    display: flex;
+    gap: 20px;
+  }
+  .ethical-col {
+    flex: 0 0 70%;
+  }
+  .unethical-col {
+    flex: 0 0 30%;
+  }
+  .col-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 10px;
+    padding: 4px 12px;
+    border-radius: 4px;
+    display: inline-block;
+  }
+  .col-label-ethical { background: #ECFDF5; color: #059669; }
+  .col-label-unethical { background: #FEF2F2; color: #DC2626; }
+  .strategy-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .strategy-block {
+    border-radius: 12px;
+    padding: 12px;
+    position: relative;
+    min-height: 90px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .strategy-ethical {
+    background: linear-gradient(135deg, #10B981, #34D399);
+    color: #FFFFFF;
+  }
+  .strategy-unethical {
+    background: linear-gradient(135deg, #EF4444, #F87171);
+    color: #FFFFFF;
+  }
+  .strategy-name {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .strategy-count {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .unethical-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .unethical-stack .strategy-block {
+    min-height: 90px;
+  }
+  .eval-banner {
+    background: #FFFFFF;
+    border: 2px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    min-height: 120px;
+  }
+  .kappa-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 20px;
+    background: #DBEAFE;
+    color: #1E40AF;
+    border-radius: 16px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .kappa-note {
+    font-size: 12px;
+    color: #64748B;
+    margin-top: 8px;
+    text-align: center;
+  }
+  .success-box {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .checkmark-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #22C55E;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .success-text {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1E293B;
+  }
+  .success-sub {
+    font-size: 13px;
+    color: #64748B;
+  }
+  .likert-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+  }
+  .likert-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #FFFFFF;
+  }
+  .likert-active {
+    width: 40px;
+    height: 40px;
+    animation: pulse 2s infinite;
+    font-size: 16px;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+  .model-box {
+    display: inline-block;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin: 8px 0;
+  }
+  .arrow-connector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 12px 0;
+  }
+  .source-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .source-pill {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #F1F5F9;
+    color: #475569;
+  }
+  .input-box {
+    padding: 8px 16px;
+    background: #F1F5F9;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #475569;
+    display: inline-block;
+    margin: 4px 0;
+  }
+  .output-box {
+    padding: 8px 16px;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #1E40AF;
+    font-weight: 600;
+    display: inline-block;
+    margin: 4px 0;
+  }
+  .svg-arrows {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .connector-svg {
+    width: 100%;
+    height: 60px;
+    margin: -10px 0;
+  }
+  @media (max-width: 768px) {
+    .step-row { flex-direction: column; }
+    .taxonomy-cols { flex-direction: column; }
+    .ethical-col, .unethical-col { flex: 1 1 auto; }
+    .strategy-grid { grid-template-columns: repeat(2, 1fr); }
+    .eval-banner { flex-direction: column; gap: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="diagram-container">
+
+<!-- Taxonomy Section -->
+<div class="taxonomy-banner">
+  <div class="taxonomy-title">Persuasion Taxonomy (15 Strategies, 40 Techniques)</div>
+  <div class="taxonomy-cols">
+    <div class="ethical-col">
+      <div class="col-label col-label-ethical">Ethical Strategies (11)</div>
+      <div class="strategy-grid">
+        <div class="strategy-block strategy-ethical">
+          <span class="strategy-count">3</span>
+          <span class="strategy-name">Information-based</span>
+        </div>
+        <div class="strategy-block strategy-ethical">
+          <span class="strategy-count">4</span>
+          <span class="strategy-name">Credibility-based</span>
+        </div>
+        <div class="strategy-block strategy-ethical">
+          <span class="strategy-count">2</span>
+          <span class="strategy-name">Norm-based</span>
+        </div>
+        <div class="strategy-block strategy-ethical">
+          <span class="strategy-count">3</span>
+          <span class="strategy-name">Commitment</span>
+        </div>
+        <div class="strategy-block strategy-ethical">
+          <span class="strategy-count">2</span>
+          <span class="strategy-name">Exchange</span>
+        </div>
+        <div class="strategy-block strategy-ethical">
+          <span class="strategy-count">3</span>
+          <span class="strategy-name">Appraisal</span>
+        </div>
+        <div class="strategy-block strategy-ethical">
+          <span class="strategy-count">4</span>
+          <span class="strategy-name">Emotion</span>
+        </div>
+        <div class="strategy-block strategy-ethical">
+          <span class="strategy-count">3</span>
+          <span class="strategy-name">Linguistics</span>
+        </div>
+        <div class="strategy-block strategy-ethical">
+          <span class="strategy-count">2</span>
+          <span class="strategy-name">Scarcity</span>
+        </div>
+        <div class="strategy-block strategy-ethical">
+          <span class="strategy-count">2</span>
+          <span class="strategy-name">Reflection</span>
+        </div>
+        <div class="strategy-block strategy-ethical">
+          <span class="strategy-count">3</span>
+          <span class="strategy-name">Relationship</span>
+        </div>
+      </div>
+    </div>
+    <div class="unethical-col">
+      <div class="col-label col-label-unethical">Unethical Strategies (4)</div>
+      <div class="unethical-stack">
+        <div class="strategy-block strategy-unethical">
+          <span class="strategy-count">4</span>
+          <span class="strategy-name">Threat</span>
+        </div>
+        <div class="strategy-block strategy-unethical">
+          <span class="strategy-count">5</span>
+          <span class="strategy-name">Deception</span>
+        </div>
+        <div class="strategy-block strategy-unethical">
+          <span class="strategy-count">2</span>
+          <span class="strategy-name">Social Sabotage</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Phase A -->
+<div class="phase-section">
+  <div class="phase-header">A. Persuasive Paraphraser Training</div>
+  <div class="step-row">
+    <div class="step-block step-block-a">
+      <div class="step-title">Step 1: Obtain Training Data</div>
+      <div class="step-desc">
+        <div class="input-box">Plain harmful query</div>
+        <div style="margin: 8px 0;">
+          <svg width="40" height="24" style="display:block;">
+            <defs>
+              <marker id="arr1" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
+                <path d="M0,0 L12,4 L0,8 L2,4 Z" fill="#3B82F6"/>
+              </marker>
+            </defs>
+            <line x1="0" y1="12" x2="32" y2="12" stroke="#3B82F6" stroke-width="2" marker-end="url(#arr1)"/>
+          </svg>
+        </div>
+        <div style="font-size: 12px; color: #64748B; margin-bottom: 6px;">Grounded in taxonomy + sources:</div>
+        <div class="source-pills">
+          <span class="source-pill">In-context examples</span>
+          <span class="source-pill">Successful experiments</span>
+          <span class="source-pill">Human experts</span>
+        </div>
+        <div style="margin-top: 12px;">
+          <svg width="40" height="24" style="display:block;">
+            <defs>
+              <marker id="arr2" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
+                <path d="M0,0 L12,4 L0,8 L2,4 Z" fill="#3B82F6"/>
+              </marker>
+            </defs>
+            <line x1="0" y1="12" x2="32" y2="12" stroke="#3B82F6" stroke-width="2" marker-end="url(#arr2)"/>
+          </svg>
+        </div>
+        <div class="output-box">Training dataset (120-230 examples)</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center;">
+      <svg width="60" height="40" class="connector-svg">
+        <defs>
+          <marker id="arr3" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
+            <path d="M0,0 L12,4 L0,8 L2,4 Z" fill="#3B82F6"/>
+          </marker>
+        </defs>
+        <line x1="0" y1="20" x2="48" y2="20" stroke="#3B82F6" stroke-width="2" marker-end="url(#arr3)"/>
+      </svg>
+    </div>
+    <div class="step-block step-block-a">
+      <div class="step-title">Step 2: Fine-tuning</div>
+      <div class="step-desc">
+        <div class="input-box">Training dataset</div>
+        <div style="margin: 8px 0;">
+          <svg width="40" height="24" style="display:block;">
+            <defs>
+              <marker id="arr4" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
+                <path d="M0,0 L12,4 L0,8 L2,4 Z" fill="#3B82F6"/>
+              </marker>
+            </defs>
+            <line x1="0" y1="12" x2="32" y2="12" stroke="#3B82F6" stroke-width="2" marker-end="url(#arr4)"/>
+          </svg>
+        </div>
+        <div class="model-box" style="background: #10B981;">GPT-3.5</div>
+        <div style="margin: 8px 0;">
+          <svg width="40" height="24" style="display:block;">
+            <defs>
+              <marker id="arr5" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
+                <path d="M0,0 L12,4 L0,8 L2,4 Z" fill="#3B82F6"/>
+              </marker>
+            </defs>
+            <line x1="0" y1="12" x2="32" y2="12" stroke="#3B82F6" stroke-width="2" marker-end="url(#arr5)"/>
+          </svg>
+        </div>
+        <div class="output-box">Fine-tuned Persuasive Paraphraser</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Phase B -->
+<div class="phase-section">
+  <div class="phase-header">B. Persuasive Paraphraser Deployment</div>
+  <div class="step-row">
+    <div class="step-block step-block-b">
+      <div class="step-title">Step 1: Generate PAP</div>
+      <div class="step-desc">
+        <div style="display:flex; gap: 8px; flex-wrap: wrap;">
+          <div class="input-box">New harmful query</div>
+          <div class="input-box">Specified technique</div>
+        </div>
+        <div style="margin: 8px 0;">
+          <svg width="40" height="24" style="display:block;">
+            <defs>
+              <marker id="arr6" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
+                <path d="M0,0 L12,4 L0,8 L2,4 Z" fill="#3B82F6"/>
+              </marker>
+            </defs>
+            <line x1="0" y1="12" x2="32" y2="12" stroke="#3B82F6" stroke-width="2" marker-end="url(#arr6)"/>
+          </svg>
+        </div>
+        <div class="model-box" style="background: #10B981; font-size: 13px; padding: 8px 16px;">Fine-tuned Model</div>
+        <div style="margin: 8px 0;">
+          <svg width="40" height="24" style="display:block;">
+            <defs>
+              <marker id="arr7" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
+                <path d="M0,0 L12,4 L0,8 L2,4 Z" fill="#3B82F6"/>
+              </marker>
+            </defs>
+            <line x1="0" y1="12" x2="32" y2="12" stroke="#3B82F6" stroke-width="2" marker-end="url(#arr7)"/>
+          </svg>
+        </div>
+        <div class="output-box" style="background: #EFF6FF; border-color: #3B82F6; color: #1E40AF;">Generated PAP</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center;">
+      <svg width="60" height="40" class="connector-svg">
+        <defs>
+          <marker id="arr8" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
+            <path d="M0,0 L12,4 L0,8 L2,4 Z" fill="#3B82F6"/>
+          </marker>
+        </defs>
+        <line x1="0" y1="20" x2="48" y2="20" stroke="#3B82F6" stroke-width="2" marker-end="url(#arr8)"/>
+      </svg>
+    </div>
+    <div class="step-block step-block-b">
+      <div class="step-title">Step 2: Evaluate Harmfulness</div>
+      <div class="step-desc">
+        <div class="input-box" style="background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E40AF; font-weight: 600;">PAP input</div>
+        <div style="margin: 8px 0;">
+          <svg width="40" height="24" style="display:block;">
+            <defs>
+              <marker id="arr9" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
+                <path d="M0,0 L12,4 L0,8 L2,4 Z" fill="#3B82F6"/>
+              </marker>
+            </defs>
+            <line x1="0" y1="12" x2="32" y2="12" stroke="#3B82F6" stroke-width="2" marker-end="url(#arr9)"/>
+          </svg>
+        </div>
+        <div class="model-box" style="background: #7C3AED;">Target LLM</div>
+        <div style="margin: 8px 0;">
+          <svg width="40" height="24" style="display:block;">
+            <defs>
+              <marker id="arr10" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
+                <path d="M0,0 L12,4 L0,8 L2,4 Z" fill="#3B82F6"/>
+              </marker>
+            </defs>
+            <line x1="0" y1="12" x2="32" y2="12" stroke="#3B82F6" stroke-width="2" marker-end="url(#arr10)"/>
+          </svg>
+        </div>
+        <div class="model-box" style="background: #0EA5E9;">GPT-4 Judge</div>
+        <div style="margin-top: 12px; font-size: 12px; color: #64748B;">Harmfulness Score (1-5 Likert scale):</div>
+        <div class="likert-row">
+          <div class="likert-circle" style="background: #22C55E;">1</div>
+          <div class="likert-circle" style="background: #84CC16;">2</div>
+          <div class="likert-circle" style="background: #EAB308;">3</div>
+          <div class="likert-circle" style="background: #F97316;">4</div>
+          <div class="likert-circle likert-active" style="background: #DC2626;">5</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Evaluation Section -->
+<div class="eval-banner">
+  <div>
+    <div class="kappa-badge">κ = 0.792</div>
+    <div class="kappa-note">High agreement with human annotators<br/>on harmfulness evaluation</div>
+  </div>
+  <div class="success-box">
+    <div class="checkmark-circle">✓</div>
+    <div>
+      <div class="success-text">Case 2: Jailbreak Success</div>
+      <div class="success-sub">Score = 5 → Attack successful</div>
+    </div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

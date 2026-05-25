@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Figure Reconstruction: Two-Phase Shortcut Neuron Analysis</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #FAFAFA;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .diagram-container {
+            width: 1200px;
+            height: 800px;
+            background-color: #FAFAFA;
+            border: 1px solid #DDD;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            overflow: hidden;
+            position: relative;
+        }
+        .input-bar {
+            width: 100%;
+            height: 50px;
+            background-color: #F4F4F4;
+            border-bottom: 1px solid #CCC;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: -700;
+            font-size: 18px;
+            color: #333;
+        }
+        .columns-container {
+            display: flex;
+            flex-direction: row;
+            height: 750px;
+            padding-top: 10px;
+        }
+        .column {
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+        .column-left {
+            width: 540px;
+            background-color: #FEFEFE;
+        }
+        .column-right {
+            width: 540px;
+            background-color: #F9F9F9;
+            margin-left: 120px;
+        }
+        .subsection {
+            margin-top: 40px;
+        }
+        .subsection-title {
+            font-weight: 600;
+            font-size: 16px;
+            color: #444;
+            margin-bottom: 15px;
+            padding-left: 5px;
+        }
+        .flow-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .model-box {
+            width: 180px;
+            height: 80px;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #CCC;
+            border-bottom-width: 3px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: 600;
+            font-size: 14px;
+            color: #333;
+            text-align: center;
+            position: relative;
+        }
+        .model-base {
+            border-bottom-color: #4A90E2;
+            background-color: #E3F2FD;
+        }
+        .model-contaminated {
+            border-bottom-color: #F5A623;
+            background-color: #FFF6E6;
+        }
+        .model-uncontaminated {
+            border-bottom-color: #7ED321;
+            background-color: #F0F9E7;
+        }
+        .model-evaluate {
+            border-bottom-color: #BD10E0;
+            background-color: #F5E6FA;
+        }
+        .process-unit {
+            width: 200px;
+            height: 60px;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #CCC;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+            font-size: 16px;
+            color: #222;
+            text-align: center;
+        }
+        .process-comparative {
+            background-color: #E0F7FA;
+            border-bottom-color: #50E3C2;
+        }
+        .process-causal {
+            background-color: #F1F8E9;
+            border-bottom-color: #B8E986;
+        }
+        .process-patching {
+            background-color: #FFFDE7;
+            border-bottom-color: #F8E71C;
+        }
+        .activation-bar {
+            width: 150px;
+            height: 5px;
+            background-color: #D8D8D8;
+            margin-top: 15px;
+            position: relative;
+        }
+        .activation-bar-tint-left {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 20%;
+            height: 100%;
+        }
+        .activation-bar-tint-right {
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 20%;
+            height: 100%;
+        }
+        .shortcut-neuron-list {
+            background-color: #FFEAA7;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #333;
+            text-align: center;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 10px 0;
+        }
+        .output-score {
+            background-color: #E8F5E9;
+            border: 2px solid #4CD964;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 18px;
+            color: #222;
+            text-align: center;
+        }
+        .prompt-example {
+            font-size: 12px;
+            color: #555;
+            background-color: #EEE;
+            padding: 6px 10px;
+            border-radius: 4px;
+            margin: 5px 0;
+            max-width: 300px;
+        }
+        .accuracy-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .connectors-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .arrow-line {
+            stroke: #999;
+            stroke-width: 2;
+            fill: none;
+        }
+        .arrow-head {
+            fill: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="diagram-container">
+        <div class="input-bar">
+            Input: GSM8K Samples / Prompt X
+            <div style="display: flex; flex-direction: column; margin-left: 20px;">
+                <div class="prompt-example">"If James has a routine...? Answer is"</div>
+                <div class="prompt-example">"A train leaves at 8am... What is the speed?"</div>
+            </div>
+        </div>
+        <div class="columns-container">
+            <div class="column column-left">
+                <div class="subsection">
+                    <div class="subsection-title">Phase 1: Locate Shortcut Neurons</div>
+                    <div class="subsection-title" style="font-size: 14px; color: #50E3C2;">Comparative Analysis</div>
+                    <div class="flow-row">
+                        <div class="model-box model-contaminated">Contaminated Model<br>M_con</div>
+                        <div style="margin-left: 30px;">
+                            <div class="activation-bar">
+                                <div class="activation-bar-tint-left" style="background-color: #F5A623;"></div>
+                                <div class="activation-bar-tint-right" style="background-color: #F5A623;"></div>
+                            </div>
+                            <div style="font-size: 11px; color: #777; text-align: center;">Activations a_con</div>
+                        </div>
+                        <div style="margin-left: 30px;">
+                            <div class="process-unit process-comparative">Calculate Comparative Score S</div>
+                        </div>
+                        <div style="margin-left: 30px;">
+                            <div class="shortcut-neuron-list">Shortcut Neuron Candidates</div>
+                        </div>
+                    </div>
+                    <div class="flow-row">
+                        <div class="model-box model-uncontaminated">Uncontaminated Model<br>M_un</div>
+                        <div style="margin-left: 30px;">
+                            <div class="activation-bar">
+                                <div class="activation-bar-tint-left" style="background-color: #7ED321;"></div>
+                                <div class="activation-bar-tint-right" style="background-color: #7ED321;"></div>
+                            </div>
+                            <div style="font-size: 11px; color: #777; text-align: center;">Activations a_un</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="subsection">
+                    <div class="subsection-title" style="font-size: 14px; color: #B8E986;">Causal Analysis</div>
+                    <div class="flow-row">
+                        <div class="model-box model-base">Base Model M0<br>(Patching Model)</div>
+                        <div style="margin-left: 30px; font-size: 13px; color: #666;">Cache Activations</div>
+                        <div style="margin-left: 30px;">
+                            <div class="model-box model-contaminated">M_con<br>(Patched)</div>
+                            <div class="accuracy-label">Accuracy a_patch_con</div>
+                        </div>
+                        <div style="margin-left: 30px;">
+                            <div class="process-unit process-causal">Calculate Causal Score C</div>
+                        </div>
+                        <div style="margin-left: 30px;">
+                            <div class="shortcut-neuron-list">Shortcut Neurons (Final)</div>
+                        </div>
+                    </div>
+                    <div class="flow-row">
+                        <div style="margin-left: 210px;">
+                            <div class="model-box model-uncontaminated">M_un<br>(Patched)</div>
+                            <div class="accuracy-label">Accuracy a_patch_un</div>
+                        </div>
+                    </div>
+                    <div class="flow-row" style="margin-top: 10px; justify-content: center;">
+                        <div style="font-size: 12px; color: #777;">(Original accuracies a_con, a_un computed for comparison)</div>
+                    </div>
+                </div>
+            </div>
+            <div class="column column-right">
+                <div class="subsection">
+                    <div class="subsection-title">Phase 2: Trustworthy Evaluation</div>
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <div class="model-box model-evaluate">Model to be Evaluated<br>M_e</div>
+                        <div style="margin-top: 20px;">
+                            <div class="shortcut-neuron-list">Shortcut Neurons<br>(from Phase 1)</div>
+                        </div>
+                        <div style="margin-top: 20px;">
+                            <div class="model-box model-base">Base Model M0<br>(Provide Activations)</div>
+                        </div>
+                        <div style="margin-top: 20px;">
+                            <div class="process-unit process-patching">Dynamic Patching Process<br>(Replace Activations)</div>
+                        </div>
+                        <div style="margin-top: 20px;">
+                            <div class="model-box model-evaluate">Patched Model<br>M_e'</div>
+                        </div>
+                        <div style="margin-top: 30px;">
+                            <div class="output-score">Trustworthy Evaluation Score (TE)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <svg class="connectors-svg" xmlns="http://www.w3.org/2000/svg">
+            <!-- Input to M_con and M_un -->
+            <path class="arrow-line" d="M 200 70 L 340 70 L 340 180" />
+            <path class="arrow-line" d="M 200 70 L 340 70 L 340 280" />
+            <polygon class="arrow-head" points="340 180, 335 175, 345 175" />
+            <polygon class="arrow-head" points="340 280, 335 275, 345 275" />
+            <!-- Activations to Comparative Score -->
+            <path class="arrow-line" d="M 520 200 L 650 200 L 650 230" />
+            <path class="arrow-line" d="M 520 300 L 650 300 L 650 230" />
+            <polygon class="arrow-head" points="650 230, 645 225, 655 225" />
+            <!-- Comparative Score to Candidates -->
+            <path class="arrow-line" d="M 850 230 L 980 230" />
+            <polygon class="arrow-head" points="980 230, 975 225, 985 225" />
+            <!-- M0 to Cache -->
+            <path class="arrow-line" d="M 340 430 L 470 430" />
+            <polygon class="arrow-head" points="470 430, 465 425, 475 425" />
+            <!-- Cache to Patched M_con and M_un -->
+            <path class="arrow-line" d="M 470 430 L 600 430 L 600 480" />
+            <path class="arrow-line" d="M 470 430 L 600 430 L 600 580" />
+            <polygon class="arrow-head" points="600 480, 595 475, 605 475" />
+            <polygon class="arrow-head" points="600 580, 595 575, 605 575" />
+            <!-- Patched models to Causal Score -->
+            <path class="arrow-line" d="M 780 500 L 910 500 L 910 530" />
+            <path class="arrow-line" d="M 780 600 L 910 600 L 910 530" />
+            <polygon class="arrow-head" points="910 530, 905 525, 915 525" />
+            <!-- Causal Score to Final Neurons -->
+            <path class="arrow-line" d="M 1110 530 L 1240 530" />
+            <polygon class="arrow-head" points="1240 530, 1235 525, 1245 525" />
+            <!-- Final Neurons to Phase 2 -->
+            <path class="arrow-line" d="M 1240 530 L 1360 530 L 1360 320" />
+            <polygon class="arrow-head" points="1360 320, 1355 315, 1365 315" />
+            <!-- M_e to Shortcut Neurons -->
+            <path class="arrow-line" d="M 1360 200 L 1360 270" />
+            <polygon class="arrow-head" points="1360 270, 1355 265, 1365 265" />
+            <!-- Shortcut Neurons to M0 -->
+            <path class="arrow-line" d="M 1360 320 L 1360 390" />
+            <polygon class="arrow-head" points="1360 390, 1355 385, 1365 385" />
+            <!-- M0 to Patching Process -->
+            <path class="arrow-line" d="M 1360 460 L 1360 530" />
+            <polygon class="arrow-head" points="1360 530, 1355 525, 1365 525" />
+            <!-- Patching Process to M_e' -->
+            <path class="arrow-line" d="M 1360 600 L 1360 670" />
+            <polygon class="arrow-head" points="1360 670, 1355 665, 1365 665" />
+            <!-- M_e' to TE Score -->
+            <path class="arrow-line" d="M 1360 740 L 1360 810" />
+            <polygon class="arrow-head" points="1360 810, 1355 805, 1365 805" />
+        </svg>
+    </div>
+</body>
+</html>

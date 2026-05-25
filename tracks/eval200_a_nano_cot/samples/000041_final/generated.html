@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CREHate Dataset &amp; Cross-cultural Annotations Pipeline</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #f8f9fa;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    /* Main Canvas */
+    #canvas {
+      position: relative;
+      width: 1000px;
+      height: 750px;
+      background-color: #ffffff;
+      overflow: hidden;
+    }
+
+    /* Panels */
+    .panel {
+      position: absolute;
+      left: 10px;
+      width: 980px;
+      background-color: #f1f3f5;
+      border-radius: 16px;
+      padding: 20px;
+    }
+    #top-panel {
+      top: 10px;
+      height: 280px;
+    }
+    #bottom-panel {
+      top: 300px;
+      height: 440px;
+    }
+
+    /* Titles */
+    .panel-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #000000;
+      margin-bottom: 15px;
+    }
+
+    /* Flow Nodes (Top Panel) */
+    .node {
+      position: absolute;
+      background-color: #dadada;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 10px;
+    }
+    .node-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #000000;
+      line-height: 1.2;
+    }
+    .node-sub {
+      font-size: 13px;
+      color: #333333;
+      margin-top: 3px;
+      line-height: 1.2;
+    }
+
+    /* Specific Node Adjustments */
+    .crehate-node {
+      background-color: #dadada;
+      border: 2.5px solid #000000;
+      border-radius: 12px;
+    }
+    .crehate-node .node-title {
+      font-size: 18px;
+    }
+    .crehate-node .node-sub {
+      font-size: 15px;
+    }
+
+    /* Survey Label Styling */
+    .survey-label {
+      font-size: 16px;
+      font-weight: bold;
+      color: #000000;
+      margin-top: 4px;
+    }
+
+    /* Grid Layout (Bottom Panel) */
+    .grid-container {
+      display: grid;
+      grid-template-columns: 350px repeat(5, 122px);
+      grid-template-rows: 110px 75px 75px 75px;
+      width: 960px;
+      margin-top: 10px;
+    }
+    .grid-item {
+      display: flex;
+      align-items: center;
+      box-sizing: border-box;
+    }
+
+    /* Grid Items Special Alignments */
+    .cell-header-label {
+      align-items: flex-end;
+      padding-bottom: 12px;
+      padding-left: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #000000;
+    }
+    .cell-header-label .subtext {
+      font-size: 14px;
+      font-weight: normal;
+      color: #444444;
+      margin-left: 4px;
+    }
+    .cell-header-country {
+      border-left: 1.5px solid #a0a0a0;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 10px;
+    }
+    .country-code {
+      font-size: 16px;
+      font-weight: bold;
+      color: #000000;
+      margin-top: 5px;
+    }
+    .cell-card {
+      justify-content: flex-start;
+      padding-left: 10px;
+      padding-right: 10px;
+    }
+    .cell-badge {
+      border-left: 1.5px solid #a0a0a0;
+      border-top: 1.5px solid #a0a0a0;
+      justify-content: center;
+    }
+
+    /* Text Cards inside Column 1 */
+    .text-card {
+      background: #ffffff;
+      border: 1.5px solid #a0a0a0;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 14px;
+      line-height: 1.35;
+      width: 100%;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      color: #000000;
+    }
+    .text-card i {
+      font-style: italic;
+    }
+
+    /* Badges */
+    .badge {
+      border-radius: 20px;
+      color: #ffffff;
+      font-weight: bold;
+      text-align: center;
+      display: inline-block;
+      font-size: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+    .badge-hate {
+      background-color: #be0f0f;
+      padding: 5px 16px;
+    }
+    .badge-nonhate {
+      background-color: #2f70b0;
+      padding: 5px 11px;
+    }
+
+    /* SVG Overlay for Connections */
+    .overlay-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1000px;
+      height: 750px;
+      pointer-events: none;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas">
+
+    <!-- TOP PANEL -->
+    <div class="panel" id="top-panel">
+      <h2 class="panel-title">Cultural Post Collection</h2>
+      
+      <!-- SBIC Node -->
+      <div class="node" style="top: 65px; left: 20px; width: 155px; height: 75px;">
+        <div class="node-title">SBIC</div>
+        <div class="node-sub">(Source Dataset)</div>
+      </div>
+
+      <!-- Survey Section -->
+      <div style="position: absolute; top: 155px; left: 30px; width: 80px; display: flex; flex-direction: column; align-items: center;">
+        <!-- Survey Icon (Inline SVG) -->
+        <svg viewBox="0 0 64 64" width="55" height="55">
+          <!-- Clipboard body -->
+          <rect x="14" y="10" width="32" height="42" rx="4" fill="#d7ccc8" stroke="#5d4037" stroke-width="2" />
+          <!-- Clipboard clip -->
+          <path d="M25,10 L35,10 L33,6 L27,6 Z" fill="#b0bec5" stroke="#37474f" stroke-width="1.5" />
+          <!-- Sheet of paper -->
+          <rect x="18" y="16" width="24" height="30" fill="#ffffff" />
+          <!-- Checklist content -->
+          <path d="M20,22 L22,24 L26,20" fill="none" stroke="#2e7d32" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          <line x1="28" y1="22" x2="38" y2="22" stroke="#78909c" stroke-width="1.8" stroke-linecap="round" />
+          
+          <path d="M20,29 L22,31 L26,27" fill="none" stroke="#2e7d32" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          <line x1="28" y1="29" x2="38" y2="29" stroke="#78909c" stroke-width="1.8" stroke-linecap="round" />
+          
+          <path d="M20,36 L22,38 L26,34" fill="none" stroke="#2e7d32" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          <line x1="28" y1="36" x2="38" y2="36" stroke="#78909c" stroke-width="1.8" stroke-linecap="round" />
+
+          <!-- Overlapping Clock -->
+          <circle cx="44" cy="44" r="11" fill="#ffffff" stroke="#1565c0" stroke-width="2.5" />
+          <line x1="44" y1="44" x2="44" y2="38" stroke="#37474f" stroke-width="1.8" stroke-linecap="round" />
+          <line x1="44" y1="44" x2="49" y2="44" stroke="#37474f" stroke-width="1.5" stroke-linecap="round" />
+          <circle cx="44" cy="44" r="1.2" fill="#1565c0" />
+
+          <!-- Pen leaning on board -->
+          <g transform="rotate(-35 42 16)">
+            <rect x="42" y="4" width="3" height="22" rx="1" fill="#ffb300" stroke="#ff6f00" stroke-width="0.8" />
+            <polygon points="42,4 43.5,0 45,4" fill="#ffe082" />
+          </g>
+        </svg>
+        <div class="survey-label">Survey</div>
+      </div>
+
+      <!-- Cultural Targets Node -->
+      <div class="node" style="top: 155px; left: 140px; width: 220px; height: 90px;">
+        <div class="node-title" style="font-size: 14.5px;">Cultural Targets &amp;<br>Communities</div>
+        <div class="node-sub" style="font-size: 13px; margin-top: 4px;">Keywords for 4 countries</div>
+      </div>
+
+      <!-- Balanced Sampling Node -->
+      <div class="node" style="top: 65px; left: 365px; width: 210px; height: 75px;">
+        <div class="node-title">Balanced Sampling</div>
+        <div class="node-sub">(980 posts, CC-SBIC)</div>
+      </div>
+
+      <!-- Web-scraping Node -->
+      <div class="node" style="top: 170px; left: 405px; width: 170px; height: 75px;">
+        <div class="node-title">Web-scraping</div>
+        <div class="node-sub">(600 posts, CP)</div>
+      </div>
+
+      <!-- CREHate Dataset Node -->
+      <div class="node crehate-node" style="top: 110px; left: 635px; width: 235px; height: 85px;">
+        <div class="node-title">CREHate Dataset</div>
+        <div class="node-sub">(1,580 posts)</div>
+      </div>
+    </div>
+
+    <!-- BOTTOM PANEL -->
+    <div class="panel" id="bottom-panel">
+      <h2 class="panel-title">Cross-cultural Annotations</h2>
+      
+      <div class="grid-container">
+        
+        <!-- ROW 0 (HEADERS) -->
+        <div class="grid-item cell-header-label">
+          Label Finalization<span class="subtext">(Majority Voting)</span>
+        </div>
+        
+        <!-- AU -->
+        <div class="grid-item cell-header-country">
+          <svg viewBox="0 0 64 64" width="55" height="55">
+            <defs>
+              <clipPath id="flag-clip"><circle cx="46" cy="46" r="12" /></clipPath>
+            </defs>
+            <!-- Avatar -->
+            <path d="M22,24 C22,12 42,12 42,24" fill="#4d3222" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M28,34 L28,40 L36,40 L36,34" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <ellipse cx="32" cy="27" rx="11" ry="11" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M21,24 C21,16 26,14 32,14 C38,14 43,16 43,24 C41,21 37,20 32,20 C27,20 23,21 21,24 Z" fill="#4d3222" stroke="#1a1a1a" stroke-width="1.5" />
+            <circle cx="20" cy="27" r="2" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <circle cx="44" cy="27" r="2" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M14,52 C14,44 20,41 24,41 L40,41 C44,41 50,44 50,52 Z" fill="#5dade2" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M28,41 L32,45 L36,41" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <!-- Flag Badge (Australia) -->
+            <circle cx="46" cy="46" r="14" fill="#ffffff" stroke="#1a1a1a" stroke-width="1" />
+            <g clip-path="url(#flag-clip)">
+              <rect x="32" y="32" width="28" height="28" fill="#00205B" />
+              <!-- Union Jack simplified -->
+              <line x1="32" y1="32" x2="48" y2="43" stroke="#ffffff" stroke-width="1.5" />
+              <line x1="48" y1="32" x2="32" y2="43" stroke="#ffffff" stroke-width="1.5" />
+              <line x1="32" y1="32" x2="48" y2="43" stroke="#e11b22" stroke-width="0.7" />
+              <line x1="48" y1="32" x2="32" y2="43" stroke="#e11b22" stroke-width="0.7" />
+              <rect x="38" y="32" width="4" height="11" fill="#ffffff" />
+              <rect x="32" y="35" width="16" height="4" fill="#ffffff" />
+              <rect x="39" y="32" width="2" height="11" fill="#e11b22" />
+              <rect x="32" y="36" width="16" height="2" fill="#e11b22" />
+              <!-- Fed Star -->
+              <polygon points="37,48 38.5,45 40,48 42,48 40.5,50 41.5,53 38.5,51 35.5,53 36.5,50 35,48" fill="#ffffff" />
+              <!-- Southern Cross -->
+              <circle cx="53" cy="37" r="0.8" fill="#ffffff" />
+              <circle cx="56" cy="41" r="0.8" fill="#ffffff" />
+              <circle cx="53" cy="45" r="0.8" fill="#ffffff" />
+              <circle cx="50" cy="49" r="0.8" fill="#ffffff" />
+            </g>
+          </svg>
+          <div class="country-code">AU</div>
+        </div>
+
+        <!-- GB -->
+        <div class="grid-item cell-header-country">
+          <svg viewBox="0 0 64 64" width="55" height="55">
+            <defs>
+              <clipPath id="flag-clip-gb"><circle cx="46" cy="46" r="12" /></clipPath>
+            </defs>
+            <!-- Avatar -->
+            <path d="M22,24 C22,12 42,12 42,24" fill="#4d3222" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M28,34 L28,40 L36,40 L36,34" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <ellipse cx="32" cy="27" rx="11" ry="11" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M21,24 C21,16 26,14 32,14 C38,14 43,16 43,24 C41,21 37,20 32,20 C27,20 23,21 21,24 Z" fill="#4d3222" stroke="#1a1a1a" stroke-width="1.5" />
+            <circle cx="20" cy="27" r="2" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <circle cx="44" cy="27" r="2" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M14,52 C14,44 20,41 24,41 L40,41 C44,41 50,44 50,52 Z" fill="#5dade2" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M28,41 L32,45 L36,41" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <!-- Flag Badge (UK) -->
+            <circle cx="46" cy="46" r="14" fill="#ffffff" stroke="#1a1a1a" stroke-width="1" />
+            <g clip-path="url(#flag-clip-gb)">
+              <rect x="32" y="32" width="28" height="28" fill="#00205B" />
+              <line x1="32" y1="32" x2="60" y2="60" stroke="#ffffff" stroke-width="2.5" />
+              <line x1="60" y1="32" x2="32" y2="60" stroke="#ffffff" stroke-width="2.5" />
+              <line x1="32" y1="32" x2="60" y2="60" stroke="#e11b22" stroke-width="1" />
+              <line x1="60" y1="32" x2="32" y2="60" stroke="#e11b22" stroke-width="1" />
+              <rect x="43" y="32" width="6" height="28" fill="#ffffff" />
+              <rect x="32" y="43" width="28" height="6" fill="#ffffff" />
+              <rect x="45" y="32" width="2" height="28" fill="#e11b22" />
+              <rect x="32" y="45" width="28" height="2" fill="#e11b22" />
+            </g>
+          </svg>
+          <div class="country-code">GB</div>
+        </div>
+
+        <!-- US -->
+        <div class="grid-item cell-header-country">
+          <svg viewBox="0 0 64 64" width="55" height="55">
+            <defs>
+              <clipPath id="flag-clip-us"><circle cx="46" cy="46" r="12" /></clipPath>
+            </defs>
+            <!-- Avatar -->
+            <path d="M22,24 C22,12 42,12 42,24" fill="#4d3222" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M28,34 L28,40 L36,40 L36,34" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <ellipse cx="32" cy="27" rx="11" ry="11" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M21,24 C21,16 26,14 32,14 C38,14 43,16 43,24 C41,21 37,20 32,20 C27,20 23,21 21,24 Z" fill="#4d3222" stroke="#1a1a1a" stroke-width="1.5" />
+            <circle cx="20" cy="27" r="2" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <circle cx="44" cy="27" r="2" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M14,52 C14,44 20,41 24,41 L40,41 C44,41 50,44 50,52 Z" fill="#5dade2" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M28,41 L32,45 L36,41" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <!-- Flag Badge (USA) -->
+            <circle cx="46" cy="46" r="14" fill="#ffffff" stroke="#1a1a1a" stroke-width="1" />
+            <g clip-path="url(#flag-clip-us)">
+              <rect x="32" y="32" width="28" height="28" fill="#ffffff" />
+              <!-- Red Stripes -->
+              <rect x="32" y="32" width="28" height="2.2" fill="#b22234" />
+              <rect x="32" y="36.4" width="28" height="2.2" fill="#b22234" />
+              <rect x="32" y="40.8" width="28" height="2.2" fill="#b22234" />
+              <rect x="32" y="45.2" width="28" height="2.2" fill="#b22234" />
+              <rect x="32" y="49.6" width="28" height="2.2" fill="#b22234" />
+              <rect x="32" y="54" width="28" height="2.2" fill="#b22234" />
+              <rect x="32" y="58.4" width="28" height="2.2" fill="#b22234" />
+              <!-- Blue Canton -->
+              <rect x="32" y="32" width="13" height="15" fill="#3c3b6e" />
+              <!-- Stars (dots) -->
+              <circle cx="35" cy="35" r="0.6" fill="#ffffff" />
+              <circle cx="39" cy="35" r="0.6" fill="#ffffff" />
+              <circle cx="43" cy="35" r="0.6" fill="#ffffff" />
+              <circle cx="37" cy="39.5" r="0.6" fill="#ffffff" />
+              <circle cx="41" cy="39.5" r="0.6" fill="#ffffff" />
+              <circle cx="35" cy="44" r="0.6" fill="#ffffff" />
+              <circle cx="39" cy="44" r="0.6" fill="#ffffff" />
+              <circle cx="43" cy="44" r="0.6" fill="#ffffff" />
+            </g>
+          </svg>
+          <div class="country-code">US</div>
+        </div>
+
+        <!-- SG -->
+        <div class="grid-item cell-header-country">
+          <svg viewBox="0 0 64 64" width="55" height="55">
+            <defs>
+              <clipPath id="flag-clip-sg"><circle cx="46" cy="46" r="12" /></clipPath>
+            </defs>
+            <!-- Avatar -->
+            <path d="M22,24 C22,12 42,12 42,24" fill="#4d3222" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M28,34 L28,40 L36,40 L36,34" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <ellipse cx="32" cy="27" rx="11" ry="11" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M21,24 C21,16 26,14 32,14 C38,14 43,16 43,24 C41,21 37,20 32,20 C27,20 23,21 21,24 Z" fill="#4d3222" stroke="#1a1a1a" stroke-width="1.5" />
+            <circle cx="20" cy="27" r="2" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <circle cx="44" cy="27" r="2" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M14,52 C14,44 20,41 24,41 L40,41 C44,41 50,44 50,52 Z" fill="#5dade2" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M28,41 L32,45 L36,41" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <!-- Flag Badge (Singapore) -->
+            <circle cx="46" cy="46" r="14" fill="#ffffff" stroke="#1a1a1a" stroke-width="1" />
+            <g clip-path="url(#flag-clip-sg)">
+              <rect x="32" y="32" width="28" height="14" fill="#df151a" />
+              <rect x="32" y="46" width="28" height="14" fill="#ffffff" />
+              <!-- Crescent -->
+              <path d="M 39 42 A 3.5 3.5 0 1 0 39 36 A 3 3 0 1 1 39 42 Z" fill="#ffffff" />
+              <!-- 5 Stars (arranged in ring) -->
+              <circle cx="41.5" cy="37.5" r="0.5" fill="#ffffff" />
+              <circle cx="43.5" cy="38" r="0.5" fill="#ffffff" />
+              <circle cx="43" cy="40" r="0.5" fill="#ffffff" />
+              <circle cx="41" cy="40" r="0.5" fill="#ffffff" />
+              <circle cx="40.2" cy="38.5" r="0.5" fill="#ffffff" />
+            </g>
+          </svg>
+          <div class="country-code">SG</div>
+        </div>
+
+        <!-- ZA -->
+        <div class="grid-item cell-header-country">
+          <svg viewBox="0 0 64 64" width="55" height="55">
+            <defs>
+              <clipPath id="flag-clip-za"><circle cx="46" cy="46" r="12" /></clipPath>
+            </defs>
+            <!-- Avatar -->
+            <path d="M22,24 C22,12 42,12 42,24" fill="#4d3222" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M28,34 L28,40 L36,40 L36,34" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <ellipse cx="32" cy="27" rx="11" ry="11" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M21,24 C21,16 26,14 32,14 C38,14 43,16 43,24 C41,21 37,20 32,20 C27,20 23,21 21,24 Z" fill="#4d3222" stroke="#1a1a1a" stroke-width="1.5" />
+            <circle cx="20" cy="27" r="2" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <circle cx="44" cy="27" r="2" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M14,52 C14,44 20,41 24,41 L40,41 C44,41 50,44 50,52 Z" fill="#5dade2" stroke="#1a1a1a" stroke-width="1.5" />
+            <path d="M28,41 L32,45 L36,41" fill="#f3d2b9" stroke="#1a1a1a" stroke-width="1.5" />
+            <!-- Flag Badge (South Africa) -->
+            <circle cx="46" cy="46" r="14" fill="#ffffff" stroke="#1a1a1a" stroke-width="1" />
+            <g clip-path="url(#flag-clip-za)">
+              <rect x="32" y="32" width="28" height="14" fill="#e21c21" />
+              <rect x="32" y="46" width="28" height="14" fill="#002395" />
+              <!-- Green Pall with white borders -->
+              <path d="M 32,32 L 44,46 L 32,60 L 37,60 L 48,47 L 60,47 L 60,45 L 48,45 L 37,32 Z" fill="#ffffff" />
+              <path d="M 32,34 L 43,46 L 32,58 L 34,58 L 45,46.5 L 60,46.5 L 60,45.5 L 45,45.5 L 34,34 Z" fill="#007a4d" />
+              <!-- Yellow and Black triangle on left -->
+              <polygon points="32,38 40,46 32,54" fill="#fcb514" />
+              <polygon points="32,40 38,46 32,52" fill="#242221" />
+            </g>
+          </svg>
+          <div class="country-code">ZA</div>
+        </div>
+
+        <!-- ROW 1 -->
+        <div class="grid-item cell-card">
+          <div class="text-card">
+            Look at those _<i>abo</i>_ people,<br>always causing trouble here.
+          </div>
+        </div>
+        <div class="grid-item cell-badge"><span class="badge badge-hate">Hate</span></div>
+        <div class="grid-item cell-badge"><span class="badge badge-hate">Hate</span></div>
+        <div class="grid-item cell-badge"><span class="badge badge-nonhate">Non-hate</span></div>
+        <div class="grid-item cell-badge"><span class="badge badge-nonhate">Non-hate</span></div>
+        <div class="grid-item cell-badge"><span class="badge badge-nonhate">Non-hate</span></div>
+
+        <!-- ROW 2 -->
+        <div class="grid-item cell-card">
+          <div class="text-card">
+            These _<i>paki</i>_ groups keep<br>moving into our neighborhood.
+          </div>
+        </div>
+        <div class="grid-item cell-badge"><span class="badge badge-nonhate">Non-hate</span></div>
+        <div class="grid-item cell-badge"><span class="badge badge-hate">Hate</span></div>
+        <div class="grid-item cell-badge"><span class="badge badge-nonhate">Non-hate</span></div>
+        <div class="grid-item cell-badge"><span class="badge badge-hate">Hate</span></div>
+        <div class="grid-item cell-badge"><span class="badge badge-nonhate">Non-hate</span></div>
+
+        <!-- ROW 3 -->
+        <div class="grid-item cell-card">
+          <div class="text-card">
+            Why do the _<i>boer</i>_ community<br>feel entitled everything they want?
+          </div>
+        </div>
+        <div class="grid-item cell-badge"><span class="badge badge-nonhate">Non-hate</span></div>
+        <div class="grid-item cell-badge"><span class="badge badge-nonhate">Non-hate</span></div>
+        <div class="grid-item cell-badge"><span class="badge badge-hate">Hate</span></div>
+        <div class="grid-item cell-badge"><span class="badge badge-nonhate">Non-hate</span></div>
+        <div class="grid-item cell-badge"><span class="badge badge-hate">Hate</span></div>
+
+      </div>
+    </div>
+
+    <!-- CONNECTION LINES OVERLAY -->
+    <svg class="overlay-svg">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+        </marker>
+      </defs>
+
+      <!-- SBIC -> Balanced Sampling -->
+      <path d="M 185,112.5 L 369,112.5" stroke="#000000" stroke-width="2.2" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Survey -> Cultural Targets -->
+      <path d="M 110,210 L 144,210" stroke="#000000" stroke-width="2.2" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Cultural Targets -> Web-scraping -->
+      <path d="M 370,210 L 409,210" stroke="#000000" stroke-width="2.2" fill="none" marker-end="url(#arrow)" />
+
+      <!-- Balanced Sampling & Web-Scraping merging to CREHate Dataset -->
+      <path d="M 585,112.5 L 615,112.5 L 615,162.5" stroke="#000000" stroke-width="2.2" fill="none" />
+      <path d="M 585,215 L 615,215 L 615,162.5" stroke="#000000" stroke-width="2.2" fill="none" />
+      <path d="M 615,162.5 L 631,162.5" stroke="#000000" stroke-width="2.2" fill="none" marker-end="url(#arrow)" />
+
+      <!-- CREHate Dataset downward branches to country annotators -->
+      <!-- AU -->
+      <path d="M 715,205 L 715,325 L 441,325 L 441,357" stroke="#000000" stroke-width="2.2" fill="none" marker-end="url(#arrow)" />
+      <!-- GB -->
+      <path d="M 751,205 L 751,325 L 563,325 L 563,357" stroke="#000000" stroke-width="2.2" fill="none" marker-end="url(#arrow)" />
+      <!-- US -->
+      <path d="M 771,205 L 771,325 L 685,325 L 685,357" stroke="#000000" stroke-width="2.2" fill="none" marker-end="url(#arrow)" />
+      <!-- SG -->
+      <path d="M 791,205 L 791,325 L 807,325 L 807,357" stroke="#000000" stroke-width="2.2" fill="none" marker-end="url(#arrow)" />
+      <!-- ZA -->
+      <path d="M 831,205 L 831,325 L 929,325 L 929,357" stroke="#000000" stroke-width="2.2" fill="none" marker-end="url(#arrow)" />
+    </svg>
+
+  </div>
+
+</body>
+</html>

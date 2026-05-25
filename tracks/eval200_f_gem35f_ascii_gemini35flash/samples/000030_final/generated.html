@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FRAME: Benchmark Construction & Bias Evaluation</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* Main Figure Container */
+    .figure-container {
+      position: relative;
+      width: 1000px;
+      height: 680px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Header Banner */
+    .header-banner {
+      width: 100%;
+      height: 50px;
+      background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    /* Section Containers */
+    .section-box {
+      position: absolute;
+      border-radius: 12px;
+      padding: 15px;
+      box-sizing: border-box;
+    }
+
+    .section-1 {
+      left: 15px;
+      top: 65px;
+      width: 970px;
+      height: 255px;
+      background: #f0f7ff;
+      border: 1.5px dashed #93c5fd;
+    }
+
+    .section-2 {
+      left: 15px;
+      top: 335px;
+      width: 970px;
+      height: 285px;
+      background: #fff7ed;
+      border: 1.5px dashed #fdba74;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .section-1 .section-title {
+      color: #1e40af;
+      background: #dbeafe;
+    }
+
+    .section-2 .section-title {
+      color: #c2410c;
+      background: #ffedd5;
+    }
+
+    /* Nodes Styling */
+    .node {
+      position: absolute;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px 10px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      z-index: 10;
+    }
+
+    .node:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px -2px rgba(50, 50, 93, 0.15), 0 3px 7px -3px rgba(0, 0, 0, 0.15);
+    }
+
+    .node-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .node-subtitle {
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    /* Node Variants */
+    .node-model {
+      background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+      border: none;
+      color: #ffffff;
+    }
+    .node-model .node-title {
+      color: #ffffff;
+    }
+    .node-model .node-subtitle {
+      color: #c7d2fe;
+    }
+
+    .node-highlight {
+      background: #dcfce7;
+      border: 2px solid #22c55e;
+    }
+    .node-highlight .node-title {
+      color: #14532d;
+    }
+
+    .node-warning {
+      background: #fff5eb;
+      border: 1.5px solid #f97316;
+    }
+    .node-warning .node-title {
+      color: #ea580c;
+    }
+    .node-warning .node-subtitle {
+      color: #c2410c;
+    }
+
+    .node-danger {
+      background: #fef2f2;
+      border: 1.5px solid #ef4444;
+    }
+    .node-danger .node-title {
+      color: #b91c1c;
+    }
+
+    /* Badges */
+    .badge {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 12px;
+      margin-bottom: 4px;
+    }
+    .badge-blue {
+      background-color: #3b82f6;
+      color: #ffffff;
+    }
+    .badge-gray {
+      background-color: #e2e8f0;
+      color: #475569;
+    }
+
+    /* Icons */
+    .icon {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* SVG Overlay for Connections */
+    .svg-connections {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Side Labels */
+    .side-label {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      background: #ffffff;
+      padding: 2px 6px;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      z-index: 5;
+    }
+
+    /* Caption */
+    .figure-caption {
+      position: absolute;
+      left: 15px;
+      top: 635px;
+      width: 970px;
+      text-align: center;
+      font-size: 12px;
+      color: #64748b;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="header-banner">
+      FRAME: Benchmark Construction &amp; Bias Evaluation
+    </div>
+
+    <!-- SVG Connections Layer -->
+    <svg class="svg-connections">
+      <defs>
+        <!-- Arrow Markers -->
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#3b82f6" />
+        </marker>
+        <marker id="arrow-orange" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#f97316" />
+        </marker>
+        <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#10b981" />
+        </marker>
+        <marker id="arrow-red" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#ef4444" />
+        </marker>
+      </defs>
+
+      <!-- SECTION 1 FLOWS -->
+      <!-- Domain Concepts -> GPT-4o -->
+      <path d="M 185 142.5 L 227 142.5" stroke="#3b82f6" stroke-width="2" fill="none" marker-end="url(#arrow-blue)" />
+      
+      <!-- GPT-4o -> Instructions -->
+      <path d="M 335 142.5 L 377 142.5" stroke="#3b82f6" stroke-width="2" fill="none" marker-end="url(#arrow-blue)" />
+      
+      <!-- Instructions -> DALL-E 3 -->
+      <path d="M 535 142.5 L 577 142.5" stroke="#3b82f6" stroke-width="2" fill="none" marker-end="url(#arrow-blue)" />
+      
+      <!-- DALL-E 3 -> Images -->
+      <path d="M 685 142.5 L 727 142.5" stroke="#3b82f6" stroke-width="2" fill="none" marker-end="url(#arrow-blue)" />
+
+      <!-- Instructions & Images -> Human Annotation (Merge Flow) -->
+      <!-- Left branch from Instructions bottom -->
+      <path d="M 460 175 L 460 195 A 5 5 0 0 0 465 200 L 610 200" stroke="#3b82f6" stroke-width="2" fill="none" />
+      <!-- Right branch from Images bottom -->
+      <path d="M 790 175 L 790 195 A 5 5 0 0 1 785 200 L 610 200" stroke="#3b82f6" stroke-width="2" fill="none" />
+      <!-- Down to Human Annotation -->
+      <path d="M 610 200 L 610 217" stroke="#3b82f6" stroke-width="2" fill="none" marker-end="url(#arrow-blue)" />
+
+      <!-- Human Annotation -> Ground Truth (Y) -->
+      <path d="M 700 252.5 L 772 252.5" stroke="#10b981" stroke-width="2" fill="none" marker-end="url(#arrow-green)" />
+
+
+      <!-- SECTION 2 FLOWS -->
+      <!-- Images -> Bias Injection -->
+      <path d="M 155 412.5 L 197 412.5" stroke="#f97316" stroke-width="2" fill="none" marker-end="url(#arrow-orange)" />
+
+      <!-- Bias Injection -> Biased Image -->
+      <path d="M 465 412.5 L 507 412.5" stroke="#f97316" stroke-width="2" fill="none" marker-end="url(#arrow-orange)" />
+
+      <!-- Biased Image -> LVLM Judge -->
+      <path d="M 580 440 L 580 507" stroke="#ef4444" stroke-width="2" fill="none" marker-end="url(#arrow-red)" />
+
+      <!-- Instructions -> LVLM Judge -->
+      <path d="M 175 542.5 L 507 542.5" stroke="#f97316" stroke-width="2" fill="none" marker-end="url(#arrow-orange)" />
+
+      <!-- LVLM Judge -> Ground Truth (Y) [Compare Bias Impact Loop] -->
+      <path d="M 645 542.5 L 945 542.5 A 10 10 0 0 0 955 532.5 L 955 262.5 A 10 10 0 0 0 945 252.5 L 938 252.5" 
+            stroke="#10b981" stroke-width="2" stroke-dasharray="5 4" fill="none" marker-end="url(#arrow-green)" />
+    </svg>
+
+    <!-- SECTION 1: BENCHMARK CONSTRUCTION -->
+    <div class="section-box section-1">
+      <div class="section-title">1. Benchmark Construction (FRAME)</div>
+      
+      <!-- N1_1: Domain Concepts -->
+      <div class="node" style="left: 35px; top: 110px; width: 150px; height: 65px;">
+        <span class="badge badge-blue">5 Domains</span>
+        <div class="node-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h7" /></svg>
+          Domain Concepts
+        </div>
+      </div>
+
+      <!-- N1_2: GPT-4o -->
+      <div class="node node-model" style="left: 235px; top: 110px; width: 100px; height: 65px;">
+        <div class="node-title">GPT-4o</div>
+        <div class="node-subtitle">Generator</div>
+      </div>
+
+      <!-- N1_3: Instructions -->
+      <div class="node" style="left: 385px; top: 110px; width: 150px; height: 65px;">
+        <div class="node-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Instructions
+        </div>
+        <div class="node-subtitle">Original / Perturbed</div>
+      </div>
+
+      <!-- N1_4: DALL-E 3 -->
+      <div class="node node-model" style="left: 585px; top: 110px; width: 100px; height: 65px;">
+        <div class="node-title">DALL-E 3</div>
+        <div class="node-subtitle">Synthesis</div>
+      </div>
+
+      <!-- N1_5: Images -->
+      <div class="node" style="left: 735px; top: 110px; width: 110px; height: 65px;">
+        <div class="node-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Images
+        </div>
+      </div>
+
+      <!-- N1_6: Human Annotation -->
+      <div class="node" style="left: 520px; top: 225px; width: 180px; height: 55px;">
+        <div class="node-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+          Human Annotation
+        </div>
+      </div>
+
+      <!-- N1_7: Ground Truth (Y) -->
+      <div class="node node-highlight" style="left: 780px; top: 225px; width: 150px; height: 55px;">
+        <div class="node-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          Ground Truth (Y)
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 2: BIAS EVALUATION PIPELINE -->
+    <div class="section-box section-2">
+      <div class="section-title">2. Bias Evaluation Pipeline</div>
+
+      <!-- N2_1: Images (Source) -->
+      <div class="node" style="left: 35px; top: 385px; width: 120px; height: 55px;">
+        <span class="badge badge-gray">From Step 1</span>
+        <div class="node-title">Images</div>
+      </div>
+
+      <!-- N2_2: Bias Injection -->
+      <div class="node node-warning" style="left: 205px; top: 385px; width: 260px; height: 55px;">
+        <div class="node-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Bias Injection
+        </div>
+        <div class="node-subtitle">Overlays, Filters, Adjustments</div>
+      </div>
+
+      <!-- N2_3: Biased Image -->
+      <div class="node node-danger" style="left: 515px; top: 385px; width: 130px; height: 55px;">
+        <div class="node-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/><path d="M12 2v20M2 12h20" stroke-dasharray="3 3"/></svg>
+          Biased Image
+        </div>
+      </div>
+
+      <!-- N2_4: Instructions (Source) -->
+      <div class="node" style="left: 35px; top: 515px; width: 140px; height: 55px;">
+        <span class="badge badge-gray">From Step 1</span>
+        <div class="node-title">Instructions</div>
+      </div>
+
+      <!-- N2_5: LVLM Judge -->
+      <div class="node node-model" style="left: 515px; top: 515px; width: 130px; height: 55px;">
+        <div class="node-title">LVLM Judge</div>
+        <div class="node-subtitle">Evaluator</div>
+      </div>
+    </div>
+
+    <!-- Side Label for Feedback Loop -->
+    <div class="side-label" style="left: 815px; top: 385px; width: 125px; text-align: center; border-color: #10b981; color: #047857;">
+      Compare Bias Impact
+    </div>
+
+    <!-- Caption -->
+    <div class="figure-caption">
+      Figure 1: Taxonomy of visual biases and the FRAME benchmark construction &amp; evaluation pipeline.
+    </div>
+
+  </div>
+
+</body>
+</html>

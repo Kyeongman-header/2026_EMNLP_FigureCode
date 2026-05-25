@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mixture of Concepts Architecture</title>
+<style>
+  :root{
+    --bg:#F8FAFC; --panel:#FFFFFF; --text:#0F172A; --secondary:#475569; --muted:#64748B;
+    --indigo:#4F46E5; --indigo-border:#6366F1; --indigo-soft:#EEF2FF;
+    --teal:#0F766E; --teal-border:#14B8A6; --teal-soft:#F0FDFA;
+    --green:#16A34A; --green-soft:#DCFCE7; --green-text:#166534;
+    --red:#DC2626; --red-soft:#FEE2E2; --red-text:#B91C1C;
+    --blue:#0284C7; --blue-soft:#E0F2FE; --blue-text:#075985;
+    --line:#CBD5E1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text)}
+  .canvas{position:relative;width:1440px;height:920px;margin:0 auto;background:var(--bg);overflow:hidden}
+  .panel{position:absolute;left:32px;top:28px;width:1376px;height:864px;background:var(--panel);border:1px solid #E2E8F0;border-radius:28px}
+  .title{position:absolute;left:64px;top:48px}
+  .title h1{margin:0;font-size:34px;line-height:40px;font-weight:800;letter-spacing:-.03em}
+  .title p{margin:4px 0 0 2px;font-size:15px;font-weight:500;color:var(--secondary)}
+  .stage{position:absolute;border:2px solid;border-radius:24px}
+  .stage-header{position:absolute;height:34px;padding:0 14px;border-radius:17px;color:#fff;display:flex;align-items:center;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+  .card{position:absolute;background:#fff;border:1.5px solid var(--line);border-radius:16px;box-shadow:0 12px 28px rgba(15,23,42,.08)}
+  .node-title{font-size:15px;font-weight:750}
+  .body-text{font-size:12px;line-height:16px;color:var(--secondary)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .chip{height:34px;border:1px solid var(--line);border-radius:10px;background:#F8FAFC;display:flex;align-items:center;padding:0 12px;font-size:12px;color:#334155}
+  .badge{display:inline-flex;align-items:center;justify-content:center;width:104px;height:24px;border-radius:12px;font-size:11px;font-weight:800}
+  .lane{position:absolute;width:374px;height:126px;border:1.5px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 12px 28px rgba(15,23,42,.08);display:grid;grid-template-columns:112px 64px 1fr;gap:12px;padding:14px}
+  .hint{border-radius:12px;background:#F8FAFC;border:1px solid #E2E8F0;padding:10px}
+  .hint small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800;margin-bottom:6px}
+  .hint span{display:block;font-size:12px;line-height:15px;font-weight:750;color:#1E293B}
+  .mini-llm{width:48px;height:48px;border-radius:50%;background:#ECFEFF;border:2px solid var(--teal-border);align-self:center;display:flex;align-items:center;justify-content:center}
+  .output{align-self:center}
+  .output div{font-size:12px;line-height:17px;color:#334155}
+  .output strong{color:#0F172A}
+  .parser{position:absolute;left:716px;top:382px;width:76px;height:46px;border-radius:23px;background:#fff;border:1.5px solid var(--muted);box-shadow:0 8px 18px rgba(15,23,42,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:4}
+  .parser b{font-size:13px}.parser span{font-size:10px;color:var(--muted)}
+  .obs-row{height:42px;display:flex;align-items:center;gap:6px;margin-top:12px}
+  .pill{height:30px;border-radius:10px;border:1px solid #CBD5E1;background:#F8FAFC;display:flex;align-items:center;justify-content:center;font-size:12px}
+  .legend{position:absolute;left:64px;top:802px;width:520px;height:54px;border:1px solid #E2E8F0;background:#F8FAFC;border-radius:18px;display:flex;align-items:center;gap:14px;padding:0 18px;font-size:12px;color:#334155}
+  svg.arrows{position:absolute;left:0;top:0;width:1440px;height:920px;pointer-events:none;z-index:2}
+  .above{z-index:3}
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="panel"></div>
+
+  <div class="title">
+    <h1>Mixture of Concepts (MoC)</h1>
+    <p>Automatic inductive reasoning via diverse concept proposal and concept-conditioned hypothesis generation</p>
+  </div>
+
+  <svg class="arrows" viewBox="0 0 1440 920" aria-hidden="true">
+    <defs>
+      <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#475569"/></marker>
+      <marker id="arrow-muted" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#64748B"/></marker>
+      <marker id="arrow-green" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#16A34A"/></marker>
+      <marker id="arrow-red" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#DC2626"/></marker>
+      <marker id="arrow-blue" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#0284C7"/></marker>
+    </defs>
+
+    <path d="M1120 132 C760 44, 300 120, 180 286" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="7 7" marker-end="url(#arrow-muted)"/>
+    <text x="555" y="68" font-size="12" font-style="italic" fill="#64748B">try another concept / viewpoint</text>
+
+    <path d="M294 405 C320 405, 330 293, 370 293" fill="none" stroke="#475569" stroke-width="3" marker-end="url(#arrow)"/>
+    <path d="M522 348 L522 382" fill="none" stroke="#475569" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="548" y="369" font-size="11" fill="#64748B">list K concepts</text>
+    <path d="M674 477 C690 477, 696 405, 716 405" fill="none" stroke="#475569" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <path d="M792 405 C822 350, 760 260, 782 217" fill="none" stroke="#64748B" stroke-width="2.5" marker-end="url(#arrow-muted)"/>
+    <path d="M792 405 C820 395, 760 365, 782 357" fill="none" stroke="#64748B" stroke-width="2.5" marker-end="url(#arrow-muted)"/>
+    <path d="M792 405 C820 425, 760 485, 782 497" fill="none" stroke="#64748B" stroke-width="2.5" marker-end="url(#arrow-muted)"/>
+    <path d="M792 405 C822 470, 760 600, 782 637" fill="none" stroke="#64748B" stroke-width="2.5" marker-end="url(#arrow-muted)"/>
+
+    <path d="M1156 217 L1198 217 L1198 372 L1230 372" fill="none" stroke="#DC2626" stroke-opacity=".55" stroke-width="2.5" stroke-dasharray="6 6" marker-end="url(#arrow-red)"/>
+    <path d="M1156 357 L1198 357 L1198 372 L1230 372" fill="none" stroke="#0284C7" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="6 6" marker-end="url(#arrow-blue)"/>
+    <path d="M1156 497 L1198 497 L1198 372 L1230 372" fill="none" stroke="#0284C7" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="6 6" marker-end="url(#arrow-blue)"/>
+    <path d="M1156 637 L1198 637 L1198 372 L1230 372" fill="none" stroke="#16A34A" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+
+    <path d="M1305 436 L1300 506" fill="none" stroke="#16A34A" stroke-width="3.5" marker-end="url(#arrow-green)"/>
+    <text x="1196" y="474" font-size="12" fill="#166534" font-weight="700">select satisfying code</text>
+    <path d="M1300 636 L1300 670" fill="none" stroke="#64748B" stroke-width="2" stroke-dasharray="4 5" marker-end="url(#arrow-muted)"/>
+  </svg>
+
+  <div class="card above" style="left:64px;top:300px;width:230px;height:210px;padding:18px;">
+    <div class="node-title">Given observations</div>
+    <div class="body-text" style="margin-top:2px">train examples</div>
+    <div class="obs-row" style="margin-top:18px"><div class="pill mono" style="width:126px">[2,5]</div><div style="width:18px;text-align:center;color:#64748B">→</div><div class="pill mono" style="width:34px">2</div></div>
+    <div class="obs-row"><div class="pill mono" style="width:126px">[1,4,9]</div><div style="width:18px;text-align:center;color:#64748B">→</div><div class="pill mono" style="width:34px">3</div></div>
+    <div class="obs-row"><div class="pill mono" style="width:126px">[7,8,2,6]</div><div style="width:18px;text-align:center;color:#64748B">→</div><div class="pill mono" style="width:34px">4</div></div>
+  </div>
+
+  <div class="stage above" style="left:342px;top:184px;width:360px;height:442px;background:#EEF2FF;border-color:#6366F1;">
+    <div class="stage-header" style="left:24px;top:24px;width:164px;background:#4F46E5;">Stage 1 · Concept Proposal</div>
+  </div>
+
+  <div class="card above" style="left:370px;top:238px;width:304px;height:110px;padding:20px 18px;">
+    <svg width="42" height="42" viewBox="0 0 42 42" style="position:absolute;left:22px;top:30px">
+      <path d="M15 31c-5 0-8-4-8-8 0-3 2-6 5-7 0-5 4-8 8-8 3 0 5 1 7 4 5 0 8 4 8 9 0 5-4 9-10 9" fill="none" stroke="#4F46E5" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M16 18c3 0 5 2 5 5m5-8c-3 1-5 4-4 8m-7 2c2 3 6 4 9 2" fill="none" stroke="#4F46E5" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>
+    <div style="margin-left:60px">
+      <div class="node-title">LLM proposer</div>
+      <div class="body-text" style="margin-top:6px">Prompted to list K elementary concepts likely to help formulate a rule.</div>
+    </div>
+  </div>
+
+  <div class="card above mono" style="left:370px;top:382px;width:304px;height:190px;padding:18px;">
+    <div style="font-family:Inter,system-ui,sans-serif;font-size:15px;font-weight:750;color:#0F172A">JSON concept list</div>
+    <div style="position:absolute;right:18px;top:10px;font-size:24px;color:#64748B">{ }</div>
+    <div class="chip" style="margin-top:18px;width:264px">1. Arithmetic operations</div>
+    <div class="chip" style="margin-top:10px;width:264px">2. Aggregation functions</div>
+    <div class="chip" style="margin-top:10px;width:264px">3. Alternative pattern</div>
+    <div class="chip" style="margin-top:10px;width:264px">4. Counting / length-based</div>
+  </div>
+
+  <div class="above" style="position:absolute;left:384px;top:584px;width:276px;height:42px;border-radius:14px;background:#E0E7FF;border:1px solid #A5B4FC;padding:8px 12px;font-size:12px;line-height:13px;color:#3730A3;font-style:italic;">
+    Generated list items act as context, encouraging non-redundant concepts.
+  </div>
+
+  <div class="parser"><b>Parse</b><span>JSON → hints</span></div>
+
+  <div class="stage above" style="left:754px;top:92px;width:430px;height:670px;background:#F0FDFA;border-color:#14B8A6;">
+    <div class="stage-header" style="left:24px;top:24px;width:204px;background:#0F766E;">Stage 2 · Hypothesis Generation</div>
+  </div>
+
+  <div class="lane above" style="left:782px;top:154px;border-color:#FCA5A5">
+    <div class="hint"><small>hint</small><span>Arithmetic operations</span></div>
+    <div class="mini-llm"><svg width="27" height="27" viewBox="0 0 42 42"><path d="M14 30c-4 0-7-3-7-7 0-3 2-5 5-6 0-5 4-8 8-8 3 0 5 1 7 4 5 0 8 4 8 8 0 5-4 8-10 8" fill="none" stroke="#0F766E" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <div class="output">
+      <span class="badge" style="background:#FEE2E2;color:#B91C1C">fails train</span>
+      <div style="margin-top:7px"><strong>NL hypothesis:</strong> arithmetic rule</div>
+      <div><strong>Python:</strong> implementation</div>
+    </div>
+  </div>
+
+  <div class="lane above" style="left:782px;top:294px">
+    <div class="hint"><small>hint</small><span>Aggregation functions</span></div>
+    <div class="mini-llm"><svg width="27" height="27" viewBox="0 0 42 42"><path d="M14 30c-4 0-7-3-7-7 0-3 2-5 5-6 0-5 4-8 8-8 3 0 5 1 7 4 5 0 8 4 8 8 0 5-4 8-10 8" fill="none" stroke="#0F766E" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <div class="output">
+      <span class="badge" style="background:#E0F2FE;color:#075985">candidate</span>
+      <div style="margin-top:7px"><strong>NL hypothesis:</strong> aggregate values</div>
+      <div><strong>Python:</strong> candidate code</div>
+    </div>
+  </div>
+
+  <div class="lane above" style="left:782px;top:434px">
+    <div class="hint"><small>hint</small><span>Alternative pattern</span></div>
+    <div class="mini-llm"><svg width="27" height="27" viewBox="0 0 42 42"><path d="M14 30c-4 0-7-3-7-7 0-3 2-5 5-6 0-5 4-8 8-8 3 0 5 1 7 4 5 0 8 4 8 8 0 5-4 8-10 8" fill="none" stroke="#0F766E" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <div class="output">
+      <span class="badge" style="background:#E0F2FE;color:#075985">candidate</span>
+      <div style="margin-top:7px"><strong>NL hypothesis:</strong> pattern rule</div>
+      <div><strong>Python:</strong> candidate code</div>
+    </div>
+  </div>
+
+  <div class="lane above" style="left:782px;top:574px;border:2px solid #16A34A;background:linear-gradient(90deg,#FFFFFF 0%,#F0FDF4 100%)">
+    <div class="hint" style="border-color:#86EFAC;background:#F0FDF4"><small>hint</small><span>Counting / length-based</span></div>
+    <div class="mini-llm"><svg width="27" height="27" viewBox="0 0 42 42"><path d="M14 30c-4 0-7-3-7-7 0-3 2-5 5-6 0-5 4-8 8-8 3 0 5 1 7 4 5 0 8 4 8 8 0 5-4 8-10 8" fill="none" stroke="#0F766E" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <div class="output">
+      <span class="badge" style="background:#DCFCE7;color:#166534">passes train</span>
+      <div style="margin-top:7px"><strong>NL hypothesis:</strong> return list length</div>
+      <div><strong>Python:</strong> <span class="mono">return len(x)</span></div>
+    </div>
+  </div>
+
+  <div class="card above" style="left:1230px;top:308px;width:150px;height:128px;border:2px solid #16A34A;border-radius:24px;padding:16px;text-align:center">
+    <div class="node-title" style="font-size:14px;line-height:16px">Check train examples</div>
+    <div style="font-size:34px;color:#16A34A;line-height:38px;margin-top:4px">✓</div>
+    <div class="body-text" style="font-size:11px;line-height:14px">select code satisfying all train cases</div>
+  </div>
+
+  <div class="card above" style="left:1210px;top:506px;width:180px;height:130px;background:#F0FDF4;border:2px solid #16A34A;padding:16px">
+    <div class="node-title" style="font-size:14px">Final hypothesis</div>
+    <div class="body-text" style="margin-top:10px;color:#166534;font-weight:700">Output list length</div>
+    <div class="mono" style="margin-top:14px;width:144px;height:28px;border-radius:10px;background:#F0FDF4;border:1px solid #86EFAC;display:flex;align-items:center;justify-content:center;font-size:12px;color:#166534">return len(x)</div>
+  </div>
+
+  <div class="card above" style="left:1210px;top:670px;width:180px;height:62px;background:#F8FAFC;box-shadow:none;padding:12px 14px">
+    <div class="body-text" style="line-height:15px">Considered correct if it satisfies all test examples.</div>
+  </div>
+
+  <div class="legend">
+    <span class="badge" style="background:#FEE2E2;color:#B91C1C">failed concept path</span>
+    <span class="badge" style="background:#E0F2FE;color:#075985">candidate path</span>
+    <span class="badge" style="background:#DCFCE7;color:#166534;width:142px">selected satisfying code</span>
+  </div>
+</div>
+</body>
+</html>

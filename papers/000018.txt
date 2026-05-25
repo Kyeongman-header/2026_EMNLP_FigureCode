@@ -1,0 +1,127 @@
+**3 Methodology**
+
+**3.1 RALM with In-Context-Learning**
+
+In the In-Context RALM framework (Ram et al., 2023), an external corpus *C* is provided to the retriever. The retriever is responsible for determining the specific content within the corpus to be utilized as the retrieved content, and then the retrieved content can be concatenated with input to form a context that conditions the predictions of the LLM.
+
+Given a sequence of tokens *x* 1 *, ..., xn* with length *n*, The probability of token sequence is represented by
+
+*p* ( *x* 1 *, ..., xn* ) = *n* *pθ* ( *xi|* [ *RC* ( *x<i* ); *x<i* ]) *,* (1) *i* =1
+
+where *θ* is parameters of an auto-regressive model, *RC* ( *x<i* ) is retrieved content from corpus *C* using prefix *x<i* and [ ( *x<i* ); *x<i* ] denotes the concatenation of strings *RC* ( *x<i* ) and *x<i* .
+For the trade-off between runtime cost and model performance, the retrieval stride *s* and query length *ℓ* are proposed to perform the retriever call less frequently(at least, every s > 1 token). Therefore, the retrieval would be performed for every *s* token, using the last *ℓ* tokens as designated retrieved content for input.
+The probability of the token sequence is represented by
+
+*p* ( *x* 1 *, ..., xn* ) = *n* - *s-* 1 *j* =0 *s* *pθ* ( *xs·j* + *i|* [ *RC* ( *qj* [(] *[s,ℓ]* [)] ); *x<s·j* + *i* ]) *,* (2) *i* =1
+
+where *ns* = *n/s* is the number of retrieval strides, *qj* [(] *[s,ℓ]* [)] = *xs·j−ℓ* +1 *, ..., xs·j* is the retriever input.
+Our work followed this retrieval mechanism in addition to using different context patterns because this mechanism uses distinct retrieval modules and readers (LLMs) so that they can be optimized independently.
+
+**3.2 Context Pattern**
+
+In decoder-only transformer-based models, the computation of attention modules is related to the query of the current token and the key-value representations of preceding tokens (Vaswani et al., 2023). During inference, the key-value of the current token would be saved in the KV cache, eliminating the requirement in the subsequent step. We find that prepending retrieved content to the input has been prevalent in previous methods (Ram et al., 2023; Shi et al., 2023). However, the key-value computed for previous tokens becomes obsolete, and a re-computation of the new key-value is required for each retrieval step since the retrieved content varies with each retrieval.
+To avoid the extensive cost of re-computation, we remove the autoregressive dependency between retrieved content and input in context by using an appending context pattern. Specifically, we append retrieved content to the input (at the end of the input) as shown in Figure 3.
+Then, the probability of the token sequence is represented by
+
+*p* ( *x* 1 *, ..., xn* ) = *n* - *s-* 1 *j* =0 *s* *pθ* ( *xs·j* + *i|* [ *x<s·j* + *i* ; *RC* ( *qj* [(] *[s,ℓ]* [)] )]) *.* (3) *i* =1
+
+In this case, for each input, the change of retrieved content *RC* ( *qj* [(] *[s,ℓ]* [)] ) would not require a recomputation of new value, therefore preserving the computed value of previous tokens in KV cache *x<s·j* + *i* . (Algorithm pseudo code in Appendix A.)
+
+**3.3 FLOPs analysis of context pattern**
+
+We analyzed the Floating Point Operations (FLOPs) of recomputation. In the following analysis, the input batch size is denoted as *b*, the hidden size of the model as *h*, and the dimensions of the Key and Value vectors are also *h*, with a maximum sequence length of *T*, the retrieval stride of *s*, and a model composed of *l* layers, then the size of the input vector is given by [ *b, i · s, h* ]. The dimensions of the key and value projection matrix are [ *h, h* ], and the number of retrievals is denoted as *i* . Overall, the FLOPs of re-computation are formulated as:
+
+*C* 0 = 2 *l* *T/s* *i* =1 [2] *bish* [2] = [2] *T* / *s* *[+] [ s]* [)] *[bh]* [2] *[l]* (4)
+
+It increases quadratically as a function of the maximum sequence length *T*, and thus, it will increase dramatically when the maximum sequence length *T* is at a large value.
+
+**3.4 Marking Token and Fine-tuning Choice**
+
+Since LLMs are not aligned explicitly with our appending pattern, we use the Marking Token and Low-Rank Adaption (LoRA) (Hu et al., 2021) to adapt them to the appending pattern while keeping the origin model weights frozen so that alignment is achieved without modifying the inherent ability of the LLMs. Marking Tokens are represented as two special prompt tokens denoting <MARK_L>,<MARK_R> which are added into the vocabulary of the model, and they are used for marking the boundary of the retrieved content in context (see Figure 2). Then, we fine-tune the model using LoRA with Marking Tokens applied for adapting the appending pattern. LoRA is a parameter-efficient fine-tuning (PEFT) for fine-tuning a subset of parameters in the pre-trained model while targeting for obtaining performance comparable to full model fine-tuning. Recent studies suggest that forgetting is inevitable in fine-tuning, but the PEFT method can facilitate less forgetting during the fine-tuning process, which does not greatly damage the performance of the pre-trained LLM (Kalajdzievski, 2024). In FLASHBACK, we opt for LoRA to demonstrate how fine-tuning a relatively minimal set of model weights enables our model to adapt to the appending context pattern while keeping pre-training model weights frozen. Our experiments show that FLASHBACK has significantly increased inference speed and can still maintain comparable perplexity (PPL) after fine-tuning. During fine-tuning, all parameters are frozen except for the embedding of <MARK_L>, <MARL_R>, and LoRA modules applied to attention layers.
+
+**3.5 FLOPs analysis of Marking Token and LoRA**
+
+If the rank of LoRA weight matrices is *r*, then the dimensions of the projection matrix are [ *h, r* ]. The average length of the retrieved content is *d* . We only equip LoRA modules, two projection matrices, for Key and Value matrices. Overall, the FLOPs of LoRA modules in appending context pattern can be formulated as: [2]
+
+*C* 1 = 2 *l* (4 *bThr* + *bTh* ) *T/s* + 2 *l* *i* =1 [4 *b* ( *d* + *s* ) *hr* + *b* ( *d* + *s* ) *h* ] = [2] *l* [(4 *r* + 1)] *bhT* [( *d* + 2 *s* )] (5) / *s*
+
+Combining equation 4 and 5, the decreament of FLOPs when using appending context pattern with LoRA is:
+
+*C* decreament = *C* 0 − *C* 1 = [2] *lTbh* / *s* [ [( *T* [+] *[ s]* [)] *[h][ −]* [(4 *r* + 1)( *d* + 2 *s* )]] (6)
+
+**3.6 Retriever**
+
+Our runtime test used a sparse model, BM25 (Robertson and Zaragoza, 2009), and the QA task is tested with the DPR retriever (Karpukhin et al., 2020) to demonstrate our idea. In practice, FLASHBACK intrinsically supports switching to other retrievers in a plug-and-play manner.
+
+[Existing Figure Reconstruction CoT / Design Plan]
+## phase1_topology
+
+Module families: retrieval module, context-construction sequence with boundary markers, reader model composed of a frozen backbone plus LoRA adaptation, and final token prediction/output stage. [Paper-grounded]
+
+Primary flow: input prefix/query drives retrieval, retrieved content is appended to the input context with marking tokens, the adapted LLM consumes the combined sequence, and next-token output is produced. [Paper-grounded]
+
+Secondary flow: an auxiliary training-time adaptation path updates only LoRA parameters and the special marker-token embeddings while the backbone remains frozen; retrieval itself is invoked intermittently from the recent input window rather than at every token. [Paper-grounded]
+
+Merge/split structure: the main branch splits when the input both continues as the autoregressive sequence and serves as the retriever query, then converges at context assembly where input and retrieved content are concatenated before entering the reader. [Design inference]
+
+Grouping principle: units are grouped by lifecycle and optimization role—retrieval is independent and plug-and-play, context formatting belongs to the appending-pattern interface, and model internals are separated into immutable pretrained capacity versus lightweight trainable adapters. [Paper-grounded]
+
+Emphasis point: the appending-context interface with marking tokens and LoRA deserves strongest emphasis because it is the paper’s claimed mechanism for preserving KV-cache reuse while adapting the model to the new context pattern at low fine-tuning cost. [Paper-grounded]
+
+## phase2_layout
+
+Canvas direction: The canvas reads primarily left-to-right because the method itself is a forward pipeline from query/input through retrieval and context construction into the reader and finally prediction, while any vertical motion is secondary annotation for retrieval calls or token-boundary emphasis. [Paper-grounded]
+
+Macro hierarchy: A single outer frame contains two peer stage groups for training-time adaptation and runtime use, each nesting the same core subhierarchy of retrieval/context assembly followed by reader processing, with the runtime side extending one step further to explicit output. [Design inference]
+
+Branch arrangement: Parallelism is organized as two side-by-side macro branches for lifecycle phases, while within each branch the retrieval path sits above the sequence path and rejoins it at context assembly; repeated token-boundary elements are arranged as a compact symmetric pair around the retrieved-content block. [Design inference]
+
+Alignment law: Major stages obey shared row baselines and centered module stacks so homologous elements across the two lifecycle branches line up for direct comparison; this is satisfied by a common five-row scaffold and fixed-width stage columns, with branch widths of 455 px and 510 px inside a 985 px outer frame. [Implementation choice]
+
+Spacing law: Larger separations distinguish lifecycle phases and the handoff from context construction to model execution, while tighter gaps bind internal submodules such as token markers and stacked reader components; this is satisfied by 20 px page padding, 10 px vertical padding in the main frame, a 5 px title-to-grid offset, 35–45 px connector columns between major stages, 4 px internal stack gaps, and a 1.5 px dashed central divider. [Implementation choice]
+
+Layout mechanism: The structure is best explained as mixed layout—flex-like at the outer level to place the two comparable lifecycle panels and center the whole composition, and grid-like inside each panel to preserve repeatable column semantics for input, markers, retrieved content, connectors, model, and output. [Implementation choice]
+
+## phase3_styling
+
+Size families: The styling uses three scale bands so lifecycle panels dominate, operational modules remain legible as the main semantic units, and token/annotation elements stay subordinate; this is satisfied by 26 px phase titles, 132×114 px and 114×114 px reader containers with 46 px internal modules, 80×45 px input boxes, 90×45 px retrieved-content boxes, 35×45 px marker-token boxes, 88×38 px retriever boxes, 78×38 px output boxes, and 11–14 px text tiers. [Implementation choice]
+
+Color mapping: Color separates semantic roles rather than individual instances: neutral white for generic sequence/input structure, warm yellow/orange for retrieval and retrieved context, cool blue for frozen or inference-stable model parts, green for final output, and red/pink for trainable adaptation and marker-token learning signals. [Design inference]
+
+Border system: The border language distinguishes containment, module identity, and cross-phase partitioning, requiring stronger outlines for major semantic blocks and lighter outlines for ordinary units; this is satisfied by 1.5 px strokes on retriever/output/reader containers and connectors, 1 px strokes on standard boxes, 20 px outer-frame radius, 14 px reader-container radius, 5 px module radius, 4 px retriever radius, 1 px output radius, and a 1.5 px dashed gray phase divider. [Implementation choice]
+
+Typography hierarchy: Text follows a four-level hierarchy with bold large phase headers, bold module labels for primary components, bold compact sequence labels for tokenized context elements, and smaller annotation text for process notes and legends; this is satisfied by 26 px bold titles, 14 px bold module labels, 13 px bold sequence labels, 11 px minor labels, Arial/Helvetica sans-serif throughout, and white text underlay strokes of 4 px where labels cross lines. [Implementation choice]
+
+Connector style: Directed flow is encoded with black orthogonal arrows, while relation type is differentiated by line pattern so the main processing path stays solid and the query-to-retriever dependency is secondary and dashed; this is satisfied by 1.5 px black connectors with filled arrowheads, solid multi-segment routing for appending and model flow, and dashed segments using a 4,3 pattern for retriever-query links. [Design inference]
+
+Highlight token: The focal contribution is emphasized by a reusable token set combining explicit boundary markers with trainability cues, so the appending-pattern adaptation is called out without recoloring the whole pipeline; this is satisfied by paired <L>/<R> marker boxes, upward boundary arrows beneath the sequence, red/pink token fill on the adaptation side versus blue token fill on the runtime side, and repeated frozen-versus-fine-tune iconography to mark which parameters change. [Paper-grounded]
+
+## phase4_structural_ir
+
+Groups:
+- g0: outer method frame | parent=ROOT | role=main panel container for lifecycle comparison | order=1; it must hold two peer stages with a clear phase split, satisfied by a 985×260 frame with 20 px corner radius, 10 px vertical padding, and a 1.5 px dashed central divider. [Implementation choice]
+- g1: fine-tune stage | parent=g0 | role=training-time adaptation branch | order=1; g2: inference stage | parent=g0 | role=runtime execution branch | order=2; both reuse the same retrieval→append→reader scaffold, with widths 455 px and 510 px respectively. [Paper-grounded]
+
+Rendered subgroups / Nodes / Containment:
+- sg1: retrieval-and-context subgroup | parent=g1/g2 | role=local grouping for retriever, input, boundary markers, and retrieved content | border=none | emphasis=mixed; it contains n1 retriever, n2 input, n3 left marker, n4 retrieved-content, n5 right marker, and n6 marking-token caption with two upward boundary arrows in that left-to-right order. [Design inference]
+- sg2: reader subgroup | parent=g1/g2 | role=model internals | border=solid | emphasis=blue on runtime and mixed on fine-tune; it contains a top LLM block and a bottom LoRA block stacked with a 4 px gap inside a 132×114 container on fine-tune and 114×114 on inference, while g1 additionally contains sg3 legend and g2 additionally contains n7 output plus n8 capability icon below the reader. [Implementation choice]
+
+Edges:
+- e1: n2 -> n1 | kind=auxiliary-flow; the query path is secondary because retrieval uses the recent input window rather than the whole assembled context, encoded as a dashed vertical arrow from input upward to retriever with 1.5 px stroke and 4,3 dash pattern. [Paper-grounded]
+- e2: n1 -> sg1 | kind=carry-over; e3: sg1 -> sg2 | kind=primary-flow; e4: sg2 -> n7 | kind=primary-flow; the append operation is shown as an orthogonal top-then-down route labeled “Appending to Input,” and the assembled sequence exits from the marker/content row into the reader through a short rightward-then-upward elbow. [Design inference]
+
+Global layout / Internal arrangement / Alignment rules:
+- Stages arranged left-to-right as fine-tune, divider, inference; g1 paired_with g2 as mirrored intervention stages, and the divider sits between them as a separator. [Design inference]
+- g1/g2 | top=retriever and append connector | middle=input–marker–content–marker row plus reader at right | bottom=marking-token annotation and phase-specific auxiliary item; homologous elements are matched by same vertical order and same partition-to-data alignment, using a five-row scaffold with title offset 5 px above the internal grid. [Implementation choice]
+
+Rendered exemplars / Label placement / Connector families / Panel structure / Abstraction policy:
+- Marking-token family | semantic_count=2 exact special tokens (<MARK_L>, <MARK_R>) | shown_as=2 | pattern=single row flanking one retrieved-content box; trainability/frozen status is rendered by color family rather than extra copies, with fine-tune markers warm red/pink and inference markers cool blue. [Paper-grounded]
+- Phase title | attached_to=g1/g2 | position=top; module labels | attached_to=inside each box | position=center; connector family “main flow” uses black solid 1.5 px arrows from left/right anchors, while “retrieval query” uses black dashed 1.5 px arrows from top/bottom anchors; the spec keeps explicit the two lifecycle groups, the four-item context row, the two-block reader stack, the single output exemplar, and collapses repeated parameter symbols into icon/legend families with exemplar count three per trainable/frozen module where shown. [Implementation choice]
+
+## phase5_js_compaction_strategy
+
+The repeated two-panel scaffold should be generated from a bounded JavaScript data array with exactly two phase specifications: Fine-tune and Inference. Each specification defines title, grid class, connector width, LLM container width, module stack contents, token-icon state, and whether to add the legend, output box, and cloud/brain icon. This removes duplicated retriever boxes, appending arrows, dashed query arrows, context rows, marker-token captions, and LLM stacks while preserving the asymmetric details of the two lifecycle panels.
+
+The repeated visual families that should be templated are: the sequence row family (Input, <L>, Retrieved Content, <R>), the two upward marker arrows under the boundary tokens, the shared appending-to-input SVG connector, the shared dashed input-to-retriever connector, the two-module reader stack, and repeated snowflake/fire icons in modules and legend. SVG defs/symbols should hold arrowheads, snowflake, fire, and upward marker-arrow shapes, and bounded helper functions should instantiate them with explicit arrays such as three snowflakes or three fires.
+
+Elements that should remain explicit or only lightly parameterized are the two lifecycle stage records themselves, the dashed central divider, the output connector/output box that exists only on the inference side, and the cloud/brain capability icon because it is a single non-repeating illustration. The script must remain deterministic, using only fixed arrays and forEach iteration over those arrays, with no random behavior, asynchronous loading, canvas, external assets, while loops, or unbounded recursion.

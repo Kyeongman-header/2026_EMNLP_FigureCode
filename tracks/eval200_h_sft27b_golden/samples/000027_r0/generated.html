@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FaST Architecture Diagram</title>
+<style>
+    :root {
+        --color-purple-bg: #d8c6f3;
+        --color-purple-border: #9c7cd3;
+        --color-blue-bg: #dcecff;
+        --color-blue-border: #6ba3d6;
+        --color-gray-bg: #e6e6e6;
+        --color-gray-border: #999999;
+        --color-pink-bg: #f4d7d7;
+        --color-pink-border: #d68a8a;
+        --color-red: #d32f2f;
+        --color-text: #000000;
+        --color-arrow: #555555;
+        --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        background-color: #ffffff;
+        font-family: var(--font-family);
+    }
+
+    .diagram-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+        grid-template-rows: auto auto auto auto auto;
+        gap: 10px 15px;
+        width: 100%;
+        max-width: 1200px;
+        position: relative;
+        z-index: 1;
+    }
+
+    .diagram-bg {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .diagram-bg svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .column-label {
+        text-align: center;
+        font-weight: bold;
+        font-size: 14px;
+        margin-bottom: 5px;
+        color: var(--color-text);
+    }
+
+    .component {
+        border-radius: 8px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 10px;
+        font-size: 13px;
+        line-height: 1.4;
+        color: var(--color-text);
+        background-color: #ffffff;
+    }
+
+    .component.card-purple {
+        background-color: var(--color-purple-bg);
+        border: 2px solid var(--color-purple-border);
+    }
+
+    .component.card-blue {
+        background-color: var(--color-blue-bg);
+        border: 2px solid var(--color-blue-border);
+    }
+
+    .component.card-gray {
+        background-color: var(--color-gray-bg);
+        border: 2px solid var(--color-gray-border);
+    }
+
+    .component.card-pink {
+        background-color: var(--color-pink-bg);
+        border: 2px solid var(--color-pink-border);
+    }
+
+    .stack-container {
+        display: grid;
+        grid-template-areas: "stack";
+        width: 100%;
+        height: 100%;
+        min-height: 120px;
+    }
+
+    .stack-layer {
+        grid-area: stack;
+        background-color: var(--color-blue-bg);
+        border: 2px solid var(--color-blue-border);
+        border-radius: 8px;
+        box-sizing: border-box;
+    }
+
+    .stack-layer.layer-1 { transform: translate(0, 0); }
+    .stack-layer.layer-2 { transform: translate(4px, 4px); }
+    .stack-layer.layer-3 { transform: translate(8px, 8px); }
+
+    .stack-main {
+        grid-area: stack;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 10px;
+        box-sizing: border-box;
+        z-index: 10;
+    }
+
+    .stack-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font-size: 12px;
+    }
+
+    .stack-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .stack-text {
+        flex-grow: 1;
+        text-align: left;
+        padding-right: 5px;
+    }
+
+    .checkbox {
+        width: 16px;
+        height: 16px;
+        border: 1.5px solid #666;
+        border-radius: 3px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #fff;
+        flex-shrink: 0;
+    }
+
+    .checkbox-empty {
+        border-color: #666;
+    }
+
+    .checkbox-green {
+        border-color: #2e7d32;
+        background-color: #e8f5e9;
+    }
+
+    .checkbox-red {
+        border-color: #c62828;
+        background-color: #ffebee;
+    }
+
+    .checkbox-icon {
+        width: 10px;
+        height: 10px;
+    }
+
+    .math {
+        font-family: 'Times New Roman', Times, serif;
+        font-style: italic;
+    }
+
+    .math sub {
+        font-size: 0.8em;
+    }
+
+    .red-box {
+        grid-column: 3 / 5;
+        grid-row: 1 / 6;
+        border: 2px dashed var(--color-red);
+        border-radius: 10px;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .grid-cell {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .grid-cell > * {
+        width: 100%;
+    }
+
+    .arrow-label {
+        font-size: 12px;
+        font-weight: bold;
+        color: var(--color-text);
+        background-color: #ffffff;
+        padding: 0 4px;
+    }
+</style>
+</head>
+<body>
+
+<div class="diagram-container">
+    <div class="red-box"></div>
+
+    <svg class="diagram-bg" viewBox="0 0 1000 600" preserveAspectRatio="none">
+        <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#555555" />
+            </marker>
+        </defs>
+        
+        <!-- Q -> GPT-4o -->
+        <path d="M 125 80 L 125 150" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- GPT-4o -> Feature Set -->
+        <path d="M 125 220 L 125 290" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- Q -> Feature Functions -->
+        <path d="M 250 80 L 375 220" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- Feature Set -> Feature Functions -->
+        <path d="M 250 320 L 375 220" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- Feature Functions -> Scored Questionnaire -->
+        <path d="M 500 220 L 500 290" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- Q -> User -->
+        <path d="M 250 80 L 625 80" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- User -> User-labeled dataset -->
+        <path d="M 625 150 L 625 220" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- User-labeled dataset -> Weight Learning -->
+        <path d="M 625 290 L 625 360" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- Scored Questionnaire -> Weight Learning -->
+        <path d="M 625 320 L 625 360" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- Weight Learning -> FaRM -->
+        <path d="M 625 430 L 625 500" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- User-labeled dataset -> Fine-tuned LLM -->
+        <path d="M 750 220 L 875 220" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- LLM Fine-tuning -> Fine-tuned LLM -->
+        <path d="M 875 80 L 875 150" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- Fine-tuned LLM -> Response Sampling -->
+        <path d="M 875 220 L 875 290" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- Response Sampling -> FaRM -->
+        <path d="M 1000 320 L 750 320 L 750 500" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- FaRM -> Response Ranking -->
+        <path d="M 750 500 L 875 500" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+        
+        <!-- Response Ranking -> LLM Fine-tuning (Loop) -->
+        <path d="M 1000 500 L 1000 80 L 875 80" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#arrowhead)" />
+    </svg>
+
+    <div class="column-label">(a) Feature discovery</div>
+    <div class="column-label">(b) Feature-wise response scoring</div>
+    <div class="column-label">(c) Feature weight learning</div>
+    <div class="column-label">(d) Sampling & Tuning</div>
+
+    <!-- Col 1 -->
+    <div class="grid-cell">
+        <div class="stack-container">
+            <div class="stack-layer layer-3"></div>
+            <div class="stack-layer layer-2"></div>
+            <div class="stack-layer layer-1"></div>
+            <div class="stack-main">
+                <div class="stack-item">
+                    <div class="stack-text">Q1: What is the capital of France?</div>
+                    <div class="checkbox checkbox-empty"></div>
+                </div>
+                <div class="stack-item">
+                    <div class="stack-text">r1: Paris is the capital of France.</div>
+                    <div class="checkbox checkbox-empty"></div>
+                </div>
+                <div class="stack-item">
+                    <div class="stack-text">r2: The capital of France is Paris.</div>
+                    <div class="checkbox checkbox-empty"></div>
+                </div>
+                <div class="stack-item">
+                    <div class="stack-text">...</div>
+                </div>
+                <div class="stack-item">
+                    <div class="stack-text">Q100: ...</div>
+                    <div class="checkbox checkbox-empty"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+
+    <div class="grid-cell">
+        <div class="component card-purple">
+            <div>Prompted GPT-4o</div>
+        </div>
+    </div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+
+    <div class="grid-cell">
+        <div class="component card-blue">
+            <div>Discovered Feature Set</div>
+            <div>humor, brevity, precision, ...</div>
+        </div>
+    </div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+
+    <!-- Col 2 -->
+    <div class="grid-cell"></div>
+    <div class="grid-cell">
+        <div class="component card-purple">
+            <div>Feature Functions <span class="math">&phi;</span></div>
+            <div>Prompted LLM</div>
+        </div>
+    </div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+
+    <div class="grid-cell"></div>
+    <div class="grid-cell">
+        <div class="stack-container">
+            <div class="stack-layer layer-3"></div>
+            <div class="stack-layer layer-2"></div>
+            <div class="stack-layer layer-1"></div>
+            <div class="stack-main">
+                <div class="stack-item">
+                    <div class="stack-text">Q1: What is the capital of France?</div>
+                </div>
+                <div class="stack-item">
+                    <div class="stack-text">r1: Paris is the capital of France.</div>
+                    <div class="stack-text"><span class="math">&phi;</span><sub>humor</sub> = 3.7</div>
+                </div>
+                <div class="stack-item">
+                    <div class="stack-text">r2: The capital of France is Paris.</div>
+                    <div class="stack-text"><span class="math">&phi;</span><sub>humor</sub> = 1.2</div>
+                </div>
+                <div class="stack-item">
+                    <div class="stack-text">...</div>
+                </div>
+                <div class="stack-item">
+                    <div class="stack-text">Q100: ...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+
+    <!-- Col 3 -->
+    <div class="grid-cell">
+        <div class="component card-pink">
+            <div>User <span class="math">u</span></div>
+            <div>prefers responses that are</div>
+            <div>child-friendly, concise, and humorous</div>
+        </div>
+    </div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+
+    <div class="grid-cell"></div>
+    <div class="grid-cell">
+        <div class="stack-container">
+            <div class="stack-layer layer-3"></div>
+            <div class="stack-layer layer-2"></div>
+            <div class="stack-layer layer-1"></div>
+            <div class="stack-main">
+                <div class="stack-item">
+                    <div class="stack-text">Q1: What is the capital of France?</div>
+                </div>
+                <div class="stack-item">
+                    <div class="stack-text">r1: Paris is the capital of France.</div>
+                    <div class="checkbox checkbox-green">
+                        <svg class="checkbox-icon" viewBox="0 0 24 24" fill="none" stroke="#2e7d32" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                </div>
+                <div class="stack-item">
+                    <div class="stack-text">r2: The capital of France is Paris.</div>
+                    <div class="checkbox checkbox-red">
+                        <svg class="checkbox-icon" viewBox="0 0 24 24" fill="none" stroke="#c62828" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </div>
+                </div>
+                <div class="stack-item">
+                    <div class="stack-text">...</div>
+                </div>
+                <div class="stack-item">
+                    <div class="stack-text">Q100: ...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+
+    <div class="grid-cell"></div>
+    <div class="grid-cell">
+        <div class="component card-gray">
+            <div>Feature weight learning</div>
+        </div>
+    </div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+
+    <div class="grid-cell"></div>
+    <div class="grid-cell">
+        <div class="component card-purple">
+            <div>Feature-aware Reward Model (FaRM)</div>
+            <div><span class="math">R</span><sub>FaRM</sub><sup>(u)</sup> = <span class="math">&lambda;</span><sub>humor</sub><sup>(u)</sup><span class="math">&phi;</span><sub>humor</sub> + ...</div>
+        </div>
+    </div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+
+    <!-- Col 4 -->
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell">
+        <div class="component card-gray">
+            <div>LLM fine-tuning</div>
+            <div>SFT / DPO</div>
+        </div>
+    </div>
+
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell"></div>
+    <div class="grid-cell">
+        <div class="component card-purple">
+            <div>Fine-tuned LLM</div>
+        </div>
+    </div>
+
+    <

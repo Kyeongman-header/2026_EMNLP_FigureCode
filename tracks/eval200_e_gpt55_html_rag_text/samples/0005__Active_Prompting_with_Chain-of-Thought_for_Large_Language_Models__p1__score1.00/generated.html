@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Active-Prompt Workflow</title>
+<style>
+  body{margin:0;padding:18px;background:#f6f7f9;display:flex;justify-content:center;font-family:Arial,Helvetica,sans-serif;color:#202124}
+  .figure{position:relative;width:1100px;height:620px;background:white;border:1px solid #d8d8d8;box-shadow:0 2px 12px rgba(0,0,0,.08);overflow:hidden}
+  .box{position:absolute;background:#fff;border:2px solid #4b4b4b;border-radius:10px;box-sizing:border-box}
+  .soft{border-color:#8aa8d8;background:#f4f8ff}
+  .green{border-color:#66a96f;background:#f6fff6}
+  .orange{border-color:#d89b42;background:#fff8ec}
+  .purple{border-color:#8b7cc8;background:#f7f4ff}
+  .title{font-size:18px;font-weight:700;text-align:center;margin:10px 8px 6px}
+  .stage{position:absolute;font-size:15px;font-weight:700;color:#555;letter-spacing:.2px}
+  .small{font-size:13px;line-height:1.25}
+  .tiny{font-size:12px;line-height:1.18}
+  .math{font-family:Arial,Helvetica,sans-serif;font-style:italic}
+  .pill{display:inline-block;border:1.6px solid #444;border-radius:14px;padding:3px 9px;margin:3px;background:#fff;font-weight:700;font-size:13px}
+  .badge{display:inline-flex;align-items:center;justify-content:center;width:34px;height:24px;border-radius:13px;border:1.5px solid #333;margin:1px 2px;font-weight:700;font-size:12px}
+  .row{position:relative;margin:8px 10px;padding:7px 6px;border:1.5px solid #b8b8b8;border-radius:8px;background:#fff}
+  .q{display:inline-block;width:68px;border:1.5px solid #333;border-radius:6px;text-align:center;padding:8px 4px;font-weight:700;background:#f7f7f7}
+  .answers{display:inline-block;vertical-align:middle;margin-left:32px}
+  .u{position:absolute;right:8px;top:13px;font-weight:700;font-size:14px;color:#1f5d91}
+  .list{margin:8px 12px 0;padding:0;list-style:none;font-size:13px;font-weight:700}
+  .list li{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:5px 2px}
+  .ex{border:1.4px solid #777;border-radius:7px;background:#fff;margin:6px 12px;padding:6px 8px;font-size:12px;line-height:1.2}
+  .label{font-weight:700}
+</style>
+</head>
+<body>
+<div class="figure">
+  <svg width="1100" height="620" viewBox="0 0 1100 620" style="position:absolute;left:0;top:0;z-index:0">
+    <defs>
+      <marker id="arrow" markerWidth="11" markerHeight="9" refX="10" refY="4.5" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,4.5 L0,9 Z" fill="#555"></path>
+      </marker>
+      <marker id="blueArrow" markerWidth="11" markerHeight="9" refX="10" refY="4.5" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,4.5 L0,9 Z" fill="#3f6fa9"></path>
+      </marker>
+    </defs>
+
+    <path d="M120 170 C120 206,120 220,120 252" fill="none" stroke="#3f6fa9" stroke-width="3" marker-end="url(#blueArrow)"/>
+    <text x="132" y="215" font-family="Arial" font-size="12" font-weight="700" fill="#3f6fa9">Fill in the question</text>
+
+    <path d="M230 340 C252 340,259 314,276 294" fill="none" stroke="#555" stroke-width="3" marker-end="url(#arrow)"/>
+    <path d="M228 113 C260 132,267 206,279 245" fill="none" stroke="#777" stroke-width="2.6" marker-end="url(#arrow)"/>
+    <path d="M370 275 C386 275,390 275,406 275" fill="none" stroke="#555" stroke-width="3" marker-end="url(#arrow)"/>
+    <path d="M715 248 C733 216,731 151,746 136" fill="none" stroke="#555" stroke-width="3" marker-end="url(#arrow)"/>
+    <path d="M895 136 C908 136,912 136,925 136" fill="none" stroke="#555" stroke-width="3" marker-end="url(#arrow)"/>
+    <path d="M1000 256 C1000 308,948 337,919 371" fill="none" stroke="#555" stroke-width="3" marker-end="url(#arrow)"/>
+    <path d="M713 372 C730 396,729 447,744 466" fill="none" stroke="#555" stroke-width="2.8" marker-end="url(#arrow)"/>
+
+    <line x1="501" y1="144" x2="538" y2="144" stroke="#777" stroke-width="2.2" marker-end="url(#arrow)"/>
+    <line x1="501" y1="244" x2="538" y2="244" stroke="#777" stroke-width="2.2" marker-end="url(#arrow)"/>
+    <line x1="501" y1="344" x2="538" y2="344" stroke="#777" stroke-width="2.2" marker-end="url(#arrow)"/>
+  </svg>
+
+  <div class="stage" style="left:24px;top:18px">Inputs &amp; bootstrapping</div>
+  <div class="stage" style="left:500px;top:18px">1. Uncertainty estimation</div>
+  <div class="stage" style="left:775px;top:18px">2. Selection</div>
+  <div class="stage" style="left:835px;top:348px">3–4. Annotation &amp; inference</div>
+
+  <div class="box soft" style="left:25px;top:52px;width:205px;height:118px">
+    <div class="title">Unlabeled Questions</div>
+    <div class="small" style="padding:0 16px;text-align:center">
+      Training pool <span class="math">D<sub>tr</sub></span><br>
+      <span class="pill">Q<sub>1</sub></span>
+      <span class="pill">Q<sub>72</sub></span>
+      <span class="pill">Q<sub>101</sub></span><br>
+      <span class="pill">Q<sub>691</sub></span>
+      <span class="pill">…</span>
+      <span class="pill">Q<sub>l</sub></span>
+    </div>
+  </div>
+
+  <div class="box orange" style="left:25px;top:252px;width:205px;height:176px">
+    <div class="title">Prompting Strategy</div>
+    <div class="ex">
+      <span class="label">Few-shot CoT</span><br>
+      Q: …<br>
+      Rationale: step-by-step<br>
+      A: …
+    </div>
+    <div class="ex">
+      <span class="label">Zero-shot CoT</span><br>
+      “Let’s think step by step.”
+    </div>
+  </div>
+
+  <div class="box purple" style="left:276px;top:220px;width:94px;height:110px;border-radius:16px">
+    <div style="height:38px;margin:13px auto 5px;width:52px;border:3px solid #514a86;border-radius:8px;background:white;position:relative">
+      <div style="position:absolute;left:13px;bottom:-13px;width:26px;height:8px;background:#514a86"></div>
+      <div style="position:absolute;left:5px;top:7px;width:38px;height:3px;background:#514a86"></div>
+      <div style="position:absolute;left:9px;top:17px;width:30px;height:3px;background:#514a86"></div>
+    </div>
+    <div class="title" style="font-size:17px;margin-top:16px">LLM</div>
+    <div class="tiny" style="text-align:center">sample <span class="math">k</span> times</div>
+  </div>
+
+  <div class="box" style="left:410px;top:52px;width:305px;height:344px">
+    <div class="title">Generated Answers &amp; Uncertainty</div>
+
+    <div class="row">
+      <div class="q">Q<sub>72</sub></div>
+      <div class="answers">
+        <span class="badge" style="background:#dceeff">A</span>
+        <span class="badge" style="background:#dceeff">A</span>
+        <span class="badge" style="background:#dceeff">A</span>
+        <span class="badge" style="background:#dceeff">A</span>
+        <span class="badge" style="background:#dceeff">A</span>
+      </div>
+      <div class="u">u=0.2</div>
+      <div class="tiny" style="margin:4px 0 0 92px;color:#555">1 unique answer / 5 generations</div>
+    </div>
+
+    <div class="row">
+      <div class="q">Q<sub>101</sub></div>
+      <div class="answers">
+        <span class="badge" style="background:#ffe1df">17</span>
+        <span class="badge" style="background:#fff2c5">23</span>
+        <span class="badge" style="background:#dff4df">19</span>
+        <span class="badge" style="background:#e6dcff">25</span>
+        <span class="badge" style="background:#e1f3f4">21</span>
+      </div>
+      <div class="u">u=1.0</div>
+      <div class="tiny" style="margin:4px 0 0 92px;color:#555">5 unique answers / 5 generations</div>
+    </div>
+
+    <div class="row">
+      <div class="q">Q<sub>691</sub></div>
+      <div class="answers">
+        <span class="badge" style="background:#fff2c5">B</span>
+        <span class="badge" style="background:#fff2c5">B</span>
+        <span class="badge" style="background:#dff4df">C</span>
+        <span class="badge" style="background:#e6dcff">D</span>
+        <span class="badge" style="background:#e1f3f4">E</span>
+      </div>
+      <div class="u">u=0.8</div>
+      <div class="tiny" style="margin:4px 0 0 92px;color:#555">4 unique answers / 5 generations</div>
+    </div>
+
+    <div class="small" style="margin:10px 18px;text-align:center;color:#444">
+      Uncertainty metrics: disagreement, entropy, variance
+    </div>
+  </div>
+
+  <div class="box soft" style="left:746px;top:62px;width:150px;height:192px">
+    <div class="title" style="font-size:17px">Uncertainty Ranking</div>
+    <ul class="list">
+      <li><span>Q<sub>101</sub></span><span>1.0</span></li>
+      <li><span>Q<sub>42</sub></span><span>1.0</span></li>
+      <li><span>Q<sub>691</sub></span><span>0.8</span></li>
+      <li><span>Q<sub>62</sub></span><span>0.8</span></li>
+      <li><span>Q<sub>72</sub></span><span>0.2</span></li>
+      <li><span>…</span><span>…</span></li>
+    </ul>
+    <div class="tiny" style="text-align:center;margin-top:8px;color:#555">sort by descending <span class="math">u</span></div>
+  </div>
+
+  <div class="box green" style="left:925px;top:70px;width:145px;height:186px;border:none;background:transparent">
+    <svg width="145" height="150" viewBox="0 0 145 150">
+      <path d="M20 35 L20 116 C20 131 125 131 125 116 L125 35" fill="#f6fff6" stroke="#66a96f" stroke-width="3"/>
+      <ellipse cx="72.5" cy="35" rx="52.5" ry="17" fill="#f6fff6" stroke="#66a96f" stroke-width="3"/>
+      <path d="M20 62 C20 77 125 77 125 62" fill="none" stroke="#66a96f" stroke-width="2"/>
+      <path d="M20 89 C20 104 125 104 125 89" fill="none" stroke="#66a96f" stroke-width="2"/>
+      <text x="72" y="66" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="#245f2b">Q101</text>
+      <text x="72" y="91" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="#245f2b">Q42, Q691</text>
+      <text x="72" y="116" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="#245f2b">top-n</text>
+    </svg>
+    <div class="small" style="position:absolute;left:7px;top:128px;width:130px;text-align:center;font-weight:700;color:#245f2b">Most Uncertain Questions</div>
+  </div>
+
+  <div class="box green" style="left:745px;top:371px;width:320px;height:205px">
+    <div class="title">New Exemplars <span class="math">E</span> &amp; Inference</div>
+    <div style="display:flex;gap:10px;margin:4px 12px 8px">
+      <div style="flex:1;border:1.5px solid #66a96f;border-radius:8px;background:#fff;padding:7px">
+        <div class="small label">Human annotated CoT</div>
+        <div class="tiny" style="margin-top:5px">
+          Q<sub>101</sub>, c<sub>101</sub>, a<sub>101</sub><br>
+          Q<sub>691</sub>, c<sub>691</sub>, a<sub>691</sub><br>
+          … Q<sub>n</sub>, c<sub>n</sub>, a<sub>n</sub>
+        </div>
+      </div>
+      <div style="width:103px;border:1.5px solid #4b4b4b;border-radius:8px;background:#fff;padding:7px;text-align:center">
+        <div class="small label">Test data</div>
+        <div class="pill" style="margin-top:10px">P<sub>j</sub></div>
+      </div>
+    </div>
+    <div style="margin:8px 18px;border:2px solid #4b4b4b;border-radius:12px;background:white;padding:9px;text-align:center">
+      <span class="label">Few-shot CoT prompt</span><br>
+      <span class="tiny">prepend annotated exemplars to each test question</span>
+    </div>
+    <div style="margin:5px auto 0;width:170px;border-radius:18px;background:#66a96f;color:white;text-align:center;padding:7px 10px;font-weight:700">
+      Prediction + reasoning
+    </div>
+  </div>
+
+  <div class="box soft" style="left:420px;top:456px;width:240px;height:98px;border-style:dashed">
+    <div class="title" style="font-size:16px">Active-Prompt objective</div>
+    <div class="small" style="padding:0 14px;text-align:center">
+      Annotate only <span class="math">n</span> informative questions from <span class="math">D<sub>tr</sub></span> to build strong Chain-of-Thought exemplars.
+    </div>
+  </div>
+</div>
+</body>
+</html>

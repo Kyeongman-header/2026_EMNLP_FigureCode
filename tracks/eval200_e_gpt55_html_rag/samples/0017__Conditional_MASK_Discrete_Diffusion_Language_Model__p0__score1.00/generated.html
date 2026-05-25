@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>D-cMRF / Diffusion-EAGS Methodology Figure</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#142033}
+  .figure{width:1200px;height:675px;margin:0 auto;background:#fff;border:1px solid #cfd6df;position:relative;padding:16px 18px}
+  .title{font-weight:800;font-size:24px;text-align:center;letter-spacing:.1px;margin-bottom:8px}
+  .subtitle{font-size:13px;text-align:center;color:#42546b;margin-top:-4px;margin-bottom:10px}
+  .theory{height:128px;border:1.5px solid #8fa0b5;border-radius:12px;background:#f8fbff;padding:10px 12px;display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr 34px 1fr;align-items:center;gap:4px}
+  .card{background:#fff;border:1.2px solid #aeb9c7;border-radius:10px;padding:8px 10px;min-height:94px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .card h3,.panel h3{margin:0 0 5px;font-size:15px}
+  .card p{margin:3px 0;font-size:12px;line-height:1.25}
+  .arrowtxt{font-size:30px;text-align:center;color:#386aa8;font-weight:700}
+  .formula{font-family:"Times New Roman",serif;background:#eef5ff;border-radius:6px;padding:3px 5px;font-size:12px;display:inline-block;margin-top:3px}
+  .tiny{font-size:10px;color:#53657a}
+  .tokens{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:5px}
+  .tok{border:1px solid #8fa0b5;border-radius:6px;padding:3px 6px;background:#edf6ff;font-size:12px;min-width:25px;text-align:center}
+  .mask{background:#23364d;color:#fff;border-color:#23364d}
+  .cond{background:#fff3d9;border-color:#d8a642}
+  .barset{display:flex;gap:4px;align-items:end;height:34px;margin-top:6px}
+  .bar{width:14px;border-radius:4px 4px 0 0;background:#6aa1e6;border:1px solid #4078bd}
+  .low{height:12px}.mid{height:22px}.high{height:32px;background:#e96767;border-color:#bf4242}
+  .lower{height:462px;margin-top:12px;display:grid;grid-template-columns:1fr 194px 1fr;gap:12px;position:relative}
+  .panel{position:relative;border:1.5px solid #8fa0b5;border-radius:14px;background:#fbfcff;padding:12px;box-shadow:0 2px 4px rgba(0,0,0,.08)}
+  .panel.train{background:#fffaf1}.panel.infer{background:#f4fbf7}
+  .panel-title{position:absolute;left:14px;top:10px;font-size:18px;font-weight:800}
+  .panel-note{position:absolute;right:14px;top:13px;font-size:12px;color:#56677b}
+  .node{position:absolute;background:#fff;border:1.2px solid #aab7c6;border-radius:11px;padding:8px 10px;box-shadow:0 1px 3px rgba(0,0,0,.09);font-size:12px;line-height:1.25}
+  .node b{font-size:13px}
+  .orange{border-color:#e2a83d;background:#fff7e4}
+  .blue{border-color:#6d98d0;background:#eef6ff}
+  .green{border-color:#66aa78;background:#effaf2}
+  .red{border-color:#d56a6a;background:#fff0f0}
+  .purple{border-color:#a98ad9;background:#f6f0ff}
+  .center{background:#f6f8ff;border-color:#8ea2d5;text-align:center;padding:10px}
+  .center .core{border:2px solid #5d78be;background:#fff;border-radius:14px;padding:12px 8px;margin-top:50px}
+  .center h3{font-size:16px;margin:0 0 8px}
+  .io{font-size:12px;margin:7px 0;padding:5px;border-radius:7px;background:#eef3ff;border:1px dashed #8da2d2}
+  .badge{display:inline-block;border-radius:12px;padding:2px 7px;font-size:11px;font-weight:700;background:#243c5a;color:#fff;margin:2px}
+  .eq{font-family:"Times New Roman",serif;font-size:13px;margin:6px 0;color:#10233f}
+  .list{margin:4px 0 0 16px;padding:0;font-size:12px}
+  .list li{margin:2px 0}
+  svg.arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .caption{position:absolute;left:22px;right:22px;bottom:8px;font-size:11px;color:#506073;text-align:center}
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="title">D-cMRF / Diffusion-EAGS: Entropy-Guided Discrete Diffusion with an MLM cMRF Denoiser</div>
+  <div class="subtitle">Masked language modeling is recast as a conditional Markov random field and used at every diffusion step to selectively update uncertain tokens.</div>
+
+  <div class="theory">
+    <div class="card">
+      <h3>1. MLM sequence model</h3>
+      <p>Conditioned on observed input <b>Y</b>, the MLM predicts all masked positions in <b>X</b>.</p>
+      <div class="tokens"><span class="tok cond">Y</span><span class="tok">x₁</span><span class="tok mask">[M]</span><span class="tok">x₃</span><span class="tok mask">[M]</span></div>
+    </div>
+    <div class="arrowtxt">→</div>
+    <div class="card">
+      <h3>2. Conditional MRF energy</h3>
+      <p>Token logits define local log-potentials and total sequence energy.</p>
+      <span class="formula">P<sub>θ</sub>(X;Y) ∝ exp(−E<sub>θ</sub>(X;Y))</span><br>
+      <span class="formula">E<sub>θ</sub>=−Σ<sub>l</sub> log φ<sub>l</sub>(X;Y)</span>
+    </div>
+    <div class="arrowtxt">→</div>
+    <div class="card">
+      <h3>3. Entropy-guided positions</h3>
+      <p>Compute uncertainty per token and form the update set.</p>
+      <div class="barset"><div class="bar low"></div><div class="bar high"></div><div class="bar mid"></div><div class="bar high"></div><div class="bar low"></div></div>
+      <span class="formula">M<sub>t</sub>={ i | H<sub>i</sub>(X<sup>(t)</sup>) ≥ τ<sub>t</sub> }</span>
+    </div>
+    <div class="arrowtxt">→</div>
+    <div class="card">
+      <h3>4. D-cMRF guarantee</h3>
+      <p>Only high-entropy variables are resampled, producing progressive low-energy reconstruction.</p>
+      <span class="formula">E<sub>θ</sub>(X<sup>(0)</sup>;Y) ≤ E<sub>θ</sub>(X<sup>(T)</sup>;Y)</span>
+      <p class="tiny">bounded discrete token space → stable convergence trend</p>
+    </div>
+  </div>
+
+  <div class="lower">
+    <div class="panel train">
+      <svg class="arrows" viewBox="0 0 482 462" preserveAspectRatio="none">
+        <defs>
+          <marker id="arr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 Z" fill="#386aa8"></path>
+          </marker>
+        </defs>
+        <path d="M157 95 C185 95 190 95 215 95" stroke="#386aa8" stroke-width="2.2" fill="none" marker-end="url(#arr1)"/>
+        <path d="M302 128 C302 148 302 158 302 176" stroke="#386aa8" stroke-width="2.2" fill="none" marker-end="url(#arr1)"/>
+        <path d="M239 263 C239 286 239 300 239 318" stroke="#386aa8" stroke-width="2.2" fill="none" marker-end="url(#arr1)"/>
+        <path d="M378 95 C420 108 437 130 443 173" stroke="#386aa8" stroke-width="2.2" fill="none" marker-end="url(#arr1)"/>
+      </svg>
+      <div class="panel-title">Training / Forward process</div>
+      <div class="panel-note">ENS + C.E. diffusion loss</div>
+
+      <div class="node green" style="left:18px;top:56px;width:145px">
+        <b>Clean target X<sup>(0)</sup></b><br>
+        condition <span class="tok cond">Y</span>
+        <div class="tokens"><span class="tok">I</span><span class="tok">like</span><span class="tok">clear</span><span class="tok">text</span></div>
+      </div>
+
+      <div class="node orange" style="left:218px;top:48px;width:170px">
+        <b>Entropy-based Noise Scheduling</b><br>
+        Mask lower-entropy / more certain tokens first.
+        <div class="barset"><div class="bar low"></div><div class="bar mid"></div><div class="bar low"></div><div class="bar high"></div></div>
+        <span class="tiny">forward matrix Q<sub>t</sub></span>
+      </div>
+
+      <div class="node blue" style="left:52px;top:180px;width:345px">
+        <b>Masked diffusion trajectory</b>
+        <div class="tokens"><span class="tiny">t=0</span><span class="tok">I</span><span class="tok">like</span><span class="tok">clear</span><span class="tok">text</span></div>
+        <div class="tokens"><span class="tiny">t=1</span><span class="tok mask">[M]</span><span class="tok">like</span><span class="tok">clear</span><span class="tok">text</span></div>
+        <div class="tokens"><span class="tiny">t=2</span><span class="tok mask">[M]</span><span class="tok">like</span><span class="tok mask">[M]</span><span class="tok">text</span></div>
+        <div class="tokens"><span class="tiny">t=T</span><span class="tok mask">[M]</span><span class="tok mask">[M]</span><span class="tok mask">[M]</span><span class="tok mask">[M]</span></div>
+      </div>
+
+      <div class="node red" style="left:60px;top:324px;width:330px">
+        <b>Cross-entropy diffusion loss</b><br>
+        MLM/cMRF predicts the original token identity at masked positions rather than reconstructing continuous embeddings.
+        <div class="eq">L = CE( p<sub>θ</sub>(x<sub>i</sub>|X<sup>(t)</sup>,Y), x<sub>i</sub><sup>(0)</sup> )</div>
+      </div>
+    </div>
+
+    <div class="panel center">
+      <svg class="arrows" viewBox="0 0 194 462" preserveAspectRatio="none">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0,0 L10,5 L0,10 Z" fill="#5d78be"></path>
+          </marker>
+        </defs>
+        <path d="M15 210 C45 210 50 210 70 210" stroke="#5d78be" stroke-width="2.2" fill="none" marker-end="url(#arr2)"/>
+        <path d="M179 210 C150 210 145 210 124 210" stroke="#5d78be" stroke-width="2.2" fill="none" marker-end="url(#arr2)"/>
+      </svg>
+      <div class="core">
+        <h3>Shared MLM as cMRF Denoiser</h3>
+        <div class="badge">parameters θ</div>
+        <div class="io">input: noisy sequence X<sup>(t)</sup> + condition Y</div>
+        <div class="eq">log φ<sub>l</sub> = 1<sub>h(x<sub>l</sub>)</sub><sup>T</sup> f<sub>θ</sub>(X\{x<sub>l</sub>};Y)</div>
+        <div class="eq">p<sub>θ</sub>(x<sub>i</sub>|X,Y) → logits + entropy H<sub>i</sub></div>
+        <div class="io">output: candidate tokens and energy estimates</div>
+      </div>
+      <div class="node purple" style="left:18px;right:18px;top:330px">
+        <b>D-cMRF principle</b>
+        <ul class="list">
+          <li>select variables by entropy</li>
+          <li>resample with conditional MLM distribution</li>
+          <li>drive sequence toward lower energy</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="panel infer">
+      <svg class="arrows" viewBox="0 0 482 462" preserveAspectRatio="none">
+        <defs>
+          <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 Z" fill="#2f8a52"></path>
+          </marker>
+        </defs>
+        <path d="M152 96 C182 96 192 96 218 96" stroke="#2f8a52" stroke-width="2.2" fill="none" marker-end="url(#arr3)"/>
+        <path d="M303 132 C303 153 303 162 303 180" stroke="#2f8a52" stroke-width="2.2" fill="none" marker-end="url(#arr3)"/>
+        <path d="M303 260 C303 282 289 296 258 310" stroke="#2f8a52" stroke-width="2.2" fill="none" marker-end="url(#arr3)"/>
+        <path d="M382 220 C435 190 436 112 386 88" stroke="#2f8a52" stroke-width="2" fill="none" marker-end="url(#arr3)"/>
+        <path d="M236 336 C205 336 178 336 147 336" stroke="#2f8a52" stroke-width="2.2" fill="none" marker-end="url(#arr3)"/>
+      </svg>
+      <div class="panel-title">Inference / Backward process</div>
+      <div class="panel-note">Entropy-Adaptive Gibbs Sampling</div>
+
+      <div class="node blue" style="left:18px;top:56px;width:148px">
+        <b>Start X<sup>(T)</sup></b><br>
+        fully masked, maximum entropy
+        <div class="tokens"><span class="tok cond">Y</span><span class="tok mask">[M]</span><span class="tok mask">[M]</span><span class="tok mask">[M]</span></div>
+      </div>
+
+      <div class="node orange" style="left:218px;top:45px;width:170px">
+        <b>1. Compute entropy</b><br>
+        MLM probabilities produce H<sub>i</sub>(X<sup>(t)</sup>).
+        <div class="barset"><div class="bar high"></div><div class="bar mid"></div><div class="bar high"></div><div class="bar low"></div></div>
+        <span class="tiny">rank positions by uncertainty</span>
+      </div>
+
+      <div class="node purple" style="left:218px;top:182px;width:190px">
+        <b>2. Select and Gibbs sample</b><br>
+        Choose M<sub>t</sub> using threshold τ<sub>t</sub>, then sample:
+        <div class="eq">x<sub>i</sub>* ∼ p<sub>θ</sub>(x<sub>i</sub>|X<sup>(t)</sup>,Y), i∈M<sub>t</sub></div>
+      </div>
+
+      <div class="node green" style="left:28px;top:305px;width:215px">
+        <b>3. Update sequence</b>
+        <div class="tokens"><span class="tok cond">Y</span><span class="tok">A</span><span class="tok mask">[M]</span><span class="tok">reply</span><span class="tok mask">[M]</span></div>
+        <div class="tokens"><span class="tok cond">Y</span><span class="tok">A</span><span class="tok">clear</span><span class="tok">reply</span><span class="tok">forms</span></div>
+        <span class="tiny">repeat until X<sup>(0)</sup></span>
+      </div>
+
+      <div class="node red" style="left:282px;top:308px;width:150px">
+        <b>Energy trend</b>
+        <svg width="128" height="70" viewBox="0 0 128 70" aria-label="energy decreasing staircase">
+          <polyline points="8,15 38,15 38,30 68,30 68,45 98,45 98,58 120,58" fill="none" stroke="#c94747" stroke-width="3"/>
+          <text x="8" y="67" font-size="10" fill="#53657a">t=T</text>
+          <text x="96" y="67" font-size="10" fill="#53657a">t=0</text>
+          <text x="48" y="12" font-size="10" fill="#53657a">Eθ ↓</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="caption">
+    The figure summarizes the paper’s main mechanism: ENS aligns diffusion training with masked-token denoising, while EAGS uses entropy thresholds to update high-uncertainty positions during generation; both are grounded in the D-cMRF energy formulation.
+  </div>
+</div>
+</body>
+</html>

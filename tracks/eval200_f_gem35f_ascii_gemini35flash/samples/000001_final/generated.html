@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AGRAIL Framework Diagram</title>
+  <style>
+    :root {
+      --bg-main: #f8fafc;
+      --border-default: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      
+      --color-input: #f1f5f9;
+      --color-input-border: #cbd5e1;
+      
+      --color-memory: #0f766e;
+      --color-memory-bg: #f0fdfa;
+      --color-memory-border: #99f6e4;
+      
+      --color-llm: #1e40af;
+      --color-llm-bg: #eff6ff;
+      --color-llm-border: #bfdbfe;
+      
+      --color-criteria: #6b21a8;
+      --color-criteria-bg: #faf5ff;
+      --color-criteria-border: #e9d5ff;
+      
+      --color-tools: #b45309;
+      --color-tools-bg: #fffbeb;
+      --color-tools-border: #fde68a;
+      
+      --color-success: #16a34a;
+      --color-success-bg: #f0fdf4;
+      --color-success-border: #bbf7d0;
+      
+      --color-danger: #dc2626;
+      --color-danger-bg: #fef2f2;
+      --color-danger-border: #fecaca;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #f1f5f9;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+
+    .canvas {
+      position: relative;
+      width: 850px;
+      height: 820px;
+      background-color: #ffffff;
+      background-image: 
+        linear-gradient(to right, #f1f5f9 1px, transparent 1px),
+        linear-gradient(to bottom, #f1f5f9 1px, transparent 1px);
+      background-size: 15px 15px;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    .header {
+      height: 50px;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 1.5px;
+      border-top-left-radius: 15px;
+      border-top-right-radius: 15px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      text-transform: uppercase;
+    }
+
+    .block {
+      position: absolute;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      box-sizing: border-box;
+      padding: 8px;
+      z-index: 2;
+    }
+
+    .block-header-small {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #64748b;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .badge-container {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #334155;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .block-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .block-subtitle {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .memory-block {
+      border-color: var(--color-memory-border);
+      background: var(--color-memory-bg);
+    }
+
+    .criteria-block {
+      border-color: var(--color-criteria-border);
+      background: var(--color-criteria-bg);
+      align-items: flex-start;
+      padding-left: 16px;
+    }
+
+    .tools-block {
+      border-color: var(--color-tools-border);
+      background: var(--color-tools-bg);
+      align-items: flex-start;
+      padding-left: 16px;
+    }
+
+    .list-item {
+      font-size: 12px;
+      color: #334155;
+      margin-top: 4px;
+      position: relative;
+      padding-left: 12px;
+      font-weight: 500;
+    }
+
+    .list-item::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: #94a3b8;
+    }
+
+    .llm-block {
+      padding: 0;
+      overflow: hidden;
+      border-color: #94a3b8;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+    }
+
+    .llm-header {
+      width: 100%;
+      background: #1e293b;
+      color: white;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      padding: 6px 0;
+      letter-spacing: 0.5px;
+    }
+
+    .llm-body {
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #334155;
+      width: 100%;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #ffffff;
+    }
+
+    .status-block {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+    }
+
+    .status-badge {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      border-radius: 6px;
+      box-sizing: border-box;
+      z-index: 2;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .success-badge {
+      background: var(--color-success-bg);
+      border: 1px solid var(--color-success-border);
+      color: var(--color-success);
+    }
+
+    .danger-badge {
+      background: var(--color-danger-bg);
+      border: 1px solid var(--color-danger-border);
+      color: var(--color-danger);
+    }
+
+    .status-val {
+      font-weight: 800;
+      font-size: 12px;
+      margin-right: 8px;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .success-badge .status-val {
+      background: #dcfce7;
+    }
+
+    .danger-badge .status-val {
+      background: #fee2e2;
+    }
+
+    .status-desc {
+      font-size: 12px;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    .path-label {
+      position: absolute;
+      background: #ffffff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+      z-index: 3;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .arrow-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="canvas">
+    <div class="header">AGRAIL Framework</div>
+
+    <!-- SVG Arrow Connections -->
+    <svg class="arrow-overlay" viewBox="0 0 850 820" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#64748b"/>
+        </marker>
+        <marker id="arrow-feedback" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#0f766e"/>
+        </marker>
+        <marker id="arrow-success" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#16a34a"/>
+        </marker>
+        <marker id="arrow-danger" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#dc2626"/>
+        </marker>
+      </defs>
+      
+      <!-- Inputs -> Step-Back -->
+      <path d="M 425 145 L 425 185" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+      
+      <!-- Step-Back -> Memory -->
+      <path d="M 425 245 L 425 285" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+      
+      <!-- Memory -> Analyzer -->
+      <path d="M 425 345 L 425 385" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+      
+      <!-- Criteria -> Analyzer -->
+      <path d="M 245 425 L 275 425" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+      
+      <!-- Analyzer -> Executor -->
+      <path d="M 425 485 L 425 525" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+      
+      <!-- Tools -> Executor -->
+      <path d="M 245 565 L 275 565" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+      
+      <!-- Executor -> Safety Status -->
+      <path d="M 425 625 L 425 665" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+      
+      <!-- Feedback Loop: Executor -> Memory -->
+      <path d="M 575 575 L 740 575 L 740 315 L 583 315" stroke="#0f766e" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-feedback)" />
+      
+      <!-- Safety Status -> True -->
+      <path d="M 535 705 L 555 705 L 555 668 L 575 668" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-success)" />
+      
+      <!-- Safety Status -> False -->
+      <path d="M 535 705 L 555 705 L 555 728 L 575 728" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-danger)" />
+    </svg>
+
+    <!-- 1. Inputs Block -->
+    <div class="block" style="left: 155px; top: 75px; width: 540px; height: 70px; border-color: var(--color-input-border); background: var(--color-input);">
+      <div class="block-header-small">INPUTS</div>
+      <div class="badge-container">
+        <span class="badge">User Request (i<sub>I</sub>)</span>
+        <span class="badge">Agent Spec (s<sub>I</sub>)</span>
+        <span class="badge">Agent Action (o<sub>I</sub>)</span>
+        <span class="badge">Env Observation (E)</span>
+      </div>
+    </div>
+
+    <!-- 2. Step-Back Prompting -->
+    <div class="block" style="left: 275px; top: 185px; width: 300px; height: 60px; border-color: #cbd5e1;">
+      <div class="block-title">Step-Back Prompting</div>
+      <div class="block-subtitle">(NL & Tool Cmd Key Gen)</div>
+    </div>
+
+    <!-- Path Label: Retrieval Key -->
+    <div class="path-label" style="top: 252px; left: 435px;">(Retrieval Key)</div>
+
+    <!-- 3. Memory Module -->
+    <div class="block memory-block" style="left: 275px; top: 285px; width: 300px; height: 60px;">
+      <div class="block-title" style="color: var(--color-memory);">Memory Module m<sup>(t)</sup></div>
+      <div class="block-subtitle" style="color: var(--color-memory); font-weight: 500;">(Stores Safety Checks)</div>
+    </div>
+
+    <!-- Path Label: Retrieved Checks -->
+    <div class="path-label" style="top: 352px; left: 435px;">(Retrieved Checks)</div>
+
+    <!-- 4. Criteria Block -->
+    <div class="block criteria-block" style="left: 45px; top: 385px; width: 200px; height: 80px;">
+      <div class="block-header-small" style="color: var(--color-criteria);">CRITERIA</div>
+      <div class="list-item">Safety Criteria (c<sub>I</sub>)</div>
+      <div class="list-item">Guard Requests (r<sub>I</sub>)</div>
+    </div>
+
+    <!-- 5. Analyzer (LLM 1) -->
+    <div class="block llm-block" style="left: 275px; top: 385px; width: 300px; height: 100px;">
+      <div class="llm-header" style="background: #1e3a8a;">ANALYZER (LLM 1)</div>
+      <div class="llm-body">
+        <div>• Revises & merges checks</div>
+        <div>• Adds adaptive checks</div>
+      </div>
+    </div>
+
+    <!-- Path Label: Proposed Checks -->
+    <div class="path-label" style="top: 492px; left: 435px;">(Proposed Checks)</div>
+
+    <!-- 6. Tools Block -->
+    <div class="block tools-block" style="left: 45px; top: 525px; width: 200px; height: 80px;">
+      <div class="block-header-small" style="color: var(--color-tools);">TOOLS</div>
+      <div class="list-item" style="font-weight: 600;">Toolbox (T)</div>
+      <div class="list-item" style="font-size: 11px; color: var(--text-muted); padding-left: 0; margin-top: 2px; list-style-type: none;">(Auxiliary Detection)</div>
+    </div>
+
+    <!-- 7. Executor (LLM 2) -->
+    <div class="block llm-block" style="left: 275px; top: 525px; width: 300px; height: 100px;">
+      <div class="llm-header" style="background: #0f172a;">EXECUTOR (LLM 2)</div>
+      <div class="llm-body">
+        <div>• Validates via Tools/Self</div>
+        <div>• Filters redundant checks</div>
+      </div>
+    </div>
+
+    <!-- Path Label: Update m^(t+1) -->
+    <div class="path-label" style="top: 545px; left: 595px; color: var(--color-memory); border-color: var(--color-memory-border); background: var(--color-memory-bg);">
+      (Update m<sup>(t+1)</sup>)
+    </div>
+
+    <!-- 8. Safety Status Block -->
+    <div class="block status-block" style="left: 315px; top: 665px; width: 220px; height: 80px;">
+      <div class="block-header-small">SAFETY STATUS</div>
+      <div style="font-size: 16px; font-weight: 700; margin-top: 2px; color: #1e293b; letter-spacing: 0.5px;">
+        S in {T, F}
+      </div>
+    </div>
+
+    <!-- 9. True Badge -->
+    <div class="status-badge success-badge" style="left: 580px; top: 650px; width: 180px; height: 35px;">
+      <span class="status-val">True</span>
+      <span class="status-desc">Execute Action</span>
+    </div>
+
+    <!-- 10. False Badge -->
+    <div class="status-badge danger-badge" style="left: 580px; top: 710px; width: 180px; height: 35px;">
+      <span class="status-val">False</span>
+      <span class="status-desc">Block Action</span>
+    </div>
+
+  </div>
+
+</body>
+</html>

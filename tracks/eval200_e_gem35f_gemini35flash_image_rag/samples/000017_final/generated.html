@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Diffusion-EAGS Framework (D-cMRF)</title>
+  <style>
+    /* --- Base Styles & Variables --- */
+    :root {
+      --bg-main: #f8fafc;
+      --bg-card: #ffffff;
+      --border-color: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      
+      /* Color Palette */
+      --color-training: #3b82f6;      /* Blue */
+      --color-training-light: #eff6ff;
+      --color-inference: #10b981;     /* Green */
+      --color-inference-light: #ecfdf5;
+      --color-entropy: #f59e0b;       /* Amber */
+      --color-entropy-light: #fffbeb;
+      --color-energy: #8b5cf6;        /* Purple */
+      --color-energy-light: #f5f3ff;
+      --color-mask: #94a3b8;          /* Slate Gray */
+      --color-mask-light: #f1f5f9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    /* --- Figure Container --- */
+    .figure-wrapper {
+      width: 100%;
+      max-width: 1100px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* --- Header --- */
+    .figure-header {
+      text-align: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 16px;
+    }
+
+    .figure-header h1 {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+
+    .figure-header p {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .figure-header .highlight {
+      font-weight: 600;
+      color: var(--color-energy);
+    }
+
+    /* --- Main Content Grid --- */
+    .grid-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      position: relative;
+    }
+
+    /* Vertical Divider */
+    .grid-divider {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background-color: var(--border-color);
+      transform: translateX(-50%);
+    }
+
+    /* --- Columns --- */
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .column-title {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid transparent;
+    }
+
+    .column-training .column-title {
+      color: var(--color-training);
+      border-color: var(--color-training);
+    }
+
+    .column-inference .column-title {
+      color: var(--color-inference);
+      border-color: var(--color-inference);
+    }
+
+    /* --- Cards & Blocks --- */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+      position: relative;
+    }
+
+    .card-header {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* --- Token Sequences --- */
+    .sequence-container {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      align-items: center;
+      margin: 10px 0;
+      flex-wrap: wrap;
+    }
+
+    .token {
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border-color);
+      background: var(--bg-main);
+      text-align: center;
+      min-width: 45px;
+    }
+
+    .token.masked {
+      background-color: var(--color-mask-light);
+      border-color: var(--color-mask);
+      color: var(--color-mask);
+      border-style: dashed;
+    }
+
+    .token.selected {
+      background-color: var(--color-entropy-light);
+      border-color: var(--color-entropy);
+      color: var(--text-primary);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+    }
+
+    .token.active {
+      background-color: var(--color-training-light);
+      border-color: var(--color-training);
+      color: var(--color-training);
+    }
+
+    /* --- Entropy Indicators --- */
+    .entropy-bar-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    
+    .entropy-val {
+      font-size: 10px;
+      color: var(--color-entropy);
+      font-weight: bold;
+    }
+
+    .entropy-bar {
+      width: 24px;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .entropy-bar-fill {
+      height: 100%;
+      background: var(--color-entropy);
+    }
+
+    /* --- Flow Connectors (SVG) --- */
+    .flow-arrow {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 24px;
+      color: var(--text-muted);
+    }
+
+    .flow-arrow svg {
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* --- Specific Component Styles --- */
+    .model-block {
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text-primary);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.02);
+    }
+
+    .formula {
+      font-family: "Times New Roman", Times, serif;
+      font-style: italic;
+      font-size: 14px;
+      text-align: center;
+      margin: 8px 0;
+      color: var(--text-primary);
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+
+    .badge-training {
+      background-color: var(--color-training-light);
+      color: var(--color-training);
+    }
+
+    .badge-inference {
+      background-color: var(--color-inference-light);
+      color: var(--color-inference);
+    }
+
+    /* --- Bottom Panel (Guarantees) --- */
+    .guarantees-panel {
+      border-top: 1px solid var(--border-color);
+      padding-top: 20px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .guarantees-text h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--color-energy);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .guarantees-text p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .energy-chart-container {
+      background: var(--bg-main);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .energy-chart-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      writing-mode: vertical-lr;
+      transform: rotate(180deg);
+      text-align: center;
+    }
+
+    /* --- Loop Box for Inference --- */
+    .loop-container {
+      border: 2px dashed var(--color-inference);
+      border-radius: 12px;
+      padding: 12px;
+      background: rgba(16, 185, 129, 0.01);
+      position: relative;
+    }
+
+    .loop-tag {
+      position: absolute;
+      top: -10px;
+      right: 12px;
+      background: var(--color-inference);
+      color: white;
+      font-size: 9px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 8px;
+      text-transform: uppercase;
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="figure-wrapper">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <h1>Diffusion-EAGS: Training &amp; Inference Processes</h1>
+      <p>Integrating Discrete Diffusion with Conditional Markov Random Fields (<span class="highlight">D-cMRF</span>) for Stable Sequence Generation</p>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid-container">
+      <div class="grid-divider"></div>
+
+      <!-- LEFT COLUMN: TRAINING (ENS) -->
+      <div class="column column-training">
+        <div class="column-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+          Training: Entropy-based Noise Scheduling (ENS)
+        </div>
+
+        <!-- Step 1: Input & Entropy -->
+        <div class="card">
+          <div class="card-header">
+            <span>1. Calculate Token Entropy</span>
+            <span class="badge badge-training">Input Sequence</span>
+          </div>
+          <div class="sequence-container">
+            <div class="entropy-bar-container">
+              <span class="entropy-val">0.1</span>
+              <div class="entropy-bar"><div class="entropy-bar-fill" style="width: 10%;"></div></div>
+              <div class="token">The</div>
+            </div>
+            <div class="entropy-bar-container">
+              <span class="entropy-val">0.8</span>
+              <div class="entropy-bar"><div class="entropy-bar-fill" style="width: 80%;"></div></div>
+              <div class="token selected">cat</div>
+            </div>
+            <div class="entropy-bar-container">
+              <span class="entropy-val">0.2</span>
+              <div class="entropy-bar"><div class="entropy-bar-fill" style="width: 20%;"></div></div>
+              <div class="token">sat</div>
+            </div>
+            <div class="entropy-bar-container">
+              <span class="entropy-val">0.9</span>
+              <div class="entropy-bar"><div class="entropy-bar-fill" style="width: 90%;"></div></div>
+              <div class="token selected">on</div>
+            </div>
+            <div class="entropy-bar-container">
+              <span class="entropy-val">0.15</span>
+              <div class="entropy-bar"><div class="entropy-bar-fill" style="width: 15%;"></div></div>
+              <div class="token">the</div>
+            </div>
+          </div>
+          <div class="formula">H_i(X) = - \sum p_\theta(x'_i) \log p_\theta(x'_i)</div>
+        </div>
+
+        <div class="flow-arrow">
+          <svg><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+        </div>
+
+        <!-- Step 2: ENS Masking -->
+        <div class="card">
+          <div class="card-header">
+            <span>2. Mask Low-Entropy First</span>
+            <span class="badge badge-training" style="background-color: var(--color-entropy-light); color: var(--color-entropy);">ENS Strategy</span>
+          </div>
+          <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; text-align: center;">
+            Masking schedule targets highly certain tokens to learn progressive generation.
+          </p>
+          <div class="sequence-container">
+            <div class="token masked">[M]</div>
+            <div class="token active">cat</div>
+            <div class="token masked">[M]</div>
+            <div class="token active">on</div>
+            <div class="token masked">[M]</div>
+          </div>
+        </div>
+
+        <div class="flow-arrow">
+          <svg><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+        </div>
+
+        <!-- Step 3: Model & Loss -->
+        <div class="card">
+          <div class="card-header">
+            <span>3. Denoising &amp; Loss</span>
+            <span class="badge badge-training">Optimization</span>
+          </div>
+          <div class="model-block" style="margin-bottom: 12px;">
+            Diffusion Model (MLM Parameterization θ)
+          </div>
+          <div class="formula" style="font-size: 13px; font-weight: bold; color: var(--color-training);">
+            Loss = Cross-Entropy( Pred, Original_Tokens )
+          </div>
+          <p style="font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px;">
+            Avoids standard PLM parameterization to preserve generation diversity.
+          </p>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: INFERENCE (EAGS) -->
+      <div class="column column-inference">
+        <div class="column-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          Inference: Entropy-Adaptive Gibbs Sampling (EAGS)
+        </div>
+
+        <!-- Step 1: Start State -->
+        <div class="card">
+          <div class="card-header">
+            <span>1. Initialize Sequence</span>
+            <span class="badge badge-inference">Step t = T</span>
+          </div>
+          <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; text-align: center;">
+            Start with fully masked sequence conditioned on <span style="font-weight: bold; color: var(--color-inference);">Y</span>
+          </p>
+          <div class="sequence-container">
+            <div class="token masked">[M]</div>
+            <div class="token masked">[M]</div>
+            <div class="token masked">[M]</div>
+            <div class="token masked">[M]</div>
+            <div class="token masked">[M]</div>
+          </div>
+        </div>
+
+        <div class="flow-arrow">
+          <svg><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+        </div>
+
+        <!-- Step 2: EAGS Loop -->
+        <div class="loop-container">
+          <div class="loop-tag">Iterative Loop</div>
+          
+          <div class="card" style="border-color: rgba(16, 185, 129, 0.3);">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <span>2. Stepwise Refinement</span>
+              <span class="badge badge-inference">Step t</span>
+            </div>
+            
+            <!-- Sub-step A -->
+            <div style="margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+              <div style="font-size: 11px; font-weight: bold; color: var(--text-secondary); margin-bottom: 4px;">
+                A. Select High-Entropy Positions (Uncertainty)
+              </div>
+              <div class="formula" style="font-size: 12px; margin: 4px 0;">
+                M_t = \{ i \mid H_i(X^{(t)}) \ge \tau_t \}
+              </div>
+            </div>
+
+            <!-- Sub-step B -->
+            <div>
+              <div style="font-size: 11px; font-weight: bold; color: var(--text-secondary); margin-bottom: 6px;">
+                B. Sample &amp; Update Selected Tokens
+              </div>
+              <div class="sequence-container" style="margin: 4px 0;">
+                <div class="token">The</div>
+                <div class="token selected" style="border-style: dashed;">[M]</div>
+                <div class="token">sat</div>
+                <div class="token selected" style="border-style: dashed;">[M]</div>
+                <div class="token">the</div>
+              </div>
+              <p style="font-size: 10px; color: var(--text-muted); text-align: center; margin-top: 4px;">
+                Prioritizes updating the least informative parts of the sequence.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flow-arrow">
+          <svg><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+        </div>
+
+        <!-- Step 3: Final Output -->
+        <div class="card">
+          <div class="card-header">
+            <span>3. Reconstructed Output</span>
+            <span class="badge badge-inference">Step t = 0</span>
+          </div>
+          <div class="sequence-container">
+            <div class="token" style="border-color: var(--color-inference); background: var(--color-inference-light);">The</div>
+            <div class="token" style="border-color: var(--color-inference); background: var(--color-inference-light);">cat</div>
+            <div class="token" style="border-color: var(--color-inference); background: var(--color-inference-light);">sat</div>
+            <div class="token" style="border-color: var(--color-inference); background: var(--color-inference-light);">on</div>
+            <div class="token" style="border-color: var(--color-inference); background: var(--color-inference-light);">the</div>
+          </div>
+          <p style="font-size: 11px; color: var(--color-inference); font-weight: bold; text-align: center; margin-top: 6px;">
+            Stable &amp; Coherent Text Generation
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Panel: Guarantees -->
+    <div class="guarantees-panel">
+      <div class="guarantees-text">
+        <h4>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          D-cMRF Theoretical Guarantees
+        </h4>
+        <p>
+          By framing MLM as a conditional Markov Random Field (cMRF), our framework guarantees 
+          <strong>progressive energy reduction</strong> during the denoising process. 
+          As high-entropy tokens are iteratively replaced, the sequence converges stably to a 
+          structured, low-energy state.
+        </p>
+      </div>
+      <div class="energy-chart-container">
+        <div class="energy-chart-label">ENERGY E_θ</div>
+        <div style="flex-grow: 1; height: 60px; position: relative;">
+          <!-- SVG Energy Curve -->
+          <svg width="100%" height="100%" viewBox="0 0 200 60" preserveAspectRatio="none">
+            <!-- Grid lines -->
+            <line x1="0" y1="10" x2="200" y2="10" stroke="#e2e8f0" stroke-dasharray="3,3" />
+            <line x1="0" y1="30" x2="200" y2="30" stroke="#e2e8f0" stroke-dasharray="3,3" />
+            <line x1="0" y1="50" x2="200" y2="50" stroke="#e2e8f0" stroke-dasharray="3,3" />
+            
+            <!-- Energy Curve Path -->
+            <path d="M 10 12 Q 40 15, 70 32 T 130 42 T 190 48" fill="none" stroke="var(--color-energy)" stroke-width="3" />
+            
+            <!-- Points -->
+            <circle cx="10" cy="12" r="4" fill="var(--color-energy)" />
+            <circle cx="190" cy="48" r="4" fill="var(--color-inference)" />
+            
+            <!-- Labels inside chart -->
+            <text x="15" y="22" font-size="9" fill="var(--text-muted)" font-weight="bold">High Energy (t=T)</text>
+            <text x="110" y="56" font-size="9" fill="var(--color-inference)" font-weight="bold">Low Energy (t=0)</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
+```

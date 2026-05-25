@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moral Emotion Dataset and Political Participation Analysis Pipeline</title>
+<style>
+  :root{
+    --ink:#183247;
+    --muted:#506273;
+    --line:#365a73;
+    --blue:#eaf4ff;
+    --blue2:#cfe7ff;
+    --green:#ebf8ef;
+    --green2:#cdeed6;
+    --amber:#fff6dd;
+    --amber2:#ffe4a3;
+    --purple:#f3efff;
+    --purple2:#d9ccff;
+    --rose:#fff0f1;
+    --rose2:#ffd0d6;
+    --gray:#f6f8fa;
+  }
+  html,body{margin:0;background:#eef2f6;color:var(--ink);font-family:Arial,Helvetica,sans-serif;}
+  .page{width:1400px;margin:0 auto;padding:26px 0 34px;}
+  .figure{
+    position:relative;
+    width:1400px;
+    height:2200px;
+    background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%);
+    border:1px solid #c9d6e2;
+    box-shadow:0 14px 34px rgba(22,45,65,.16);
+    overflow:visible;
+  }
+  .title{
+    position:absolute;left:52px;right:52px;top:24px;
+    font-size:25px;font-weight:800;letter-spacing:.2px;color:#102b40;
+  }
+  .subtitle{
+    position:absolute;left:52px;right:52px;top:58px;
+    font-size:15px;color:#526779;
+  }
+  .lane{
+    position:absolute;left:34px;right:34px;border-radius:22px;
+    border:1px solid rgba(80,110,130,.18);z-index:0;
+  }
+  .lane .tag{
+    position:absolute;left:18px;top:12px;
+    font-size:13px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;
+    color:#486172;background:rgba(255,255,255,.72);padding:5px 10px;border-radius:999px;
+  }
+  .l1{top:104px;height:560px;background:linear-gradient(90deg,rgba(234,244,255,.62),rgba(246,250,255,.38));}
+  .l2{top:690px;height:570px;background:linear-gradient(90deg,rgba(255,246,221,.72),rgba(255,250,236,.42));}
+  .l3{top:1288px;height:548px;background:linear-gradient(90deg,rgba(235,248,239,.72),rgba(247,253,249,.42));}
+  .l4{top:1864px;height:270px;background:linear-gradient(90deg,rgba(243,239,255,.72),rgba(251,249,255,.42));}
+  .box{
+    position:absolute;z-index:2;box-sizing:border-box;
+    border:2px solid #2e5268;border-radius:18px;
+    padding:18px 22px;background:#fff;
+    box-shadow:0 8px 18px rgba(24,50,71,.10);
+  }
+  .box h3{margin:0 0 9px;font-size:20px;line-height:1.12;letter-spacing:.02em;color:#102b40;}
+  .box p{margin:4px 0;font-size:16px;line-height:1.28;color:#243f52;}
+  .box .small{font-size:14px;color:#526779;}
+  .source{left:110px;top:128px;width:300px;height:140px;background:linear-gradient(180deg,var(--blue),#fff);}
+  .twitter{left:110px;top:330px;width:300px;height:122px;background:linear-gradient(180deg,var(--blue),#fff);}
+  .syntax{left:920px;top:330px;width:300px;height:122px;background:linear-gradient(180deg,#f2f7fb,#fff);}
+  .prep{left:110px;top:538px;width:1180px;height:160px;background:linear-gradient(180deg,#eef7ff,#fff);}
+  .human{left:110px;top:825px;width:350px;height:190px;background:linear-gradient(180deg,var(--amber),#fff);}
+  .select{left:810px;top:805px;width:430px;height:220px;background:linear-gradient(180deg,#fff8e7,#fff);}
+  .llm{left:110px;top:1120px;width:1180px;height:160px;background:linear-gradient(180deg,#fff7e3,#fff);}
+  .train{left:110px;top:1370px;width:1180px;height:170px;background:linear-gradient(180deg,var(--green),#fff);}
+  .clf{left:110px;top:1598px;width:1180px;height:150px;background:linear-gradient(180deg,#edf9f1,#fff);}
+  .score{left:110px;top:1815px;width:1180px;height:160px;background:linear-gradient(180deg,#eefaf3,#fff);}
+  .analysis{left:110px;top:2030px;width:1180px;height:145px;background:linear-gradient(180deg,var(--purple),#fff);}
+  .outputs{left:110px;top:2210px;width:1180px;height:132px;background:linear-gradient(180deg,#fff0f1,#fff);}
+  .figure{height:2385px;}
+  .badge-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+  .badge{
+    display:inline-block;border-radius:999px;padding:5px 10px;
+    font-size:13px;font-weight:700;color:#17334a;background:#e9f2fa;border:1px solid #c7dae8;
+  }
+  .badge.green{background:#e8f7ed;border-color:#c2e4cd;}
+  .badge.gold{background:#fff0c7;border-color:#f2d58b;}
+  .badge.purple{background:#eee8ff;border-color:#d3c5ff;}
+  .pill-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px;}
+  .pill{
+    display:inline-flex;align-items:center;min-height:27px;
+    padding:3px 10px;border-radius:999px;font-size:14px;font-weight:700;
+    color:#24374a;background:#f4f7fa;border:1px solid #cfdce7;
+  }
+  .pill.neutral{background:#eef1f4;}
+  .pill.non{background:#f9eef4;}
+  .pill.self{background:#efe9ff;}
+  .pill.praise{background:#fff4cf;}
+  .pill.suffer{background:#e6f6ee;}
+  .pill.condemn{background:#ffe7e4;}
+  .edge-label{
+    position:absolute;z-index:3;background:rgba(255,255,255,.92);
+    color:#3f5566;border:1px solid #d6e0e8;border-radius:999px;
+    padding:5px 10px;font-size:13px;font-weight:700;white-space:nowrap;
+    box-shadow:0 2px 8px rgba(20,40,60,.05);
+  }
+  svg.arrows{position:absolute;left:0;top:0;width:1400px;height:2385px;z-index:1;overflow:visible;}
+  .arrow{fill:none;stroke:var(--line);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;}
+  .arrow.light{stroke:#6c8293;stroke-width:2.8;}
+  .dot{fill:#365a73;}
+  .caption{
+    position:absolute;left:58px;right:58px;bottom:18px;
+    font-size:13px;line-height:1.35;color:#5b6e7c;text-align:center;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="figure" role="img" aria-label="Pipeline diagram for constructing moral emotion data, training classifiers, computing petition-level emotion scores, and analyzing political participation in Korea and the United Kingdom.">
+    <div class="title">Method overview: moral emotion dataset construction, modeling, and political participation analysis</div>
+    <div class="subtitle">Pipeline preserving petition sources, Twitter public shares, annotation, classifier training, petition-level scores, regressions, and final outputs.</div>
+
+    <div class="lane l1"><div class="tag">Data preparation</div></div>
+    <div class="lane l2"><div class="tag">Data annotation &amp; train set construction</div></div>
+    <div class="lane l3"><div class="tag">Modeling &amp; inference</div></div>
+    <div class="lane l4"><div class="tag">Analysis</div></div>
+
+    <svg class="arrows" viewBox="0 0 1400 2385" aria-hidden="true">
+      <defs>
+        <marker id="arrowHead" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto">
+          <path d="M2,1 L11,6 L2,11 Z" fill="#365a73"></path>
+        </marker>
+        <marker id="arrowHeadLight" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+          <path d="M2,1 L11,6 L2,11 Z" fill="#6c8293"></path>
+        </marker>
+      </defs>
+
+      <path class="arrow" marker-end="url(#arrowHead)" d="M260 268 L260 330"></path>
+      <path class="arrow light" marker-end="url(#arrowHeadLight)" d="M920 391 L410 391"></path>
+      <path class="arrow" marker-end="url(#arrowHead)" d="M260 452 L260 538"></path>
+
+      <path class="arrow" marker-end="url(#arrowHead)" d="M260 698 L260 760 L285 760 L285 825"></path>
+      <path class="arrow" marker-end="url(#arrowHead)" d="M260 760 L1025 760 L1025 805"></path>
+
+      <path class="arrow" marker-end="url(#arrowHead)" d="M285 1015 L285 1067 L430 1067 L430 1120"></path>
+      <path class="arrow" marker-end="url(#arrowHead)" d="M1025 1025 L1025 1070 L970 1070 L970 1120"></path>
+
+      <path class="arrow" marker-end="url(#arrowHead)" d="M700 1280 L700 1370"></path>
+      <path class="arrow" marker-end="url(#arrowHead)" d="M700 1540 L700 1598"></path>
+      <path class="arrow" marker-end="url(#arrowHead)" d="M700 1748 L700 1815"></path>
+      <path class="arrow" marker-end="url(#arrowHead)" d="M700 1975 L700 2030"></path>
+      <path class="arrow" marker-end="url(#arrowHead)" d="M700 2175 L700 2210"></path>
+
+      <circle class="dot" cx="260" cy="760" r="5"></circle>
+    </svg>
+
+    <div class="edge-label" style="left:284px;top:288px;">petitions + signatures + URLs</div>
+    <div class="edge-label" style="left:492px;top:371px;">share URL syntax identifies petition links</div>
+    <div class="edge-label" style="left:304px;top:1038px;">train/test 300/340</div>
+    <div class="edge-label" style="left:735px;top:1318px;">labels selected data</div>
+    <div class="edge-label" style="left:728px;top:1558px;">fine-tune / validate on human labels</div>
+    <div class="edge-label" style="left:735px;top:1775px;">infer all petition sentences</div>
+
+    <div class="box source">
+      <h3>Petition sources</h3>
+      <p>KOR gov archive</p>
+      <p>UK Parliament</p>
+      <div class="badge-row">
+        <span class="badge">petitions</span>
+        <span class="badge">signatures</span>
+        <span class="badge">URLs</span>
+      </div>
+    </div>
+
+    <div class="box twitter">
+      <h3>Twitter API</h3>
+      <p>public shares</p>
+      <p class="small">Tweets shared through government petition websites</p>
+    </div>
+
+    <div class="box syntax">
+      <h3>share URL syntax</h3>
+      <p>petition links</p>
+      <p class="small">Unique petition URL embedded in endorsement message</p>
+    </div>
+
+    <div class="box prep">
+      <h3>DATA PREPARATION</h3>
+      <p>remove PII / emojis / specials → sentence tokenize → filter</p>
+      <div class="badge-row">
+        <span class="badge green">KOR: 4,705,292 sentences</span>
+        <span class="badge green">UK: 210,304 sentences</span>
+      </div>
+    </div>
+
+    <div class="box human">
+      <h3>HUMAN ANNOTATION</h3>
+      <p>~700 sent./country</p>
+      <p>5 native annotators</p>
+      <p>majority vote</p>
+      <p><strong>final: 640 + 640</strong></p>
+    </div>
+
+    <div class="box select">
+      <h3>DATA SELECTION</h3>
+      <p>≥1 signature + ≥1 share</p>
+      <p>3–30 tokens</p>
+      <p>pilot emotion balancing</p>
+      <p>random sample ≈50k/country</p>
+    </div>
+
+    <div class="box llm">
+      <h3>LLM ANNOTATOR SELECTION</h3>
+      <p>compare: GPT-3.5 few-shot / GPT-4 few-shot / GPT-3.5 FT</p>
+      <p><strong>choose: fine-tuned GPT-3.5</strong></p>
+      <div class="badge-row">
+        <span class="badge gold">performance</span>
+        <span class="badge gold">cost</span>
+        <span class="badge gold">human-label validation</span>
+      </div>
+    </div>
+
+    <div class="box train">
+      <h3>MORAL EMOTION TRAIN DATA</h3>
+      <p><strong>KOR: 49,930</strong> &nbsp;&nbsp; <strong>UK: 49,896</strong></p>
+      <p>labels:</p>
+      <div class="pill-row">
+        <span class="pill neutral">neutral</span>
+        <span class="pill non">non-moral</span>
+        <span class="pill self">self-conscious</span>
+        <span class="pill praise">other-praise</span>
+        <span class="pill suffer">other-suffering</span>
+        <span class="pill condemn">other-condemning</span>
+      </div>
+    </div>
+
+    <div class="box clf">
+      <h3>MORAL EMOTION CLASSIFIER</h3>
+      <p>BERT + RoBERTa + ELECTRA → <strong>weighted ensemble</strong></p>
+      <p>multi-label sigmoid, BCE loss</p>
+    </div>
+
+    <div class="box score">
+      <h3>PETITION-LEVEL EMOTION SCORES</h3>
+      <p>sentence 6-D scores → average per petition</p>
+      <p>use 5 variables: neutral + 4 moral emotions</p>
+      <p>exclude non-moral for regression</p>
+    </div>
+
+    <div class="box analysis">
+      <h3>POLITICAL PARTICIPATION ANALYSIS</h3>
+      <p>negative binomial regressions by country</p>
+      <p>outcomes: signatures = general support</p>
+      <p>Twitter shares = active support</p>
+      <p>controls: text length + URL usage + temporal effects</p>
+    </div>
+
+    <div class="box outputs">
+      <h3>OUTPUTS</h3>
+      <p>emotion distributions | regression effects | margin trends</p>
+      <p>compare KOR vs UK support patterns</p>
+    </div>
+
+    <div class="caption">
+      Figure-style reconstruction of the end-to-end framework: petitions and public Twitter shares are prepared, annotated, used to construct moral-emotion training data, modeled with a weighted ensemble classifier, aggregated to petition-level scores, and analyzed against signatures and shares.
+    </div>
+  </div>
+</div>
+</body>
+</html>

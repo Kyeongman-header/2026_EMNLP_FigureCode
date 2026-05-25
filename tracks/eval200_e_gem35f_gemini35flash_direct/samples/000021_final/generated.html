@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Latent Multi-Hop Reasoning in LLMs</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Main Figure Container */
+    .figure-container {
+      position: relative;
+      width: 1080px;
+      height: 680px;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+      background-image: radial-gradient(#e2e8f0 1.2px, transparent 1.2px);
+      background-size: 24px 24px;
+    }
+
+    /* Header Styling */
+    .figure-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 70px;
+      background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #475569;
+      z-index: 10;
+    }
+    .figure-title {
+      color: #f8fafc;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+    .figure-subtitle {
+      color: #94a3b8;
+      font-size: 12px;
+      margin-top: 2px;
+      font-weight: 500;
+    }
+    .badge {
+      background-color: #3b82f6;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Card Base Styles */
+    .card {
+      position: absolute;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+      padding: 12px 16px;
+      z-index: 5;
+      transition: border-color 0.2s ease;
+    }
+    .card:hover {
+      border-color: #cbd5e1;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    /* Highlights & Badges */
+    .hl-blue {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 600;
+      padding: 1px 4px;
+      border-radius: 3px;
+      border: 1px solid #bfdbfe;
+    }
+    .hl-green {
+      background-color: #ecfdf5;
+      color: #047857;
+      font-weight: 600;
+      padding: 1px 4px;
+      border-radius: 3px;
+      border: 1px solid #a7f3d0;
+    }
+    .hl-red {
+      background-color: #fef2f2;
+      color: #b91c1c;
+      font-weight: 600;
+      padding: 1px 4px;
+      border-radius: 3px;
+      border: 1px solid #fca5a5;
+    }
+
+    /* Panel Left: Inputs & Prompts */
+    .panel-left {
+      position: absolute;
+      left: 20px;
+      top: 85px;
+      width: 330px;
+      height: 575px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    /* Panel Middle: LLM & Recall (RQ1) */
+    .panel-middle {
+      position: absolute;
+      left: 375px;
+      top: 85px;
+      width: 330px;
+      height: 575px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    /* Panel Right: Consistency & Intervention (RQ2) */
+    .panel-right {
+      position: absolute;
+      left: 730px;
+      top: 85px;
+      width: 330px;
+      height: 575px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    /* Specific Card Adjustments */
+    .prompt-box {
+      font-family: 'Courier New', Courier, monospace;
+      background-color: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      padding: 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #334155;
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+    .formula {
+      font-family: 'Times New Roman', Times, serif;
+      font-size: 13px;
+      background-color: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      text-align: center;
+      margin-top: 6px;
+      font-weight: bold;
+      color: #0f172a;
+    }
+    .card-desc {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 6px;
+      line-height: 1.3;
+    }
+
+    /* LLM Layer Stack Visualization */
+    .llm-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 8px;
+      background: #f8fafc;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+    }
+    .llm-layer {
+      height: 24px;
+      background-color: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 600;
+      color: #475569;
+    }
+    .llm-layer.active {
+      background-color: #dbeafe;
+      border-color: #3b82f6;
+      color: #1d4ed8;
+      box-shadow: 0 0 8px rgba(59, 130, 246, 0.3);
+    }
+    .token-row {
+      display: flex;
+      gap: 2px;
+      margin-top: 6px;
+      justify-content: center;
+    }
+    .token-box {
+      font-size: 9px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 2px 4px;
+      border-radius: 2px;
+      font-family: monospace;
+    }
+    .token-box.highlight {
+      background-color: #dbeafe;
+      border-color: #3b82f6;
+      font-weight: bold;
+    }
+
+    /* Distribution Plot Mockup */
+    .dist-container {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      height: 50px;
+      margin-top: 8px;
+      border-bottom: 2px solid #cbd5e1;
+      padding-bottom: 2px;
+    }
+    .dist-bar {
+      width: 16px;
+      background-color: #94a3b8;
+      border-radius: 2px 2px 0 0;
+      transition: height 0.3s ease;
+    }
+    .dist-bar.target {
+      background-color: #10b981;
+    }
+    .dist-bar.alt {
+      background-color: #3b82f6;
+    }
+
+    /* Legend Styling */
+    .legend-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+      padding: 6px;
+      background: #f8fafc;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      color: #475569;
+      font-weight: 500;
+    }
+    .legend-color {
+      width: 10px;
+      height: 100%;
+      aspect-ratio: 1;
+      border-radius: 2px;
+    }
+
+    /* SVG Overlay for Connectors */
+    .svg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <div>
+        <div class="figure-title">Latent Multi-Hop Reasoning in Large Language Models</div>
+        <div class="figure-subtitle">Analyzing Internal Entity Recall (RQ1) and Knowledge Utilization Consistency (RQ2)</div>
+      </div>
+      <span class="badge">Methodology Framework</span>
+    </div>
+
+    <!-- SVG Connectors -->
+    <svg class="svg-overlay">
+      <defs>
+        <!-- Arrow Markers -->
+        <marker id="arrow-gray" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94a3b8"/>
+        </marker>
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#3b82f6"/>
+        </marker>
+        <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#10b981"/>
+        </marker>
+        <marker id="arrow-red" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#ef4444"/>
+        </marker>
+      </defs>
+
+      <!-- 1. Two-Hop Prompt to LLM Stack Input -->
+      <path d="M 350,150 C 365,150 365,210 385,210" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-gray)" />
+
+      <!-- 2. One-Hop Prompt to Consistency Score -->
+      <path d="M 350,545 C 540,545 540,175 730,175" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrow-green)" />
+
+      <!-- 3. LLM Layer l to ENTREC Calculation -->
+      <path d="M 545,165 C 580,165 580,260 540,260" fill="none" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)" />
+
+      <!-- 4. ENTREC to RQ1 Analysis -->
+      <path d="M 540,355 L 540,385" fill="none" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)" />
+
+      <!-- 5. Control Prompts to RQ1 Analysis -->
+      <path d="M 185,395 C 185,480 365,480 385,440" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3,3" marker-end="url(#arrow-gray)" />
+
+      <!-- 6. LLM Output to Consistency Score -->
+      <path d="M 705,120 L 730,120" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-gray)" />
+
+      <!-- 7. ENTREC Gradient to RQ2 Intervention -->
+      <path d="M 705,310 C 715,310 715,340 730,340" fill="none" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow-red)" />
+
+      <!-- 8. Intervention Feedback back to LLM Layer l -->
+      <path d="M 730,410 C 640,410 640,165 565,165" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,2" marker-end="url(#arrow-red)" />
+    </svg>
+
+    <!-- ==================== PANEL LEFT ==================== -->
+    <div class="panel-left">
+      
+      <!-- Two-Hop Prompt Card -->
+      <div class="card" style="position: relative; height: 155px;">
+        <div class="card-title">
+          <span style="color: #3b82f6;">●</span> Two-Hop Prompt (<span style="font-family: serif; text-transform: none;">τ<sub>2H</sub></span>)
+        </div>
+        <div class="card-desc">Queries the composition of two facts: <span style="font-family: serif; font-style: italic;">r<sub>2</sub>(r<sub>1</sub>(e<sub>1</sub>))</span></div>
+        <div class="prompt-box">
+          "The mother of <span class="hl-blue">the singer of 'Superstition'</span> is [Lula]"
+        </div>
+        <div class="card-desc" style="margin-top: 8px; font-size: 10px;">
+          Bridge Description: <span class="hl-blue" style="font-size: 10px; padding: 0px 2px;">μ(r<sub>1</sub>(e<sub>1</sub>))</span> &rarr; Stevie Wonder (<span style="font-family: serif; font-style: italic;">e<sub>2</sub></span>)
+        </div>
+      </div>
+
+      <!-- Control Prompts Card -->
+      <div class="card" style="position: relative; height: 215px;">
+        <div class="card-title">
+          <span style="color: #64748b;">●</span> Control Prompts (<span style="font-family: serif; text-transform: none;">τ'<sub>2H</sub></span>)
+        </div>
+        <div class="card-desc">Alters the descriptive mention to break the link to the bridge entity <span style="font-family: serif; font-style: italic;">e<sub>2</sub></span>.</div>
+        
+        <div style="margin-top: 8px;">
+          <span style="font-size: 11px;

@@ -1,0 +1,228 @@
+## **3** **Task Formulation**
+
+
+**3.1** **Task Description**
+
+
+We finetune an LLM to predict the responses of
+an individual (of some demographic) to a stimulus
+in an experiment with multiple treatments. Fig. 3
+
+
+shows an example prediction. We consider questions that are ordinal ( _e.g._, “On a scale from 1 to
+7, how satisfied are you with your life?”) or binary
+( _e.g._, “Would you buy this? Answer yes or no.”). In
+the dataset of experiments we draw from, outcomes
+were primarily ordinal or binary; restricting to only
+these response types standardized our model evaluations, with minimal data size reduction.
+
+
+Formally, in our dataset _D_, a person is represented as _P_, a set of unique attributes. In our
+dataset, these attributes are demographic characteristics. Each experiment is set up as _E_ =
+([ _c_ 1 _, ..., cj_ ] _,_ [ _o_ 1 _, ..oi_ ]) with _j_ different conditions
+and _i_ outcome questions. The goal of the experiment is to see how different conditions impact
+participant responses to a given outcome. Studies may have a between-subject design (i.e., participants are randomized into a single condition
+and answer multiple outcome questions (betweensubject studies) or they may have an within-subject
+design (participants are randomized into multiple
+conditions and answer the same outcome). In either
+setup, each participant gives _k_ responses, _r_, each
+corresponding to a question representing a ( _c, o_ )
+pair, which we refer to as the stimuli. Note, the
+randomization process occurred when the study of
+the original dataset was conducted, so we do not
+randomize the participants into the conditions, we
+simply tag the participants’ responses with the condition they were in in the original study. For every
+individual participant in a study, we have _k_ tuples
+of ( _P, c, o, r_ ). We finetune an LLM, _F_ _[′]_ to learn
+_F_ ( _P, c, o_ ) = _⇒_ _r_ .
+
+
+
+**3.2** **Evaluation**
+
+
+We evaluate the performance of our finetuned
+model _F_ _[′]_ at two levels.
+
+
+**Individual Response Accuracy.** Given the ordinal
+property of all predictions (§3.1), we compute a
+normalized accuracy between predicted and actual
+responses as
+
+
+
+where _r_ max _, r_ min represent the maximum and minimum value of _r_ under a specific condition and
+outcome in the ground truth responses ( _i.e._, the
+bounds of the response scale). This value is computed for each study, and then averaged across all
+studies to get a final individual response accuracy
+score.
+
+
+**Distribution** **Alignment** **Under** **Conditions.**
+While predicting individual responses is important, accuracy is upper-bounded by the nondeterministic nature of _F_ ( _P, c, o_ ) ( _i.e._, the same
+demographic may have different responses to the
+same stimuli, so _F_ ( _P, c, o_ ) is a distribution). The
+primary goal of social-science experiments is to
+compute an end statistic that represents how responses to outcome questions vary across stimulus
+conditions. The exact statistical analyses in these
+contexts ( _e.g._, t-tests, ANOVA, regressions) depend
+on the type of experiment being conducted (Maravelakis, 2019), but all statistics depend on the underlying distribution of the responses to outcome
+questions under each condition. Because of this,
+
+
+
+Acc. = 1 _−_ [1]
+
+_N_
+
+
+
+
+
+
+( _P,c,o_ )
+
+
+
+ _F ′_ ( _P, c, o_ ) _−_ _r_ 
+
+_r_ max _−_ _r_ min
+
+
+distributional alignment for this context is more important than measuring just accuracy (we provide
+further examples and justification of this in §B).
+Thus, we also measure whether the distribution
+of responses to each outcome under each experimental condition aligns with corresponding human
+responses.
+Specifically, for each (condition, outcome) pair
+( _c, o_ ) _∈_ _E_, we compare the distribution of predicted responses across all participants assigned
+to _c_ against the empirical distribution of actual responses. Similar to Suh et al. (2025), we compute
+distributional alignment using the Wasserstein distance, which estimates both the shape and mean of
+distributions. For consistency, we first standardize
+all distributions to be between [0 _,_ 1] by subtracting
+_r_ min and dividing by _r_ max _−_ _r_ min. We average the
+Wasserstein distance across all condition outcomes
+pairs in a study to get an aggregate score for the
+study. We then average each study’s score across
+all studies to get the final score. A lower Wasserstein distance indicates better alignment between
+predicted and empirical response distributions.
+
+
+**3.3** **Dataset Construction**
+
+
+**Data** **Source.** We collect studies from NSF’s
+Time-sharing Experiments for the Social Science
+(TESS) project ("TESS", 2025), a repository of
+peer-reviewed experiments across various social
+disciplines ( _e.g._, psychology, political science, and
+economics). TESS studies are nationally representative and high powered (studies in SOCSCI210
+have mean 1907 and median 1954.5 participants).
+
+
+**Reconstruction.** We employ a data-construction
+agent – powered by OpenAI’s o4-mini-high – to
+automatically parse the source data into {persona,
+stimuli, response} formats from each study,
+where the stimuli is tagged by its respective condition and outcome question. We detail the reconstruction workflow in §A. In total, our agent
+successfully reconstructs 210 studies.
+
+
+**Final Dataset Statistics.** SOCSCI210 comprises
+2.9 million individual responses spanning 1197
+outcomes and 1194 conditions (yielding collectively 5,998 unique stimuli) from 400,491 participants. Our SOCSCI210 includes responses from
+**five times as many individuals as prior finetun-**
+**ing work** . Tab. 1 offers an explicit comparison with
+prior datasets used for human behavior finetuning.
+Apart from being large in scale, SOCSCI210 is
+also diverse across disciplines. Fig. 2 shows the
+
+
+
+embedding space of our stimuli with other largescale fine-tuning datasets (Binz et al., 2024; Suh
+et al., 2025), illustrating this broad topic diversity.
+
+
+**4** **Finetuning Methods**
+
+
+To finetune LLMs for simulating responses, we experiment with supervised finetuning (SFT), SFT on
+oracle reasoning traces, and contrastive preference
+tuning via DPO (Rafailov et al., 2024).
+
+
+**Supervised Finetuning (SFT).** Given our dataset
+_D_, an individual persona _P_, experiment condition
+_c_, and outcome question _o_, we form a prompt _q_
+that asks the model to predict the individual’s response (see §D for the template). Let _F_ _[′]_ denote
+the model being finetuned. The SFT objective minimizes the negative log-likelihood (cross-entropy)
+of the ground-truth response _r_ :
+
+
+_L_ SFT _F_ _[′]_ [] = _−_ E( _q,r_ ) _∼D_  - log _F_ _[′]_ ( _r_ _| q_ )  - (1)
+
+
+**Augmentation** **with** **Oracle** **Reasoning** **Traces.**
+Prior work has used explanatory reasoning for predicting human behavior (Park et al., 2024) and improving fine-tuning performance (Lu et al., 2025),
+so we also augment SFT with oracle reasoning.
+Specifically, given the LLM prompt and the corresponding human response, we query GPT-4o-mini
+to generate reasoning traces explaining the human
+decision from a social scientist’s perspective (see
+§D). These oracle-generated reasoning traces are
+incorporated into the target output, enriching the
+response _r_ with explicit rationales [1] .
+
+
+**Contrastive** **Finetuning** **via** **Preference** **Opti-**
+**mization.** To enhance the model’s ability to differentiate responses based on variations in conditions
+_c_, demographics _P_, or outcome questions _o_, we
+construct paired data by varying these components
+and contrasting the corresponding responses.
+For demographic contrastive pairs (see §5.5), we
+take a focal persona _ppos_ and randomly sample a
+contrasting persona _pneg_ from the dataset _D_ under the same condition _c_ and outcome question _o_,
+while ensuring their responses differ ( _rneg_ ). Each
+pair specifies that ( _ppos, c, o, rpos_ ) is preferred over
+( _ppos, c, o, rneg_ ). Following Rafailov et al. (2024),
+the DPO objective is
+
+
+1While we use GPT-4o for our main evaluation, we opted
+to generate the oracle reasoning traces with GPT-4o-mini due
+to practical cost constraints. Since these traces are produced
+oracle-style, we believe any difference in reasoning quality
+between the models is minimal.
+
+
+_L_ DPO _F_ _[′]_ ; _F_ - =
+
+         -         - _[|][ q]_ [)]
+
+_−_ E( _q,rpos,rneg_ ) _∼D_ log _σ_ _β_ log _[F]_ _F_ _[ ′]_ ( [(] _r_ _[r]_ _pos_ _[pos]_ _| q_ )
+
+
+
+
+_[|][ q]_ [)]
+
+_−_ _β_ log _[F][ ′]_ [(] _[r][neg]_
+
+_F_ ( _rneg_ _| q_ )
+
+
+
+
+_,_ (2)
+
+
+
+with one-shot prompting). For each method, we
+compute _[|][a]_ [method] _[−][a]_ [base] _[|]_ _×_ 100%, assigning the sign
+
+_|a_ base _|_
+so that positive values indicate improvement and
+negative values indicate regression. Here, _a_ method
+is the metric (e.g., Wasserstein distance) for the
+method under evaluation, and _a_ base is the metric
+for the baseline.

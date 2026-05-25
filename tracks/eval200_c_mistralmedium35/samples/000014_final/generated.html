@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EvolvingQA System Diagram</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+  body { font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 0; background: #FFFFFF; }
+  .evolvingqa-system { max-width: 1400px; margin: 40px auto; padding: 40px; }
+  .system-title { text-align: center; font-size: 24px; font-weight: 700; color: #1A237E; margin-bottom: 32px; }
+  .main-grid { display: grid; grid-template-columns: 40% 60%; gap: 24px; }
+  .branch { display: flex; flex-direction: column; gap: 20px; }
+  .evaluation-branches { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .node { border-radius: 8px; border: 1px solid #DDDDDD; padding: 12px 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); text-align: center; min-width: 140px; transition: transform 0.2s, box-shadow 0.2s; }
+  .node:hover { transform: scale(1.02); box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
+  .node h3 { margin: 0 0 8px 0; font-size: 16px; font-weight: 600; color: #1A237E; }
+  .node p { margin: 0; font-size: 14px; color: #333333; line-height: 1.4; }
+  .node .icon { font-size: 20px; margin-bottom: 8px; color: #4285F4; }
+  .pretraining-branch .node { background: #E3F2FD; min-width: 180px; }
+  .evaluation-branch { background: #FFF3E0; padding: 20px; border-radius: 8px; }
+  .unchanged .node { background: #E8F5E9; }
+  .new .node { background: #E3F2FD; }
+  .edited .node { background: #FFEBEE; }
+  .benchmark-table { width: 100%; background: #FAFAFA; border: 1px solid #DDDDDD; border-collapse: collapse; margin-top: 32px; font-size: 12px; }
+  .benchmark-table th { background: #4285F4; color: #FFFFFF; padding: 8px; text-align: left; }
+  .benchmark-table td { padding: 8px; border-bottom: 1px solid #DDDDDD; }
+  .benchmark-table tr:nth-child(even) { background: #F5F5F5; }
+  .connector-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+  @media (max-width: 1200px) { .main-grid { grid-template-columns: 100%; } .evaluation-branches { grid-template-columns: 1fr; } }
+  @media (max-width: 768px) { .node { padding: 8px 12px; font-size: 12px; } .node .icon { display: none; } }
+</style>
+</head>
+<body>
+<div class="evolvingqa-system">
+  <h1 class="system-title">EvolvingQA System</h1>
+  <div style="position: relative;">
+    <div class="main-grid">
+      <!-- Continual Pre-training Branch -->
+      <div class="branch pretraining-branch">
+        <div class="node" id="pretraining-input-0" style="position: relative;">
+          <div class="icon">📚</div>
+          <h3>Wikipedia Snapshots</h3>
+          <p>Time-stamped article versions</p>
+        </div>
+        <div class="node" id="pretraining-process-1">
+          <div class="icon">⚡→🔍</div>
+          <h3>Heuristic Filtering</h3>
+          <p>>500 chars updated</p>
+        </div>
+        <div class="node" id="pretraining-output-2">
+          <div class="icon">🗃️Δ</div>
+          <h3>CHANGED Sets</h3>
+          <p>CHANGED03, CHANGED04</p>
+        </div>
+        <div class="node" id="pretraining-process-3">
+          <div class="icon">🎭</div>
+          <h3>Salient Span Masking</h3>
+          <p>T5-style input/output</p>
+        </div>
+      </div>
+
+      <!-- Evaluation Dataset Branch -->
+      <div class="evaluation-branch">
+        <div class="evaluation-branches">
+          <!-- UNCHANGED -->
+          <div class="branch unchanged">
+            <div class="node" id="unchanged-input-0">
+              <div class="icon">📚</div>
+              <h3>Unmodified Articles</h3>
+              <p>Wikipedia (static)</p>
+            </div>
+            <div class="node" id="unchanged-process-1">
+              <div class="icon">🤖💬</div>
+              <h3>GPT-3.5 QA Generation</h3>
+            </div>
+            <div class="node" id="unchanged-output-2">
+              <div class="icon">📊</div>
+              <h3>Fine-tuning Dataset</h3>
+              <p>80K QA pairs</p>
+            </div>
+            <div class="node" id="unchanged-eval-3">
+              <div class="icon">✅</div>
+              <h3>Evaluation</h3>
+            </div>
+          </div>
+
+          <!-- NEW -->
+          <div class="branch new">
+            <div class="node" id="new-input-0">
+              <div class="icon">🗃️Δ</div>
+              <h3>CHANGED Sets</h3>
+              <p>e.g., CHANGED05</p>
+            </div>
+            <div class="node" id="new-process-1">
+              <div class="icon">🤖💬</div>
+              <h3>GPT-3.5 QA Generation</h3>
+            </div>
+            <div class="node" id="new-eval-2">
+              <div class="icon">✅</div>
+              <h3>Evaluation</h3>
+            </div>
+          </div>
+
+          <!-- EDITED -->
+          <div class="branch edited">
+            <div class="node" id="edited-input-0">
+              <div class="icon">📚↔️📚</div>
+              <h3>Revised Wikipedia Parts</h3>
+              <p>Original + Updated</p>
+            </div>
+            <div class="node" id="edited-process-1">
+              <div class="icon">🤖💬</div>
+              <h3>GPT-3.5 QA Generation</h3>
+              <p>One-Shot Prompting</p>
+            </div>
+            <div class="node" id="edited-process-2">
+              <div class="icon">🕸️</div>
+              <h3>Filtering</h3>
+              <p>Hallucination/Bias Removal</p>
+            </div>
+            <div class="node" id="edited-eval-3">
+              <div class="icon">✅</div>
+              <h3>Evaluation</h3>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SVG Connector Layer -->
+    <svg class="connector-layer" width="100%" height="100%" viewBox="0 0 1400 600" preserveAspectRatio="none">
+      <defs>
+        <marker id="arrowhead" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto">
+          <polygon points="0 0, 8 4, 0 8" fill="#4285F4"/>
+        </marker>
+        <marker id="dashed-arrowhead" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto">
+          <polygon points="0 0, 8 4, 0 8" fill="#999999"/>
+        </marker>
+      </defs>
+
+      <!-- Continual Pre-training Arrows -->
+      <path d="M 200 120 L 200 180" stroke="#4285F4" stroke-width="2" marker-end="url(#arrowhead)" />
+      <path d="M 200 240 L 200 300" stroke="#4285F4" stroke-width="2" marker-end="url(#arrowhead)" />
+      <path d="M 200 360 L 200 420" stroke="#4285F4" stroke-width="2" marker-end="url(#arrowhead)" />
+
+      <!-- Evaluation UNCHANGED Arrows -->
+      <path d="M 500 120 L 500 180" stroke="#4285F4" stroke-width="2" marker-end="url(#arrowhead)" />
+      <path d="M 500 240 L 500 300" stroke="#4285F4" stroke-width="2" marker-end="url(#arrowhead)" />
+      <path d="M 500 360 L 500 420" stroke="#4285F4" stroke-width="2" marker-end="url(#arrowhead)" />
+
+      <!-- Evaluation NEW Arrows -->
+      <path d="M 800 120 L 800 180" stroke="#4285F4" stroke-width="2" marker-end="url(#arrowhead)" />
+      <path d="M 800 240 L 800 300" stroke="#4285F4" stroke-width="2" marker-end="url(#arrowhead)" />
+
+      <!-- Evaluation EDITED Arrows -->
+      <path d="M 1100 120 L 1100 180" stroke="#4285F4" stroke-width="2" marker-end="url(#arrowhead)" />
+      <path d="M 1100 240 L 1100 300" stroke="#4285F4" stroke-width="2" marker-end="url(#arrowhead)" />
+      <path d="M 1100 360 L 1100 420" stroke="#4285F4" stroke-width="2" marker-end="url(#arrowhead)" />
+
+      <!-- Cross-connection: CHANGED Sets to NEW input -->
+      <path d="M 200 300 L 400 300 L 400 120 L 800 120" stroke="#999999" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#dashed-arrowhead)" />
+
+      <!-- Arrows to Benchmark Table -->
+      <path d="M 500 480 L 500 520" stroke="#4285F4" stroke-width="2" marker-end="url(#arrowhead)" />
+      <path d="M 800 480 L 800 520" stroke="#4285F4" stroke-width="2" marker-end="url(#arrowhead)" />
+      <path d="M 1100 480 L 1100 520" stroke="#4285F4" stroke-width="2" marker-end="url(#arrowhead)" />
+    </svg>
+  </div>
+
+  <!-- Benchmark Statistics Table -->
+  <table class="benchmark-table">
+    <thead>
+      <tr>
+        <th>Time Step</th>
+        <th>UNCHANGED</th>
+        <th>NEW</th>
+        <th>EDITED</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>03</td>
+        <td>20,000</td>
+        <td>5,000</td>
+        <td>3,000</td>
+        <td>28,000</td>
+      </tr>
+      <tr>
+        <td>04</td>
+        <td>20,000</td>
+        <td>5,000</td>
+        <td>3,000</td>
+        <td>28,000</td>
+      </tr>
+      <tr>
+        <td>05</td>
+        <td>20,000</td>
+        <td>5,000</td>
+        <td>3,000</td>
+        <td>28,000</td>
+      </tr>
+      <tr>
+        <td>06</td>
+        <td>20,000</td>
+        <td>5,000</td>
+        <td>3,000</td>
+        <td>28,000</td>
+      </tr>
+      <tr>
+        <td>07</td>
+        <td>20,000</td>
+        <td>5,000</td>
+        <td>3,000</td>
+        <td>28,000</td>
+      </tr>
+      <tr>
+        <td>08</td>
+        <td>20,000</td>
+        <td>5,000</td>
+        <td>3,000</td>
+        <td>28,000</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

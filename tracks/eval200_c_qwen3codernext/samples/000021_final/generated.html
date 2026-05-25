@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Two-Hop Prompt Architecture</title>
+<style>
+  :root {
+    --bg: #F7FAFC;
+    --primary: #3182CE;
+    --secondary: #38A169;
+    --tertiary: #2D3748;
+    --accent: #E53E3E;
+    --border: #CBD5E0;
+    --box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    --font: 'Inter', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    font-family: var(--font);
+    color: var(--tertiary);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+  .container {
+    width: 1200px;
+    height: 800px;
+    display: grid;
+    grid-template-columns: 580px 20px 580px;
+    grid-template-rows: 200px 280px 320px;
+    gap: 20px;
+    padding: 20px;
+  }
+  .box {
+    border-radius: 8px;
+    box-shadow: var(--box-shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .box-header {
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .box-content {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .input-box { width: 160px; height: 100px; }
+  .core-box { width: 140px; height: 80px; }
+  .analysis-box { width: 120px; height: 60px; }
+  .prompt-text {
+    font-size: 12px;
+    text-align: center;
+    line-height: 1.4;
+    margin: 4px 0;
+    font-family: monospace;
+    background: #EDF2F7;
+    padding: 6px;
+    border-radius: 4px;
+    width: 100%;
+  }
+  .formula {
+    font-family: monospace;
+    font-size: 11px;
+    text-align: center;
+    margin: 4px 0;
+    line-height: 1.3;
+  }
+  .slider {
+    width: 100%;
+    margin: 6px 0;
+  }
+  .frequency-bar {
+    width: 100%;
+    height: 12px;
+    background: #E2E8F0;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .frequency-fill {
+    height: 100%;
+    background: var(--primary);
+    transition: width 0.3s ease;
+  }
+  .frequency-fill.green { background: var(--secondary); }
+  .frequency-label {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .metadata {
+    width: 100%;
+    font-size: 11px;
+    margin-top: 8px;
+  }
+  .metadata summary {
+    cursor: pointer;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .metadata dt, .metadata dd {
+    display: inline;
+    margin: 0;
+  }
+  .metadata dt {
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .metadata dd {
+    font-family: monospace;
+    margin-right: 12px;
+  }
+  .svg-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .arrow {
+    stroke: #4A5568;
+    stroke-width: 2;
+    fill: none;
+    marker-end: url(#arrowhead);
+  }
+  .arrow-accent {
+    stroke: var(--accent);
+    stroke-width: 2;
+    fill: none;
+    stroke-dasharray: 4 2;
+  }
+  .plot {
+    width: 100px;
+    height: 60px;
+    margin-top: 8px;
+  }
+  .plot-label {
+    font-size: 10px;
+    margin-top: 4px;
+    font-family: monospace;
+  }
+  .icon {
+    width: 24px;
+    height: 24px;
+    fill: var(--tertiary);
+  }
+  .highlight {
+    color: var(--accent);
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- SVG definitions -->
+  <svg class="svg-container" style="grid-column: 1 / -1; grid-row: 1 / -1;">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#4A5568" />
+      </marker>
+    </defs>
+    <!-- Row 1 → Row 2 arrows -->
+    <path class="arrow" d="M290,200 L290,280" />
+    <path class="arrow" d="M910,200 L910,280" />
+    <!-- Row 2 → Row 3 arrows -->
+    <path class="arrow" d="M290,560 L290,640" />
+    <path class="arrow" d="M910,560 L910,640" />
+    <!-- Perturbation feedback -->
+    <path class="arrow-accent" d="M910,640 C910,700 800,700 800,640" />
+  </svg>
+
+  <!-- Row 1: Input & Prompt Pipeline -->
+  <!-- Left Column: RQ1 -->
+  <div class="box input-box" style="grid-column: 1; grid-row: 1;">
+    <div class="box-header">
+      <svg class="icon"><use href="#prompt-icon"/></svg>
+      Prompt Generator
+    </div>
+    <div class="box-content">
+      <div class="prompt-text">Two-hop τ₂ₕ: “The mother of the singer of ‘Superstition’ is”</div>
+      <div class="prompt-text">One-hop τ₁ₕ: “The mother of Stevie Wonder is”</div>
+    </div>
+  </div>
+
+  <!-- Right Column: RQ2 -->
+  <div class="box input-box" style="grid-column: 3; grid-row: 1;">
+    <div class="box-header">
+      <svg class="icon"><use href="#prompt-icon"/></svg>
+      Prompt Generator
+    </div>
+    <div class="box-content">
+      <div class="prompt-text">Two-hop τ₂ₕ: “The mother of the singer of ‘Superstition’ is”</div>
+      <div class="prompt-text">Modified τ₂ₕ′: “The mother of the singer of ‘Thriller’ is”</div>
+    </div>
+  </div>
+
+  <!-- Row 2: Core Metrics -->
+  <!-- Left Column: ENTREC -->
+  <div class="box core-box" style="grid-column: 1; grid-row: 2;">
+    <div class="box-header">
+      <svg class="icon"><use href="#entrec-icon"/></svg>
+      ENTREC Calculator
+    </div>
+    <div class="box-content">
+      <div class="formula">ENTRECˡ(e₂, τ₂ₕ)</div>
+      <div class="formula">LayerNorm(xˡ) WU → softmax → log → index(e₂⁽⁰⁾)</div>
+      <input type="range" class="slider" min="0" max="23" value="12">
+      <div style="font-size: 12px;">Layer: <span class="highlight">12</span></div>
+    </div>
+  </div>
+
+  <!-- Right Column: CNSTSCORE -->
+  <div class="box core-box" style="grid-column: 3; grid-row: 2;">
+    <div class="box-header">
+      <svg class="icon"><use href="#cnstscore-icon"/></svg>
+      CNSTSCORE Calculator
+    </div>
+    <div class="box-content">
+      <div class="formula">CNSTSCORE = −0.5·H(p₂ₕ, p₁ₕ) − 0.5·H(p₁ₕ, p₂ₕ)</div>
+      <div class="formula">H(Q,P) = −∑ Pᵢ log Qᵢ</div>
+    </div>
+  </div>
+
+  <!-- Row 3: Analysis & Probing -->
+  <!-- Left Column: RQ1 Analysis -->
+  <div class="box analysis-box" style="grid-column: 1; grid-row: 3;">
+    <div class="box-header">
+      <svg class="icon"><use href="#analysis-icon"/></svg>
+      RQ1 Analysis
+    </div>
+    <div class="box-content">
+      <div class="frequency-label">First-Hop Recall Frequency: 68.4%</div>
+      <div class="frequency-bar">
+        <div class="frequency-fill" style="width: 68.4%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: RQ2 Analysis -->
+  <div class="box analysis-box" style="grid-column: 3; grid-row: 3;">
+    <div class="box-header">
+      <svg class="icon"><use href="#gradient-icon"/></svg>
+      Perturbation Engine
+    </div>
+    <div class="box-content">
+      <div class="formula">x̂ˡ(α) = xˡ + α∇ₓₗ ENTREC(xˡ)</div>
+      <svg class="plot" viewBox="0 0 100 60">
+        <!-- Axes -->
+        <line x1="10" y1="50" x2="90" y2="50" stroke="#CBD5E0" stroke-width="1" />
+        <line x1="10" y1="10" x2="10" y2="50" stroke="#CBD5E0" stroke-width="1" />
+        <!-- Curve (piecewise linear) -->
+        <path d="M10,50 L50,40 L90,30" stroke="#38A169" stroke-width="2" fill="none" />
+        <!-- Tangent at α=0 (center point) -->
+        <line x1="10" y1="50" x2="90" y2="30" stroke="#E53E3E" stroke-width="2" stroke-dasharray="4 2" />
+      </svg>
+      <div class="plot-label">dCNSTSCORE/dα = <span class="highlight">+0.23</span></div>
+    </div>
+  </div>
+
+  <!-- Shared metadata block spanning bottom -->
+  <div class="box" style="grid-column: 1 / -1; grid-row: 3; background: #EDF2F7;">
+    <details class="metadata">
+      <summary>Prompt Metadata</summary>
+      <dl>
+        <dt>e₁:</dt><dd>Superstition</dd>
+        <dt>r₁:</dt><dd>composer</dd>
+        <dt>e₂:</dt><dd>Stevie Wonder</dd>
+        <dt>r₂:</dt><dd>mother</dd>
+        <dt>e₃:</dt><dd>unknown</dd>
+        <dt>µ(r₁(e₁)):</dt><dd>the singer of ‘Superstition’</dd>
+        <dt>e₂⁽⁰⁾:</dt><dd>Stevie</dd>
+      </dl>
+    </details>
+  </div>
+</div>
+
+<!-- Hidden SVG icons for reuse -->
+<svg style="display: none;">
+  <symbol id="prompt-icon" viewBox="0 0 24 24">
+    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 10h10v2H7zm0 4h10v2H7z"/>
+  </symbol>
+  <symbol id="entrec-icon" viewBox="0 0 24 24">
+    <path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/>
+  </symbol>
+  <symbol id="cnstscore-icon" viewBox="0 0 24 24">
+    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+  </symbol>
+  <symbol id="analysis-icon" viewBox="0 0 24 24">
+    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+  </symbol>
+  <symbol id="gradient-icon" viewBox="0 0 24 24">
+    <path d="M12 2L4.5 20.29C4.24 20.89 4.85 21.5 5.45 21.24L12 19l6.55 2.24c.6-.26.6-.26 1.1-.26.6 0 1.1-.26 1.1-.26l-7.5-18.29c-.26-.6-.87-.6-1.13 0z"/>
+  </symbol>
+</svg>
+</body>
+</html>

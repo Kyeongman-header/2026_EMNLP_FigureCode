@@ -1,0 +1,334 @@
+**2** **KnowAda**
+
+
+We begin by introducing our caption adaptation
+method for dense captioning datasets. KnowAda
+comprises three stages, as shown in Figure 2. First,
+we use an LLM to generate visual questions from
+each dense caption. Next, these questions are employed
+to probe the VLM’s pretrained visual knowledge and
+identify parts of the image caption the model struggles
+with. Finally, an LLM adapts the image descriptions
+by editing out the unknown parts. Below, we elaborate
+on each step of the pipeline.
+
+
+**2.1** **VLM Knowledge Probing**
+
+In order to detect the visual attributes of the image
+that are unknown to the VLM but are mentioned in
+the image description, we probe the VLM knowledge. It
+is done by generating visual questions which can be
+answered by the image description, then letting the
+VLM answer these questions, and finally measuring if
+the responses are correct. We provide further details
+regarding each stage below.
+
+**Finding the unknown questions.** Given a dataset
+_D_ containing image descriptions, we aim to find
+all the parts of the description that are unknown
+to the VLM. Following prior work on uncertainty
+estimation (Cheng et al., 2024; Gekhman et al.,
+2024), the steps are as follows:
+
+
+
+10499
+
+
+|re 2: The figure shows th<br>tive α shows the deviatio|Col2|Col3|Col4|Col5|Col6|Col7|Col8|Col9|
+|---|---|---|---|---|---|---|---|---|
+|**VLM**||||||<br>**four ducks visible in the**<br>**water. The overall**|||
+|**VLM**|||||**_G_**<br>**_P_**<br> <br>**atmosphere of the picture**<br>**is peaceful and tranquil.**|<br>**atmosphere of the picture**<br>**is peaceful and tranquil.**|<br>**atmosphere of the picture**<br>**is peaceful and tranquil.**|**_enerated_**<br>**_ropositions_**|
+|**VLM**|||||**LLM**|**LLM**|**LLM**|**LLM**|
+|**The image features a few**<br>**ducks swimming in a body**<br>**of water. There are at least**<br>**four ducks visible in the**<br>**water. The overall**<br>**atmosphere of the picture**<br>**is peaceful and tranquil.**|**The image features a few**<br>**ducks swimming in a body**<br>**of water. There are at least**<br>**four ducks visible in the**<br>**water. The overall**<br>**atmosphere of the picture**<br>**is peaceful and tranquil.**|**The image features a few**<br>**ducks swimming in a body**<br>**of water. There are at least**<br>**four ducks visible in the**<br>**water. The overall**<br>**atmosphere of the picture**<br>**is peaceful and tranquil.**|**The image features a few**<br>**ducks swimming in a body**<br>**of water. There are at least**<br>**four ducks visible in the**<br>**water. The overall**<br>**atmosphere of the picture**<br>**is peaceful and tranquil.**|**The image features a few**<br>**ducks swimming in a body**<br>**of water. There are at least**<br>**four ducks visible in the**<br>**water. The overall**<br>**atmosphere of the picture**<br>**is peaceful and tranquil.**|**●**<br>**There are ducks swimming in**<br>**the water**<br>**●**<br>**There are at least four ducks**<br>**visible in the water**<br> ⋮<br>**●**<br>**The atmosphere is tranquil.**|**●**<br>**There are ducks swimming in**<br>**the water**<br>**●**<br>**There are at least four ducks**<br>**visible in the water**<br> ⋮<br>**●**<br>**The atmosphere is tranquil.**|**●**<br>**There are ducks swimming in**<br>**the water**<br>**●**<br>**There are at least four ducks**<br>**visible in the water**<br> ⋮<br>**●**<br>**The atmosphere is tranquil.**|**●**<br>**There are ducks swimming in**<br>**the water**<br>**●**<br>**There are at least four ducks**<br>**visible in the water**<br> ⋮<br>**●**<br>**The atmosphere is tranquil.**|
+
+
+
+Figure 4: **DNLI Evaluation** . Given a generated description by a VLM, we decompose it to atomic propositions.
+Then, we classify each proposition to either entailed, contradicted or neutral, conditioned on the ground-truth
+description. Finally, we calculate the descriptiveness and contradiction based on the number of entailed and
+contradicted propositions.
+
+
+
+1. For each image caption _d ∈_ _D_, generate _n_ questions _Q_ = _q_ 1 _, q_ 2 _, . . ., qn_ . Note that _n_ is caption
+_{_ _}_
+dependent (e.g., more questions are generated for
+longer captions).
+
+2. For each question _qi_ _Q_, sample _m_ answers.
+_∈_
+Let _Ai_ = _ai_ 1 _, ai_ 2 _, . . ., aim_ represent the set of
+_{_ _}_
+_m_ answers for question _qi_ .
+
+3. Evaluate each answer _aij_ _∈_ _Ai_ to determine how
+difficult it is for the specific VLM. Let _Ci_ _⊆_ _Ai_ be
+the set of correct answers and _Ii_ _⊆_ _Ai_ be the set of
+incorrect answers for question _qi_ .
+
+4. Calculate the difficulty of each question _qi_ based
+on the ratio of incorrect to incorrect and correct
+answers. The difficulty score _dfi_ for question _qi_ is
+given by:
+
+_Ii_
+_dfi_ = _|_ _|_
+_Ci_ + _Ii_
+_|_ _|_ _|_ _|_
+
+Here, _Ci_ and _Ii_ are the number of correct and
+_|_ _|_ _|_ _|_
+incorrect answers respectively. A higher value of
+_dfi_ indicates a more difficult question. For a threshold _T_, a question with _dfi_ _>_ _T_ is defined as an
+_unknown question_ .
+We assess the accuracy of the model’s responses
+by prompting a LLM to evaluate each generated
+answer in relation to the given question and the
+ground truth description.
+
+
+
+For example, consider the two questions shown
+in Figure 2 (ii). If the model correctly answered
+“Monorail” for the question “What kind of
+vehicle is visible in the image?” in
+6 out of 10 sampled instances, with 4 incorrect
+answers, the difficulty for this question is calculated as _df_ = 104 [.] [For the second question,][ “How]
+many limousines are parked underneath the
+track?”, the model correctly answered “3” only 4
+out of 10 times, resulting in a difficulty of _df_ = 10 [6] [.]
+
+With a threshold of _T_ = 50%, the first question is
+classified as known, while the second as unknown.
+However, if the threshold is raised to _T_ = 70%,
+both questions would be considered unknown.
+For example, consider the two visual questions
+shown in Figure 2 (ii) with the following prediction
+accuracies:
+
+
+  - For the question “What kind of vehicle
+is visible in the image?”, the model correctly answers “Monorail” in 6 _/_ 10 instances,
+resulting in _df_ = 4 _/_ 10 = 0 _._ 4.
+
+  - For the question “How many limousines
+are parked underneath the track?”, the
+model correctly answers “three” in 4 _/_ 10 instances, yielding _df_ = 6 _/_ 10 = 0 _._ 6.
+
+
+With a difficulty threshold _T_, the classification of
+these questions changes:
+
+
+
+10500
+
+
+|Col1|Col2|Precision Auto Human|Col4|↓ Recall Auto Human|Precision Auto Human|↑ Recall Auto Human|
+|---|---|---|---|---|---|---|
+|||38.9<br>19<br> **32.4**<br>**18.4**|38.9<br>19<br> **32.4**<br>**18.4**|30<br>15.5<br>**20.8**<br>**13**|47.9<br>81<br>**55.2**<br>**81.6**|**39.2**<br>**67.8**<br>36.4<br>61.2|
+|yntheti<br>|c<br>|38.1<br>|52.1<br>|52.1<br>|52.1<br>|52.1<br>|
+|yntheti<br>|c<br>|**22.9**<br>**34**|**22.9**<br>**34**|**22.9**<br>**34**|**22.9**<br>**34**|**22.9**<br>**34**|
+
+
+LLaVA-7B Synthetic 39.1 19.3 39.1 16.2 47.3 80.7 **39.7** **65.3** 79
+LLaVA-7B Synthetic KA **31** **15.8** **31** **9.3** **58.4** **84.2** 34.5 47.4 54
+
+PaliGemma Human 41.6 20.4 24.6 14.9 46.7 79.6 24.6 **43.2** 62
+PaliGemma Human KA **38.3** **18.3** **22.2** **13.6** **49.4** **81.7** **28.7** 38.9 65
+
+TinyLLaVA Human 53 51.8 39.5 38.8 31.9 51.8 **22.4** **31.4** 100
+TinyLLaVA Human KA **42.6** **34.5** **19.6** **12.5** **46.9** **65.5** 19.1 22.5 53
+
+LLaVA-7B Human 47.2 33.4 39.7 33.2 39.4 66.6 **33.7** **48.1** 109
+LLaVA-7B Human KA **33.7** **17.1** **16.7** **11.2** **56.9** **82.9** 25.8 31.8 55
+
+
+Table 1: **Dense captioning results** over the test sets of DOCCI when fine-tuning on original human-annotated
+captions, synthetic captions, and KnowAda-adapted captions (denoted as KA) with a threshold of 20%. “Automatic
+(Auto)” refers to model-based NLI evaluation, while “Human” refers to evaluations based on human labeling.
+
+
+
+1. For _T_ = 50%:
+
+     - The first question is Known (since _df_ =
+0 _._ 4 _<_ 0 _._ 5)
+
+     - The first question is Unknown (since
+_df_ = 0 _._ 6 _>_ 0 _._ 5)
+2. For _T_ = 70%:
+
+     - The first question is Unknown (since
+_df_ = 0 _._ 4 _<_ 0 _._ 7)
+
+     - The second question is Unknown (since
+_df_ = 0 _._ 6 _<_ 0 _._ 7)
+
+
+**Image** **description** **rewriting.** After identifying
+the questions unknown to the model for each image
+description, we prompt a LLM, namely, Gemini
+with several in-context examples to remove or edit
+the parts of the caption that answer these unknown
+questions, while keeping the other details intact.
+For instance, in Figure 1, the questions about the
+number and type of cars parked in the parking lot
+is unknown to the small VLM. Therefore the corresponding questions are passed to Gemini, which
+edits “three limousines” to “vehicles”.
+Formally, for each image description _di_, we use
+all the corresponding questions classified as unknown to the VLM according to the threshold _T_,
+denoted as _Qi_ = _qi,_ 1 _, qi,_ 2 _, . . ., qi,n_ ¯, to prompt
+_{_ _}_
+the LLM to rewrite the description by removing
+
+
+
+information associated with _Qi_ . See Appendix A.1
+for the prompts used at each stage.
+
+
+**2.2** **KnowAda Data Analysis**
+
+We start by examining the characteristics of the
+dense captioning datasets, the impact of KnowAda
+on the adapted captions, and the types of questions
+utilized for visual probing within the KnowAda
+pipeline.
+
+
+**Datasets.** We use two variations of dense caption
+datasets in our experiments: DOCCI (Onoe et al.,
+2024), a human-annotated dataset rich in visual
+details, and DOCCI images paired with synthetic
+captions generated by Gemini-Pro-1.5, which are
+designed to be highly visually descriptive. These
+datasets differ in caption style and level of visual
+detail, allowing us to demonstrate the robustness
+of KnowAda across varying data distributions.
+
+
+**Dataset** **characteristics.** Figure 6 illustrates the
+overlap of unknown questions across the different
+models. While there is a core set of unknown questions
+common to all three models, each model also
+has its own unique set of unknown questions.
+Table 2 presents statistics for each dataset, including the average number of unknown questions
+per model and dataset, as well as the average word
+count in both the original and KnowAda captions.
+
+
+
+10501
+
+
+The data indicates that the average number of
+unknown questions and the average word count
+in the rewritten captions are relatively consistent
+across different models, where the human-authored
+DOCCI captions containing slightly more challenging questions compared to the synthetic captions.
+
+**Visual questions category distribution.** To verify that KnowAda generates diverse types of visual questions, we use LLaMa-3-70B (Dubey et al.,
+2024), quantized to 4 bits, to classify 12,422 questions generated for 1,000 images from the DOCCI
+test set into categories defined by SeedBench (Li
+et al., 2023a). For the classification task, we provide one-few shot examples from each SeedBench
+category. The resulting distribution of questions is
+presented in Figure 5. As observed, the diversity
+in the question types suggests that KnowAda performs knowledge probing across a wide range of
+visual tasks.
+
+
+**3** **Decomposed NLI Evaluation**
+
+
+Next, we introduce DNLI, a propositiondecomposition evaluation framework for
+dense-captioning. It evaluates the quality of a
+generated dense image caption using two criteria:
+_descriptiveness_, which measures accuracy and
+detail, and _contradiction_, which measures how
+much the caption contradicts the ground truth. Inspired by prior work on paragraph summarization
+evaluation (Ernst et al., 2021; Zhang and Bansal,
+2021; Ernst et al., 2021) and retrieval (Chen
+et al., 2023b), DNLI assesses descriptiveness and
+consistency through proposition extraction, as
+outlined below and shown in Figure 4. Additional
+qualitative examples are in the appendix.
+
+**Propositional decomposition.** Given a generated
+image description, we use a Gemini to decompose
+it into a set of atomic propositions, capturing individual, verifiable claims. This enables fine-grained
+evaluation. To avoid duplicates, we instruct the
+model to include only unique propositions.
+
+**Natural Language Inference (NLI) analysis.** We
+next evaluate the entailment of propositions generated from the image using both our automatic
+method, where Gemini is used to compute textual
+entailment, and through human annotators who directly assess visual entailment:
+
+_Automatic Textual Entailment:_ Each atomic proposition is assessed with a Natural Language Inference (NLI) model. This model compares each
+
+
+
+proposition (the hypothesis) to a ground truth description of the image (the premise), determining
+whether the proposition is entailed, contradicted,
+or neutral with respect to the description. This evaluation forms the basis for our descriptiveness and
+contradiction metrics. See details and prompts in
+Appendix A.1.
+
+_Human-Based Visual Entailment Evaluation:_ We
+employ Amazon Mechanical Turk to engage three
+independent annotators for each proposition, tasking them with directly assessing its entailment
+based on the corresponding image. To ensure quality, we administer a qualification test and select
+the top-performing annotators. Each proposition
+is evaluated by a distinct set of three annotators,
+and the final entailment label is determined by a
+majority vote. For consistency, we randomly sample 20 images per model, generating an average of
+175 propositions per model. In total, 2,812 unique
+propositions were evaluated. Further details are
+provided in Appendix A.3.
+
+**Descriptiveness metric.** We quantify the _descrip-_
+_tiveness_ of the generated caption using two measures: recall and precision.
+_Descriptiveness Recall:_ The proportion of ground
+truth propositions that are entailed by the generated
+description:
+
+
+Entailed
+Descriptiveness Recall = _|_ _|_
+_|_ Ground Truth _|_ _[,]_
+
+where the entailed propositions are those identified
+by the NLI model as described above.
+_Descriptiveness Precision:_ The proportion of entailed propositions relative to the total number of
+propositions in the generated description:
+
+
+Descriptiveness Precision =
+
+_|_ Generated _[|]_ [Entailed] _[|]_ _|_ _[,]_
+
+where the generated propositions are those found in
+the model’s caption. The precision represents the
+likelihood that a given proposition extracted from
+the generated caption, would be entailed.
+
+**Contradiction metric.** The _contradiction_ precision
+and recall are calculated in a similar manner:
+
+
+Contradiction Precision =
+
+_|_ _[|]_ Ground Truth [Contradicted] _[|]_ _|_
+
+
+
+Contradiction Recall =
+
+_[|]_ [Contradicted] Generated _[|]_
+
+
+
+_|_ Generated _|_

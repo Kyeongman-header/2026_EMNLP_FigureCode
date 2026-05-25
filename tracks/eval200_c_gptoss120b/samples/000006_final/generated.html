@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ADA Rewriter Diagram</title>
+<style>
+  body{
+    margin:0;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    background:#FAFAFA;
+    font-family:'Inter',sans-serif;
+  }
+  .ada-rewriter-diagram{
+    position:relative;
+    width:1200px;
+    height:560px;
+    display:grid;
+    grid-template-rows:80px 200px 80px 120px;
+    grid-template-columns:repeat(5,1fr);
+    column-gap:60px;
+    row-gap:30px;
+    background:#FAFAFA;
+    padding:20px;
+    box-sizing:border-box;
+  }
+  .node{
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    font-size:14px;
+    color:#212121;
+    box-shadow:2px 2px 4px rgba(0,0,0,0.1);
+    position:relative;
+  }
+  .node-session{
+    width:200px;height:80px;
+    background:#E3F2FD;border:2px solid #90CAF9;
+    border-radius:8px;
+  }
+  .node-llm{
+    width:150px;height:120px;
+    background:#FFF3E0;border:2px solid #FFB74D;
+    border-radius:8px;
+  }
+  .node-candidate{
+    width:120px;height:80px;
+    background:#F1F8E9;border:1px solid #AED581;
+    border-radius:6px;
+  }
+  .node-reward{
+    width:150px;height:120px;
+    background:#F3E5F5;border:2px solid #CE93D8;
+    border-radius:8px;
+  }
+  .node-selector{
+    width:100px;height:100px;
+  }
+  .node-dense,.node-sparse{
+    width:140px;height:80px;
+    border-radius:8px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+  }
+  .node-dense{
+    background:#E0F7FA;border:2px solid #80DEEA;
+  }
+  .node-sparse{
+    background:#FFFDE7;border:2px solid #FFF59D;
+  }
+  .node-fusion{
+    width:80px;height:80px;
+    background:#E8EAF6;border:2px solid #9FA8DA;
+    border-radius:50%;
+  }
+  .node-output{
+    width:200px;height:80px;
+    background:#E8F5E9;border:2px solid #A5D6A7;
+    border-radius:8px;
+  }
+  .node-title{
+    font-weight:700;font-size:16px;
+    margin-bottom:4px;
+  }
+  .connector-layer{
+    position:absolute;
+    top:0;left:0;
+    width:1200px;height:560px;
+    pointer-events:none;
+  }
+  .connector{
+    fill:none;
+    marker-end:url(#arrowhead);
+  }
+  .connector-gen{stroke:#9E9E9E;stroke-width:1;stroke-dasharray:4 2;}
+  .connector-score{stroke:#616161;stroke-width:1;}
+  .connector-select{stroke:#424242;stroke-width:2;}
+  .connector-retrieval{stroke:#424242;stroke-width:1;}
+  @media (max-width:800px){
+    .ada-rewriter-diagram{
+      width:100%;
+      height:auto;
+      grid-template-columns:1fr;
+      grid-template-rows:auto;
+      column-gap:0;
+      row-gap:40px;
+    }
+    .connector-layer{
+      width:100%;height:100%;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="ada-rewriter-diagram" data-n="4" role="img" aria-label="ADA Rewriter methodology diagram">
+  <!-- Row 1: Input -->
+  <div class="node node-session" style="grid-column:2 / span 3; grid-row:1; align-self:center; justify-self:center;">
+    <div class="node-title">Conversational Session</div>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1976D2" stroke-width="2">
+      <path d="M2 3h20v14H6l-4 4V3z"/>
+    </svg>
+  </div>
+
+  <!-- Row 2: Generation & Scoring -->
+  <div class="node node-llm component-llm" style="grid-column:1; grid-row:2; align-self:start; justify-self:start;" role="img" aria-label="LLM generator">
+    <div class="node-title">LLM</div>
+    <svg width="40" height="40" viewBox="0 0 100 100">
+      <polygon points="50,5 95,30 95,80 50,95 5,80 5,30" fill="#FFB74D" stroke="#FFB74D" stroke-width="2"/>
+      <text x="50" y="58" text-anchor="middle" fill="#212121" font-size="36" font-weight="bold">LLM</text>
+    </svg>
+  </div>
+
+  <!-- Candidates (template) -->
+  <div class="node node-candidate component-candidate template" style="display:none;" role="img" aria-label="Candidate">
+    <div class="node-title">Sᵢ</div>
+  </div>
+
+  <!-- Container for candidates -->
+  <div class="candidates-wrapper" style="grid-column:2 / span 3; grid-row:2; display:flex; gap:15px; justify-content:center; align-items:center;"></div>
+
+  <div class="node node-reward component-reward" style="grid-column:5; grid-row:2; align-self:start; justify-self:end;" role="img" aria-label="Reward model">
+    <div class="node-title">Reward Model</div>
+    <svg width="40" height="40" viewBox="0 0 40 40">
+      <rect x="5" y="5" width="30" height="8" fill="#CE93D8"/>
+      <rect x="5" y="16" width="30" height="8" fill="#CE93D8"/>
+      <rect x="5" y="27" width="30" height="8" fill="#CE93D8"/>
+    </svg>
+  </div>
+
+  <!-- Row 3: Selection -->
+  <svg class="node node-selector component-selector" style="grid-column:5; grid-row:3; align-self:start; justify-self:end;" viewBox="0 0 100 100" role="img" aria-label="Best‑of‑N selector">
+    <polygon points="50,0 100,50 50,100 0,50" fill="#FFEBEE" stroke="#EF9A9A" stroke-width="2"/>
+    <text x="50" y="58" text-anchor="middle" fill="#212121" font-size="24" font-weight="bold">⊙</text>
+  </svg>
+
+  <!-- Row 4: Retrieval -->
+  <div class="node node-dense component-dense" style="grid-column:2; grid-row:4; align-self:start; justify-self:start;" role="img" aria-label="Dense ranker">
+    <svg width="30" height="30" viewBox="0 0 30 30">
+      <rect x="2" y="2" width="8" height="8" fill="#80DEEA"/>
+      <rect x="12" y="2" width="8" height="8" fill="#80DEEA"/>
+      <rect x="22" y="2" width="8" height="8" fill="#80DEEA"/>
+      <rect x="2" y="12" width="8" height="8" fill="#80DEEA"/>
+      <rect x="12" y="12" width="8" height="8" fill="#80DEEA"/>
+      <rect x="22" y="12" width="8" height="8" fill="#80DEEA"/>
+      <rect x="2" y="22" width="8" height="8" fill="#80DEEA"/>
+      <rect x="12" y="22" width="8" height="8" fill="#80DEEA"/>
+      <rect x="22" y="22" width="8" height="8" fill="#80DEEA"/>
+    </svg>
+    <div class="node-title">Dense Ranker</div>
+  </div>
+
+  <div class="node node-sparse component-sparse" style="grid-column:4; grid-row:4; align-self:start; justify-self:end;" role="img" aria-label="Sparse ranker">
+    <svg width="30" height="30" viewBox="0 0 30 30">
+      <line x1="5" y1="8" x2="25" y2="8" stroke="#FFF59D" stroke-width="2"/>
+      <line x1="5" y1="15" x2="25" y2="15" stroke="#FFF59D" stroke-width="2"/>
+      <line x1="5" y1="22" x2="25" y2="22" stroke="#FFF59D" stroke-width="2"/>
+    </svg>
+    <div class="node-title">Sparse Ranker</div>
+  </div>
+
+  <div class="node node-fusion component-fusion" style="grid-column:3; grid-row:4; align-self:start; justify-self:center;" role="img" aria-label="Fusion score">
+    <div class="node-title">Fusion</div>
+  </div>
+
+  <div class="node node-output component-output" style="grid-column:3; grid-row:4; align-self:end; justify-self:center; margin-top:20px;" role="img" aria-label="Passage retrieval">
+    <div class="node-title">Passage Retrieval</div>
+  </div>
+
+  <!-- SVG overlay for connectors -->
+  <svg class="connector-layer">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+        <polygon points="0 0,10 3.5,0 7" fill="currentColor"/>
+      </marker>
+    </defs>
+  </svg>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const root = document.querySelector('.ada-rewriter-diagram');
+  const n = parseInt(root.dataset.n)||4;
+  const candidatesWrapper = root.querySelector('.candidates-wrapper');
+  const template = root.querySelector('.node-candidate.template');
+
+  // create candidates
+  for(let i=0;i<n;i++){
+    const clone = template.cloneNode(true);
+    clone.style.display='flex';
+    clone.id = 'candidate'+i;
+    clone.setAttribute('role','img');
+    clone.setAttribute('aria-label','Candidate '+(i+1));
+    candidatesWrapper.appendChild(clone);
+  }
+
+  // assign IDs to static nodes
+  document.querySelector('.node-session').id='session';
+  document.querySelector('.node-llm').id='llm';
+  document.querySelector('.node-reward').id='reward';
+  document.querySelector('.component-selector').id='selector';
+  document.querySelector('.node-dense').id='dense';
+  document.querySelector('.node-sparse').id='sparse';
+  document.querySelector('.node-fusion').id='fusion';
+  document.querySelector('.node-output').id='output';
+
+  const connections = [
+    {from:'session', to:'llm', type:'input'},
+    {from:'llm', to:'candidate0', type:'gen'},
+    {from:'llm', to:'candidate1', type:'gen'},
+    {from:'llm', to:'candidate2', type:'gen'},
+    {from:'llm', to:'candidate3', type:'gen'},
+    {from:'candidate0', to:'reward', type:'score'},
+    {from:'candidate1', to:'reward', type:'score'},
+    {from:'candidate2', to:'reward', type:'score'},
+    {from:'candidate3', to:'reward', type:'score'},
+    {from:'reward', to:'selector', type:'select'},
+    {from:'selector', to:'dense', type:'retrieval'},
+    {from:'selector', to:'sparse', type:'retrieval'},
+    {from:'dense', to:'fusion', type:'retrieval'},
+    {from:'sparse', to:'fusion', type:'retrieval'},
+    {from:'fusion', to:'output', type:'retrieval'}
+  ];
+
+  const svg = root.querySelector('.connector-layer');
+
+  function getCenter(el){
+    const rect = el.getBoundingClientRect();
+    const parentRect = root.getBoundingClientRect();
+    return {
+      x: rect.left + rect.width/2 - parentRect.left,
+      y: rect.top + rect.height/2 - parentRect.top
+    };
+  }
+
+  connections.forEach(conn=>{
+    const fromEl = document.getElementById(conn.from);
+    const toEl = document.getElementById(conn.to);
+    if(!fromEl||!toEl) return;
+    const p1 = getCenter(fromEl);
+    const p2 = getCenter(toEl);
+    let element;
+    if(conn.type==='retrieval' && (conn.from==='selector' || conn.from==='dense' || conn.from==='sparse')){
+      // curved path
+      const dx = (p2.x - p1.x)/2;
+      const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      const controlX = p1.x + dx;
+      const d = `M ${p1.x} ${p1.y} C ${controlX} ${p1.y} ${controlX} ${p2.y} ${p2.x} ${p2.y}`;
+      path.setAttribute('d',d);
+      element = path;
+    }else{
+      const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1',p1.x);
+      line.setAttribute('y1',p1.y);
+      line.setAttribute('x2',p2.x);
+      line.setAttribute('y2',p2.y);
+      element = line;
+    }
+    element.classList.add('connector');
+    if(conn.type==='gen') element.classList.add('connector-gen');
+    else if(conn.type==='score') element.classList.add('connector-score');
+    else if(conn.type==='select') element.classList.add('connector-select');
+    else if(conn.type==='retrieval') element.classList.add('connector-retrieval');
+    else element.classList.add('connector-gen'); // default
+    svg.appendChild(element);
+  });
+});
+</script>
+</body>
+</html>

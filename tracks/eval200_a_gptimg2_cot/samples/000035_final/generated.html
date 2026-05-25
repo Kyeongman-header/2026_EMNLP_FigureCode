@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dataset Pipeline Diagram</title>
+  <style>
+    /* Global Reset & Typography */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    /* Main Container */
+    .diagram-container {
+      width: 1200px;
+      background-color: #ffffff;
+      padding: 30px 20px 20px 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 35px;
+    }
+
+    /* Panel Sections */
+    .panel-section {
+      position: relative;
+      border: 2px solid #64748b;
+      border-radius: 10px;
+      padding: 25px 15px 15px 15px;
+      background-color: #ffffff;
+    }
+
+    .panel-header {
+      position: absolute;
+      top: -16px;
+      left: 15px;
+      background-color: #475569;
+      color: #ffffff;
+      padding: 5px 16px;
+      font-weight: 700;
+      font-size: 14px;
+      border-radius: 6px;
+      letter-spacing: 0.3px;
+    }
+
+    /* Flow Layout */
+    .flow-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    /* Connector Arrows */
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+    }
+
+    /* Step Cards */
+    .step-card {
+      border-radius: 12px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 250px;
+      position: relative;
+    }
+
+    .step-title {
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      text-align: center;
+      width: 100%;
+    }
+
+    .step-body {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Shared Box/Button Styles */
+    .node-box {
+      background-color: #ffffff;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #000000;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      transition: transform 0.2s;
+    }
+
+    /* Color Themes */
+    /* 1. Red Theme (Topic Selection) */
+    .red-theme {
+      background-color: #fff5f5;
+      border: 1.5px dashed #fca5a5;
+      width: 160px;
+    }
+    .red-theme .step-title { color: #991b1b; }
+    .red-theme .node-box {
+      border: 1.5px solid #fca5a5;
+      width: 100%;
+      height: 80px;
+    }
+
+    /* 2. Yellow Theme (Question Generation) */
+    .yellow-theme {
+      background-color: #fffdf0;
+      border: 1.5px dashed #fcd34d;
+      width: 320px;
+    }
+    .yellow-theme .step-title { color: #78350f; }
+    .yellow-theme .node-box {
+      border: 1.5px solid #fcd34d;
+    }
+
+    /* 3. Green Theme (Survey) */
+    .green-theme {
+      background-color: #f4faf3;
+      border: 1.5px dashed #a7f3d0;
+      width: 250px;
+    }
+    .green-theme .step-title { color: #065f46; }
+    .green-theme .node-box {
+      border: 1.5px solid #a7f3d0;
+    }
+
+    /* 4. Blue Theme (Response Adjustment) */
+    .blue-theme {
+      background-color: #f0f9ff;
+      border: 1.5px dashed #bae6fd;
+      width: 300px;
+    }
+    .blue-theme .step-title { color: #075985; }
+    .blue-theme .node-box {
+      border: 1.5px solid #bae6fd;
+    }
+
+    /* 5. Common Knowledge Blue Theme */
+    .ck-blue-theme {
+      background-color: #eff6ff;
+      border: 1.5px dashed #bfdbfe;
+      width: 230px;
+      height: 270px;
+    }
+    .ck-blue-theme .step-title { color: #1e40af; }
+    .ck-blue-theme .node-box {
+      border: 1.5px solid #93c5fd;
+      background-color: #ffffff;
+    }
+
+    /* 6. Common Knowledge Purple Theme */
+    .ck-purple-theme {
+      background-color: #faf5ff;
+      border: 1.5px dashed #e9d5ff;
+      width: 330px;
+      height: 270px;
+    }
+    .ck-purple-theme .step-title { color: #6b21a8; }
+    .ck-purple-theme .node-box {
+      border: 1.5px solid #d8b4fe;
+    }
+
+    /* 7. Common Knowledge Magenta Theme */
+    .ck-magenta-theme {
+      background-color: #fdf4ff;
+      border: 1.5px dashed #f5d0fe;
+      width: 450px;
+      height: 270px;
+    }
+    .ck-magenta-theme .step-title { color: #86198f; }
+    .ck-magenta-theme .node-box {
+      border: 1.5px solid #f0abfc;
+    }
+
+
+    /* Specific Layout Details */
+
+    /* Social Value Dataset - Topic Selection */
+    .topic-selection-container {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      justify-content: center;
+      height: 100%;
+    }
+
+    /* Social Value Dataset - Question Generation */
+    .gpt-node {
+      background-color: #14532d !important;
+      color: #ffffff !important;
+      border: none !important;
+      font-weight: 800 !important;
+      border-radius: 8px !important;
+      font-size: 11px !important;
+    }
+
+    /* Social Value Dataset - Survey */
+    .responses-container {
+      background-color: #ffffff;
+      border: 1.5px solid #065f46;
+      border-radius: 8px;
+      width: 100%;
+      height: 72px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .responses-title {
+      font-size: 10px;
+      font-weight: 800;
+      color: #065f46;
+    }
+    .responses-pills {
+      display: flex;
+      gap: 3px;
+      width: 100%;
+      justify-content: space-between;
+    }
+    .pill {
+      background-color: #f0fdf4;
+      border: 1px solid #a7f3d0;
+      border-radius: 12px;
+      font-size: 7.5px;
+      font-weight: 700;
+      color: #065f46;
+      padding: 3px 2px;
+      text-align: center;
+      flex: 1;
+      white-space: nowrap;
+    }
+
+    /* Response Adjustment Details */
+    .formula-box {
+      background-color: #ffffff;
+      border: 1.5px solid #0284c7;
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 10px;
+      font-weight: 700;
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .formula-math {
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: 11px;
+    }
+
+    /* Common Knowledge - Subjects Card */
+    .subjects-card {
+      background-color: #eff6ff !important;
+      font-size: 10px !important;
+      line-height: 1.3;
+      padding: 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* Quality Control Guidelines */
+    .qc-guidelines {
+      background-color: #ffffff;
+      border: 1.5px solid #c084fc;
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 9.5px;
+      text-align: left;
+    }
+    .qc-guidelines-title {
+      font-weight: 800;
+      margin-bottom: 4px;
+      text-align: center;
+      color: #6b21a8;
+    }
+    .qc-guidelines-list {
+      list-style-type: none;
+      padding-left: 2px;
+    }
+    .qc-guidelines-list li {
+      margin-bottom: 2px;
+      position: relative;
+      padding-left: 8px;
+    }
+    .qc-guidelines-list li::before {
+      content: "•";
+      color: #c084fc;
+      position: absolute;
+      left: 0;
+    }
+
+    /* SVG Overlay for Connections */
+    .connections-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Reusable SVG Arrow Marker Definitions -->
+  <svg style="position: absolute; width: 0; height: 0;">
+    <defs>
+      <marker id="arrow-yellow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#d97706" />
+      </marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#059669" />
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#0284c7" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#7c3aed" />
+      </marker>
+      <marker id="arrow-magenta" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#c026d3" />
+      </marker>
+    </defs>
+  </svg>
+
+  <div class="diagram-container">
+
+    <!-- SECTION 1: SOCIAL VALUE DATASET -->
+    <div class="panel-section">
+      <div class="panel-header">Social Value Dataset</div>
+      <div class="flow-row">
+        
+        <!-- 1) Topic Selection -->
+        <div class="step-card red-theme">
+          <div class="step-title">1) Topic Selection</div>
+          <div class="step-body topic-selection-container">
+            <div class="node-box" style="height: 75px; padding: 10px;">
+              Social Conflict<br>Keywords
+            </div>
+            <div class="node-box" style="height: 75px; padding: 10px;">
+              Timely<br>Keywords
+            </div>
+          </div>
+        </div>
+
+        <!-- Flow Arrow -->
+        <div class="flow-arrow">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M4 12H20M20 12L14 6M20 12L14 18" stroke="#475569" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- 2) Question Generation -->
+        <div class="step-card yellow-theme">
+          <div class="step-title">2) Question Generation</div>
+          <div class="step-body">
+            
+            <!-- Nodes -->
+            <div class="node-box" style="position: absolute; left: 8px; top: 5px; width: 75px; height: 36px; padding: 2px;">News<br>Article</div>
+            <div class="node-box" style="position: absolute; left: 8px; top: 60px; width: 75px; height: 36px; padding: 2px;">Keyword</div>
+            <div class="node-box" style="position: absolute; left: 8px; top: 115px; width: 75px; height: 46px; padding: 2px;">Generation<br>Guidelines</div>
+
+            <div class="node-box gpt-node" style="position: absolute; left: 135px; top: 52px; width: 62px; height: 62px; padding: 4px;">GPT-3.5<br>Turbo</div>
+
+            <div class="node-box" style="position: absolute; left: 190px; top: 2px; width: 90px; height: 46px; padding: 4px; font-size: 10px; line-height: 1.2; border-color: #fcd34d;">Human<br>Revision<br>(2 rounds)</div>
+            <div class="node-box" style="position: absolute; left: 220px; top: 70px; width: 60px; height: 35px; padding: 2px;">Question</div>
+
+            <!-- SVG Connectors -->
+            <svg class="connections-overlay">
+              <!-- News -> GPT -->
+              <path d="M 83 23 L 105 23 L 105 73 L 131 73" stroke="#d97706" stroke-width="1.5" fill="none" marker-end="url(#arrow-yellow)" />
+              <!-- Keyword -> GPT -->
+              <path d="M 83 78 L 131 78" stroke="#d97706" stroke-width="1.5" fill="none" marker-end="url(#arrow-yellow)" />
+              <!-- Guidelines -> GPT -->
+              <path d="M 83 138 L 105 138 L 105 93 L 131 93" stroke="#d97706" stroke-width="1.5" fill="none" marker-end="url(#arrow-yellow)" />
+              <!-- GPT -> Question -->
+              <path d="M 197 83 L 216 83" stroke="#d97706" stroke-width="1.5" fill="none" marker-end="url(#arrow-yellow)" />
+              <!-- Human Revision -> Question Connector Joint -->
+              <path d="M 225 48 L 225 66" stroke="#d97706" stroke-width="1.5" fill="none" marker-end="url(#arrow-yellow)" />
+            </svg>
+
+          </div>
+        </div>
+
+        <!-- Flow Arrow -->
+        <div class="flow-arrow">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M4 12H20M20 12L14 6M20 12L14 18" stroke="#475569" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- 3) Survey -->
+        <div class="step-card green-theme">
+          <div class="step-title">3) Survey</div>
+          <div class="step-body">
+            
+            <!-- Nodes -->
+            <div class="node-box" style="position: absolute; left: 10px; top: 5px; width: 100px; height: 50px; padding: 4px; line-height: 1.2;">
+              6,174 Korean<br>citizens<br><span style="font-weight: 500;">(age &gt; 19)</span>
+            </div>
+
+            <div style="position: absolute; left: 120px; top: 12px; font-size: 9.5px; font-weight: 600; color: #065f46; line-height: 1.3;">
+              Distractor questions (10%)<br><br>Consistency checks (10%)
+            </div>
+
+            <div class="responses-container" style="position: absolute; left: 5px; top: 85px; width: 220px;">
+              <div class="responses-title">Responses</div>
+              <div class="responses-pills">
+                <div class="pill">Strongly<br>Disagree</div>
+                <div class="pill" style="padding-top: 6px;">Disagree</div>
+                <div class="pill" style="padding-top: 6px;">Neutral</div>
+                <div class="pill" style="padding-top: 6px;">Agree</div>
+                <div class="pill">Strongly<br>Agree</div>
+              </div>
+            </div>
+
+            <div style="position: absolute; bottom: 8px; width: 100%; text-align: center; font-size: 11px; font-weight: 700; color: #065f46;">
+              avg. 219 responses/question
+            </div>
+
+            <!-- SVG Connectors -->
+            <svg class="connections-overlay">
+              <path d="M 60 55 L 60 81" stroke="#059669" stroke-width="1.5" fill="none" marker-end="url(#arrow-green)" />
+            </svg>
+
+          </div>
+        </div>
+
+        <!-- Flow Arrow -->
+        <div class="flow-arrow">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M4 12H20M20 12L14 6M20 12L14 18" stroke="#475569" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- 4) Response Adjustment -->
+        <div class="step-card blue-theme">
+          <div class="step-title">4) Response Adjustment</div>
+          <div class="step-body">
+            
+            <!-- Adjustments horizontal chain -->
+            <div style="position: absolute; left: 5px; top: 2px; display: flex; align-items: center; justify-content: space-between; width: 270px;">
+              
+              <div class="node-box" style="width: 58px; height: 38px; padding: 2px; font-size: 10px;">Korean<br>Population</div>
+              
+              <div style="position: relative; width: 45px; height: 30px;">
+                <div style="position: absolute; top: -14px; width: 100%; text-align: center; font-size: 8px; font-weight: 700; color: #0369a1; line-height: 1.1;">Stratification<br>Adjustment</div>
+                <svg width="45" height="30" style="position: absolute; top: 12px;">
+                  <path d="M 2 5 L 39 5" stroke="#0284c7" stroke-width="1.5" fill="none" marker-end="url(#arrow-blue)" />
+                </svg>
+              </div>
+
+              <div class="node-box" style="width: 58px; height: 38px; padding: 2px; font-size: 10px;">Survey<br>Participants</div>
+
+              <div style="position: relative; width: 45px; height: 30px;">
+                <div style="position: absolute; top: -14px; width: 100%; text-align: center; font-size: 8px; font-weight: 700; color: #0369a1; line-height: 1.1;">Sampling<br>Adjustment</div>
+                <svg width="45" height="30" style="position: absolute; top: 12px;">
+                  <path d="M 2 5 L 39 5" stroke="#0284c7" stroke-width="1.5" fill="none" marker-end="url(#arrow-blue)" />
+                </svg>
+              </div>
+
+              <div class="node-box" style="width: 58px; height: 38px; padding: 2px; font-size: 10px;">Question<br>Responses</div>
+
+            </div>
+
+            <!-- Formula Box -->
+            <div class="formula-box" style="position: absolute; bottom: 10px; left: 5px; width: 270px; height: 75px;">
+              <div class="formula-math" style="font-size: 11.5px; margin-top: 5px;">
+                Final weight <i>r</i> ∝ <i>w</i><sub>st</sub> · <i>w</i><sub>sa</sub> · <i>w</i><sub>edu</sub> · <i>w</i><sub>res</sub> · <i>w</i><sub>inc</sub>
+              </div>
+              <div style="font-size: 11px; font-weight: 700; color: #0f172a; margin-top: 4px;">Normalize per question</div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- SECTION 2: COMMON KNOWLEDGE DATASET -->
+    <div class="panel-section" style="margin-top: 10px;">
+      <div class="panel-header">Common Knowledge Dataset</div>
+      <div class="flow-row">
+
+        <!-- 1) Source Materials -->
+        <div class="step-card ck-blue-theme">
+          <div class="step-title" style="margin-bottom: 8px;">1) Source Materials</div>
+          <div class="step-body" style="display: flex; flex-direction: column; gap: 8px; padding: 4px 10px;">
+            <div class="node-box" style="height: 44px; font-size: 12px; border-color: #2563eb; color: #1e3a8a;">
+              Korean<br>Textbooks
+            </div>
+            <div class="node-box" style="height: 44px; font-size: 12px; border-color: #2563eb; color: #1e3a8a;">
+              GED Reference<br>Books
+            </div>
+            <div class="node-box subjects-card" style="height: 94px; border-color: #2563eb; color: #1e3a8a;">
+              <div style="font-weight: 800; font-size: 11px; margin-bottom: 4px;">Subjects:</div>
+              Korean, Social Studies,<br>Korean History, Common Sense,<br>Mathematics, Science, English
+            </div>
+          </div>
+        </div>
+
+        <!-- Flow Arrow -->
+        <div class="flow-arrow">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M4 12H20M20 12L14 6M20 12L14 18" stroke="#475569" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- 2) Human Question Authoring -->
+        <div class="step-card ck-purple-theme">
+          <div class="step-title">2) Human Question Authoring</div>
+          <div class="step-body">
+            
+            <div class="node-box" style="position: absolute; left: 10px; top: 40px; width: 80px; height: 50px; padding: 4px; border-color: #7c3aed;">
+              Reference<br>Materials
+            </div>
+
+            <div class="node-box" style="position: absolute; left: 125px; top: 40px; width: 80px; height: 50px; padding: 4px; border-color: #7c3aed;">
+              21 Human<br>Workers
+            </div>
+
+            <div class="node-box" style="position: absolute; left: 240px; top: 40px; width: 80px; height: 50px; padding: 4px; border-color: #7c3aed;">
+              Multiple-choice<br>Question
+            </div>
+
+            <div class="node-box" style="position: absolute; bottom: 25px; left: 65px; width: 200px; height: 34px; border: 1.5px dashed #a78bfa; font-weight: 700; font-size: 11px; color: #5b21b6;">
+              No language models used
+            </div>
+
+            <!-- SVG Connectors -->
+            <svg class="connections-overlay">
+              <path d="M 90 65 L 121 65" stroke="#7c3aed" stroke-width="1.5" fill="none" marker-end="url(#arrow-purple)" />
+              <path d="M 205 65 L 236 65" stroke="#7c3aed" stroke-width="1.5" fill="none" marker-end="url(#arrow-purple)" />
+            </svg>
+
+          </div>
+        </div>
+
+        <!-- Flow Arrow -->
+        <div class="flow-arrow">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M4 12H20M20 12L14 6M20 12L14 18" stroke="#475569" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- 3) Quality Control -->
+        <div class="step-card ck-magenta-theme">
+          <div class="step-title">3) Quality Control</div>
+          <div class="step-body">
+            
+            <!-- Revision Nodes Stack Left -->
+            <div class="node-box" style="position: absolute; left: 15px; top: 12px; width: 130px; height: 50px; border-color: #c026d3;">
+              <span style="font-weight: 800; font-size: 11px;">Revision 1</span>
+              <span style="font-weight: 500; font-size: 9.5px; margin-top: 3px; color: #4b5563;">(different reviewers)</span>
+            </div>
+
+            <div class="node-box" style="position: absolute; left: 15px; top: 88px; width: 130px; height: 50px; border-color: #c026d3;">
+              <span style="font-weight: 800; font-size: 11px;">Revision 2</span>
+              <span style="font-weight: 500; font-size: 9.5px; margin-top: 3px; color: #4b5563;">(different reviewers)</span>
+            </div>
+
+            <!-- QC Guidelines Right Top -->
+            <div class="qc-guidelines" style="position: absolute; right: 15px; top: 12px; width: 225px; height: 75px;">
+              <div class="qc-guidelines-title">QC Guidelines:</div>
+              <ul class="qc-guidelines-list">
+                <li>Correctness vs. source</li>
+                <li>Balanced option length</li>
+                <li>Typo correction</li>
+              </ul>
+            </div>
+
+            <!-- Final Question Set Right Bottom -->
+            <div class="node-box" style="position: absolute; right: 15px; top: 104px; width: 150px; height: 58px; border: 2px solid #86198f; border-radius: 8px;">
+              <span style="font-weight: 800; font-size: 13px; color: #86198f;">Final</span>
+              <span style="font-weight: 800; font-size: 13px; color: #86198f;">Question Set</span>
+            </div>
+
+            <!-- SVG Connectors -->
+            <svg class="connections-overlay">
+              <!-- QC Guidelines -> Revision 1 -->
+              <path d="M 205 45 L 149 45" stroke="#c026d3" stroke-width="1.5" fill="none" marker-end="url(#arrow-magenta)" />
+              
+              <!-- Revision 2 Double Paths to Final Question Set -->
+              <!-- Upper Path -->
+              <path d="M 145 106 L 210 106 C 240 106, 230 120, 260 120" stroke="#c026d3" stroke-width="1.5" fill="none" marker-end="url(#arrow-magenta)" />
+              <!-- Lower Path -->
+              <path d="M 145 128 L 210 128 C 240 128, 230 144, 260 144" stroke="#c026d3" stroke-width="1.5" fill="none" marker-end="url(#arrow-magenta)" />
+            </svg>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

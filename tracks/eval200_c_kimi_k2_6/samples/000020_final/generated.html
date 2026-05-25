@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DRAGIN Framework</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: #f5f5f5;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+.dragin-diagram {
+  width: 1200px;
+  height: 800px;
+  background: #FAFBFC;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  position: relative;
+  overflow: hidden;
+}
+.dragin-diagram__title {
+  text-align: center;
+  padding: 16px 24px 8px;
+}
+.dragin-diagram__title h1 {
+  font-size: 22px;
+  font-weight: 600;
+  color: #212121;
+  letter-spacing: -0.3px;
+}
+.dragin-diagram__title p {
+  font-size: 12px;
+  color: #757575;
+  margin-top: 4px;
+}
+.dragin-diagram__pipeline {
+  display: grid;
+  grid-template-columns: repeat(10, 100px);
+  grid-template-rows: 60px 110px 120px 120px 120px 108px 50px;
+  column-gap: 16px;
+  row-gap: 12px;
+  padding: 0 24px 20px;
+  position: relative;
+}
+.module {
+  border-radius: 8px;
+  border: 2px solid;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.module__title {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+.module__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.math-notation {
+  font-family: 'Cambria Math', 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 12px;
+}
+.subcomponent {
+  border-radius: 4px;
+  border: 1px solid;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.subcomponent-label {
+  font-size: 10px;
+  color: #424242;
+}
+.token-sequence {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.token-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: 'SF Mono', Monaco, monospace;
+  border: 1px solid #90CAF9;
+  background: #E3F2FD;
+}
+.token-item--highlight {
+  background: #FFCC80;
+  border-color: #FB8C00;
+}
+.token-item__score {
+  font-size: 10px;
+  color: #D84315;
+  font-weight: 600;
+}
+.score-bar {
+  width: 40px;
+  height: 3px;
+  background: #E0E0E0;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.score-bar__fill {
+  height: 100%;
+  background: linear-gradient(90deg, #FFB74D, #EF6C00);
+  border-radius: 2px;
+}
+.step-number {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: white;
+  flex-shrink: 0;
+}
+.qfs-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid #CE93D8;
+  background: #F3E5F5;
+}
+.query-output {
+  font-family: 'SF Mono', Monaco, monospace;
+  font-size: 11px;
+  background: #F5F5F5;
+  padding: 6px 10px;
+  border-radius: 4px;
+  border-left: 3px solid #7B1FA2;
+  margin-top: 4px;
+}
+.doc-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.doc-icon {
+  width: 36px;
+  height: 46px;
+  border-radius: 3px;
+  border: 1px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 600;
+}
+.truncate-box {
+  border: 2px dashed #9E9E9E;
+  background: #FAFAFA;
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 10px;
+  color: #616161;
+  text-align: center;
+}
+.flow-connector {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+.legend {
+  position: absolute;
+  bottom: 12px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  font-size: 10px;
+  color: #616161;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  border: 1px solid;
+}
+</style>
+</head>
+<body>
+<article class="dragin-diagram" role="img" aria-label="DRAGIN framework architecture diagram">
+  <header class="dragin-diagram__title">
+    <h1>DRAGIN Framework</h1>
+    <p>Dynamic Retrieval Augmented Generation with Real-time Information Need Detection</p>
+  </header>
+  
+  <div class="dragin-diagram__pipeline">
+    <!-- User Query -->
+    <section class="module" style="grid-column: 1 / 3; grid-row: 2 / 3; background: #ECEFF1; border-color: #546E7A;">
+      <h2 class="module__title" style="color: #37474F;">User Query</h2>
+      <div class="module__body" style="justify-content: center;">
+        <p style="font-size: 12px; color: #455A64; font-style: italic;">"Please give me a brief introduction to Einstein"</p>
+      </div>
+    </section>
+    
+    <!-- LLM Generation -->
+    <section class="module" style="grid-column: 3 / 5; grid-row: 2 / 6; background: #E3F2FD; border-color: #1565C0;">
+      <h2 class="module__title" style="color: #0D47A1;">LLM Generation</h2>
+      <div class="module__body">
+        <p style="font-size: 10px; color: #1565C0; margin-bottom: 4px;">Autoregressive token generation:</p>
+        <ul class="token-sequence">
+          <li class="token-item"><span>Einstein</span><span class="token-item__score">0.12</span></li>
+          <li class="token-item"><span>was</span><span class="token-item__score">0.08</span></li>
+          <li class="token-item"><span>born</span><span class="token-item__score">0.15</span></li>
+          <li class="token-item"><span>in</span><span class="token-item__score">0.05</span></li>
+          <li class="token-item"><span>Germany</span><span class="token-item__score">0.22</span></li>
+          <li class="token-item"><span>and</span><span class="token-item__score">0.06</span></li>
+          <li class="token-item"><span>attended</span><span class="token-item__score">0.18</span></li>
+          <li class="token-item token-item--highlight"><span>University</span><span class="token-item__score">0.56</span></li>
+          <li class="token-item token-item--highlight"><span>of</span><span class="token-item__score">1.35</span></li>
+          <li class="token-item token-item--highlight"><span>1903</span><span class="token-item__score">2.56 ✓</span></li>
+          <li class="token-item token-item--highlight"><span>secured</span><span class="token-item__score">1.89</span></li>
+          <li class="token-item token-item--highlight"><span>job</span><span class="token-item__score">0.94</span></li>
+          <li class="token-item"><span>at</span><span class="token-item__score">0.11</span></li>
+          <li class="token-item"><span>patent</span><span class="token-item__score">0.33</span></li>
+        </ul>
+        <p style="font-size: 9px; color: #EF6C00; margin-top: 4px; text-align: center;">↑ Trigger region: S<sub>RIND</sub> > θ</p>
+      </div>
+    </section>
+    
+    <!-- RIND Module -->
+    <section class="module" style="grid-column: 5 / 8; grid-row: 2 / 4; background: #FFF3E0; border-color: #EF6C00;">
+      <h2 class="module__title" style="color: #E65100;">RIND Module</h2>
+      <div class="module__body">
+        <div class="subcomponent" style="background: #FFE0B2; border-color: #F57C00;">
+          <span class="math-notation" style="color: #E65100; font-size: 14px;">H<sub>i</sub></span>
+          <span class="subcomponent-label">Entropy of token probability distribution</span>
+        </div>
+        <div class="subcomponent" style="background: #FFE0B2; border-color: #F57C00;">
+          <span class="math-notation" style="color: #E65100; font-size: 14px;">a<sub>max(i)</sub></span>
+          <span class="subcomponent-label">Max attention from following tokens</span>
+        </div>
+        <div class="subcomponent" style="background: #FFE0B2; border-color: #F57C00;">
+          <span class="math-notation" style="color: #E65100; font-size: 14px;">s<sub>i</sub></span>
+          <span class="subcomponent-label">Binary semantic indicator</span>
+        </div>
+        <div style="background: #FFCC80; border-radius: 4px; padding: 8px; text-align: center; border: 1px solid #F57C00; margin-top: 2px;">
+          <span class="math-notation" style="font-size: 13px; color: #BF360C; font-weight: 600;">S<sub>RIND</sub>(t<sub>i</sub>) = H<sub>i</sub> × a<sub>max(i)</sub> × s<sub>i</sub></span>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Threshold Comparator -->
+    <section class="module" style="grid-column: 5 / 6; grid-row: 4 / 5; background: #FFEBEE; border-color: #C62828;">
+      <h2 class="module__title" style="color: #B71C1C; font-size: 11px;">Threshold θ</h2>
+      <div class="module__body" style="justify-content: center; align-items: center;">
+        <p style="font-size: 16px; color: #C62828; font-weight: 700;">S<sub>RIND</sub> > θ ?</p>
+        <p style="font-size: 10px; color: #B71C1C; margin-top: 4px;">Trigger retrieval</p>
+      </div>
+    </section>
+    
+    <!-- QFS Module -->
+    <section class="module" style="grid-column: 6 / 9; grid-row: 3 / 5; background: #F3E5F5; border-color: #7B1FA2;">
+      <h2 class="module__title" style="color: #4A148C;">QFS Module</h2>
+      <div class="module__body">
+        <div class="qfs-step">
+          <span class="step-number" style="background: #7B1FA2;">1</span>
+          <span class="subcomponent-label">Extract attention scores A<sub>i</sub></span>
+        </div>
+        <div class="qfs-step">
+          <span class="step-number" style="background: #7B1FA2;">2</span>
+          <span class="subcomponent-label">Sort tokens by attention weight</span>
+        </div>
+        <div class="qfs-step">
+          <span class="step-number" style="background: #7B1FA2;">3</span>
+          <span class="subcomponent-label">Arrange selected words in original order</span>
+        </div>
+        <div class="qfs-step">
+          <span class="step-number" style="background: #7B1FA2;">4</span>
+          <span class="subcomponent-label">Construct query Q<sub>i</sub></span>
+        </div>
+        <div class="query-output">Query: Einstein 1903 secured job</div>
+      </div>
+    </section>
+    
+    <!-- Retrieval Module -->
+    <section class="module" style="grid-column: 8 / 9; grid-row: 4 / 5; background: #E8F5E9; border-color: #2E7D32;">
+      <h2 class="module__title" style="color: #1B5E20; font-size: 11px;">Retrieval</h2>
+      <div class="module__body" style="justify-content: center; align-items: center;">
+        <p style="font-size: 12px; color: #2E7D32; font-weight: 600;">BM25</p>
+      </div>
+    </section>
+    
+    <!-- External Knowledge Base -->
+    <section class="module" style="grid-column: 8 / 10; grid-row: 5 / 6; background: #E8F5E9; border-color: #2E7D32;">
+      <h2 class="module__title" style="color: #1B5E20; font-size: 11px;">External Knowledge</h2>
+      <div class="module__body" style="flex-direction: row; justify-content: center; align-items: center; gap: 8px;">
+        <div class="doc-stack">
+          <div class="doc-icon" style="background: #C8E6C9; border-color: #2E7D32; color: #1B5E20;">D<sub>i1</sub></div>
+          <div class="doc-icon" style="background: #C8E6C9; border-color: #2E7D32; color: #1B5E20; margin-left: 6px;">D<sub>i2</sub></div>
+          <div class="doc-icon" style="background: #C8E6C9; border-color: #2E7D32; color: #1B5E20; margin-left: 12px;">D<sub>i3</sub></div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Truncate & Integrate -->
+    <section class="module" style="grid-column: 6 / 7; grid-row: 5 / 6; background: #FFF8E1; border-color: #F9A825;">
+      <h2 class="module__title" style="color: #F57F17; font-size: 10px;">Truncate & Integrate</h2>
+      <div class="module__body" style="justify-content: center;">
+        <div class="truncate-box">
+          <span style="font-size: 14px;">✂</span>
+          <p style="margin-top: 4px;">T' = truncate(T, t<sub>i</sub>)</p>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Continue Generation -->
+    <section class="module" style="grid-column: 6 / 8; grid-row: 6 / 7; background: #E3F2FD; border-color: #1565C0;">
+      <h2 class="module__title" style="color: #0D47A1; font-size: 11px;">Continue Generation</h2>
+      <div class="module__body" style="justify-content: center; align-items: center;">
+        <p style="font-size: 11px; color: #1565C0;">LLM resumes with enhanced context</p>
+        <p style="font-size: 10px; color: #757575; margin-top: 4px;">Position j: next detection point</p>
+      </div>
+    </section>
+    
+    <!-- Final Output -->
+    <section class="module" style="grid-column: 9 / 11; grid-row: 5 / 7; background: #ECEFF1; border-color: #546E7A;">
+      <h2 class="module__title" style="color: #37474F;">Output</h2>
+      <div class="module__body" style="justify-content: center;">
+        <p style="font-size: 11px; color: #455A64; line-height: 1.6;">Einstein was born in Germany and attended the Swiss Federal Polytechnic. In 1903, he secured a job at the patent office in Bern, where he developed his revolutionary theories...</p>
+      </div>
+    </section>
+    
+    <!-- SVG Connectors -->
+    <svg class="flow-connector" viewBox="0 0 1200 800" preserveAspectRatio="none">
+      <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#424242"/>
+        </marker>
+        <marker id="arrowhead-red" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#C62828"/>
+        </marker>
+        <marker id="arrowhead-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#2E7D32"/>
+        </marker>
+      </defs>
+      
+      <!-- User Query -> LLM Generation -->
+      <line x1="232" y1="165" x2="316" y2="165" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+      
+      <!-- LLM Generation -> RIND (token monitoring) -->
+      <line x1="532" y1="200" x2="516" y2="200" stroke="#424242" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowhead)"/>
+      
+      <!-- RIND internal flow indication -->
+      <line x1="580" y1="280" x2="580" y2="320" stroke="#F57C00" stroke-width="1.5" stroke-dasharray="3,3"/>
+      
+      <!-- RIND -> Threshold -->
+      <line x1="516" y1="380" x2="516" y2="364" stroke="#C62828" stroke-width="2.5" marker-end="url(#arrowhead-red)"/>
+      
+      <!-- Threshold -> QFS (trigger) -->
+      <line x1="632" y1="380" x2="632" y2="364" stroke="#C62828" stroke-width="2" marker-end="url(#arrowhead-red)"/>
+      
+      <!-- QFS -> Retrieval -->
+      <line x1="832" y1="380" x2="816" y2="380" stroke="#7B1FA2" stroke-width="2" marker-end="url(#arrowhead)"/>
+      
+      <!-- Retrieval -> External Knowledge -->
+      <line x1="832" y1="440" x2="832" y2="424" stroke="#2E7D32" stroke-width="2" marker-end="url(#arrowhead-green)"/>
+      
+      <!-- External Knowledge -> Truncate & Integrate -->
+      <line x1="816" y1="500" x2="632" y2="500" stroke="#2E7D32" stroke-width="2" marker-end="url(#arrowhead-green)"/>
+      
+      <!-- Truncate & Integrate -> Continue Generation -->
+      <line x1="632" y1="560" x2="632" y2="544" stroke="#1565C0" stroke-width="2" marker-end="url(#arrowhead)"/>
+      
+      <!-- Continue Generation -> Output -->
+      <line x1="816" y1="596" x2="900" y2="560" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+      
+      <!-- Feedback loop: Continue Generation -> LLM Generation -->
+      <path d="M 580 650 C 580 720 380 720 380 580" fill="none" stroke="#757575" stroke-width="2" stroke-dasharray="8,4" marker-end="url(#arrowhead)"/>
+      
+      <!-- LLM Generation -> Truncate (internal truncation point) -->
+      <line x1="532" y1="500" x2="632" y2="500" stroke="#F9A825" stroke-width="1.5" stroke-dasharray="5,3"/>
+    </svg>
+  </div>
+  
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-swatch" style="background: #E3F2FD; border-color: #1565C0;"></div>
+      <span>LLM Processing</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-swatch" style="background: #FFF3E0; border-color: #EF6C00;"></div>
+      <span>Detection/Triggering</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-swatch" style="background: #F3E5F5; border-color: #7B1FA2;"></div>
+      <span>Query Formulation</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-swatch" style="background: #E8F5E9; border-color: #2E7D32;"></div>
+      <span>External Knowledge</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-swatch" style="background: #FFEBEE; border-color: #C62828; transform: rotate(45deg); width: 10px; height: 10px; margin: 1px;"></div>
+      <span>Threshold Decision</span>
+    </div>
+    <div class="legend-item">
+      <span style="color: #757575;">---</span>
+      <span>Feedback Loop</span>
+    </div>
+  </div>
+</article>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const tokens = document.querySelectorAll('.token-item');
+  let idx = 0;
+  const interval = setInterval(() => {
+    if (idx >= tokens.length) {
+      clearInterval(interval);
+      return;
+    }
+    const t = tokens[idx];
+    const scoreText = t.querySelector('.token-item__score').textContent;
+    const score = parseFloat(scoreText);
+    if (score > 0.5) {
+      t.style.boxShadow = '0 0 0 2px #EF6C00';
+      t.style.transform = 'scale(1.02)';
+      t.style.transition = 'all 0.3s ease';
+    }
+    idx++;
+  }, 200);
+});
+</script>
+</body>
+</html>

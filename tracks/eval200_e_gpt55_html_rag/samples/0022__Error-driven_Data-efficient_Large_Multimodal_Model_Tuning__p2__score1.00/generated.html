@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Error-Driven Data-Efficient Tuning Framework</title>
+<style>
+  :root{
+    --ink:#1f2937;
+    --muted:#5b6675;
+    --blue:#2f6fdd;
+    --blue2:#eaf2ff;
+    --green:#2f8f46;
+    --green2:#ecf8ef;
+    --red:#d33b34;
+    --red2:#fff0ef;
+    --amber:#b56a00;
+    --amber2:#fff7e8;
+    --purple:#7257c7;
+    --purple2:#f2efff;
+    --line:#8b96a8;
+  }
+  html,body{margin:0;background:#f4f6fb;font-family:Arial,Helvetica,sans-serif;color:var(--ink);}
+  .figure{
+    width:1200px;height:675px;margin:0 auto;position:relative;background:white;
+    box-sizing:border-box;border:1px solid #d6dbe6;overflow:visible;
+  }
+  .title{
+    position:absolute;left:28px;right:28px;top:16px;text-align:center;font-weight:800;
+    font-size:22px;letter-spacing:.1px;color:#111827;
+  }
+  .subtitle{
+    position:absolute;left:230px;right:230px;top:43px;text-align:center;color:#586276;
+    font-size:12px;
+  }
+  .panel{
+    position:absolute;border:2px solid #c9d2e3;border-radius:16px;background:#fbfdff;
+    box-shadow:0 2px 7px rgba(20,40,80,.08);padding:14px;box-sizing:border-box;z-index:2;
+  }
+  .panel.step1{left:24px;top:78px;width:315px;height:390px;border-color:#9eb9e9;background:#f8fbff;}
+  .panel.step2{left:374px;top:78px;width:420px;height:390px;border-color:#b8a7e8;background:#fcfbff;}
+  .panel.step3{left:830px;top:78px;width:342px;height:390px;border-color:#f0c07b;background:#fffdf8;}
+  .panel.bottom{left:350px;top:520px;width:470px;height:118px;border-color:#98d1a2;background:#f6fff8;}
+  .panel.final{left:890px;top:520px;width:260px;height:118px;border-color:#8fb2e8;background:#f7fbff;}
+  .step-tag{
+    display:inline-block;padding:5px 10px;border-radius:999px;color:white;font-weight:800;
+    font-size:13px;margin-bottom:8px;
+  }
+  .step1 .step-tag{background:var(--blue);}
+  .step2 .step-tag{background:var(--purple);}
+  .step3 .step-tag{background:var(--amber);}
+  .bottom .step-tag{background:var(--green);}
+  .final .step-tag{background:#315fba;}
+  .h{font-size:16px;font-weight:800;margin:0 0 8px 0;}
+  .small{font-size:12px;color:var(--muted);line-height:1.25;}
+  .tiny{font-size:10px;color:var(--muted);}
+  .card{
+    border:1.5px solid #d8dfeb;background:white;border-radius:10px;padding:8px 9px;margin:7px 0;
+    box-sizing:border-box;font-size:12px;line-height:1.25;
+  }
+  .card.blue{border-color:#a9c7f5;background:var(--blue2);}
+  .card.red{border-color:#ef9b98;background:var(--red2);}
+  .card.green{border-color:#9bd2a4;background:var(--green2);}
+  .card.amber{border-color:#efc783;background:var(--amber2);}
+  .card.purple{border-color:#c1b4ef;background:var(--purple2);}
+  .row{display:flex;align-items:center;gap:9px;}
+  .col{display:flex;flex-direction:column;gap:6px;}
+  .icon{
+    width:42px;height:42px;border-radius:12px;background:#eef3ff;border:1.5px solid #b7c7e8;
+    display:flex;align-items:center;justify-content:center;font-weight:800;color:#315fba;font-size:21px;
+    flex:0 0 auto;
+  }
+  .model{
+    border:2px solid #91bd9d;background:#effaf0;border-radius:12px;padding:8px;text-align:center;
+    font-size:14px;font-weight:800;min-width:94px;
+  }
+  .teacher{border-color:#b9a4ec;background:#f4f0ff;color:#5137a2;}
+  .data{border-color:#aac3ed;background:#f2f7ff;color:#225ca8;}
+  .skill{
+    display:inline-block;border:1.5px solid #89c591;background:#eaf8ed;border-radius:999px;
+    padding:5px 9px;margin:3px 3px 0 0;font-size:12px;font-weight:700;color:#246d33;
+  }
+  .bad{color:var(--red);font-weight:800;}
+  .good{color:var(--green);font-weight:800;}
+  .warn{color:var(--amber);font-weight:800;}
+  .rsteps{margin:6px 0 0 0;padding:0;list-style:none;}
+  .rsteps li{font-size:11.5px;line-height:1.18;margin:4px 0;padding:4px 5px;border-radius:6px;background:#f4f6fb;border:1px solid #dfe5ef;}
+  .rsteps li.mistake{background:#fff1ef;border-color:#ef8e89;box-shadow:inset 4px 0 0 var(--red);}
+  .mini-title{font-weight:800;font-size:12px;margin-bottom:3px;color:#374151;}
+  .divider{height:1px;background:#dce3ee;margin:7px 0;}
+  .support-grid{display:grid;grid-template-columns:1fr;gap:6px;margin-top:5px;}
+  .sample{
+    border:1px solid #d6dce8;background:#fff;border-radius:8px;padding:6px;font-size:11.5px;line-height:1.18;
+  }
+  .sample b{color:#374151;}
+  .edge-label{
+    position:absolute;z-index:3;background:white;border:1px solid #d9e0ea;border-radius:999px;
+    padding:4px 8px;font-size:11.5px;font-weight:700;color:#4b5563;box-shadow:0 1px 4px rgba(0,0,0,.06);
+  }
+  .l1{left:334px;top:289px;}
+  .l2{left:794px;top:270px;}
+  .l3{left:886px;top:484px;}
+  .l4{left:135px;top:548px;}
+  .formula{
+    font-family:Georgia,serif;font-size:12px;background:#fff;border:1px dashed #cbd5e1;border-radius:8px;
+    padding:6px 7px;margin-top:6px;color:#334155;
+  }
+  .badge{
+    display:inline-block;font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:#64748b;
+    font-weight:800;margin-right:4px;
+  }
+  .foot{
+    position:absolute;left:28px;bottom:13px;font-size:11px;color:#667085;
+  }
+  svg.connectors{position:absolute;left:0;top:0;width:1200px;height:675px;z-index:1;overflow:visible;}
+</style>
+</head>
+<body>
+<div class="figure" role="img" aria-label="Error-driven data-efficient tuning framework for adapting a large multimodal model">
+  <div class="title">Error-Driven Data-Efficient Tuning for Large Multimodal Models</div>
+  <div class="subtitle">Iteratively collect validation errors, diagnose the missing skill, retrieve targeted data, and fine-tune the student model.</div>
+
+  <svg class="connectors" viewBox="0 0 1200 675" aria-hidden="true">
+    <defs>
+      <marker id="arrow" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto">
+        <path d="M0,0 L10,5.5 L0,11 Z" fill="#6b7280"></path>
+      </marker>
+      <marker id="arrowBlue" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto">
+        <path d="M0,0 L10,5.5 L0,11 Z" fill="#2f6fdd"></path>
+      </marker>
+      <marker id="arrowGreen" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto">
+        <path d="M0,0 L10,5.5 L0,11 Z" fill="#2f8f46"></path>
+      </marker>
+    </defs>
+    <path d="M339 296 C352 296 358 296 374 296" fill="none" stroke="#6b7280" stroke-width="3" marker-end="url(#arrow)"></path>
+    <path d="M794 296 C808 296 815 296 830 296" fill="none" stroke="#6b7280" stroke-width="3" marker-end="url(#arrow)"></path>
+    <path d="M1002 468 C1002 498 896 503 805 528" fill="none" stroke="#6b7280" stroke-width="3" marker-end="url(#arrow)"></path>
+    <path d="M350 579 C235 584 84 552 80 468" fill="none" stroke="#2f8f46" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#arrowGreen)"></path>
+    <path d="M820 579 C843 579 863 579 890 579" fill="none" stroke="#2f6fdd" stroke-width="3" marker-end="url(#arrowBlue)"></path>
+  </svg>
+
+  <div class="edge-label l1">error samples + rationales</div>
+  <div class="edge-label l2">missing skill per error</div>
+  <div class="edge-label l3">fine-tune student</div>
+  <div class="edge-label l4">next iteration until max iter.</div>
+
+  <section class="panel step1">
+    <span class="step-tag">Step 1</span>
+    <div class="h">Error Collection from Student Model</div>
+
+    <div class="card blue">
+      <div class="row">
+        <div class="icon data">D</div>
+        <div>
+          <b>Target task validation set</b><br>
+          <span class="small">Samples from <i>D</i><sub>val</sub>; final test set is held out.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="model">Student<br>LMM <i>S</i></div>
+        <div class="small">
+          Prompted to produce <b>reasoning steps</b> and a formatted answer:
+          “The final answer is option A”.
+        </div>
+      </div>
+    </div>
+
+    <div class="card red">
+      <span class="badge">Compare</span>
+      parsed prediction <span class="bad">ŷ</span> vs. gold answer <span class="good">ỹ</span>.
+      <div class="divider"></div>
+      <b>Collected error item</b><br>
+      Q: “Will these magnets attract or repel?”<br>
+      Student: <span class="bad">option A: attract</span><br>
+      Gold: <span class="good">option B: repel</span>
+    </div>
+
+    <div class="card">
+      <div class="mini-title">Rationale split into sentence-level steps</div>
+      <ol class="rsteps">
+        <li>r<sub>1</sub>: Inspect the magnet labels and ends.</li>
+        <li>r<sub>2</sub>: One magnet’s south end faces the other magnet’s north end.</li>
+        <li>r<sub>3</sub>: Opposite poles attract, so choose A.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="panel step2">
+    <span class="step-tag">Step 2</span>
+    <div class="h">Mistake Identification &amp; Skill Analysis</div>
+
+    <div class="card purple">
+      <div class="row">
+        <div class="model teacher">Teacher<br>LMM <i>T</i></div>
+        <div class="small">
+          Teacher sees the question, a prior favoring the gold answer, and
+          incrementally appended student rationale steps. Image access is restricted.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="mini-title">Answer-switch diagnosis</div>
+      <svg width="382" height="120" viewBox="0 0 382 120" aria-label="Probability crossover chart">
+        <rect x="0" y="0" width="382" height="120" rx="8" fill="#ffffff"></rect>
+        <line x1="42" y1="94" x2="358" y2="94" stroke="#8b96a8" stroke-width="1.4"></line>
+        <line x1="42" y1="18" x2="42" y2="94" stroke="#8b96a8" stroke-width="1.4"></line>
+        <text x="10" y="22" font-size="10" fill="#64748b">prob.</text>
+        <text x="47" y="110" font-size="10" fill="#64748b">prior</text>
+        <text x="116" y="110" font-size="10" fill="#64748b">+ r₁</text>
+        <text x="190" y="110" font-size="10" fill="#64748b">+ r₂</text>
+        <text x="264" y="110" font-size="10" fill="#64748b">+ r₃</text>
+        <rect x="180" y="16" width="42" height="80" fill="#fff0ef" stroke="#ef8e89" stroke-dasharray="4 3"></rect>
+        <text x="183" y="27" font-size="10" fill="#d33b34" font-weight="700">switch</text>
+        <polyline points="55,34 128,39 201,63 276,76 340,82" fill="none" stroke="#2f6fdd" stroke-width="3"></polyline>
+        <polyline points="55,77 128,70 201,51 276,38 340,34" fill="none" stroke="#d33b34" stroke-width="3"></polyline>
+        <circle cx="201" cy="63" r="4" fill="#2f6fdd"></circle>
+        <circle cx="201" cy="51" r="4" fill="#d33b34"></circle>
+        <text x="268" y="27" font-size="11" fill="#d33b34" font-weight="700">wrong A</text>
+        <text x="268" y="91" font-size="11" fill="#2f6fdd" font-weight="700">correct B</text>
+      </svg>
+      <div class="formula">
+        Identify first <i>r</i><sub>m</sub> where wrong answer probability exceeds correct answer by margin
+        <b>δ</b> and persists for <b>λ</b> following steps.
+      </div>
+    </div>
+
+    <div class="card red">
+      <div class="mini-title">Located mistake step</div>
+      <ol class="rsteps">
+        <li>r<sub>1</sub>: Inspect the magnet labels and ends.</li>
+        <li class="mistake"><b>r<sub>m</sub> = r<sub>2</sub></b>: misreads which poles face each other.</li>
+      </ol>
+    </div>
+
+    <div class="card green">
+      <div class="mini-title">Teacher summarizes missing skill</div>
+      <span class="skill">identify poles of a magnet</span>
+      <span class="skill">use pole interaction rule</span>
+    </div>
+  </section>
+
+  <section class="panel step3">
+    <span class="step-tag">Step 3</span>
+    <div class="h">Targeted Tuning with Retrieved Data</div>
+
+    <div class="card amber">
+      <div class="row">
+        <div class="icon" style="background:#fff7e8;border-color:#efc783;color:#b56a00;">DB</div>
+        <div>
+          <b>Task-agnostic supporting dataset</b><br>
+          <span class="small">Each sample has pre-computed required skills from the teacher model.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="mini-title">Skill-based retrieval</div>
+      <div class="small">
+        Query with missing skill <b>“identify poles of a magnet”</b>.
+        Rank supporting samples by <b>BM25</b> similarity between the query skill and each sample’s skill list.
+      </div>
+      <div class="support-grid">
+        <div class="sample"><b>Top-1</b>: visual polarity question<br><span class="good">skills: pole recognition, spatial relation</span></div>
+        <div class="sample"><b>Top-2</b>: object interaction question<br><span class="good">skills: relation rule, attribute reading</span></div>
+      </div>
+    </div>
+
+    <div class="card green">
+      <div class="row">
+        <div class="icon" style="background:#eaf8ed;border-color:#89c591;color:#2f8f46;">K</div>
+        <div>
+          <b>Top-<i>K</i> targeted samples</b><br>
+          <span class="small">Form <i>D</i><sub>train</sub> to address the discovered skill gaps.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="model">Student<br>LMM</div>
+        <div class="small">
+          Fine-tune on <i>D</i><sub>train</sub>, improving the missing skills while reusing general multimodal knowledge.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel bottom">
+    <span class="step-tag">Updated model</span>
+    <div class="row">
+      <div class="model" style="min-width:112px;">Adapted<br>Student LMM</div>
+      <div>
+        <div class="h" style="font-size:15px;margin-bottom:5px;">Iterative error-driven refinement</div>
+        <div class="small">
+          The tuned student is evaluated again on <i>D</i><sub>val</sub>. New errors reveal remaining
+          missing skills, enabling another retrieval-and-tuning cycle until the maximum number of iterations is reached.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel final">
+    <span class="step-tag">After stopping</span>
+    <div class="h" style="font-size:15px;">Deploy on target test set</div>
+    <div class="card blue" style="margin-top:8px;">
+      <b><i>D</i><sub>test</sub></b> evaluation<br>
+      <span class="small">Final predictions use the adapted LMM with strengthened task-relevant skills.</span>
+    </div>
+  </section>
+
+  <div class="foot">
+    Core loop: validation error → teacher-diagnosed mistake step → missing skill → targeted data retrieval → efficient student fine-tuning.
+  </div>
+</div>
+</body>
+</html>

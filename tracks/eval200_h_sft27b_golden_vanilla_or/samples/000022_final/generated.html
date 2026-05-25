@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error-Driven Data-Efficient Tuning Framework</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --border-color: #cccccc;
+            --step-bg: #f4f6f8;
+            --step-border: #a0b0c0;
+            --arrow-color: #555555;
+            --highlight-red: #d9534f;
+            --highlight-blue: #0275d8;
+            --highlight-green: #5cb85c;
+            --font-main: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: var(--font-main);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .figure-container {
+            width: 1200px;
+            height: 800px;
+            position: relative;
+            background: #fff;
+            border: 1px solid #eee;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 20px;
+            padding: 30px;
+        }
+
+        /* SVG Overlay for Arrows */
+        .arrows-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Step Containers */
+        .step-box {
+            border: 2px dashed var(--step-border);
+            background-color: var(--step-bg);
+            border-radius: 8px;
+            padding: 15px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .step-label {
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            background: var(--step-bg);
+            padding: 0 10px;
+            font-weight: bold;
+            color: var(--step-border);
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Specific Step Layouts */
+        #step1-container {
+            grid-column: 2;
+            grid-row: 2;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-around;
+        }
+
+        #step2-container {
+            grid-column: 2;
+            grid-row: 1;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-around;
+        }
+
+        #step3-container {
+            grid-column: 2;
+            grid-row: 2; /* Overlapping or adjacent, handled by flex inside */
+            /* Actually, let's make Step 3 a distinct block below Step 2 or integrated */
+            /* Re-reading CoT: Step 3 is Bottom-Right. Step 1 is Bottom-Left/Center. */
+            /* Let's adjust grid to accommodate the loop better. */
+        }
+
+        /* Revised Grid for Loop */
+        .figure-container {
+            grid-template-columns: 320px 1fr;
+            grid-template-rows: 1fr 1fr;
+        }
+
+        /* Left Column: Illustrative Example */
+        .left-panel {
+            grid-column: 1;
+            grid-row: 1 / span 2;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Right Column: The Pipeline */
+        .right-panel {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+            display: grid;
+            grid-template-rows: 1fr 1fr;
+            gap: 20px;
+        }
+
+        /* Step 1: Bottom Left of Right Panel */
+        .step-1-area {
+            grid-row: 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+        }
+
+        /* Step 2: Top Right of Right Panel */
+        .step-2-area {
+            grid-row: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+        }
+
+        /* Step 3: Bottom Right of Right Panel (Below Step 2) */
+        .step-3-area {
+            grid-row: 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+            margin-top: 20px; /* Visual separation */
+        }
+
+        /* Components */
+        .card {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .model-box {
+            background: #eef2f5;
+            border: 1px solid #b0c4de;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            min-width: 120px;
+        }
+
+        .data-store {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 100px;
+        }
+
+        .cylinder {
+            width: 80px;
+            height: 60px;
+            background: linear-gradient(to right, #e0e0e0, #f5f5f5, #e0e0e0);
+            border: 1px solid #999;
+            border-radius: 50% / 10px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: #555;
+            font-weight: bold;
+        }
+        .cylinder::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            width: 100%;
+            height: 10px;
+            background: #ccc;
+            border-radius: 50%;
+            border: 1px solid #999;
+        }
+
+        /* Illustrative Example Specifics */
+        .example-card {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            border: 2px solid #333;
+        }
+
+        .magnet-visual {
+            height: 120px;
+            background: #f9f9f9;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .magnet {
+            width: 60px;
+            height: 30px;
+            display: flex;
+            border: 1px solid #000;
+        }
+        .pole {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #fff;
+            font-size: 12px;
+        }
+        .pole.n { background-color: #d9534f; }
+        .pole.s { background-color: #0275d8; }
+
+        .rationale-box {
+            padding: 10px;
+            font-size: 12px;
+            background: #fff;
+        }
+        .rationale-step {
+            margin-bottom: 5px;
+            padding: 4px;
+            border-radius: 4px;
+        }
+        .rationale-step.error {
+            background-color: #ffe6e6;
+            border-left: 3px solid var(--highlight-red);
+            color: var(--highlight-red);
+            font-weight: bold;
+        }
+
+        /* Diagnostic Output */
+        .diagnostic-card {
+            background: #fff;
+            border: 1px solid #ccc;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            width: 220px;
+        }
+        .diag-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #555;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 2px;
+        }
+
+        /* Retrieval Engine */
+        .retrieval-box {
+            background: #fff;
+            border: 1px solid #999;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            min-width: 100px;
+        }
+
+        /* SVG Styles */
+        .arrow-line {
+            fill: none;
+            stroke: var(--arrow-color);
+            stroke-width: 2;
+            marker-end: url(#arrowhead);
+        }
+        .arrow-label {
+            font-size: 10px;
+            fill: #666;
+            font-family: sans-serif;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="figure-container">
+    
+    <!-- SVG Overlay for Connections -->
+    <svg class="arrows-overlay">
+        <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
+            </marker>
+        </defs>
+
+        <!-- 1. Validation Set -> Student Model -->
+        <path d="M 850 650 L 920 650" class="arrow-line" />
+        
+        <!-- 2. Student Model -> Error Samples -->
+        <path d="M 1000 650 L 1060 650" class="arrow-line" />
+
+        <!-- 3. Error Samples -> Illustrative Failure Case (Up to Left Panel) -->
+        <path d="M 1100 650 C 1100 500, 350 500, 350 400" class="arrow-line" />
+
+        <!-- 4. Illustrative Failure Case -> Teacher Model (Right to Step 2) -->
+        <path d="M 350 200 C 450 200, 500 200, 550 200" class="arrow-line" />
+
+        <!-- 5. Teacher Model -> Diagnostic Output -->
+        <path d="M 680 200 L 730 200" class="arrow-line" />
+
+        <!-- 6. Diagnostic Output -> Retrieval Engine (Down to Step 3) -->
+        <path d="M 800 280 L 800 550" class="arrow-line" />
+
+        <!-- 7. Supporting Set -> Retrieval Engine -->
+        <path d="M 550 650 L 750 650" class="arrow-line" />
+
+        <!-- 8. Retrieval Engine -> Training Samples -->
+        <path d="M 850 650 L 920 650" class="arrow-line" />
+
+        <!-- 9. Training Samples -> Student Model (Feedback Loop) -->
+        <path d="M 1000 650 L 1000 650" class="arrow-line" style="stroke: #5cb85c; stroke-dasharray: 5,5;" /> 
+        <!-- Note: In the layout, Training Samples and Student Model are close. Let's make a loop arrow -->
+        <path d="M 1050 680 C 1050 720, 950 720, 950 680" class="arrow-line" style="stroke: #5cb85c;" />
+
+    </svg>
+
+    <!-- Left Panel: Illustrative Example -->
+    <div class="left-panel">
+        <div class="card example-card">
+            <div style="padding: 10px; background: #eee; font-weight: bold; border-bottom: 1px solid #ddd;">
+                Illustrative Error Sample
+            </div>
+            
+            <!-- Visual Stimulus -->
+            <div class="magnet-visual">
+                <!-- Magnet 1 -->
+                <div class="magnet">
+                    <div class="pole n">N</div>
+                    <div class="pole s">S</div>
+                </div>
+                <div style="margin: 0 10px; color: #999;">&lt;--&gt;</div>
+                <!-- Magnet 2 -->
+                <div class="magnet">
+                    <div class="pole n">N</div>
+                    <div class="pole s">S</div>
+                </div>
+            </div>
+
+            <!-- Text Content -->
+            <div class="rationale-box">
+                <p style="margin: 0 0 10px 0; font-weight: bold;">Q: Will these magnets attract or repel?</p>
+                <p style="margin: 0 0 10px 0; font-size: 11px; color: #666;">Options: A) Attract, B) Repel</p>
+                
+                <div style="font-weight: bold; margin-bottom: 5px;">Student Rationale:</div>
+                <div class="rationale-step">1. The left magnet has a South pole facing right.</div>
+                <div class="rationale-step error">2. The right magnet has a North pole facing left.</div>
+                <div class="rationale-step">3. Opposite poles attract.</div>
+                <div style="margin-top: 10px; font-weight: bold; color: #d9534f;">Prediction: Attract (Wrong)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Panel: The Pipeline -->
+    <div class="right-panel">
+        
+        <!-- Step 2: Mistake Identification & Skill Analysis (Top) -->
+        <div class="step-box step-2-area">
+            <div class="step-label">Step 2: Mistake Identification & Skill Analysis</div>
+            
+            <!-- Teacher Model -->
+            <div class="model-box" style="border-color: #0275d8; color: #0275d8;">
+                Teacher Model<br>
+                <span style="font-weight: normal; font-size: 11px; color: #666;">(e.g., GPT-4o-mini)</span>
+            </div>
+
+            <!-- Diagnostic Output -->
+            <div class="diagnostic-card">
+                <div class="diag-title">Mistake Identification</div>
+                <div style="color: #d9534f; font-size: 11px;">"The right magnet has a North pole facing left."</div>
+                <div style="margin-top: 8px;" class="diag-title">Skill Analysis</div>
+                <div style="color: #333; font-size: 11px;">Identify the poles of a magnet</div>
+            </div>
+        </div>
+
+        <!-- Step 1: Error Collection (Bottom Left of Right Panel) -->
+        <div class="step-box step-1-area">
+            <div class="step-label">Step 1: Error Collection</div>
+            
+            <!-- Validation Set -->
+            <div class="data-store">
+                <div class="cylinder">Validation<br>Set</div>
+            </div>
+
+            <!-- Student Model -->
+            <div class="model-box">
+                Student Model<br>
+                <span style="font-weight: normal; font-size: 11px; color: #666;">(Pre-trained LMM)</span>
+            </div>
+
+            <!-- Error Samples -->
+            <div class="data-store">
+                <div class="cylinder" style="background: linear-gradient(to right, #ffe6e6, #fff, #ffe6e6); border-color: #d9534f;">Error<br>Samples</div>
+            </div>
+        </div>
+
+        <!-- Step 3: Targeted Tuning (Bottom Right of Right Panel) -->
+        <div class="step-box step-3-area">
+            <div class="step-label">Step 3: Targeted Tuning</div>
+
+            <!-- Supporting Set -->
+            <div class="data-store">
+                <div class="cylinder" style="width: 90px; height: 70px;">Supporting<br>Set</div>
+            </div>
+
+            <!-- Retrieval Engine -->
+            <div class="retrieval-box">
+                Skill-based<br>Retrieval
+            </div>
+
+            <!-- Training Samples -->
+            <div class="data-store">
+                <div class="cylinder" style="background: linear-gradient(to right, #e6ffe6, #fff, #e6ffe6); border-color: #5cb85c;">Training<br>Samples</div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>

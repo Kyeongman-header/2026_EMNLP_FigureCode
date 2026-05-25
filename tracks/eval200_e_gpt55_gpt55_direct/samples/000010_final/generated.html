@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chain-of-Knowledge Prompting with F2-Verification</title>
+<style>
+  :root{
+    --ink:#172033; --muted:#556070; --blue:#2f6fdd; --blue2:#eaf2ff;
+    --green:#1f9d65; --green2:#eaf8f1; --orange:#d97b16; --orange2:#fff3e5;
+    --purple:#7a4bd8; --purple2:#f2ecff; --red:#d44b4b; --red2:#fff0f0;
+    --gray:#f6f7fb; --line:#9aa7b7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#ffffff;font-family:Arial, Helvetica, sans-serif;color:var(--ink);}
+  .figure{
+    width:1400px;height:820px;margin:0 auto;padding:20px 24px 18px 24px;
+    background:linear-gradient(180deg,#fff 0%,#fbfcff 100%);
+    position:relative;
+  }
+  .title{
+    text-align:center;font-weight:700;font-size:25px;letter-spacing:.1px;margin-bottom:8px;
+  }
+  .subtitle{
+    text-align:center;font-size:13px;color:#596579;margin-bottom:12px;
+  }
+  .canvas{
+    position:relative;width:100%;height:720px;border:1px solid #dfe4ee;border-radius:18px;
+    background:#ffffff;box-shadow:0 2px 10px rgba(30,45,80,.08);overflow:hidden;
+  }
+  .group{
+    position:absolute;border:2px solid #d8deea;border-radius:16px;background:#fbfcff;
+    padding:12px 14px 10px 14px;
+  }
+  .gtitle{
+    position:absolute;top:-15px;left:18px;background:#fff;padding:2px 9px;border-radius:12px;
+    font-weight:700;font-size:14px;color:#263347;border:1px solid #dfe4ee;
+  }
+  .box{
+    position:absolute;border-radius:12px;border:1.8px solid #cbd5e6;background:#fff;
+    padding:9px 10px;font-size:13px;line-height:1.22;box-shadow:0 2px 5px rgba(25,40,70,.06);
+  }
+  .box b{font-size:13px}
+  .small{font-size:12px;color:#596579;line-height:1.25}
+  .tiny{font-size:10px;color:#647083}
+  .blue{border-color:#80aef3;background:var(--blue2)}
+  .green{border-color:#79c99f;background:var(--green2)}
+  .orange{border-color:#f0b36f;background:var(--orange2)}
+  .purple{border-color:#bda5f0;background:var(--purple2)}
+  .red{border-color:#ef9b9b;background:var(--red2)}
+  .gray{border-color:#cfd8e6;background:#f7f9fd}
+  .pill{
+    display:inline-block;border-radius:999px;padding:2px 7px;font-size:11px;font-weight:700;margin-right:3px;
+  }
+  .pblue{background:#d8e8ff;color:#1f5bb8}.pgreen{background:#d9f3e6;color:#137a4c}
+  .porange{background:#ffe1bd;color:#a75407}.ppurple{background:#e7dcff;color:#5f35b2}
+  .pred{background:#ffdada;color:#aa2f2f}
+  .triple{
+    border:1px dashed #8aa0bd;background:#fff;border-radius:8px;padding:5px 7px;margin-top:5px;font-size:12px;
+  }
+  .formula{
+    font-family:"Times New Roman", serif;font-size:13px;background:#fff;border:1px solid #e1e5ee;
+    border-radius:8px;padding:5px 7px;margin-top:5px;color:#1e293b;
+  }
+  .kbdot{width:8px;height:8px;background:#5374a6;border-radius:50%;display:inline-block;margin:0 5px 1px 0}
+  .stepnum{
+    position:absolute;top:7px;right:9px;width:22px;height:22px;border-radius:50%;
+    background:#263347;color:#fff;text-align:center;line-height:22px;font-size:12px;font-weight:700;
+  }
+  .legend{
+    position:absolute;left:1035px;top:648px;width:280px;height:48px;border:1px solid #dfe4ee;border-radius:12px;
+    background:#fff;padding:7px 10px;font-size:12px;color:#546173;line-height:1.35;
+  }
+  svg.connectors{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+  .arrow{stroke:#6e7f99;stroke-width:2.2;fill:none;marker-end:url(#arrow)}
+  .arrow-blue{stroke:#2f6fdd}.arrow-green{stroke:#1f9d65}.arrow-orange{stroke:#d97b16}.arrow-red{stroke:#d44b4b}
+  .dash{stroke-dasharray:6 5}
+  .label{
+    position:absolute;background:#fff;border:1px solid #dfe4ee;border-radius:9px;padding:3px 7px;
+    font-size:11px;color:#425067;box-shadow:0 1px 3px rgba(0,0,0,.04);
+  }
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="title">Framework Overview: Chain-of-Knowledge Prompting with F<sup>2</sup>-Verification and Rethinking</div>
+  <div class="subtitle">LLM reasoning is elicited as explicit evidence triples plus explanation hints, then verified for factuality and faithfulness before final inference.</div>
+
+  <div class="canvas">
+    <svg class="connectors" viewBox="0 0 1352 720" preserveAspectRatio="none">
+      <defs>
+        <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L8,3 L0,6 Z" fill="#6e7f99"></path>
+        </marker>
+      </defs>
+
+      <path class="arrow arrow-blue" d="M197 160 C225 160,235 160,260 160"></path>
+      <path class="arrow arrow-blue" d="M414 160 C448 160,466 160,500 160"></path>
+      <path class="arrow arrow-blue" d="M690 160 C723 160,744 160,782 160"></path>
+
+      <path class="arrow arrow-green" d="M916 205 C916 250,916 267,916 303"></path>
+      <path class="arrow arrow-green" d="M1008 205 C1035 245,1050 266,1072 303"></path>
+      <path class="arrow arrow-green" d="M963 380 C963 407,963 427,963 453"></path>
+
+      <path class="arrow arrow-orange" d="M1062 513 C1118 513,1148 513,1194 513"></path>
+      <path class="arrow arrow-red dash" d="M1194 556 C1135 623,422 625,331 236"></path>
+      <path class="arrow arrow-green" d="M1310 513 C1327 513,1333 513,1340 513"></path>
+
+      <path class="arrow dash" d="M253 555 C215 510,208 438,247 382"></path>
+      <path class="arrow dash" d="M345 555 C390 510,400 438,360 382"></path>
+      <path class="arrow arrow-orange dash" d="M662 570 C720 570,740 570,792 570"></path>
+      <path class="arrow arrow-blue dash" d="M642 276 C590 315,560 360,560 443"></path>
+    </svg>
+
+    <div class="group" style="left:24px;top:44px;width:435px;height:318px;">
+      <div class="gtitle">1. Chain-of-Knowledge exemplar construction</div>
+      <div class="box blue" style="left:18px;top:54px;width:155px;height:112px;">
+        <div class="stepnum">A</div>
+        <b>Input question / task</b><br>
+        <span class="small">A reasoning query that standard CoT may answer with an ambiguous textual rationale.</span>
+      </div>
+      <div class="box gray" style="left:236px;top:32px;width:165px;height:84px;">
+        <b>Knowledge Base <i>K</i></b><br>
+        <span class="small"><span class="kbdot"></span>dictionary<br><span class="kbdot"></span>commonsense / entity<br><span class="kbdot"></span>event, script, causality</span>
+      </div>
+      <div class="box green" style="left:236px;top:146px;width:165px;height:112px;">
+        <div class="stepnum">B</div>
+        <b>Retrieve candidate triples</b>
+        <div class="triple">(subject, relation, object)</div>
+        <span class="small">Relevant facts are probed from KB / LLM and manually curated for exemplars.</span>
+      </div>
+      <div class="box purple" style="left:18px;top:205px;width:165px;height:82px;">
+        <b>Annotated demonstrations <i>E</i></b><br>
+        <span class="small">Each exemplar: (<i>Q</i>, evidence triples <i>T</i>, explanation hint <i>H</i>, answer <i>A</i>)</span>
+      </div>
+    </div>
+
+    <div class="group" style="left:500px;top:44px;width:220px;height:318px;">
+      <div class="gtitle">2. CoK prompt</div>
+      <div class="box blue" style="left:24px;top:45px;width:168px;height:78px;">
+        <b>Concatenate prompt</b><br>
+        <span class="small"><i>I</i><sup>(n)</sup> = [exemplars <i>E</i>; test query <i>Q</i>]</span>
+      </div>
+      <div class="box green" style="left:24px;top:145px;width:168px;height:64px;">
+        <span class="pill pgreen">CoK-ET</span><br>
+        <span class="small">List of explicit evidence triples supporting reasoning steps.</span>
+      </div>
+      <div class="box purple" style="left:24px;top:230px;width:168px;height:56px;">
+        <span class="pill ppurple">CoK-EH</span><br>
+        <span class="small">Natural-language explanation hint similar to CoT.</span>
+      </div>
+    </div>
+
+    <div class="group" style="left:782px;top:44px;width:380px;height:180px;">
+      <div class="gtitle">3. LLM generation</div>
+      <div class="box blue" style="left:24px;top:48px;width:104px;height:78px;">
+        <b>Test query</b><br><span class="small">Prompted with CoK demonstrations.</span>
+      </div>
+      <div class="box green" style="left:150px;top:28px;width:92px;height:112px;">
+        <b>Evidence<br>triples</b><br>
+        <span class="small">T̂ = {(ŝ, r̂, ô)}</span>
+      </div>
+      <div class="box purple" style="left:260px;top:28px;width:92px;height:112px;">
+        <b>Hint + answer</b><br>
+        <span class="small">Explanation Ĥ and prediction Â</span>
+      </div>
+    </div>
+
+    <div class="group" style="left:782px;top:303px;width:380px;height:146px;">
+      <div class="gtitle">4. F<sup>2</sup>-Verification</div>
+      <div class="box green" style="left:20px;top:38px;width:160px;height:86px;">
+        <span class="pill pgreen">Factuality</span><br>
+        <span class="small">Match each generated triple against KB truth.</span>
+        <div class="tiny">Exact lookup or implicit graph completion (TransR score)</div>
+      </div>
+      <div class="box purple" style="left:202px;top:38px;width:150px;height:86px;">
+        <span class="pill ppurple">Faithfulness</span><br>
+        <span class="small">Check whether explanation is aligned with query, triples and answer.</span>
+        <div class="tiny">SimCSE similarity</div>
+      </div>
+    </div>
+
+    <div class="group" style="left:792px;top:453px;width:270px;height:128px;">
+      <div class="gtitle">5. Reliability score</div>
+      <div class="box orange" style="left:22px;top:35px;width:220px;height:72px;">
+        <b>Combine two verification signals</b>
+        <div class="formula">C<sub>i</sub> = γ · avg<sub>j</sub> fv(t̂<sub>ij</sub>, K) + (1−γ) · fu(Ĥ, [Q̂;T̂;Â])</div>
+      </div>
+    </div>
+
+    <div class="group" style="left:1194px;top:453px;width:138px;height:128px;">
+      <div class="gtitle">Decision</div>
+      <div class="box orange" style="left:18px;top:36px;width:100px;height:68px;text-align:center;">
+        <b>C<sub>i</sub> ≥ θ ?</b><br>
+        <span class="small">Reliable enough?</span>
+      </div>
+    </div>
+
+    <div class="box green" style="left:1120px;top:600px;width:195px;height:60px;">
+      <span class="pill pgreen">Yes</span>
+      <b>Return final answer</b><br>
+      <span class="small">Accept generated answer Â as output.</span>
+    </div>
+
+    <div class="group" style="left:24px;top:402px;width:700px;height:238px;">
+      <div class="gtitle">6. Rethinking process for unreliable rationales</div>
+      <div class="box red" style="left:24px;top:50px;width:190px;height:80px;">
+        <span class="pill pred">No</span>
+        <b>Detect weak triples</b><br>
+        <span class="small">Find evidence with factuality score below threshold θ.</span>
+      </div>
+      <div class="box gray" style="left:250px;top:36px;width:170px;height:108px;">
+        <b>Retrieve correct knowledge</b><br>
+        <span class="small">Use KB <i>K</i> to select reliable replacement or supporting triples.</span>
+        <div class="triple">(s, r, o) ∈ K</div>
+      </div>
+      <div class="box orange" style="left:460px;top:50px;width:200px;height:80px;">
+        <b>Inject into next prompt</b><br>
+        <span class="small"><i>I</i><sup>(n+1)</sup> ← [<i>I</i><sup>(n)</sup>; corrected triples]</span>
+      </div>
+      <div class="box purple" style="left:104px;top:162px;width:494px;height:46px;text-align:center;">
+        <b>Iterate generation → verification → injection</b>
+        <span class="small"> until all queries are reliable or maximum iterations <i>N</i> is reached.</span>
+      </div>
+    </div>
+
+    <div class="box gray" style="left:1210px;top:60px;width:112px;height:116px;">
+      <b>Outputs from LLM</b><br>
+      <span class="small">1. Evidence triples<br>2. Explanation hint<br>3. Final answer</span>
+    </div>
+
+    <div class="label" style="left:216px;top:137px;">query enters CoK design</div>
+    <div class="label" style="left:429px;top:137px;">demonstrations + query</div>
+    <div class="label" style="left:724px;top:137px;">prompt LLM</div>
+    <div class="label" style="left:925px;top:250px;">verify generated rationale</div>
+    <div class="label" style="left:1084px;top:491px;">compare to θ</div>
+    <div class="label" style="left:1044px;top:610px;">unreliable: re-prompt</div>
+    <div class="label" style="left:1188px;top:585px;">reliable</div>
+
+    <div class="legend">
+      <b>Color key:</b>
+      <span class="pill pblue">prompt/query</span>
+      <span class="pill pgreen">triples/KB</span>
+      <span class="pill ppurple">explanation</span>
+      <span class="pill porange">score/decision</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shortcut Neuron Methodology</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #F8F9FA;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: #37474F;
+    }
+    .diagram-container {
+      position: relative;
+      width: 1200px;
+      height: 700px;
+      background: #F8F9FA;
+      display: grid;
+      grid-template-columns: 250px 500px 350px;
+      gap: 40px;
+      padding: 30px;
+    }
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      position: relative;
+      z-index: 2;
+    }
+    .col1 {
+      align-items: center;
+      justify-content: center;
+    }
+    .col2 {
+      align-items: center;
+      justify-content: center;
+    }
+    .col3 {
+      align-items: center;
+      justify-content: center;
+    }
+    .node {
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      text-align: center;
+      width: 100%;
+      max-width: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    .node-header {
+      font-weight: 700;
+      font-size: 16px;
+      color: #37474F;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .node-icon {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .model-blue {
+      background: #E3F2FD;
+      border: 2px solid #1E88E5;
+    }
+    .model-red {
+      background: #FFEBEE;
+      border: 2px solid #E53935;
+    }
+    .model-green {
+      background: #E8F5E9;
+      border: 2px solid #43A047;
+    }
+    .process-orange {
+      background: #FFF3E0;
+      border: 2px solid #FB8C00;
+    }
+    .result-purple {
+      background: #F3E5F5;
+      border: 2px solid #8E24AA;
+      border-style: dashed;
+    }
+    .eval-cyan {
+      background: #E0F7FA;
+      border: 2px solid #00ACC1;
+    }
+    .svg-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .edge-label {
+      font-size: 11px;
+      fill: #546E7A;
+      font-family: 'Inter', sans-serif;
+      text-anchor: middle;
+    }
+    .sub-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .flex-row {
+      display: flex;
+      flex-direction: row;
+      gap: 15px;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .flex-col {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      align-items: center;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+<div class="diagram-container">
+  <svg class="svg-layer" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#546E7A"/>
+      </marker>
+      <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#546E7A"/>
+      </marker>
+    </defs>
+    <!-- Edges will be drawn here via absolute coordinates relative to the container -->
+    <!-- E1: Vanilla -> Contaminated -->
+    <path d="M 155 180 L 155 230" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="165" y="210" class="edge-label">Fine-tune</text>
+    <!-- E2: Vanilla -> Uncontaminated -->
+    <path d="M 155 180 L 155 230" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <!-- Actually Vanilla is at top, both below. Let's adjust coordinates properly -->
+    <!-- Vanilla: center of col1 top approx (155, 120) -->
+    <!-- Contaminated: (155, 280) -->
+    <!-- Uncontaminated: (155, 440) -->
+    <path d="M 155 160 L 155 240" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="165" y="205" class="edge-label">Fine-tune</text>
+    <path d="M 155 160 L 155 400" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="165" y="285" class="edge-label">Fine-tune</text>
+
+    <!-- E3: Contaminated -> Comparative -->
+    <path d="M 220 280 L 320 280" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="270" y="270" class="edge-label">Activations</text>
+    <!-- E4: Uncontaminated -> Comparative -->
+    <path d="M 220 440 L 320 440" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="270" y="430" class="edge-label">Activations</text>
+
+    <!-- E5: Contaminated -> Causal -->
+    <path d="M 220 280 L 320 520" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="260" y="400" class="edge-label">Activations</text>
+    <!-- E6: Uncontaminated -> Causal -->
+    <path d="M 220 440 L 320 520" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="260" y="490" class="edge-label">Activations</text>
+
+    <!-- E7: Vanilla -> Causal (dashed) -->
+    <path d="M 220 120 L 320 520" stroke="#546E7A" stroke-width="2" stroke-dasharray="5,5" fill="none" marker-end="url(#arrowhead-dashed)"/>
+    <text x="250" y="320" class="edge-label">Patching Model</text>
+
+    <!-- E8: Comparative -> Shortcut -->
+    <path d="M 470 280 L 520 360" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="500" y="315" class="edge-label">Score S</text>
+    <!-- E9: Causal -> Shortcut -->
+    <path d="M 470 520 L 520 400" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="500" y="470" class="edge-label">Score C</text>
+
+    <!-- E10: Shortcut -> Patching -->
+    <path d="M 620 380 L 730 380" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="675" y="370" class="edge-label">Neuron Indices</text>
+
+    <!-- E11: Base -> Patching -->
+    <path d="M 880 200 L 880 320" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="895" y="265" class="edge-label">Clean Activations</text>
+    <!-- E12: Test -> Patching -->
+    <path d="M 880 440 L 880 380" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="895" y="415" class="edge-label">Contaminated</text>
+
+    <!-- E13: Patching -> Result -->
+    <path d="M 880 380 L 880 520" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="895" y="455" class="edge-label">Patched Output</text>
+  </svg>
+
+  <!-- Column 1: Model Setup -->
+  <div class="column col1" style="padding-top: 40px;">
+    <div class="node model-blue" style="margin-bottom: 40px;">
+      <div class="node-header">
+        <svg class="node-icon" viewBox="0 0 24 24" fill="#1E88E5"><circle cx="12" cy="12" r="10" stroke="#1E88E5" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="4" fill="#1E88E5"/></svg>
+        Vanilla Model M0
+      </div>
+    </div>
+    <div class="node model-red" style="margin-bottom: 40px;">
+      <div class="node-header">
+        <svg class="node-icon" viewBox="0 0 24 24" fill="#E53935"><circle cx="12" cy="12" r="10" stroke="#E53935" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="4" fill="#E53935"/></svg>
+        Contaminated M_con
+      </div>
+    </div>
+    <div class="node model-green">
+      <div class="node-header">
+        <svg class="node-icon" viewBox="0 0 24 24" fill="#43A047"><circle cx="12" cy="12" r="10" stroke="#43A047" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="4" fill="#43A047"/></svg>
+        Uncontaminated M_un
+      </div>
+    </div>
+  </div>
+
+  <!-- Column 2: Locate Shortcut Neurons -->
+  <div class="column col2" style="padding-top: 20px;">
+    <div class="sub-section" style="margin-bottom: 30px;">
+      <div class="node process-orange" style="max-width: 280px;">
+        <div class="node-header">
+          <svg class="node-icon" viewBox="0 0 24 24" fill="#FB8C00"><circle cx="12" cy="12" r="10" stroke="#FB8C00" stroke-width="2" fill="none"/><path d="M8 12 L16 12 M12 8 L12 16" stroke="#FB8C00" stroke-width="2"/></svg>
+          Comparative Analysis
+        </div>
+        <div style="font-size: 12px; color: #546E7A;">Calculate Avg. Distance</div>
+      </div>
+    </div>
+    <div class="node result-purple" style="max-width: 200px; margin: 20px 0;">
+      <div class="node-header">
+        <svg class="node-icon" viewBox="0 0 24 24" fill="#8E24AA"><polygon points="12,2 22,22 2,22" stroke="#8E24AA" stroke-width="2" fill="none"/><circle cx="12" cy="15" r="3" fill="#8E24AA"/></svg>
+        Shortcut Neurons
+      </div>
+    </div>
+    <div class="sub-section" style="margin-top: 30px;">
+      <div class="node process-orange" style="max-width: 280px;">
+        <div class="node-header">
+          <svg class="node-icon" viewBox="0 0 24 24" fill="#FB8C00"><circle cx="12" cy="12" r="10" stroke="#FB8C00" stroke-width="2" fill="none"/><path d="M8 8 L16 16 M16 8 L8 16" stroke="#FB8C00" stroke-width="2"/></svg>
+          Causal Analysis
+        </div>
+        <div style="font-size: 12px; color: #546E7A;">Dynamic Patching</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Column 3: Trustworthy Evaluation -->
+  <div class="column col3" style="padding-top: 40px;">
+    <div class="flex-row" style="gap: 20px; margin-bottom: 30px;">
+      <div class="node model-blue" style="max-width: 150px;">
+        <div class="node-header" style="font-size: 14px;">
+          <svg class="node-icon" viewBox="0 0 24 24" fill="#1E88E5"><circle cx="12" cy="12" r="10" stroke="#1E88E5" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="4" fill="#1E88E5"/></svg>
+          Base M0
+        </div>
+      </div>
+      <div class="node eval-cyan" style="max-width: 150px;">
+        <div class="node-header" style="font-size: 14px;">
+          <svg class="node-icon" viewBox="0 0 24 24" fill="#00ACC1"><circle cx="12" cy="12" r="10" stroke="#00ACC1" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="4" fill="#00ACC1"/></svg>
+          Test M_e
+        </div>
+      </div>
+    </div>
+    <div class="node eval-cyan" style="max-width: 220px; margin: 20px 0;">
+      <div class="node-header">
+        <svg class="node-icon" viewBox="0 0 24 24" fill="#00ACC1"><rect x="4" y="4" width="16" height="16" rx="2" stroke="#00ACC1" stroke-width="2" fill="none"/><path d="M8 12 L16 12 M12 8 L12 16" stroke="#00ACC1" stroke-width="2"/></svg>
+        Patching Operation
+      </div>
+    </div>
+    <div class="node eval-cyan" style="max-width: 220px; margin-top: 20px;">
+      <div class="node-header">
+        <svg class="node-icon" viewBox="0 0 24 24" fill="#00ACC1"><circle cx="12" cy="12" r="10" stroke="#00ACC1" stroke-width="2" fill="none"/><path d="M9 12 L15 12 M12 9 L12 15" stroke="#00ACC1" stroke-width="2"/></svg>
+        Trustworthy Result
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

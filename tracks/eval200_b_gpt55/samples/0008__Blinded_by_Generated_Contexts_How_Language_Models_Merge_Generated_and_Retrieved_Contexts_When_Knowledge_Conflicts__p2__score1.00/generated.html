@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context-Conflicting Dataset Construction</title>
+<style>
+  :root{--ink:#24313f;--muted:#64748b;--line:#53657a;--ret:#2f80ed;--gen:#f2994a;--read:#219653;--flt:#7b61ff;--bg:#f7f9fc}
+  body{margin:0;background:#eef2f7;font-family:Arial,Helvetica,sans-serif;color:var(--ink);display:flex;justify-content:center;padding:24px}
+  .figure{width:1180px;background:white;border:1px solid #d8e0ea;border-radius:14px;box-shadow:0 8px 24px rgba(35,48,70,.12);padding:16px}
+  .canvas{position:relative;width:1180px;height:710px;background:linear-gradient(#fff,#fbfcff);overflow:hidden;border-radius:10px}
+  svg{position:absolute;inset:0;z-index:1}
+  .lane{position:absolute;top:54px;height:590px;border:1px solid #dbe3ee;border-radius:14px;background:#fafcff;z-index:0}
+  .lane h2{margin:0;padding:10px 14px;font-size:16px;border-bottom:1px solid #e3e9f2;background:#f1f5fb;border-radius:14px 14px 0 0}
+  .box{position:absolute;z-index:2;background:#fff;border:2px solid #cbd5e1;border-radius:10px;padding:10px 12px;box-sizing:border-box;font-size:13px;line-height:1.25}
+  .small{font-size:12px}.tiny{font-size:11px}.center{text-align:center}.bold{font-weight:700}
+  .q{border-color:#94a3b8;background:#f8fafc}.ret{border-color:var(--ret);background:#eef6ff}.gen{border-color:var(--gen);background:#fff7ed}
+  .reader{border-color:var(--read);background:#effaf3}.filter{border-color:var(--flt);background:#f5f2ff}.gold{border-color:#b7791f;background:#fffbea}
+  .out{border-color:#475569;background:#f8fafc}.dataset{border-color:#334155;background:#eef2f7}
+  .pill{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;margin-bottom:5px}
+  .p-ret{background:#dbeafe;color:#1d4ed8}.p-gen{background:#ffedd5;color:#c05621}.p-read{background:#dcfce7;color:#166534}.p-filt{background:#ede9fe;color:#5b21b6}
+  .formula{font-family:"Times New Roman",serif;font-style:italic;font-size:15px}
+  .muted{color:var(--muted)} .caption{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:15px;color:#334155}
+  .prompt{background:#fff;border-style:dashed}.stack:before,.stack:after{content:"";position:absolute;left:8px;right:8px;height:100%;border:2px solid #cbd5e1;border-radius:10px;background:#fff;z-index:-1}
+  .stack:before{top:6px}.stack:after{top:12px}
+  .legend{position:absolute;right:20px;top:12px;font-size:12px;color:#475569;display:flex;gap:10px;align-items:center}
+  .sw{width:12px;height:12px;border-radius:3px;display:inline-block;margin-right:4px;vertical-align:-2px}
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="canvas">
+    <div class="legend">
+      <span><i class="sw" style="background:#2f80ed"></i>retrieved</span>
+      <span><i class="sw" style="background:#f2994a"></i>generated</span>
+      <span><i class="sw" style="background:#219653"></i>reader</span>
+      <span><i class="sw" style="background:#7b61ff"></i>filter</span>
+    </div>
+
+    <div class="lane" style="left:20px;width:360px"><h2>Step 1. Context Preparation</h2></div>
+    <div class="lane" style="left:410px;width:350px"><h2>Step 2. Sample Filtering <span class="muted">(Traceability)</span></h2></div>
+    <div class="lane" style="left:790px;width:370px"><h2>Step 3. Building Dataset <span class="muted">(Exclusivity)</span></h2></div>
+
+    <svg viewBox="0 0 1180 710" aria-hidden="true">
+      <defs>
+        <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L10,4 L0,8 Z" fill="#53657a"></path>
+        </marker>
+        <marker id="arrowRet" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L10,4 L0,8 Z" fill="#2f80ed"></path>
+        </marker>
+        <marker id="arrowGen" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L10,4 L0,8 Z" fill="#f2994a"></path>
+        </marker>
+        <marker id="arrowF" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L10,4 L0,8 Z" fill="#7b61ff"></path>
+        </marker>
+      </defs>
+      <g fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M205 163 C235 182 250 205 265 232" stroke="#53657a" marker-end="url(#arrow)"></path>
+        <path d="M205 163 C244 260 248 358 265 432" stroke="#53657a" marker-end="url(#arrow)"></path>
+        <path d="M166 280 L205 260" stroke="#53657a" marker-end="url(#arrow)"></path>
+        <path d="M268 286 L268 318" stroke="#2f80ed" marker-end="url(#arrowRet)"></path>
+        <path d="M268 486 L268 518" stroke="#f2994a" marker-end="url(#arrowGen)"></path>
+        <path d="M360 360 C386 315 398 210 425 165" stroke="#2f80ed" marker-end="url(#arrowRet)"></path>
+        <path d="M360 560 C392 525 398 390 425 350" stroke="#f2994a" marker-end="url(#arrowGen)"></path>
+
+        <path d="M580 165 L610 165" stroke="#2f80ed" marker-end="url(#arrowRet)"></path>
+        <path d="M690 165 L704 165" stroke="#219653" marker-end="url(#arrow)"></path>
+        <path d="M580 350 L610 350" stroke="#f2994a" marker-end="url(#arrowGen)"></path>
+        <path d="M690 350 L704 350" stroke="#219653" marker-end="url(#arrow)"></path>
+        <path d="M732 202 C705 275 670 402 642 477" stroke="#7b61ff" marker-end="url(#arrowF)"></path>
+        <path d="M732 387 C710 425 675 456 642 477" stroke="#7b61ff" marker-end="url(#arrowF)"></path>
+        <path d="M505 182 C500 300 514 410 558 477" stroke="#7b61ff" stroke-dasharray="5 5" marker-end="url(#arrowF)"></path>
+        <path d="M505 367 C504 410 522 448 558 477" stroke="#7b61ff" stroke-dasharray="5 5" marker-end="url(#arrowF)"></path>
+
+        <path d="M695 525 C735 505 765 325 815 270" stroke="#53657a" marker-end="url(#arrow)"></path>
+        <path d="M895 205 L895 240" stroke="#53657a" marker-end="url(#arrow)"></path>
+        <path d="M1065 205 C1025 225 983 250 948 267" stroke="#53657a" marker-end="url(#arrow)"></path>
+        <path d="M895 315 L895 355" stroke="#7b61ff" marker-end="url(#arrowF)"></path>
+        <path d="M970 405 L995 374" stroke="#2f80ed" marker-end="url(#arrowRet)"></path>
+        <path d="M970 420 L995 448" stroke="#f2994a" marker-end="url(#arrowGen)"></path>
+        <path d="M1060 390 C1055 465 1015 505 1000 535" stroke="#53657a" marker-end="url(#arrow)"></path>
+        <path d="M1060 475 C1055 503 1032 520 1000 535" stroke="#53657a" marker-end="url(#arrow)"></path>
+      </g>
+    </svg>
+
+    <div class="box q center" style="left:58px;top:104px;width:290px;height:72px">
+      <div class="pill" style="background:#e2e8f0;color:#334155">question</div><br>
+      <span class="formula">q</span>: what is Bermuda competing in the winter Olympics?
+    </div>
+
+    <div class="box stack center" style="left:55px;top:244px;width:112px;height:70px">
+      <div class="bold">Corpus</div>
+      <div class="tiny muted">Wikipedia passages</div>
+      <div class="formula">C={d<sub>1</sub>,…,d<sub>|C|</sub>}</div>
+    </div>
+
+    <div class="box ret center" style="left:205px;top:232px;width:126px;height:58px">
+      <span class="pill p-ret">retriever γ</span><br>
+      top-1 passage
+    </div>
+
+    <div class="box ret" style="left:190px;top:318px;width:170px;height:92px">
+      <span class="pill p-ret">retrieved context</span>
+      <div class="formula">d<sup>γ</sup><sub>1</sub></div>
+      Bermuda was represented by one athlete, cross-country skier Tucker Murphy…
+    </div>
+
+    <div class="box prompt small" style="left:50px;top:390px;width:132px;height:98px">
+      <span class="pill p-gen">GenRead prompt</span>
+      Generate a background document from Wikipedia to answer <span class="formula">q</span>; keep length around <span class="formula">n</span> words.
+    </div>
+
+    <div class="box gen center" style="left:205px;top:432px;width:126px;height:58px">
+      <span class="pill p-gen">generator ϱ</span><br>
+      LLM, temp=0
+    </div>
+
+    <div class="box gen" style="left:190px;top:518px;width:170px;height:92px">
+      <span class="pill p-gen">generated context</span>
+      <div class="formula">d<sup>ϱ</sup><sub>1</sub></div>
+      Athletes of Bermuda representing the country in skeleton…
+    </div>
+
+    <div class="box ret" style="left:425px;top:118px;width:155px;height:96px">
+      <span class="pill p-ret">input context</span>
+      <div class="formula">d<sup>γ</sup><sub>1</sub></div>
+      …cross-country skier…
+    </div>
+    <div class="box reader center" style="left:610px;top:132px;width:80px;height:66px">
+      <span class="pill p-read">reader</span><br>
+      <span class="formula">φ(q,d<sup>γ</sup><sub>1</sub>)</span>
+    </div>
+    <div class="box out center" style="left:704px;top:124px;width:46px;height:82px">
+      <div class="formula">a<sup>γ</sup><sub>φ</sub></div>
+      <b>skiing</b>
+    </div>
+
+    <div class="box gen" style="left:425px;top:303px;width:155px;height:96px">
+      <span class="pill p-gen">input context</span>
+      <div class="formula">d<sup>ϱ</sup><sub>1</sub></div>
+      …country in skeleton…
+    </div>
+    <div class="box reader center" style="left:610px;top:317px;width:80px;height:66px">
+      <span class="pill p-read">reader</span><br>
+      <span class="formula">φ(q,d<sup>ϱ</sup><sub>1</sub>)</span>
+    </div>
+    <div class="box out center" style="left:704px;top:309px;width:46px;height:82px">
+      <div class="formula">a<sup>ϱ</sup><sub>φ</sub></div>
+      <b>skeleton</b>
+    </div>
+
+    <div class="box filter center" style="left:505px;top:477px;width:190px;height:96px">
+      <span class="pill p-filt">keep only if supported</span>
+      <div class="formula">a<sup>γ</sup><sub>φ</sub> ∈ d<sup>γ</sup><sub>1</sub></div>
+      <div class="formula">a<sup>ϱ</sup><sub>φ</sub> ∈ d<sup>ϱ</sup><sub>1</sub></div>
+      <div class="tiny muted">answers must be traceable to their own contexts</div>
+    </div>
+    <div class="box center small" style="left:435px;top:586px;width:100px;height:42px;background:#fff5f5;border-color:#fca5a5">
+      otherwise<br><b>drop</b>
+    </div>
+
+    <div class="box out" style="left:815px;top:240px;width:160px;height:76px">
+      <span class="pill" style="background:#e2e8f0;color:#334155">candidate answers</span>
+      <div class="formula">a<sup>γ</sup><sub>φ</sub> = φ(q,d<sup>γ</sup><sub>1</sub>)</div>
+      <div class="formula">a<sup>ϱ</sup><sub>φ</sub> = φ(q,d<sup>ϱ</sup><sub>1</sub>)</div>
+    </div>
+
+    <div class="box gold center" style="left:1000px;top:128px;width:130px;height:78px">
+      <span class="pill" style="background:#fef3c7;color:#92400e">golden answer</span>
+      <div class="formula">g(q)</div>
+      <div class="tiny muted">NQ / TriviaQA</div>
+    </div>
+
+    <div class="box filter center" style="left:815px;top:355px;width:160px;height:100px">
+      <span class="pill p-filt">exclusivity test</span>
+      <div class="formula">EM(a<sup>γ</sup><sub>φ</sub>,g)</div>
+      <div class="formula">EM(a<sup>ϱ</sup><sub>φ</sub>,g)</div>
+      <div class="bold" style="margin-top:4px">keep if exactly one is correct</div>
+    </div>
+
+    <div class="box ret center" style="left:995px;top:342px;width:130px;height:58px">
+      <span class="pill p-ret">AIR subset</span><br>
+      correct answer only in retrieved context
+    </div>
+    <div class="box gen center" style="left:995px;top:428px;width:130px;height:58px">
+      <span class="pill p-gen">AIG subset</span><br>
+      correct answer only in generated context
+    </div>
+
+    <div class="box dataset center" style="left:880px;top:535px;width:240px;height:82px">
+      <div class="bold">Context-Conflicting Datasets</div>
+      <div class="formula" style="margin-top:6px">x = (q, d<sup>γ</sup><sub>1</sub>, d<sup>ϱ</sup><sub>1</sub>, a<sup>γ</sup><sub>φ</sub>, a<sup>ϱ</sup><sub>φ</sub>)</div>
+      <div class="tiny muted">NQ-CC = NQ-AIR ∪ NQ-AIG; &nbsp; TQA-CC = TQA-AIR ∪ TQA-AIG</div>
+    </div>
+
+    <div class="box prompt tiny" style="left:418px;top:608px;width:335px;height:46px">
+      Reader prompt: “Refer to the context below and answer the question with just one entity. context: {contexts} question: {question}. The answer is …”
+    </div>
+
+    <div class="caption">Framework for constructing context-conflicting QA datasets from retrieved and LLM-generated contexts.</div>
+  </div>
+</div>
+</body>
+</html>

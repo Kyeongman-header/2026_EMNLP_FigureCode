@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Methodology Figure Reconstruction</title>
+<style>
+  .diagram-root { width: 1200px; height: 880px; }
+  .block { 
+    fill: #FFFFFF; 
+    stroke: #CFD8DC; 
+    stroke-width: 1; 
+    rx: 6; 
+    ry: 6; 
+    font-family: 'Helvetica Neue', Arial, sans-serif; 
+  }
+  .data-source, .reconstruction-agent { fill: #E3F2FD; }
+  .dataset { fill: #BBDEFB; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.15)); }
+  .sft { fill: #C8E6C9; }
+  .oracle-sft { fill: #A5D6A7; }
+  .dpo { fill: #81C784; }
+  .model { fill: #FFF9C4; }
+  .prediction { fill: #FFE0B2; }
+  .accuracy-metric { fill: #FFCCBC; }
+  .wasserstein-metric { fill: #FFAB91; }
+  .formula-inset { fill: #F5F5F5; }
+  .label { 
+    fill: #212121; 
+    font-size: 14px; 
+    text-anchor: middle; 
+  }
+  .detail { 
+    fill: #212121; 
+    font-size: 12px; 
+    text-anchor: middle; 
+  }
+  .formula-text { 
+    fill: #212121; 
+    font-size: 10px; 
+    text-anchor: middle; 
+  }
+  .flow-arrow { 
+    fill: none; 
+    stroke: #90A4AE; 
+    stroke-width: 2; 
+    marker-end: url(#arrowhead); 
+  }
+</style>
+</head>
+<body>
+<svg class="diagram-root" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3" orient="auto">
+      <polygon points="0,0 0,6 9,3" fill="#90A4AE"/>
+    </marker>
+  </defs>
+
+  <!-- Data Source -->
+  <g class="band data-source" transform="translate(0,20)">
+    <rect x="300" y="0" width="600" height="80" class="block data-source"/>
+    <text x="600" y="40" class="label">Data Source (TESS)</text>
+  </g>
+
+  <!-- Reconstruction Agent -->
+  <g class="band reconstruction-agent" transform="translate(0,120)">
+    <rect x="300" y="0" width="600" height="80" class="block reconstruction-agent"/>
+    <text x="600" y="40" class="label">Reconstruction Agent (LLM-powered)</text>
+  </g>
+
+  <!-- Final Dataset -->
+  <g class="band dataset" transform="translate(0,220)">
+    <rect x="250" y="0" width="700" height="100" class="block dataset"/>
+    <text x="600" y="45" class="label">SOCSCI210 Dataset</text>
+    <text x="600" y="65" class="detail">2.9M responses • 1197 outcomes • 1194 conditions • 400k participants</text>
+  </g>
+
+  <!-- Finetuning Methods -->
+  <g class="band finetuning" transform="translate(0,340)">
+    <!-- SFT -->
+    <g class="col sft" transform="translate(60,0)">
+      <rect x="0" y="0" width="300" height="200" class="block sft"/>
+      <text x="150" y="80" class="label">Supervised Finetuning (SFT)</text>
+      <text x="150" y="100" class="detail">−E[log F′(r|q)]</text>
+    </g>
+    <!-- Oracle-SFT -->
+    <g class="col oracle-sft" transform="translate(420,0)">
+      <rect x="0" y="0" width="300" height="200" class="block oracle-sft"/>
+      <text x="150" y="80" class="label">SFT + Oracle Reasoning Traces</text>
+      <text x="150" y="100" class="detail">GPT-4o-mini rationales</text>
+    </g>
+    <!-- DPO -->
+    <g class="col dpo" transform="translate(780,0)">
+      <rect x="0" y="0" width="300" height="200" class="block dpo"/>
+      <text x="150" y="80" class="label">Contrastive Finetuning (DPO)</text>
+      <text x="150" y="100" class="detail">β-weighted log-odds</text>
+    </g>
+  </g>
+
+  <!-- Trained Model -->
+  <g class="band model" transform="translate(0,560)">
+    <rect x="350" y="0" width="500" height="80" class="block model"/>
+    <text x="600" y="40" class="label">Finetuned Model F′</text>
+  </g>
+
+  <!-- Prediction Engine -->
+  <g class="band prediction" transform="translate(0,660)">
+    <rect x="350" y="0" width="500" height="80" class="block prediction"/>
+    <text x="600" y="40" class="label">Prediction Engine</text>
+    <text x="600" y="60" class="detail">Input: (P, c, o) → Output: r̂</text>
+  </g>
+
+  <!-- Evaluation Metrics -->
+  <g class="band evaluation" transform="translate(0,760)">
+    <!-- Accuracy -->
+    <g class="col accuracy" transform="translate(240,0)">
+      <rect x="0" y="0" width="480" height="120" class="block accuracy-metric"/>
+      <text x="240" y="50" class="label">Individual Response Accuracy</text>
+      <text x="240" y="70" class="detail">Acc. = 1 − |F′−r|/(r_max−r_min)</text>
+    </g>
+    <!-- Wasserstein -->
+    <g class="col wasserstein" transform="translate(720,0)">
+      <rect x="0" y="0" width="480" height="120" class="block wasserstein-metric"/>
+      <text x="240" y="50" class="label">Distribution Alignment</text>
+      <text x="240" y="70" class="detail">Wasserstein distance (standardized [0,1])</text>
+    </g>
+  </g>
+
+  <!-- Formula Inset -->
+  <g class="band formula" transform="translate(0,900)">
+    <rect x="120" y="0" width="960" height="100" class="block formula-inset"/>
+    <text x="600" y="50" class="formula-text">Notes: r normalized per (c,o); lower Wasserstein = better alignment</text>
+  </g>
+
+  <!-- Arrows -->
+  <g class="arrows">
+    <!-- Data Source → Reconstruction Agent -->
+    <path class="flow-arrow" d="M600,100 V120"/>
+    <!-- Reconstruction Agent → Final Dataset -->
+    <path class="flow-arrow" d="M600,200 V220"/>
+    <!-- Final Dataset → SFT -->
+    <path class="flow-arrow" d="M425,320 H210 V340"/>
+    <!-- Final Dataset → Oracle-SFT -->
+    <path class="flow-arrow" d="M600,320 V340"/>
+    <!-- Final Dataset → DPO -->
+    <path class="flow-arrow" d="M775,320 H990 V340"/>
+    <!-- SFT → Model -->
+    <path class="flow-arrow" d="M210,540 H350 V560"/>
+    <!-- Oracle-SFT → Model -->
+    <path class="flow-arrow" d="M600,540 V560"/>
+    <!-- DPO → Model -->
+    <path class="flow-arrow" d="M990,540 H650 V560"/>
+    <!-- Model → Prediction -->
+    <path class="flow-arrow" d="M600,640 V660"/>
+    <!-- Prediction → Accuracy -->
+    <path class="flow-arrow" d="M470,740 H480 V760"/>
+    <!-- Prediction → Wasserstein -->
+    <path class="flow-arrow" d="M730,740 H720 V760"/>
+  </g>
+</svg>
+</body>
+</html>

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Moral Emotion Dataset & Political Participation Analysis Framework</title>
+  <style>
+    :root {
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-sub: #64748b;
+      
+      /* Stage Colors */
+      --stage1-primary: #0284c7;
+      --stage1-bg: #f0f9ff;
+      --stage1-border: #bae6fd;
+      
+      --stage2-primary: #7c3aed;
+      --stage2-bg: #f5f3ff;
+      --stage2-border: #ddd6fe;
+      
+      --stage3-primary: #059669;
+      --stage3-bg: #ecfdf5;
+      --stage3-border: #a7f3d0;
+      
+      --stage4-primary: #dc2626;
+      --stage4-bg: #fef2f2;
+      --stage4-border: #fecaca;
+      
+      /* Emotion Colors */
+      --color-condemning: #ef4444;
+      --color-suffering: #3b82f6;
+      --color-praising: #10b981;
+      --color-conscious: #f59e0b;
+      --color-neutral: #6b7280;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #e2e8f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .figure-container {
+      width: 1200px;
+      height: 675px;
+      background-color: var(--bg-color);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      position: relative;
+    }
+
+    /* Header styling */
+    .figure-header {
+      padding: 16px 24px;
+      background-color: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .figure-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .figure-title span {
+      background-color: #f1f5f9;
+      color: var(--text-muted);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .figure-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Main Pipeline Layout */
+    .pipeline-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 32px 1.1fr 32px 1fr 32px 1.1fr;
+      padding: 20px 24px;
+      align-items: stretch;
+      gap: 0;
+    }
+
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 100%;
+    }
+
+    /* Stage Header */
+    .stage-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid;
+    }
+
+    .stage-num {
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    /* Column Specific Colors */
+    .col-stage1 .stage-header { border-color: var(--stage1-primary); color: var(--stage1-primary); }
+    .col-stage1 .stage-num { background-color: var(--stage1-primary); }
+    
+    .col-stage2 .stage-header { border-color: var(--stage2-primary); color: var(--stage2-primary); }
+    .col-stage2 .stage-num { background-color: var(--stage2-primary); }
+
+    .col-stage3 .stage-header { border-color: var(--stage3-primary); color: var(--stage3-primary); }
+    .col-stage3 .stage-num { background-color: var(--stage3-primary); }
+
+    .col-stage4 .stage-header { border-color: var(--stage4-primary); color: var(--stage4-primary); }
+    .col-stage4 .stage-num { background-color: var(--stage4-primary); }
+
+    /* Card Styling */
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-body {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Stage 1 Elements */
+    .data-source-box {
+      background-color: var(--stage1-bg);
+      border: 1px solid var(--stage1-border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-top: 4px;
+    }
+    .source-tag {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 3px;
+      color: white;
+      display: inline-block;
+      margin-bottom: 4px;
+    }
+    .tag-kor { background-color: #0284c7; }
+    .tag-uk { background-color: #0f172a; }
+
+    /* Stage 2 Elements */
+    .annotation-split {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 8px;
+      flex: 1;
+    }
+    .anno-card {
+      border-left: 3px solid var(--stage2-primary);
+    }
+    .badge-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .emotion-badge {
+      font-size: 9px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: white;
+    }
+
+    /* Stage 3 Elements */
+    .model-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .model-item {
+      background: #f1f5f9;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .model-score {
+      color: var(--stage3-primary);
+      font-family: monospace;
+    }
+
+    /* Stage 4 Elements */
+    .regression-box {
+      background-color: var(--stage4-bg);
+      border: 1px solid var(--stage4-border);
+      border-radius: 6px;
+      padding: 8px;
+    }
+    .chart-container {
+      height: 85px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      margin-top: 6px;
+      position: relative;
+      padding: 4px;
+    }
+
+    /* Connector Columns */
+    .connector-col {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+    }
+    .connector-svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Footer / Caption */
+    .figure-footer {
+      background-color: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      padding: 12px 24px;
+      font-size: 11px;
+      color: var(--text-sub);
+      line-height: 1.5;
+      text-align: justify;
+    }
+
+    /* Icons */
+    .icon {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title">
+        Methodology Framework
+        <span>Moral Emotion & Political Participation</span>
+      </div>
+      <div class="figure-subtitle">
+        A pipeline for dataset construction, LLM-in-the-loop annotation, ensemble modeling, and regression analysis.
+      </div>
+    </div>
+
+    <!-- Main Pipeline -->
+    <div class="pipeline-grid">
+      
+      <!-- STAGE 1: DATA PREPARATION -->
+      <div class="stage-column col-stage1">
+        <div class="stage-header">
+          <div class="stage-num">1</div>
+          <div class="stage-title">Data Preparation</div>
+        </div>
+        
+        <div class="card" style="flex: 1; justify-content: space-between;">
+          <div>
+            <div class="card-title">
+              <svg class="icon" viewBox="0 0 24 24" style="color: var(--stage1-primary);"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.53c-.26-.81-1-1.4-1.9-1.4h-1v-3c0-.55-.45-1-1-1h-6v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.4z"/></svg>
+              Petition Archives
+            </div>
+            
+            <div class="data-source-box">
+              <span class="source-tag tag-kor">Korea (KOR)</span>
+              <div class="card-body">
+                <strong>459,447</strong> Petitions<br>
+                <strong>161.8M</strong> Signatures (2017-2022)
+              </div>
+            </div>
+
+            <div class="data-source-box" style="margin-top: 8px;">
+              <span class="source-tag tag-uk">United Kingdom (UK)</span>
+              <div class="card-body">
+                <strong>41,292</strong> Petitions<br>
+                <strong>47.5M</strong> Signatures (2020-2022)
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="background: #f8fafc; border-style: dashed; margin-top: 8px; padding: 8px;">
+            <div class="card-title" style="font-size: 11px;">
+              <svg class="icon" viewBox="0 0 24 24" style="color: #1da1f2;"><path d="M22.46 6c-.77.35-1.6.58-2.46.69.88-.53 1.56-1.37 1.88-2.38-.83.5-1.75.85-2.72 1.05C18.37 4.5 17.26 4 16 4c-2.35 0-4.27 1.92-4.27 4.29 0 .34.04.67.11.98C8.28 9.09 5.11 7.38 3 4.79c-.37.63-.58 1.37-.58 2.15 0 1.48.75 2.78 1.9 3.55-.7 0-1.35-.2-1.94-.53v.05c0 2.05 1.46 3.76 3.4 4.15-.36.1-.73.15-1.12.15-.27 0-.54-.03-.8-.08.54 1.68 2.1 2.9 3.95 2.94-1.44 1.13-3.26 1.8-5.23 1.8-.34 0-.67-.02-1-.06C2.18 20.36 4.48 21 6.9 21 14.8 21 19.14 14.46 19.14 8.78c0-.19 0-.37-.01-.56.84-.6 1.56-1.36 2.13-2.22z"/></svg>
+              Twitter API Extraction
+            </div>
+            <div class="card-body" style="font-size: 10px;">
+              Shared URLs & Endorsements:<br>
+              KOR: <strong>251,245</strong> | UK: <strong>853,222</strong> tweets
+            </div>
+          </div>
+
+          <div class="card" style="background: #f8fafc; border: 1px solid #e2e8f0; margin-top: 8px; padding: 6px 8px;">
+            <div class="card-title" style="font-size: 11px; color: var(--text-main);">Preprocessing</div>
+            <div class="card-body" style="font-size: 10px;">
+              Regex cleaning & Kiwi / PySBD tokenization.<br>
+              Yields: <strong>4.7M (KOR)</strong> & <strong>210K (UK)</strong> sentences.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONNECTOR 1 -> 2 -->
+      <div class="connector-col">
+        <svg class="connector-svg" viewBox="0 0 32 400">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#94a3b8"/>
+            </marker>
+          </defs>
+          <path d="M 2,120 L 20,120" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+          <path d="M 2,280 L 10,280 C 18,280 18,210 24,210 L 28,210" stroke="#cbd5e1" stroke-width="2" fill="none" stroke-dasharray="3,3" />
+          <path d="M 2,420 L 10,420 C 18,420 18,230 24,230 L 28,230" stroke="#cbd5e1" stroke-width="2" fill="none" stroke-dasharray="3,3" />
+          <circle cx="2" cy="120" r="3" fill="#94a3b8" />
+          <circle cx="2" cy="280" r="3" fill="#94a3b8" />
+          <circle cx="2" cy="420" r="3" fill="#94a3b8" />
+        </svg>
+      </div>
+
+      <!-- STAGE 2: DATA ANNOTATION -->
+      <div class="stage-column col-stage2">
+        <div class="stage-header">
+          <div class="stage-num">2</div>
+          <div class="stage-title">Data Annotation</div>
+        </div>
+
+        <div class="annotation-split">
+          <!-- Human Path -->
+          <div class="card anno-card" style="justify-content: center;">
+            <div class="card-title">
+              <svg class="icon" viewBox="0 0 24 24" style="color: var(--stage2-primary);"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+              Human Gold Standard
+            </div>
+            <div class="card-body">
+              • 700 sentences selected per country<br>
+              • 5 native annotators (Haidt's framework)<br>
+              • Majority vote (at least 3/5 agreement)<br>
+              <strong>Result: 640 KOR / 640 UK sentences</strong>
+            </div>
+          </div>
+
+          <!-- LLM Path -->
+          <div class="card anno-card" style="justify-content: center;">
+            <div class="card-title">
+              <svg class="icon" viewBox="0 0 24 24" style="color: var(--stage2-primary);"><path d="M19 2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 9h-4v4h-2v-4H7V9h4V5h2v4h4v2z"/></svg>
+              LLM-Based Annotation
+            </div>
+            <div class="card-body">
+              • Tested In-Context Learning vs. Fine-Tuning<br>
+              • <strong>Fine-tuned GPT-3.5</strong> selected (best cost/F1)<br>
+              • Labeled 50,000 sentences per country<br>
+              <strong>Result: 49,930 KOR / 49,896 UK sentences</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Final Dataset Box -->
+        <div class="card" style="background-color: #faf5ff; border: 1px solid #e9d5ff;">
+          <div class="card-title" style="font-size: 11px; color: var(--stage2-primary);">
+            Final Moral Emotion Dataset
+          </div>
+          <div class="badge-container">
+            <span class="emotion-badge" style="background-color: var(--color-condemning);">Other-Condemning</span>
+            <span class="emotion-badge" style="background-color: var(--color-suffering);">Other-Suffering</span>
+            <span class="emotion-badge" style="background-color: var(--color-praising);">Other-Praising</span>
+            <span class="emotion-badge" style="background-color: var(--color-conscious);">Self-Conscious</span>
+            <span class="emotion-badge" style="background-color: var(--color-neutral);">Neutral</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONNECTOR 2 -> 3 -->
+      <div class="connector-col">
+        <svg class="connector-svg" viewBox="0 0 32 400">
+          <path d="M 2,150 L 10,150 C 18,150 18,200 24,200 L 28,200" stroke="#cbd5e1" stroke-width="2" fill="none" stroke-dasharray="3,3" />
+          <path d="M 2,300 L 10,300 C 18,300 18,220 24,220 L 28,220" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+          <path d="M 2,410 L 10,410 C 18,410 18,240 24,240 L 28,240" stroke="#cbd5e1" stroke-width="2" fill="none" stroke-dasharray="3,3" />
+          <circle cx="2" cy="150" r="3" fill="#94a3b8" />
+          <circle cx="2" cy="300" r="3" fill="#94a3b8" />
+          <circle cx="2" cy="410" r="3" fill="#94a3b8" />
+        </svg>
+      </div>
+
+      <!-- STAGE 3: MODELING & INFERENCE -->
+      <div class="stage-column col-stage3">
+        <div class="stage-header">
+          <div class="stage-num">3</div>
+          <div class="stage-title">Modeling & Inference</div>
+        </div>
+
+        <div class="card" style="flex: 1; justify-content: space-between;">
+          <div>
+            <div class="card-title">
+              <svg class="icon" viewBox="0 0 24 24" style="color: var(--stage3-primary);"><path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L4.35 19.4c-.39.39-.39 1.02 0 1.41.39.39 1.02.39 1.41 0l1.9-1.9C9.22 19.58 10.57 20 12 20c4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 15c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/></svg>
+              Classifier Training
+            </div>
+            <div class="card-body">
+              Models trained on 50k GPT-labeled sentences, evaluated on Human Gold Standard.
+            </div>
+            
+            <div class="model-list">
+              <div class="model-item">
+                <span>BERT</span>
+                <span class="model-score">F1: .88 / .67</span>
+              </div>
+              <div class="model-item">
+                <span>RoBERTa</span>
+                <span class="model-score">F1: .87 / .71</span>
+              </div>
+              <div class="model-item">
+                <span>ELECTRA</span>
+                <span class="model-score">F1: .89 / .75</span>
+              </div>
+              <div class="model-item" style="border: 1px solid var(--stage3-border); background-color: var(--stage3-bg);">
+                <span>Weighted Ensemble</span>
+                <span class="model-score" style="font-weight: 800;">F1: .897 / .753</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="background-color: #f0fdf4; border: 1px solid #bbf7d0; margin-top: 8px;">
+            <div class="card-title" style="font-size: 11px; color: var(--stage3-primary);">
+              Inference & Scoring
+            </div>
+            <div class="card-body" style="font-size: 10px;">
+              Predict 6-dimensional moral emotion score vectors for the entire petition corpus:
+              <div style="font-family: monospace; background: white; padding: 4px; border-radius: 4px; margin-top: 4px; text-align: center; border: 1px solid #e2e8f0;">
+                [e<sub>1</sub>, e<sub>2</sub>, e<sub>3</sub>, e<sub>4</sub>, e<sub>5</sub>, e<sub>6</sub>] &in; [0, 1]<sup>6</sup>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONNECTOR 3 -> 4 -->
+      <div class="connector-col">
+        <svg class="connector-svg" viewBox="0 0 32 400">
+          <path d="M 2,220 L 20,220" stroke="#cbd5e1" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+          <circle cx="2" cy="220" r="3" fill="#94a3b8" />
+        </svg>
+      </div>
+
+      <!-- STAGE 4: POLITICAL PARTICIPATION ANALYSIS -->
+      <div class="stage-column col-stage4">
+        <div class="stage-header">
+          <div class="stage-num">4</div>
+          <div class="stage-title">Political Analysis</div>
+        </div>
+
+        <div class="card" style="flex: 1; justify-content: space-between;">
+          <div>
+            <div class="card-title">
+              <svg class="icon" viewBox="0 0 24 24" style="color: var(--stage4-primary);"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+              Negative Binomial Regression
+            </div>
+            <div class="card-body">
+              Estimating the impact of moral emotions on two forms of political support:
+            </div>
+            
+            <div class="regression-box" style="margin-top: 6px;">
+              <div style="font-size: 10px; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Dependent Variables:</div>
+              <div style="display: flex; justify-content: space-between; font-size: 10px;">
+                <span style="color: #ef4444; font-weight: 600;">1. Signatures (General)</span>
+                <span style="color: #3b82f6; font-weight: 600;">2. Shares (Active)</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card-title" style="font-size: 11px; margin-top: 4px;">
+              Key Finding: Opposing Trends
+            </div>
+            <div class="card-body" style="font-size: 10px;">
+              An increase in <strong>Other-Condemning</strong> emotion leads to fewer signatures but more social media shares.
+            </div>
+
+            <!-- Mini Chart Representation -->
+            <div class="chart-container">
+              <div style="position: absolute; top: 2px; left: 6px; font-size: 8px; color: var(--text-sub); font-weight: bold;">Other-Condemning Effect</div>
+              <svg width="100%" height="100%" viewBox="0 0 120 60" style="margin-top: 8px;">
+                <!-- Axes -->
+                <line x1="15" y1="5" x2="15" y2="50" stroke="#94a3b8" stroke-width="1"/>
+                <line x1="15" y1="50" x2="115" y2="50" stroke="#94a3b8" stroke-width="1"/>
+                
+                <!-- Labels -->
+                <text x="5" y="30" font-size="6" fill="#94a3b8" transform="rotate(-90 5 30)">Support</text>
+                <text x="50" y="58" font-size="6" fill="#94a3b8">Emotion Score</text>
+                
+                <!-- Red Line (General Support / Signatures) - Downward -->
+                <path d="M 20,15 L 110,45" stroke="#ef4444" stroke-width="2" fill="none" />
+                <text x="75" y="22" font-size="7" fill="#ef4444" font-weight="bold">Signatures (-)</text>
+                
+                <!-- Blue Line (Active Support / Shares) - Upward -->
+                <path d="M 20,40 L 110,15" stroke="#3b82f6" stroke-width="2" fill="none" />
+                <text x="75" y="42" font-size="7" fill="#3b82f6" font-weight="bold">Shares (+)</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer Caption -->
+    <div class="figure-footer">
+      <strong>Figure 1: Methodological Pipeline and Analysis Framework.</strong> 
+      We collect large-scale petition data and social media shares from Korea and the UK (Stage 1). 
+      We construct a high-quality dataset using a dual-path annotation strategy (Stage 2), combining human gold-standard labels with cost-effective fine-tuned GPT-3.5 annotations. 
+      We train open-source transformer models (Stage 3) to compute multi-label moral emotion scores. 
+      Finally, we perform negative binomial regression (Stage 4) to analyze how specific moral emotions differentially drive general support (signatures) versus active support (shares).
+    </div>
+
+  </div>
+
+</body>
+</html>
+```

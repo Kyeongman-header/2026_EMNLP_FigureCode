@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>DRAGIN Framework Architecture</title>
+  <style>
+    :root {
+      --bg-main: #f8fafc;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      
+      /* Component Colors */
+      --color-rind: #3b82f6;
+      --bg-rind: #eff6ff;
+      --border-rind: #bfdbfe;
+      
+      --color-qfs: #8b5cf6;
+      --bg-qfs: #f5f3ff;
+      --border-qfs: #ddd6fe;
+      
+      --color-retrieval: #10b981;
+      --bg-retrieval: #ecfdf5;
+      --border-retrieval: #a7f3d0;
+      
+      --color-llm: #f43f5e;
+      --bg-llm: #fff1f2;
+      --border-llm: #fecdd3;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #e2e8f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .figure-container {
+      width: 1000px;
+      height: 680px;
+      background-color: white;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Header Styling */
+    .figure-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid #e2e8f0;
+      background-color: #f8fafc;
+    }
+
+    .figure-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .figure-title span.tag {
+      font-size: 11px;
+      font-weight: 600;
+      background-color: #334155;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .figure-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Main Canvas Layout */
+    .canvas {
+      flex: 1;
+      position: relative;
+      display: grid;
+      grid-template-columns: 340px 310px 310px;
+      gap: 20px;
+      padding: 20px;
+      background-color: var(--bg-main);
+    }
+
+    /* Column / Module Containers */
+    .module-card {
+      background: white;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .module-card.rind { border-color: var(--border-rind); }
+    .module-card.qfs { border-color: var(--border-qfs); }
+    .module-card.retrieval { border-color: var(--border-retrieval); }
+
+    .module-header {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-top-left-radius: 7px;
+      border-top-right-radius: 7px;
+    }
+
+    .rind .module-header { background-color: var(--bg-rind); color: var(--color-rind); border-bottom-color: var(--border-rind); }
+    .qfs .module-header { background-color: var(--bg-qfs); color: var(--color-qfs); border-bottom-color: var(--border-qfs); }
+    .retrieval .module-header { background-color: var(--bg-retrieval); color: var(--color-retrieval); border-bottom-color: var(--border-retrieval); }
+
+    .module-body {
+      padding: 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 12px;
+    }
+
+    /* Inner Components */
+    .token-stream {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .token {
+      display: inline-block;
+      padding: 2px 4px;
+      margin: 1px;
+      border-radius: 3px;
+      background: white;
+      border: 1px solid #cbd5e1;
+    }
+
+    .token.active {
+      background-color: #fee2e2;
+      border-color: var(--color-llm);
+      font-weight: bold;
+      color: #b91c1c;
+    }
+
+    /* Math & Formula Blocks */
+    .formula-box {
+      background: #fafafa;
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .formula-box span.math {
+      font-family: "Times New Roman", Times, serif;
+      font-style: italic;
+      font-size: 14px;
+    }
+
+    /* Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .metric-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .metric-value {
+      font-size: 12px;
+      font-weight: 700;
+      font-family: monospace;
+    }
+
+    .rind .metric-value { color: var(--color-rind); }
+
+    /* Decision Block */
+    .decision-block {
+      border: 1px solid #fef08a;
+      background: #fef9c3;
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 11px;
+      color: #854d0e;
+    }
+
+    /* QFS Specifics */
+    .attention-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .attention-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+    }
+
+    .attention-item.selected {
+      background-color: #f3e8ff;
+      border-color: var(--border-qfs);
+      font-weight: 600;
+    }
+
+    .attention-bar {
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 3px;
+      width: 60px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .attention-bar-fill {
+      height: 100%;
+      background: var(--color-qfs);
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+
+    /* Query Box */
+    .query-box {
+      background: #faf5ff;
+      border: 1px solid var(--border-qfs);
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .query-tag {
+      font-size: 10px;
+      font-weight: bold;
+      background: var(--color-qfs);
+      color: white;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .query-text {
+      font-family: monospace;
+      font-weight: bold;
+      color: #5b21b6;
+    }
+
+    /* Retrieval & Continuation */
+    .doc-card {
+      background: white;
+      border: 1px solid var(--border-retrieval);
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 11px;
+      line-height: 1.3;
+      color: var(--text-muted);
+      position: relative;
+    }
+
+    .doc-card::before {
+      content: "Document";
+      position: absolute;
+      top: -6px;
+      left: 8px;
+      background: white;
+      padding: 0 4px;
+      font-size: 9px;
+      font-weight: bold;
+      color: var(--color-retrieval);
+    }
+
+    .llm-generation-box {
+      border: 1px solid var(--border-llm);
+      background: var(--bg-llm);
+      border-radius: 6px;
+      padding: 8px;
+    }
+
+    .llm-header {
+      font-size: 10px;
+      font-weight: bold;
+      color: var(--color-llm);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* SVG Connectors Overlay */
+    .svg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Step Badges */
+    .step-badge {
+      position: absolute;
+      top: -10px;
+      right: 10px;
+      background: #334155;
+      color: white;
+      font-size: 10px;
+      font-weight: bold;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid white;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title">
+        DRAGIN Framework Architecture
+        <span class="tag">Methodology</span>
+      </div>
+      <div class="figure-subtitle">
+        Real-time Information Needs Detection (RIND) & Self-Attention Query Formulation (QFS) for Dynamic RAG
+      </div>
+    </div>
+
+    <!-- Main Canvas -->
+    <div class="canvas">
+      
+      <!-- SVG Connectors -->
+      <svg class="svg-overlay" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+          </marker>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6" />
+          </marker>
+          <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#8b5cf6" />
+          </marker>
+          <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+          </marker>
+        </defs>
+
+        <!-- Flow 1: RIND Trigger to QFS -->
+        <path d="M 340 495 L 370 495 L 370 180 L 390 180" fill="none" stroke="#3b82f6" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-blue)" />
+        
+        <!-- Flow 2: QFS Query to Retrieval -->
+        <path d="M 670 495 L 700 495" fill="none" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arrow-purple)" />
+
+        <!-- Flow 3: Retrieval to LLM Generation -->
+        <path d="M 815 345 L 815 385" fill="none" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-green)" />
+
+        <!-- Flow 4: Loop back from LLM to RIND (Inference continuation) -->
+        <path d="M 815 555 L 815 585 L 180 585 L 180 185" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#arrow)" />
+      </svg>
+
+      <!-- COLUMN 1: RIND -->
+      <div class="module-card rind">
+        <div class="step-badge">1</div>
+        <div class="module-header">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+          RIND: Information Need Detection
+        </div>
+        <div class="module-body">
+          
+          <div>
+            <div style="font-weight: 600; margin-bottom: 4px; color: var(--text-muted);">Current LLM Generation Stream</div>
+            <div class="token-stream">
+              <span class="token">Einstein</span> <span class="token">secured</span> <span class="token">a</span> <span class="token active" title="Current Token (ti)">job</span> <span class="token" style="opacity: 0.5;">at</span> <span class="token" style="opacity: 0.5;">the</span>
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <span class="math">S<sub>RIND</sub>(t<sub>i</sub>) = H<sub>i</sub> &middot; a<sub>max</sub>(i) &middot; s<sub>i</sub></span>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-label" title="Entropy of probability distribution">Uncertainty<br>(H<sub>i</sub>)</div>
+              <div class="metric-value">1.35</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label" title="Max attention from subsequent tokens">Influence<br>(a<sub>max</sub>)</div>
+              <div class="metric-value">0.76</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label" title="Binary stopword filter">Semantic<br>(s<sub>i</sub>)</div>
+              <div class="metric-value">1</div>
+            </div>
+          </div>
+
+          <div style="text-align: center; margin: 2px 0;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+          </div>
+
+          <div class="formula-box" style="background: #f0fdf4; border-color: #bbf7d0;">
+            <span class="math">S<sub>RIND</sub> = 1.35 &times; 0.76 &times; 1 = 1.026</span>
+          </div>
+
+          <div class="decision-block">
+            <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Threshold Check</div>
+            <span class="math">S<sub>RIND</sub> (1.02) &gt; &theta; (0.5)</span>
+            <div style="color: #b91c1c; font-weight: 800; margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 4px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              TRIGGER RETRIEVAL
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- COLUMN 2: QFS -->
+      <div class="module-card qfs">
+        <div class="step-badge">2</div>
+        <div class="module-header">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          QFS: Query Formulation
+        </div>
+        <div class="module-body">
+          
+          <div>
+            <div style="font-weight: 600; margin-bottom: 4px; color: var(--text-muted);">Self-Attention Weights for <span style="font-family: monospace; color: var(--color-llm);">t<sub>i</sub></span></div>
+            <div class="attention-list">
+              <div class="attention-item selected">
+                <span>Einstein</span>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-family: monospace; font-size: 10px;">0.85</span>
+                  <div class="attention-bar"><div class="attention-bar-fill" style="width: 85%;"></div></div>
+                </div>
+              </div>
+              <div class="attention-item">
+                <span>was born</span>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-family: monospace; font-size: 10px;">0.12</span>
+                  <div class="attention-bar"><div class="attention-bar-fill" style="width: 12%;"></div></div>
+                </div>
+              </div>
+              <div class="attention-item selected">
+                <span>1903</span>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-family: monospace; font-size: 10px;">0.72</span>
+                  <div class="attention-bar"><div class="attention-bar-fill" style="width: 72%;"></div></div>
+                </div>
+              </div>
+              <div class="attention-item selected">
+                <span>secured</span>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-family: monospace; font-size: 10px;">0.91</span>
+                  <div class="attention-bar"><div class="attention-bar-fill" style="width: 91%;"></div></div>
+                </div>
+              </div>
+              <div class="attention-item selected">
+                <span>job</span>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-family: monospace; font-size: 10px;">0.95</span>
+                  <div class="attention-bar"><div class="attention-bar-fill" style="width: 95%;"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="text-align: center; margin: 2px 0;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+          </div>
+
+          <div class="formula-box" style="font-size: 11px; text-align: left; padding: 6px 10px;">
+            <div style="font-weight: bold; margin-bottom: 2px; color: var(--color-qfs);">QFS Selection Rules:</div>
+            1. Extract last-layer attention scores<br>
+            2. Select Top-N tokens with highest scores<br>
+            3. Re-order tokens to match original text
+          </div>
+
+          <div class="query-box">
+            <span class="query-tag">Query</span>
+            <span class="query-text">"Einstein 1903 secured job"</span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- COLUMN 3: RETRIEVAL & CONTINUATION -->
+      <div class="module-card retrieval">
+        <div class="step-badge">3</div>
+        <div class="module-header">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          Retrieval &amp; Continuation
+        </div>
+        <div class="module-body" style="gap: 10px;">
+          
+          <!-- DB / Search Block -->
+          <div style="display: flex; align-items: center; gap: 8px; background: #f0fdf4; border: 1px solid var(--border-retrieval); padding: 6px 10px; border-radius: 6px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-retrieval)" stroke-width="2">
+              <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+              <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path>
+            </svg>
+            <div>
+              <div style="font-weight: bold; font-size: 11px; color: #065f46;">External Knowledge Base</div>
+              <div style="font-size: 10px; color: var(--text-muted);">BM25 Search Engine</div>
+            </div>
+          </div>
+
+          <!-- Retrieved Docs -->
+          <div class="doc-card">
+            In 1903, Albert Einstein secured a stable job as a technical assistant at the <strong>Swiss Patent Office</strong> in Bern...
+          </div>
+
+          <div style="text-align: center; margin: -2px 0;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+          </div>
+
+          <!-- Truncation & Prompt Integration -->
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px; font-size: 11px;">
+            <div style="font-weight: bold; color: var(--text-muted); margin-bottom: 2px; font-size: 10px; text-transform: uppercase;">Prompt Integration</div>
+            <span style="color: #059669; font-weight: 600;">[Knowledge]</span> + <span style="color: #475569; font-weight: 600;">[Truncated Context]</span>
+          </div>
+
+          <!-- LLM Continuation -->
+          <div class="llm-generation-box">
+            <div class="llm-header">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="9"></line><line x1="9" y1="13" x2="15" y2="13"></line><line x1="9" y1="17" x2="13" y2="17"></line></svg>
+              LLM Continual Generation
+            </div>
+            <div style="font-size: 11px; line-height: 1.4;">
+              Einstein was born in Germany... In 1903, he secured a job at the <strong style="color: #b91c1c; background: #fee2e2; padding: 1px 3px; border-radius: 2px;">Swiss Patent Office</strong> in Bern. This position allowed him...
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>
+```

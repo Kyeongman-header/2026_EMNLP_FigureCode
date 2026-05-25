@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOCSCI210 LLM Finetuning Architecture</title>
+<style>
+  :root{
+    --ink:#111827; --muted:#6B7280; --border:#CBD5E1; --page:#F8FAFC; --card:#FFFFFF;
+    --green:#059669; --green-dark:#047857; --blue:#2563EB; --orange:#F97316; --purple:#7C3AED;
+  }
+  html,body{margin:0;background:#eef2f7;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);}
+  body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:18px;box-sizing:border-box;}
+  .socscillm-architecture{width:min(1600px,100%);aspect-ratio:1600/1040;background:var(--page);border-radius:22px;box-shadow:0 18px 55px rgba(15,23,42,.16);overflow:hidden;position:relative;}
+  svg{width:100%;height:100%;display:block;}
+  .band{stroke:#E2E8F0;stroke-width:1;}
+  .card{fill:#fff;stroke:var(--border);stroke-width:1.2;filter:url(#shadow);}
+  .accent{stroke-width:0}
+  .title{font-size:18px;font-weight:750;fill:var(--ink);}
+  .body{font-size:13px;font-weight:500;fill:var(--muted);}
+  .caption{font-size:11px;font-weight:650;fill:#64748B;}
+  .section{font-size:15px;font-weight:800;letter-spacing:1.2px;fill:#334155;}
+  .math{font-family:"STIX Two Text",Georgia,serif;font-size:19px;font-weight:700;fill:#0F172A;}
+  .formula{font-family:"STIX Two Text",Georgia,serif;font-size:20px;font-weight:650;fill:#0F172A;}
+  .pill{fill:#F1F5F9;stroke:#CBD5E1;stroke-width:1;}
+  .chiptext{font-size:12px;font-weight:700;fill:#475569;}
+  .stat{fill:#F0FDF4;stroke:#BBF7D0;stroke-width:1;}
+  .statval{font-size:19px;font-weight:800;fill:#047857;}
+  .statlab{font-size:11px;font-weight:650;fill:#64748B;}
+  .token{fill:#F8FAFC;stroke:#94A3B8;stroke-width:1.5;}
+  .tokenText{font-family:"STIX Two Text",Georgia,serif;font-size:21px;font-weight:750;fill:#0F172A;}
+  .tokenSub{font-size:10.5px;font-weight:650;fill:#64748B;}
+  .socket{fill:#fff;stroke:#94A3B8;stroke-width:2;}
+  .methodTitle{font-size:16px;font-weight:780;fill:#111827;}
+  .cue{font-size:13px;font-weight:600;fill:#64748B;}
+  .edge{fill:none;stroke:#334155;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow-dark);}
+  .pred{fill:none;stroke:#2563EB;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow-blue);}
+  .predThin{fill:none;stroke:#2563EB;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow-blue);}
+  .emp{fill:none;stroke:#F97316;stroke-width:3;stroke-dasharray:8 6;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow-orange);}
+  .train{fill:none;stroke:#7C3AED;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow-purple);}
+  .secondary{fill:none;stroke:#64748B;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow-muted);}
+  .icon{fill:none;stroke:#475569;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+</style>
+</head>
+<body>
+<div class="socscillm-architecture">
+<svg viewBox="0 0 1600 1040" role="img" aria-label="SOCSCI210 dataset construction, finetuning and evaluation pipeline">
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#0F172A" flood-opacity=".08"/>
+    </filter>
+    <marker id="arrow-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#334155"/></marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#2563EB"/></marker>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#F97316"/></marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#7C3AED"/></marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#64748B"/></marker>
+  </defs>
+
+  <g class="bg-bands-layer">
+    <rect class="band" x="40" y="50" width="1520" height="260" rx="24" fill="#ECFDF5" opacity=".45"/>
+    <rect class="band" x="40" y="320" width="1520" height="265" rx="24" fill="#EFF6FF" opacity=".45"/>
+    <rect class="band" x="40" y="595" width="1010" height="290" rx="24" fill="#F5F3FF" opacity=".45"/>
+    <rect class="band" x="1080" y="595" width="430" height="360" rx="24" fill="#FFF7ED" opacity=".45"/>
+  </g>
+
+  <g class="connectors-layer">
+    <path class="edge" d="M300 185 H350"/>
+    <path class="edge" d="M610 185 H660"/>
+    <path class="edge" d="M960 185 H1020"/>
+    <path class="edge" d="M1230 290 V318 H408 Q400 318 400 326 V340"/>
+    <path class="edge" d="M1230 290 V590 H1050 Q1030 590 1030 610 V646"/>
+    <path class="edge" d="M1230 590 H1050 Q1030 590 1030 610 V736"/>
+    <path class="edge" d="M1230 590 H1050 Q1030 590 1030 610 V826"/>
+    <path class="secondary" d="M660 386 H710 Q724 386 740 392"/>
+    <path class="secondary" d="M660 444 H740"/>
+    <path class="secondary" d="M660 502 H710 Q724 502 740 484"/>
+    <path class="pred" style="stroke-width:4" d="M990 445 H1060"/>
+    <path class="predThin" d="M1360 445 H1385"/>
+    <path class="pred" d="M1360 475 H1480 V720 H1450"/>
+    <path class="emp" d="M900 185 V575 H706 Q690 575 690 646 H730"/>
+    <path class="emp" d="M900 575 H690 V736 H730"/>
+    <path class="emp" d="M900 575 H690 V826 H730"/>
+    <path class="emp" d="M900 575 H1068 Q1088 575 1088 650 V735 H1120"/>
+    <path class="emp" d="M900 575 H1068 Q1088 575 1088 650 V826 H1120"/>
+    <path class="train" d="M1030 646 H1090 V610 H1120"/>
+    <path class="train" d="M1030 736 H1090 V610"/>
+    <path class="train" d="M1030 826 H1090 V610"/>
+    <path class="train" d="M1090 610 H1210 V555"/>
+    <path class="secondary" d="M1285 890 V908"/>
+  </g>
+
+  <g class="labels-layer">
+    <text class="section" x="70" y="72">DATASET CONSTRUCTION</text>
+    <text class="section" x="70" y="333">TASK FORMULATION &amp; INFERENCE</text>
+    <text class="section" x="70" y="610">FINETUNING OBJECTIVES</text>
+    <text class="section" x="1090" y="615">EVALUATION</text>
+  </g>
+
+  <g class="cards-layer">
+    <rect class="card" x="70" y="110" width="230" height="150" rx="18"/>
+    <rect x="70" y="110" width="230" height="6" rx="3" fill="#059669"/>
+    <text class="title" x="92" y="145">NSF TESS Studies</text>
+    <text class="body" x="92" y="168">peer-reviewed experiments</text>
+    <rect class="pill" x="97" y="184" width="176" height="24" rx="12"/><text class="chiptext" x="185" y="201" text-anchor="middle">psychology</text>
+    <rect class="pill" x="97" y="216" width="176" height="24" rx="12"/><text class="chiptext" x="185" y="233" text-anchor="middle">political science</text>
+    <rect class="pill" x="97" y="248" width="176" height="24" rx="12" transform="translate(0,-8)"/><text class="chiptext" x="185" y="257" text-anchor="middle">economics</text>
+
+    <rect class="card" x="350" y="105" width="260" height="160" rx="18"/>
+    <rect x="350" y="105" width="260" height="6" rx="3" fill="#0F766E"/>
+    <text class="title" x="372" y="140">Reconstruction Agent</text>
+    <rect class="pill" x="390" y="162" width="180" height="30" rx="15" fill="#CCFBF1" stroke="#99F6E4"/>
+    <text class="chiptext" x="480" y="182" text-anchor="middle" fill="#0F766E">OpenAI o4-mini-high</text>
+    <text class="body" x="372" y="218">parses source tables, stimuli,</text>
+    <text class="body" x="372" y="238">and responses into examples</text>
+
+    <rect class="card" x="660" y="95" width="300" height="180" rx="18"/>
+    <rect x="660" y="95" width="300" height="6" rx="3" fill="#0F766E"/>
+    <text class="title" x="682" y="130">{persona, stimuli, response}</text>
+    <g>
+      <rect class="token" x="692" y="154" width="60" height="48" rx="10"/><text class="tokenText" x="722" y="178" text-anchor="middle">P</text><text class="tokenSub" x="722" y="194" text-anchor="middle">persona</text>
+      <rect class="token" x="762" y="154" width="60" height="48" rx="10"/><text class="tokenText" x="792" y="178" text-anchor="middle">c</text><text class="tokenSub" x="792" y="194" text-anchor="middle">condition</text>
+      <rect class="token" x="832" y="154" width="60" height="48" rx="10"/><text class="tokenText" x="862" y="178" text-anchor="middle">o</text><text class="tokenSub" x="862" y="194" text-anchor="middle">outcome</text>
+      <rect class="token" x="902" y="154" width="60" height="48" rx="10"/><text class="tokenText" x="932" y="178" text-anchor="middle">r</text><text class="tokenSub" x="932" y="194" text-anchor="middle">response</text>
+    </g>
+    <text class="caption" x="735" y="226">original condition tag</text>
+    <path class="icon" d="M714 219 h12 l5 6 -5 6 h-12 z" stroke="#0F766E"/>
+
+    <rect class="card" x="1020" y="80" width="420" height="210" rx="18"/>
+    <rect x="1020" y="80" width="420" height="6" rx="3" fill="#047857"/>
+    <text class="title" x="1042" y="116">SOCSCI210 Dataset</text>
+    <text class="body" x="1042" y="138">reconstructed individual response tuples</text>
+    <g>
+      <rect class="stat" x="1042" y="155" width="180" height="46" rx="11"/><text class="statval" x="1056" y="180">210</text><text class="statlab" x="1056" y="194">studies</text>
+      <rect class="stat" x="1234" y="155" width="180" height="46" rx="11"/><text class="statval" x="1248" y="180">2.9M</text><text class="statlab" x="1248" y="194">individual responses</text>
+      <rect class="stat" x="1042" y="213" width="180" height="46" rx="11"/><text class="statval" x="1056" y="238">400,491</text><text class="statlab" x="1056" y="252">participants</text>
+      <rect class="stat" x="1234" y="213" width="180" height="46" rx="11"/><text class="statval" x="1248" y="238">1,197</text><text class="statlab" x="1248" y="252">outcomes</text>
+      <rect class="stat" x="1042" y="266" width="180" height="0" rx="0" opacity="0"/>
+      <text class="caption" x="1042" y="276">1,194 conditions · 5,998 unique stimuli</text>
+    </g>
+
+    <rect class="card" x="120" y="340" width="560" height="210" rx="18"/>
+    <rect x="120" y="340" width="560" height="6" rx="3" fill="#64748B"/>
+    <text class="title" x="142" y="376">Formal task</text>
+    <rect class="pill" x="142" y="394" width="500" height="36" rx="12" fill="#F8FAFC"/><text class="math" x="158" y="418">Person P</text><text class="body" x="254" y="418">= demographic attributes</text>
+    <rect class="pill" x="142" y="452" width="500" height="36" rx="12" fill="#F8FAFC"/><text class="math" x="158" y="476">Experiment E</text><text class="body" x="284" y="476">= [c₁…cⱼ], [o₁…oᵢ]</text>
+    <rect class="pill" x="142" y="510" width="500" height="30" rx="12" fill="#F8FAFC"/><text class="math" x="158" y="531">(P, c, o, r)</text><text class="body" x="278" y="531">training example; learn F(P,c,o) ⇒ r</text>
+
+    <rect class="card" x="740" y="360" width="250" height="170" rx="18"/>
+    <rect x="740" y="360" width="250" height="6" rx="3" fill="#2563EB"/>
+    <text class="title" x="766" y="397">Prompt q Builder</text>
+    <circle class="socket" cx="740" cy="392" r="8"/><text class="tokenText" x="766" y="438">P</text>
+    <circle class="socket" cx="740" cy="438" r="8"/><text class="tokenText" x="766" y="456">c</text>
+    <circle class="socket" cx="740" cy="484" r="8"/><text class="tokenText" x="766" y="493">o</text>
+    <rect class="pill" x="805" y="426" width="112" height="38" rx="13" fill="#DBEAFE" stroke="#93C5FD"/>
+    <text class="math" x="861" y="451" text-anchor="middle">q</text>
+    <text class="body" x="766" y="512">asks model to predict response</text>
+    <circle class="socket" cx="990" cy="445" r="8"/>
+
+    <rect class="card" x="1060" y="345" width="300" height="210" rx="18"/>
+    <rect x="1060" y="345" width="300" height="6" rx="3" fill="#2563EB"/>
+    <text class="title" x="1088" y="386">Finetuned LLM F′</text>
+    <text class="body" x="1088" y="410">simulates an individual participant</text>
+    <rect x="1090" y="438" width="240" height="42" rx="12" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <text class="formula" x="1210" y="466" text-anchor="middle">F′(P,c,o) ⇒ r̂</text>
+    <g class="icon" stroke="#2563EB">
+      <rect x="1148" y="498" width="124" height="26" rx="8"/>
+      <path d="M1170 498 v-10 h80 v10 M1185 524 v12 M1235 524 v12 M1185 536 h50"/>
+    </g>
+
+    <rect class="pill" x="1385" y="417" width="112" height="28" rx="14" fill="#DBEAFE" stroke="#93C5FD"/>
+    <text class="chiptext" x="1441" y="436" text-anchor="middle" fill="#1D4ED8">ordinal / binary</text>
+
+    <rect class="card" x="730" y="610" width="300" height="72" rx="16"/>
+    <rect x="730" y="610" width="300" height="5" rx="3" fill="#7C3AED"/>
+    <text class="methodTitle" x="750" y="640">Supervised Finetuning</text>
+    <text class="cue" x="750" y="663">min −log F′(r | q)</text>
+
+    <rect class="card" x="730" y="700" width="300" height="72" rx="16"/>
+    <rect x="730" y="700" width="300" height="5" rx="3" fill="#7C3AED"/>
+    <path d="M758 721 h21 l7 8 v26 h-28 z M779 721 v8 h7" fill="#F8FAFC" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round"/>
+    <text class="methodTitle" x="800" y="729">SFT + Oracle Reasoning</text>
+    <text class="cue" x="800" y="752">GPT-4o-mini traces → rationale + r</text>
+
+    <rect class="card" x="730" y="790" width="300" height="72" rx="16"/>
+    <rect x="730" y="790" width="300" height="5" rx="3" fill="#7C3AED"/>
+    <text class="methodTitle" x="750" y="818">DPO Preference Tuning</text>
+    <rect class="pill" x="750" y="831" width="86" height="24" rx="12" fill="#F5F3FF" stroke="#C4B5FD"/>
+    <text class="chiptext" x="793" y="848" text-anchor="middle" fill="#6D28D9">rpos</text>
+    <text x="848" y="849" font-size="18" font-weight="800" fill="#7C3AED">≻</text>
+    <rect class="pill" x="872" y="831" width="86" height="24" rx="12" fill="#F5F3FF" stroke="#C4B5FD"/>
+    <text class="chiptext" x="915" y="848" text-anchor="middle" fill="#6D28D9">rneg</text>
+
+    <rect class="card" x="1090" y="630" width="390" height="260" rx="18"/>
+    <rect x="1090" y="630" width="390" height="6" rx="3" fill="#F97316"/>
+    <text class="title" x="1114" y="670">Two-level Evaluation</text>
+    <rect class="pill" x="1130" y="642" width="92" height="24" rx="12" fill="#DBEAFE" stroke="#93C5FD"/>
+    <text class="chiptext" x="1176" y="659" text-anchor="middle" fill="#1D4ED8">predicted r̂</text>
+    <rect class="pill" x="1240" y="642" width="78" height="24" rx="12" fill="#FFEDD5" stroke="#FDBA74"/>
+    <text class="chiptext" x="1279" y="659" text-anchor="middle" fill="#C2410C">human r</text>
+
+    <rect class="card" x="1120" y="690" width="330" height="72" rx="15"/>
+    <text class="methodTitle" x="1184" y="719">Individual Response Accuracy</text>
+    <text class="math" x="1184" y="741" font-size="17">1 − |r̂−r|/(rmax−rmin)</text>
+    <text class="caption" x="1184" y="755">scale-normalized by rmax − rmin</text>
+    <circle cx="1155" cy="710" r="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+    <rect x="1144" y="719" width="22" height="14" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+    <rect x="1138" y="714" width="34" height="18" rx="4" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+    <path d="M1144 714 v6 M1149 714 v4 M1154 714 v6 M1159 714 v4 M1164 714 v6" stroke="#64748B" stroke-width="1.4"/>
+
+    <rect class="card" x="1120" y="785" width="330" height="82" rx="15"/>
+    <text class="methodTitle" x="1258" y="815">Distribution Alignment</text>
+    <text class="cue" x="1258" y="833">Wasserstein distance per (c,o)</text>
+    <text class="caption" x="1258" y="850">standardize distributions to [0,1]</text>
+    <rect x="1136" y="808" width="110" height="42" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <path d="M1140 840 H1242 M1160 810 V848 M1190 810 V848 M1220 810 V848" stroke="#E2E8F0" stroke-width="1"/>
+    <path d="M1142 840 C1154 832 1160 818 1174 822 C1189 827 1192 842 1205 836 C1218 830 1227 815 1240 820" fill="none" stroke="#2563EB" stroke-width="3" stroke-linecap="round"/>
+    <path d="M1142 838 C1155 828 1167 826 1178 831 C1191 837 1199 817 1211 816 C1224 815 1230 835 1240 834" fill="none" stroke="#F97316" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="1262" cy="862" r="4" fill="#2563EB"/><text class="caption" x="1272" y="866">predicted</text>
+    <circle cx="1332" cy="862" r="4" fill="#F97316"/><text class="caption" x="1342" y="866">empirical</text>
+
+    <rect class="pill" x="1208" y="908" width="180" height="32" rx="16" fill="#FFEDD5" stroke="#FDBA74"/>
+    <text class="chiptext" x="1298" y="929" text-anchor="middle" fill="#C2410C">study avg → global avg</text>
+  </g>
+
+  <g class="annotations-layer">
+    <text class="caption" x="912" y="570" fill="#F97316">ground-truth human response r</text>
+    <text class="caption" x="1244" y="604" fill="#047857">training examples</text>
+    <text class="caption" x="1120" y="598" fill="#7C3AED">objective updates F′</text>
+  </g>
+</svg>
+</div>
+</body>
+</html>

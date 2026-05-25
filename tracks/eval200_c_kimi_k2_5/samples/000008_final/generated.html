@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Architecture: Context-Conflicting QA Study</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F8FAFC; color: #1E293B; line-height: 1.5; }
+.system-architecture { max-width: 1200px; margin: 0 auto; padding: 48px 32px; background: #FFFFFF; }
+.section-title { font-size: 18px; font-weight: 600; color: #0F172A; margin-bottom: 24px; text-align: center; }
+.layer { margin-bottom: 64px; }
+
+/* Figure 2: Three Approaches */
+.approaches-comparison { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; align-items: start; }
+.approach-card { width: 360px; min-height: 280px; padding: 24px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.approach-card.retrieval { background: #DBEAFE; border: 2px solid #3B82F6; box-shadow: 0 2px 4px rgba(59,130,246,0.1); }
+.approach-card.generation { background: #D1FAE5; border: 2px solid #10B981; box-shadow: 0 2px 4px rgba(16,185,129,0.1); }
+.approach-card.hybrid { background: #EDE9FE; border: 2px solid #8B5CF6; box-shadow: 0 4px 6px rgba(139,92,246,0.15); }
+.approach-title { font-size: 16px; font-weight: 600; color: #0F172A; }
+.approach-desc { font-size: 13px; color: #475569; text-align: center; line-height: 1.6; }
+.component-box { width: 140px; height: 72px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; }
+.component-retriever { background: #DBEAFE; border: 2px solid #3B82F6; color: #1E40AF; }
+.component-generator { background: #D1FAE5; border: 2px solid #10B981; color: #065F46; }
+.component-reader { background: #EDE9FE; border: 2px solid #8B5CF6; color: #5B21B6; font-weight: 600; }
+.math-var { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 14px; }
+sub { font-size: 0.75em; vertical-align: sub; position: relative; top: 2px; }
+
+/* Figure 3: Answer Tracing */
+.answer-tracing { width: 100%; max-width: 1000px; margin: 0 auto; }
+.tracing-grid { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto; gap: 24px; align-items: center; }
+.tracing-col { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.tracing-center { grid-column: 2; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.context-box { width: 180px; min-height: 100px; padding: 16px; border-radius: 4px; border: 1px dashed; background: #FFFFFF; font-size: 13px; }
+.context-retrieved { border-color: #3B82F6; color: #1E40AF; }
+.context-generated { border-color: #10B981; color: #065F46; }
+.context-hybrid { border: 2px solid #8B5CF6; border-style: solid; color: #5B21B6; }
+.answer-output { padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 500; margin-top: 8px; }
+.answer-single-ret { background: #DBEAFE; color: #1E40AF; border: 2px solid #3B82F6; }
+.answer-single-gen { background: #D1FAE5; color: #065F46; border: 2px solid #10B981; }
+.answer-hybrid { background: #EDE9FE; color: #5B21B6; border: 2px solid #8B5CF6; }
+.tracing-label { font-size: 12px; color: #64748B; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+
+/* Figure 4: Dataset Pipeline */
+.dataset-pipeline { display: flex; flex-direction: row; justify-content: space-between; gap: 48px; position: relative; }
+.pipeline-step { width: 320px; min-height: 400px; position: relative; display: flex; flex-direction: column; align-items: center; }
+.step-number { width: 48px; height: 48px; border-radius: 50%; background: #0F172A; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+.step-title { font-size: 15px; font-weight: 600; color: #0F172A; margin-bottom: 16px; text-align: center; }
+.step-content { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.gate { width: 100px; height: 100px; transform: rotate(45deg); display: flex; align-items: center; justify-content: center; margin: 16px 0; }
+.gate-traceability { background: #FEF3C7; border: 2px solid #D97706; }
+.gate-exclusivity { background: #FEE2E2; border: 2px solid #DC2626; }
+.gate-text { transform: rotate(-45deg); font-size: 11px; font-weight: 600; text-align: center; line-height: 1.3; }
+.gate-traceability .gate-text { color: #92400E; }
+.gate-exclusivity .gate-text { color: #991B1B; }
+.dataset-output { width: 100%; padding: 16px; border-radius: 8px; margin-top: 16px; }
+.dataset-aig { border-left: 4px solid #10B981; background: #F0FDF4; }
+.dataset-air { border-left: 4px solid #3B82F6; background: #EFF6FF; }
+.output-badge { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 8px; }
+.badge-aig { background: #D1FAE5; color: #065F46; }
+.badge-air { background: #DBEAFE; color: #1E40AF; }
+.output-desc { font-size: 12px; color: #475569; line-height: 1.5; }
+
+/* SVG Connectors */
+.flow-connector { position: absolute; overflow: visible; pointer-events: none; }
+.connector-line { stroke: #64748B; stroke-width: 2px; fill: none; }
+.arrow-marker { fill: #64748B; }
+
+/* Pipeline connector line */
+.pipeline-connector { position: absolute; height: 2px; background: #CBD5E1; top: 60px; left: 160px; right: 160px; z-index: 0; }
+
+/* Responsive */
+@media (max-width: 1024px) {
+.approaches-comparison { grid-template-columns: 1fr; }
+.approach-card { width: 100%; }
+.dataset-pipeline { flex-direction: column; align-items: center; }
+.pipeline-step { width: 100%; max-width: 400px; }
+.pipeline-connector { display: none; }
+.tracing-grid { grid-template-columns: 1fr; }
+.tracing-center { grid-column: 1; order: -1; }
+}
+</style>
+</head>
+<body>
+<article class="system-architecture">
+
+<!-- Layer 1: Figure 2 - Three QA Approaches -->
+<section class="layer" id="fig2">
+<h2 class="section-title">Figure 2: Three QA System Paradigms</h2>
+<div class="approaches-comparison">
+<div class="approach-card retrieval">
+<div class="approach-title">Retrieval-Augmented</div>
+<div class="component-box component-retriever"><span class="math-var">γ</span> Retriever</div>
+<svg class="flow-connector" width="40" height="60" style="position:static;"><defs><marker id="arr1" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" class="arrow-marker"/></marker></defs><path d="M20,0 L20,50" class="connector-line" marker-end="url(#arr1)"/></svg>
+<div class="component-box component-reader"><span class="math-var">φ</span> Reader</div>
+<div class="approach-desc">Retrieves documents from static corpus <span class="math-var">C</span> and conditions answer generation on retrieved contexts</div>
+</div>
+<div class="approach-card generation">
+<div class="approach-title">Generation-Augmented</div>
+<div class="component-box component-generator"><span class="math-var">ϱ</span> Generator</div>
+<svg class="flow-connector" width="40" height="60" style="position:static;"><defs><marker id="arr2" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" class="arrow-marker"/></marker></defs><path d="M20,0 L20,50" class="connector-line" marker-end="url(#arr2)"/></svg>
+<div class="component-box component-reader"><span class="math-var">φ</span> Reader</div>
+<div class="approach-desc">Generates contexts from parametric knowledge without external retrieval</div>
+</div>
+<div class="approach-card hybrid">
+<div class="approach-title">Hybrid Approach</div>
+<div style="display:flex;gap:16px;">
+<div class="component-box component-retriever"><span class="math-var">γ</span></div>
+<div class="component-box component-generator"><span class="math-var">ϱ</span></div>
+</div>
+<svg class="flow-connector" width="120" height="40" style="position:static;"><defs><marker id="arr3" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" class="arrow-marker"/></marker></defs><path d="M30,0 L60,30 M90,0 L60,30" class="connector-line" marker-end="url(#arr3)"/></svg>
+<div class="component-box component-reader"><span class="math-var">φ</span> Reader</div>
+<div class="approach-desc">Combines retrieved and generated contexts, enabling conflict study between knowledge sources</div>
+</div>
+</div>
+</section>
+
+<!-- Layer 2: Figure 3 - Answer Tracing Task -->
+<section class="layer" id="fig3">
+<h2 class="section-title">Figure 3: Answer Tracing Task Mechanism</h2>
+<div class="answer-tracing">
+<div class="tracing-grid">
+<!-- Left: Single Retrieved Context -->
+<div class="tracing-col">
+<div class="tracing-label">Single-Context Input</div>
+<div class="context-box context-retrieved">
+<strong>Retrieved Context</strong><br>
+<span class="math-var">d</span><sub>1</sub><sup><span class="math-var">γ</span></sup> from <span class="math-var">C</span>
+</div>
+<svg width="40" height="60"><defs><marker id="arr4" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" class="arrow-marker"/></marker></defs><path d="M20,0 L20,50" class="connector-line" marker-end="url(#arr4)"/></svg>
+<div class="answer-output answer-single-ret"><span class="math-var">a</span><sub>1</sub><sup><span class="math-var">γ</span></sup></div>
+</div>
+
+<!-- Center: Hybrid Reader -->
+<div class="tracing-center">
+<div class="tracing-label">Question</div>
+<div style="padding:16px 32px;background:#F1F5F9;border-radius:8px;font-weight:500;"><span class="math-var">q</span></div>
+<svg width="60" height="40" style="margin:8px 0;"><defs><marker id="arr5" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" class="arrow-marker"/></marker><marker id="arr6" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" class="arrow-marker"/></marker></defs><path d="M30,0 L10,30" class="connector-line" marker-end="url(#arr5)"/><path d="M30,0 L50,30" class="connector-line" marker-end="url(#arr6)"/></svg>
+<div class="component-box component-reader" style="width:160px;height:80px;"><span class="math-var">φ</span> Reader<br><small>Merged Processing</small></div>
+<svg width="60" height="40" style="margin:8px 0;"><defs><marker id="arr7" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" class="arrow-marker"/></marker></defs><path d="M30,0 L30,30" class="connector-line" marker-end="url(#arr7)"/></svg>
+<div class="context-box context-hybrid" style="min-height:120px;">
+<strong>Merged Contexts</strong><br>
+{<span class="math-var">d</span><sub>1</sub><sup><span class="math-var">γ</span></sup>, <span class="math-var">d</span><sub>1</sub><sup><span class="math-var">ϱ</span></sup>}<br>
+<small style="color:#64748B;">Parallel derivation for conflict detection</small>
+</div>
+<svg width="60" height="40" style="margin:8px 0;"><defs><marker id="arr8" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" class="arrow-marker"/></marker></defs><path d="M30,0 L30,30" class="connector-line" marker-end="url(#arr8)"/></svg>
+<div class="answer-output answer-hybrid"><span class="math-var">a</span><sub>hybrid</sub></div>
+</div>
+
+<!-- Right: Single Generated Context -->
+<div class="tracing-col">
+<div class="tracing-label">Single-Context Input</div>
+<div class="context-box context-generated">
+<strong>Generated Context</strong><br>
+<span class="math-var">d</span><sub>1</sub><sup><span class="math-var">ϱ</span></sup> from <span class="math-var">ϱ</span>(<span class="math-var">q</span>)
+</div>
+<svg width="40" height="60"><defs><marker id="arr9" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" class="arrow-marker"/></marker></defs><path d="M20,0 L20,50" class="connector-line" marker-end="url(#arr9)"/></svg>
+<div class="answer-output answer-single-gen"><span class="math-var">a</span><sub>1</sub><sup><span class="math-var">ϱ</span></sup></div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Layer 3: Figure 4 - Dataset Construction Pipeline -->
+<section class="layer" id="fig4">
+<h2 class="section-title">Figure 4: Context-Conflicting Dataset Construction Pipeline</h2>
+<div class="dataset-pipeline">
+<div class="pipeline-connector"></div>
+
+<!-- Step 1: Context Preparation -->
+<div class="pipeline-step">
+<div class="step-number">1</div>
+<div class="step-title">Context Preparation</div>
+<div class="step-content">
+<div class="context-box context-retrieved" style="width:200px;">
+<strong>Static Corpus</strong><br>
+<span class="math-var">C</span> = {<span class="math-var">d</span><sub>1</sub>, <span class="math-var">d</span><sub>2</sub>, ..., <span class="math-var">d</span><sub><span class="math-var">n</span></sub>}
+</div>
+<svg width="40" height="40" style="margin:8px 0;"><defs><marker id="arr10" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" class="arrow-marker"/></marker></defs><path d="M20,0 L20,30" class="connector-line" marker-end="url(#arr10)"/></svg>
+<div style="display:flex;gap:12px;">
+<div class="component-box component-retriever" style="width:100px;height:56px;font-size:12px;"><span class="math-var">γ</span></div>
+<div class="component-box component-generator" style="width:100px;height:56px;font-size:12px;"><span class="math-var">ϱ</span></div>
+</div>
+<div style="font-size:12px;color:#64748B;margin-top:8px;">Parallel retrieval & generation</div>
+</div>
+</div>
+
+<!-- Step 2: Sample Filtering -->
+<div class="pipeline-step">
+<div class="step-number">2</div>
+<div class="step-title">Sample Filtering</div>
+<div class="step-content">
+<div class="gate gate-traceability">
+<div class="gate-text">Traceability<br>Check</div>
+</div>
+<div style="font-size:11px;color:#92400E;text-align:center;margin-bottom:16px;">Verify answer provenance</div>
+<svg width="40" height="40"><defs><marker id="arr11" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" class="arrow-marker"/></marker></defs><path d="M20,0 L20,30" class="connector-line" marker-end="url(#arr11)"/></svg>
+<div class="gate gate-exclusivity">
+<div class="gate-text">Exclusivity<br>Check</div>
+</div>
+<div style="font-size:11px;color:#991B1B;text-align:center;">Ensure non-overlapping support</div>
+</div>
+</div>
+
+<!-- Step 3: Building Dataset -->
+<div class="pipeline-step">
+<div class="step-number">3</div>
+<div class="step-title">Building Dataset</div>
+<div class="step-content">
+<div class="dataset-output dataset-aig">
+<span class="output-badge badge-aig">AIG</span>
+<div class="output-desc"><strong>Answer Inconsistency with Ground-truth</strong><br>Retrieved & generated contexts support different answers; one matches ground truth</div>
+</div>
+<div class="dataset-output dataset-air">
+<span class="output-badge badge-air">AIR</span>
+<div class="output-desc"><strong>Answer Inconsistency without Reference</strong><br>Conflicting answers from both sources; no reliable ground truth available</div>
+</div>
+</div>
+</div>
+
+</div>
+</section>
+
+</article>
+</body>
+</html>

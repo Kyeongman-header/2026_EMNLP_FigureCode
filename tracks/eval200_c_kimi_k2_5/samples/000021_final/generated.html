@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Latent Multi-Hop Reasoning Architecture</title>
+<style>
+:root {
+  --bg: #FFFFFF;
+  --text-primary: #212121;
+  --text-secondary: #616161;
+  --blue-50: #E3F2FD;
+  --blue-700: #1976D2;
+  --blue-800: #1565C0;
+  --orange-50: #FFF3E0;
+  --orange-700: #F57C00;
+  --purple-50: #F3E5F5;
+  --purple-700: #7B1FA2;
+  --green-50: #E8F5E9;
+  --green-700: #388E3C;
+  --green-500: #4CAF50;
+  --green-300: #81C784;
+  --grey-50: #FAFAFA;
+  --grey-500: #9E9E9E;
+  --grey-700: #616161;
+  --grey-800: #424242;
+  --red-700: #D32F2F;
+  --red-100: #FFCDD2;
+  --amber-100: #FFECB3;
+  --amber-500: #FFC107;
+  --teal-700: #00796B;
+  --layer-l-y: 380px;
+  --bridge-x: 536px;
+  --bridge-y: 300px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 20px;
+}
+
+.architecture-diagram {
+  width: 1200px;
+  height: 900px;
+  position: relative;
+  background: var(--bg);
+  padding: 24px;
+  overflow: hidden;
+}
+
+.diagram-title {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  text-align: center;
+  margin-bottom: 16px;
+  color: var(--text-primary);
+}
+
+.diagram-grid {
+  display: grid;
+  grid-template-columns: 320px 480px 400px;
+  gap: 32px;
+  height: calc(100% - 60px);
+  position: relative;
+}
+
+.domain-section {
+  position: relative;
+}
+
+/* Input Domain */
+.input-domain {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 60px;
+}
+
+.triplet-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.triplet-fact {
+  width: 72px;
+  height: 36px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-family: 'Courier New', monospace;
+  background: var(--purple-50);
+  border: 1px solid var(--purple-700);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.triplet-fact:first-child { align-self: flex-start; }
+.triplet-fact:last-child { align-self: flex-end; }
+
+.prompt-card {
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 12px;
+  position: relative;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.prompt-card--onehop {
+  background: var(--blue-50);
+  border: 1px solid var(--blue-700);
+  height: 140px;
+}
+
+.prompt-card--twohop {
+  background: var(--orange-50);
+  border: 1px solid var(--orange-700);
+  height: 180px;
+}
+
+.prompt-type {
+  display: block;
+  font-family: 'Times New Roman', serif;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--blue-800);
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.prompt-card--twohop .prompt-type { color: var(--orange-700); }
+
+.descriptive-mention {
+  background: var(--amber-100);
+  border: 2px solid var(--amber-500);
+  border-radius: 4px;
+  padding: 2px 8px;
+  position: absolute;
+  top: 60px;
+  left: 20px;
+  font-size: 11px;
+}
+
+/* Transformer Domain */
+.transformer-domain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 40px;
+}
+
+.transformer__stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.transformer__layer {
+  width: 160px;
+  height: 48px;
+  background: var(--grey-50);
+  border: 1px solid var(--grey-500);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  position: relative;
+}
+
+.transformer__layer--extraction-point {
+  height: 64px;
+  background: var(--green-50);
+  border: 2px solid var(--green-700);
+  margin: 8px 0;
+}
+
+.hidden-state-indicator {
+  position: absolute;
+  right: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 32px;
+  background: linear-gradient(to bottom, var(--green-500), var(--green-300));
+  border-radius: 2px;
+}
+
+/* Metrics Domain */
+.metrics-domain {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 20px;
+}
+
+.metric-panel {
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.metric-panel--entrec {
+  background: var(--green-50);
+  border-left: 4px solid var(--green-700);
+  height: 280px;
+}
+
+.metric-panel--cnstscore {
+  background: #E0F2F1;
+  border-left: 4px solid var(--teal-700);
+  height: 320px;
+}
+
+.metric-header {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--grey-800);
+  margin-bottom: 12px;
+  padding-left: 8px;
+}
+
+.metric-flow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.math-box {
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-family: 'Times New Roman', serif;
+  font-size: 13px;
+  font-style: italic;
+  background: white;
+  border: 1px solid var(--grey-500);
+}
+
+.math-box--layernorm { width: 80px; height: 40px; display: flex; align-items: center; justify-content: center; }
+
+.projection-matrix {
+  width: 60px;
+  height: 60px;
+}
+
+.flow-arrow {
+  width: 24px;
+  height: 2px;
+  background: var(--grey-800);
+  position: relative;
+}
+
+.flow-arrow::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -3px;
+  width: 0;
+  height: 0;
+  border-left: 8px solid var(--grey-800);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+
+.logsoftmax-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--green-50);
+  border: 2px solid var(--green-700);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+}
+
+.token-index {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.metric-value {
+  display: block;
+  margin-top: 12px;
+  font-family: 'Times New Roman', serif;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--blue-800);
+  font-weight: 600;
+}
+
+/* Distribution curves */
+.distribution-comparison {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.distribution-pair {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.distribution-curve {
+  width: 120px;
+  height: 50px;
+}
+
+.cross-entropy-box {
+  width: 100px;
+  height: 60px;
+  background: white;
+  border: 1px solid var(--grey-500);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  gap: 4px;
+}
+
+/* Bridge Entity */
+.bridge-entity {
+  position: absolute;
+  left: calc(var(--bridge-x) - 24px);
+  top: calc(var(--bridge-y) - 28px);
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.15));
+  z-index: 20;
+}
+
+/* RQ1 Comparison */
+.rq1-comparison {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  width: 776px;
+  height: 120px;
+  background: var(--grey-50);
+  border: 1px solid var(--grey-500);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+.rq1-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+.comparison-variant {
+  flex: 1;
+  padding: 12px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.comparison-variant--original {
+  background: var(--orange-50);
+  border: 1px solid var(--orange-700);
+}
+
+.comparison-variant--substituted {
+  background: #FFEBEE;
+  border: 1px solid var(--red-700);
+}
+
+.substitution-indicator {
+  color: var(--red-700);
+  text-decoration: line-through;
+  margin-right: 4px;
+}
+
+.replacement {
+  color: var(--red-700);
+  font-weight: 600;
+}
+
+/* Gradient manipulation */
+.gradient-manipulation {
+  margin-top: 16px;
+  padding: 12px;
+  background: white;
+  border-radius: 4px;
+  border: 1px dashed var(--red-700);
+}
+
+.perturbation-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.perturbation-slider {
+  width: 120px;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--red-100);
+  border-radius: 2px;
+  outline: none;
+}
+
+.perturbation-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--red-700);
+  cursor: pointer;
+}
+
+/* SVG Connections */
+.connections {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.connection-path {
+  fill: none;
+  stroke: var(--grey-800);
+  stroke-width: 2px;
+}
+
+.connection-path--dashed {
+  stroke-dasharray: 5,5;
+}
+
+.connection-path--feedback {
+  stroke: var(--red-700);
+  stroke-width: 3px;
+  fill: none;
+}
+
+/* Vector notation */
+.vector-symbol {
+  font-weight: bold;
+  position: relative;
+}
+
+.vector-symbol::after {
+  content: "→";
+  position: absolute;
+  top: -4px;
+  left: 2px;
+  font-size: 10px;
+}
+</style>
+</head>
+<body>
+<main class="architecture-diagram" role="img" aria-label="System architecture for latent multi-hop reasoning">
+  <h1 class="diagram-title">Latent Multi-Hop Reasoning Architecture</h1>
+  
+  <svg class="connections">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 L2,4 Z" fill="#424242"/>
+      </marker>
+      <marker id="arrowhead-red" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 L2,4 Z" fill="#D32F2F"/>
+      </marker>
+    </defs>
+    <!-- Input to Transformer connections -->
+    <path class="connection-path" d="M 96 200 L 200 200 L 200 120 L 376 120" marker-end="url(#arrowhead)"/>
+    <path class="connection-path" d="M 96 320 L 200 320 L 200 412 L 376 412" marker-end="url(#arrowhead)"/>
+    <!-- Transformer to Metrics -->
+    <path class="connection-path" d="M 536 412 L 700 412 L 700 200 L 888 200" marker-end="url(#arrowhead)"/>
+    <path class="connection-path" d="M 536 412 L 700 412 L 700 500 L 888 500" marker-end="url(#arrowhead)"/>
+    <!-- Gradient feedback loop -->
+    <path class="connection-path--feedback" d="M 888 280 Q 750 280 750 350 T 536 380" marker-end="url(#arrowhead-red)"/>
+    <!-- Bridge connections -->
+    <path class="connection-path" d="M 168 200 L 536 300" marker-end="url(#arrowhead)"/>
+    <path class="connection-path" d="M 168 600 L 536 300" marker-end="url(#arrowhead)"/>
+  </svg>
+
+  <!-- Bridge Entity Hexagon -->
+  <svg class="bridge-entity" width="48" height="56">
+    <polygon points="24,4 44,16 44,40 24,52 4,40 4,16" fill="#F3E5F5" stroke="#7B1FA2" stroke-width="2"/>
+    <text x="24" y="32" text-anchor="middle" dominant-baseline="middle" font-size="12px" font-weight="bold" fill="#7B1FA2">e₂</text>
+  </svg>
+
+  <div class="diagram-grid">
+    <!-- Input Domain -->
+    <section class="domain-section input-domain">
+      <div class="triplet-stack">
+        <div class="triplet-fact">(e₁, r₁, e₂)</div>
+        <div class="triplet-fact">(e₂, r₂, e₃)</div>
+      </div>
+      
+      <blockquote class="prompt-card prompt-card--onehop">
+        <cite class="prompt-type">τ₁H</cite>
+        <p>Complete: <span class="vector-symbol">e₃</span> is related to</p>
+        <p style="margin-top:8px; color:#616161;">One-hop prompt template</p>
+      </blockquote>
+      
+      <blockquote class="prompt-card prompt-card--twohop">
+        <cite class="prompt-type">τ₂H</cite>
+        <p>Complete: <span class="vector-symbol">e₃</span> is related to</p>
+        <mark class="descriptive-mention">µ(r₁(e₁))</mark>
+        <p style="margin-top:40px; color:#616161;">Two-hop with bridge mention</p>
+      </blockquote>
+    </section>
+
+    <!-- Transformer Domain -->
+    <section class="domain-section transformer-domain">
+      <div class="transformer__stack">
+        <article class="transformer__layer" data-layer-index="0">Layer 0</article>
+        <article class="transformer__layer" data-layer-index="1">Layer 1</article>
+        <article class="transformer__layer transformer__layer--extraction-point" data-layer-index="l" aria-label="ENTREC extraction layer">
+          <span>Layer <span class="vector-symbol">l</span></span>
+          <div class="hidden-state-indicator"></div>
+        </article>
+        <article class="transformer__layer" data-layer-index="L-2">Layer L-2</article>
+        <article class="transformer__layer" data-layer-index="L-1">Layer L-1</article>
+        <article class="transformer__layer" data-layer-index="out">Output</article>
+      </div>
+    </section>
+
+    <!-- Metrics Domain -->
+    <section class="domain-section metrics-domain">
+      <div class="metric-panel metric-panel--entrec">
+        <h3 class="metric-header">First Hop: ENTREC</h3>
+        <div class="metric-flow">
+          <div class="math-box math-box--layernorm">LayerNorm(<span class="vector-symbol">x<sub>l</sub></span>)</div>
+          <div class="flow-arrow"></div>
+          <svg class="projection-matrix" viewBox="0 0 60 60">
+            <rect x="5" y="5" width="50" height="50" fill="white" stroke="#9E9E9E" stroke-width="1"/>
+            <text x="30" y="35" text-anchor="middle" font-size="10px" font-style="italic">W<sub>U</sub></text>
+            <text x="30" y="50" text-anchor="middle" font-size="8px">ℝ<sup>h×V</sup></text>
+          </svg>
+          <div class="flow-arrow"></div>
+          <div class="logsoftmax-icon">log softmax</div>
+        </div>
+        <div style="position:relative; margin-top:16px; padding:8px; background:white; border-radius:4px; border:1px solid #9E9E9E;">
+          <span style="font-size:11px;">index(e₂⁽⁰⁾)</span>
+          <span class="token-index">first token</span>
+        </div>
+        <output class="metric-value">ENTREC<sub>l</sub>(e₂, τ₂H)</output>
+        
+        <div class="gradient-manipulation">
+          <p style="font-size:11px; color:#616161;">RQ2: Gradient manipulation</p>
+          <p style="font-size:12px; margin-top:4px;"><span class="vector-symbol">x̂</span><sub>l</sub>(α) = <span class="vector-symbol">x</span><sub>l</sub> + α∇<sub><span class="vector-symbol">x</span><sub>l</sub></sub>ENTREC</p>
+          <div class="perturbation-control">
+            <span style="font-size:10px;">α=0</span>
+            <input type="range" class="perturbation-slider" min="0" max="1" step="0.01" value="0" aria-label="Perturbation magnitude alpha">
+            <span style="font-size:10px;">α=1</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="metric-panel metric-panel--cnstscore">
+        <h3 class="metric-header">Second Hop: CNSTSCORE</h3>
+        <div class="distribution-comparison">
+          <div class="distribution-pair">
+            <svg class="distribution-curve" viewBox="0 0 120 50">
+              <path d="M10,40 Q30,10 60,25 T110,35" fill="none" stroke="#F57C00" stroke-width="2"/>
+              <text x="60" y="45" text-anchor="middle" font-size="9px" fill="#F57C00">p<sub>τ₂H</sub></text>
+            </svg>
+            <svg class="distribution-curve" viewBox="0 0 120 50">
+              <path d="M10,35 Q40,20 70,30 T110,25" fill="none" stroke="#1976D2" stroke-width="2" stroke-dasharray="4,2"/>
+              <text x="60" y="45" text-anchor="middle" font-size="9px" fill="#1976D2">p<sub>τ₁H</sub></text>
+            </svg>
+          </div>
+          <div class="cross-entropy-box">
+            <span>H(p<sub>τ₂H</sub>, p<sub>τ₁H</sub>)</span>
+            <span style="color:#9E9E9E;">+</span>
+            <span>H(p<sub>τ₁H</sub>, p<sub>τ₂H</sub>)</span>
+          </div>
+        </div>
+        <output class="metric-value" style="color:#00796B;">CNSTSCORE(τ₂H, τ₁H) = -½H(·,·) - ½H(·,·)</output>
+      </div>
+    </section>
+  </div>
+
+  <!-- RQ1 Comparison Panel -->
+  <div class="rq1-comparison">
+    <span class="rq1-label">RQ1</span>
+    <div class="comparison-variant comparison-variant--original">
+      <strong>τ₂H</strong> (original)
+      <p style="margin-top:4px; color:#616161;">Contains descriptive mention µ(r₁(e₁))</p>
+    </div>
+    <div style="font-size:20px; color:#9E9E9E;">vs</div>
+    <div class="comparison-variant comparison-variant--substituted">
+      <strong>τ₂H′</strong> (substituted)
+      <p style="margin-top:4px;"><span class="substitution-indicator">e₂</span><span class="replacement">e₂′</span> entity substitution</p>
+      <p><span class="substitution-indicator">r₁</span><span class="replacement">r₁′</span> relation substitution</p>
+    </div>
+  </div>
+</main>
+</body>
+</html>

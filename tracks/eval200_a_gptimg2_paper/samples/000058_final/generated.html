@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Causal Mediation Analysis for Identifying Relational Representations</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .main-container {
+      width: 1280px;
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    }
+    .header-title {
+      text-align: center;
+      font-size: 21px;
+      font-weight: 800;
+      margin-bottom: 16px;
+      color: #000000;
+      letter-spacing: -0.5px;
+    }
+    .panels-outer-border {
+      border: 1.5px solid #000000;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      gap: 12px;
+      background: #ffffff;
+    }
+    .panel {
+      border: 1.5px solid #000000;
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-a {
+      flex: 1.15;
+    }
+    .panel-b {
+      flex: 1.55;
+    }
+    .panel-c {
+      flex: 1.15;
+    }
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: #000000;
+    }
+    
+    /* Panel A Elements */
+    .prompt-box {
+      border: 1.2px solid #000000;
+      background-color: #ffffff;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 11px;
+      line-height: 1.4;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .subject-text {
+      color: #2563eb;
+      font-weight: 700;
+    }
+    .relation-text {
+      color: #ea580c;
+      font-weight: 700;
+    }
+    
+    .tokens-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+    .tokens-label {
+      font-size: 8.5px;
+      font-weight: bold;
+      color: #475569;
+      width: 50px;
+      line-height: 1.2;
+    }
+    .token-row {
+      display: flex;
+      gap: 4px;
+      flex-grow: 1;
+      justify-content: space-between;
+      margin-left: 8px;
+    }
+    .token-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+    }
+    .token-box {
+      border: 1px solid #94a3b8;
+      border-radius: 3px;
+      padding: 2px 4px;
+      font-size: 9px;
+      font-weight: 500;
+      background: #ffffff;
+      text-align: center;
+      width: 100%;
+      white-space: nowrap;
+    }
+    .token-box.subj {
+      border-color: #2563eb;
+      color: #2563eb;
+      background-color: #eff6ff;
+    }
+    .token-box.rel {
+      border-color: #ea580c;
+      color: #ea580c;
+      background-color: #fff7ed;
+    }
+    .token-box.last {
+      border: 1px dashed #000000;
+    }
+    .token-index {
+      font-size: 8.5px;
+      color: #64748b;
+      margin-top: 3px;
+    }
+    .arrow-down-small {
+      width: 8px;
+      height: 12px;
+      margin-top: 2px;
+    }
+
+    /* Transformer layers block */
+    .transformer-layers-container {
+      position: relative;
+      margin: 10px 0;
+      border-bottom: 1.5px dashed #cbd5e1;
+      padding-bottom: 10px;
+    }
+
+    /* Panel A Flow Box */
+    .flow-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .flow-arrow {
+      width: 12px;
+      height: 14px;
+      margin: 3px 0;
+    }
+    .flow-box {
+      border: 1.2px solid #000000;
+      border-radius: 4px;
+      padding: 5px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      background: #ffffff;
+    }
+    .flow-box.purple {
+      background-color: #f3e8ff;
+      border-color: #a855f7;
+    }
+    .flow-box.green {
+      background-color: #f0fdf4;
+      border-color: #22c55e;
+    }
+    .formula-box {
+      border: 1.2px solid #ca8a04;
+      background-color: #fefce8;
+      border-radius: 4px;
+      padding: 6px;
+      font-size: 11px;
+      font-weight: bold;
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    /* Panel B Elements */
+    .b-top-box {
+      border: 1.2px solid #000000;
+      border-radius: 6px;
+      background-color: #ffffff;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 12px;
+      align-self: center;
+      width: 75%;
+    }
+    .b-columns {
+      display: flex;
+      gap: 12px;
+      flex-grow: 1;
+    }
+    .b-column {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .b-col-title {
+      font-size: 12.5px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+    .b-col-title.subj { color: #2563eb; }
+    .b-col-title.rel { color: #ea580c; }
+
+    .step-box {
+      border: 1.2px solid transparent;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 10px;
+      line-height: 1.3;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .step-box.subj-theme {
+      border-color: #3b82f6;
+      background-color: #eff6ff;
+    }
+    .step-box.rel-theme {
+      border-color: #f97316;
+      background-color: #fff7ed;
+    }
+    .step-num {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 9.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .step-num.subj-bg { background-color: #1d4ed8; }
+    .step-num.rel-bg { background-color: #ea580c; }
+    
+    .mini-tokens-row {
+      display: flex;
+      gap: 3px;
+      justify-content: center;
+      margin: 4px 0;
+    }
+    .mini-token {
+      border: 1px solid #cbd5e1;
+      border-radius: 2px;
+      padding: 1px 3px;
+      font-size: 7.5px;
+      background: #ffffff;
+    }
+    .mini-token.subj-noisy {
+      border-color: #2563eb;
+      border-style: dashed;
+      color: #2563eb;
+      background: repeating-linear-gradient(45deg, #eff6ff, #eff6ff 2px, #dbeafe 2px, #dbeafe 4px);
+    }
+    .mini-token.rel-noisy {
+      border-color: #ea580c;
+      border-style: dashed;
+      color: #ea580c;
+      background: repeating-linear-gradient(45deg, #fff7ed, #fff7ed 2px, #ffedd5 2px, #ffedd5 4px);
+    }
+    .mini-token.subj-clean {
+      border-color: #2563eb;
+      color: #2563eb;
+      background-color: #eff6ff;
+    }
+    .mini-token.rel-clean {
+      border-color: #ea580c;
+      color: #ea580c;
+      background-color: #fff7ed;
+    }
+
+    .mini-grid-title {
+      font-size: 8px;
+      color: #475569;
+      text-align: center;
+      margin-top: 2px;
+    }
+
+    /* Small CSS Grids for States */
+    .states-grid-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 4px 0;
+    }
+    .states-grid {
+      display: grid;
+      grid-template-columns: 8px repeat(6, 10px) 14px;
+      gap: 3px;
+      align-items: center;
+    }
+    .grid-lbl {
+      font-size: 8px;
+      font-weight: bold;
+      color: #475569;
+    }
+    .grid-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid #94a3b8;
+      background-color: #ffffff;
+    }
+    .grid-dots-text {
+      font-size: 7px;
+      color: #64748b;
+      text-align: center;
+    }
+    .grid-dot.noisy-b {
+      border-color: #2563eb;
+      background-color: #dbeafe;
+    }
+    .grid-dot.noisy-o {
+      border-color: #ea580c;
+      background-color: #ffedd5;
+    }
+    .grid-dot.restored-g {
+      border-color: #22c55e;
+      background-color: #dcfce7;
+      border-width: 1.5px;
+    }
+    .grid-dot.last-y {
+      border-color: #ca8a04;
+      background-color: #fefce8;
+    }
+    .grid-dot.last-y-noisy-b {
+      border-color: #ca8a04;
+      background-color: #dbeafe;
+    }
+    .grid-dot.last-y-noisy-o {
+      border-color: #ca8a04;
+      background-color: #ffedd5;
+    }
+
+    /* Legend Section in Panel B */
+    .legend-box {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px;
+      background-color: #f8fafc;
+      margin: 8px 0;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 7.5px;
+      color: #334155;
+      line-height: 1.1;
+    }
+    .legend-item .grid-dot {
+      flex-shrink: 0;
+    }
+
+    .b-bottom-mediator-box {
+      border: 1.5px solid #ca8a04;
+      background-color: #fefce8;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 11px;
+      font-weight: bold;
+      text-align: center;
+      line-height: 1.3;
+      margin-top: auto;
+    }
+
+    /* Panel C Elements */
+    .c-top-box {
+      border: 1.2px solid #3b82f6;
+      background-color: #eff6ff;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .stages-container {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .stage-item {
+      flex: 1;
+      border-radius: 4px;
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 8.5px;
+      line-height: 1.2;
+    }
+    .stage-item.s1 {
+      background-color: #f1f5f9;
+      border: 1px solid #cbd5e1;
+    }
+    .stage-item.s2 {
+      background-color: #fff7ed;
+      border: 1px solid #ffedd5;
+    }
+    .stage-item.s3 {
+      background-color: #eff6ff;
+      border: 1px solid #dbeafe;
+    }
+    .stage-num-title {
+      font-weight: bold;
+      margin-bottom: 2px;
+    }
+    .stage-range {
+      color: #64748b;
+      font-size: 8px;
+      margin-bottom: 4px;
+    }
+    .stage-desc {
+      font-weight: 500;
+    }
+
+    .plot-container {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      background-color: #ffffff;
+      padding: 6px;
+      position: relative;
+    }
+
+    .c-bottom-hypothesis {
+      border: 1.5px dashed #000000;
+      background-color: #fefce8;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 10.5px;
+      line-height: 1.4;
+      text-align: left;
+      margin-top: auto;
+    }
+    .c-bottom-hypothesis strong {
+      font-weight: bold;
+    }
+
+    /* Data Bar at very bottom */
+    .data-bar {
+      border: 1.5px solid #000000;
+      border-radius: 8px;
+      background-color: #ffffff;
+      padding: 10px;
+      font-size: 12px;
+      font-weight: bold;
+      text-align: center;
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="main-container">
+    <h1 class="header-title">Method Overview: Causal Mediation Analysis for Identifying Relational Representations</h1>
+    
+    <div class="panels-outer-border">
+      
+      <!-- PANEL A -->
+      <div class="panel panel-a">
+        <h2 class="panel-title">A. Fact Recall in an Autoregressive Transformer</h2>
+        
+        <div class="prompt-box">
+          <strong>Input prompt $I(s,r)$:</strong> “Given <span class="subject-text">&lt;subject&gt;</span>, the <span class="relation-text">&lt;relation&gt;</span> of this one is”
+        </div>
+        
+        <div class="tokens-container">
+          <div class="tokens-label">Token positions $i$<br>(example)</div>
+          <div class="token-row">
+            <div class="token-item">
+              <span class="token-box">Given</span>
+              <span class="token-index">1</span>
+              <svg class="arrow-down-small" viewBox="0 0 10 15"><path d="M5,0 L5,12 M2,9 L5,12 L8,9" stroke="#64748b" stroke-width="1.2" fill="none"/></svg>
+            </div>
+            <div class="token-item">
+              <span class="token-box subj">&lt;subject&gt;</span>
+              <span class="token-index">2</span>
+              <svg class="arrow-down-small" viewBox="0 0 10 15"><path d="M5,0 L5,12 M2,9 L5,12 L8,9" stroke="#64748b" stroke-width="1.2" fill="none"/></svg>
+            </div>
+            <div class="token-item">
+              <span class="token-box">,</span>
+              <span class="token-index">3</span>
+              <svg class="arrow-down-small" viewBox="0 0 10 15"><path d="M5,0 L5,12 M2,9 L5,12 L8,9" stroke="#64748b" stroke-width="1.2" fill="none"/></svg>
+            </div>
+            <div class="token-item">
+              <span class="token-box">the</span>
+              <span class="token-index">4</span>
+              <svg class="arrow-down-small" viewBox="0 0 10 15"><path d="M5,0 L5,12 M2,9 L5,12 L8,9" stroke="#64748b" stroke-width="1.2" fill="none"/></svg>
+            </div>
+            <div class="token-item">
+              <span class="token-box rel">&lt;relation&gt;</span>
+              <span class="token-index">5</span>
+              <svg class="arrow-down-small" viewBox="0 0 10 15"><path d="M5,0 L5,12 M2,9 L5,12 L8,9" stroke="#64748b" stroke-width="1.2" fill="none"/></svg>
+            </div>
+            <div class="token-item">
+              <span class="token-box">of</span>
+              <span class="token-index">6</span>
+              <svg class="arrow-down-small" viewBox="0 0 10 15"><path d="M5,0 L5,12 M2,9 L5,12 L8,9" stroke="#64748b" stroke-width="1.2" fill="none"/></svg>
+            </div>
+            <div class="token-item">
+              <span class="token-box">this</span>
+              <span class="token-index">7</span>
+              <svg class="arrow-down-small" viewBox="0 0 10 15"><path d="M5,0 L5,12 M2,9 L5,12 L8,9" stroke="#64748b" stroke-width="1.2" fill="none"/></svg>
+            </div>
+            <div class="token-item">
+              <span class="token-box">one</span>
+              <span class="token-index">8</span>
+              <svg class="arrow-down-small" viewBox="0 0 10 15"><path d="M5,0 L5,12 M2,9 L5,12 L8,9" stroke="#64748b" stroke-width="1.2" fill="none"/></svg>
+            </div>
+            <div class="token-item">
+              <span class="token-box last">is</span>
+              <span class="token-index">$H$</span>
+              <svg class="arrow-down-small" viewBox="0 0 10 15"><path d="M5,0 L5,12 M2,9 L5,12 L8,9" stroke="#000" stroke-width="1.2" fill="none"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="tokens-container" style="margin-bottom: 5px;">
+          <div class="tokens-label">Token<br>embeddings</div>
+          <div class="token-row" style="align-items: center; height: 24px;">
+            <div style="border: 1px solid #94a3b8; width: 16px; height: 16px; background: #fff; flex-shrink: 0;"></div>
+            <div style="font-size: 10px; color: #94a3b8; text-align: center; width: 22px;">...</div>
+            <div style="border: 1px solid #94a3b8; width: 16px; height: 16px; background: #fff; flex-shrink: 0;"></div>
+            <div style="border: 1px solid #94a3b8; width: 16px; height: 16px; background: #fff; flex-shrink: 0;"></div>
+            <div style="border: 1px solid #94a3b8; width: 16px; height: 16px; background: #fff; flex-shrink: 0;"></div>
+            <div style="font-size: 10px; color: #94a3b8; text-align: center; width: 22px;">...</div>
+            <div style="border: 1px solid #94a3b8; width: 16px; height: 16px; background: #fff; flex-shrink: 0;"></div>
+            <div style="border: 1px solid #94a3b8; width: 16px; height: 16px; background: #fff; flex-shrink: 0;"></div>
+            <div style="border: 1px solid #000; width: 16px; height: 16px; background: #fff; flex-shrink: 0; margin-left: auto;"></div>
+          </div>
+        </div>
+
+        <!-- Transformer stack drawn with absolute precision in SVG -->
+        <div class="transformer-layers-container">
+          <!-- Brackets drawing -->
+          <svg style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10;">
+            <!-- Bracket collecting all except H -->
+            <path d="M 68,245 L 35,245 L 35,5 L 68,5" fill="none" stroke="#475569" stroke-width="1.2" />
+            <path d="M 35,120 L 50,120" fill="none" stroke="#475569" stroke-width="1.2" />
+            <text x="5" y="115" font-size="8.5" font-weight="bold" fill="#475569" font-family="sans-serif">
+              <tspan x="5" dy="0">L</tspan>
+              <tspan x="5" dy="9" font-size="7">Transformer</tspan>
+              <tspan x="5" dy="9" font-size="7">Layers</tspan>
+            </text>
+          </svg>
+
+          <!-- SVG representation of layers -->
+          <svg viewBox="0 0 320 250" width="100%" height="250" style="background:#fff;">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+              </marker>
+              <marker id="arr-y" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#ca8a04" />
+              </marker>
+            </defs>
+
+            <!-- Text label for Hidden States -->
+            <text x="140" y="15" font-size="11" font-weight="bold" fill="#000" text-anchor="middle">Hidden states $v_j[i]$</text>
+
+            <!-- j = L layer -->
+            <text x="15" y="44" font-size="11" font-weight="bold" fill="#334155">j = L</text>
+            <rect x="70" y="48" width="150" height="20" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1" />
+            <text x="145" y="62" font-size="9" font-weight="600" fill="#334155" text-anchor="middle">Self-Attn + MLP</text>
+            
+            <circle cx="78" cy="38" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="98" cy="38" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="118" cy="38" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="138" cy="38" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="158" cy="38" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="178" cy="38" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <text x="198" y="40" font-size="9" fill="#94a3b8" text-anchor="middle">...</text>
+
+            <!-- Dots separator -->
+            <text x="78" y="85" font-size="12" font-weight="bold" fill="#94a3b8" text-anchor="middle">:</text>
+
+            <!-- j = 2 layer -->
+            <text x="15" y="114" font-size="11" font-weight="bold" fill="#334155">j = 2</text>
+            <rect x="70" y="118" width="150" height="20" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1" />
+            <text x="145" y="132" font-size="9" font-weight="600" fill="#334155" text-anchor="middle">Self-Attn + MLP</text>
+
+            <circle cx="78" cy="108" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="98" cy="108" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="118" cy="108" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="138" cy="108" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="158" cy="108" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="178" cy="108" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <text x="198" y="110" font-size="9" fill="#94a3b8" text-anchor="middle">...</text>
+
+            <!-- j = 1 layer -->
+            <text x="15" y="169" font-size="11" font-weight="bold" fill="#334155">j = 1</text>
+            <rect x="70" y="173" width="150" height="20" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1" />
+            <text x="145" y="187" font-size="9" font-weight="600" fill="#334155" text-anchor="middle">Self-Attn + MLP</text>
+
+            <circle cx="78" cy="163" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="98" cy="163" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="118" cy="163" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="138" cy="163" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="158" cy="163" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="178" cy="163" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <text x="198" y="165" font-size="9" fill="#94a3b8" text-anchor="middle">...</text>
+
+            <!-- j = 0 embeddings layer -->
+            <text x="15" y="218" font-size="11" font-weight="bold" fill="#334155">j = 0</text>
+            <text x="12" y="228" font-size="7" fill="#64748b">(embeddings)</text>
+
+            <circle cx="78" cy="215" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="98" cy="215" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="118" cy="215" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="138" cy="215" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="158" cy="215" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <circle cx="178" cy="215" r="4.5" fill="none" stroke="#64748b" stroke-width="1.2" />
+            <text x="198" y="217" font-size="9" fill="#94a3b8" text-anchor="middle">...</text>
+
+            <!-- Last position column highlight -->
+            <rect x="238" y="22" width="22" height="210" rx="4" fill="#fef08a" fill-opacity="0.2" stroke="#eab308" stroke-dasharray="3,3" stroke-width="1.5" />
+            <circle cx="249" cy="38" r="5" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5" />
+            <circle cx="249" cy="108" r="5" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5" />
+            <circle cx="249" cy="163" r="5" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5" />
+            <circle cx="249" cy="215" r="5" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5" />
+
+            <!-- Last Position Text Labels -->
+            <text x="266" y="40" font-size="8.5" fill="#ca8a04" font-weight="bold">last</text>
+            <text x="266" y="50" font-size="8.5" fill="#ca8a04" font-weight="bold">position</text>
+            <text x="266" y="62" font-size="9" font-weight="bold" fill="#ea580c">v_j[H]</text>
+
+            <!-- Connections & Arrows -->
+            <!-- Verticals in yellow column -->
+            <path d="M 249,208 L 249,173" stroke="#ca8a04" stroke-width="1" marker-end="url(#arr-y)" />
+            <path d="M 249,156 L 249,118" stroke="#ca8a04" stroke-width="1" marker-end="url(#arr-y)" />
+            <path d="M 249,101 L 249,48" stroke="#ca8a04" stroke-width="1" marker-end="url(#arr-y)" />
+
+            <!-- Horizontal flow dashed lines from boxes to yellow nodes -->
+            <path d="M 220,58 L 238,58" stroke="#94a3b8" stroke-dasharray="2,2" />
+            <path d="M 220,128 L 238,128" stroke="#94a3b8" stroke-dasharray="2,2" />
+            <path d="M 220,183 L 238,183" stroke="#94a3b8" stroke-dasharray="2,2" />
+
+            <!-- Input arrow to j=0 last position -->
+            <path d="M 249,242 L 249,224" stroke="#000" stroke-width="1.2" marker-end="url(#arr)" />
+            
+            <!-- Output arrow from top yellow circle -->
+            <path d="M 249,30 L 249,5" stroke="#000" stroke-width="1.2" />
+          </svg>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-box">
+            $v_L[H]$
+          </div>
+          <svg class="flow-arrow" viewBox="0 0 10 15"><path d="M5,0 L5,12 M2,9 L5,12 L8,9" stroke="#000" stroke-width="1.5" fill="none"/></svg>
+          <div class="flow-box purple">
+            Classifier head $\phi$
+          </div>
+          <svg class="flow-arrow" viewBox="0 0 10 15"><path d="M5,0 L5,12 M2,9 L5,12 L8,9" stroke="#000" stroke-width="1.5" fill="none"/></svg>
+          <div class="flow-box green">
+            Softmax
+          </div>
+          <svg class="flow-arrow" viewBox="0 0 10 15"><path d="M5,0 L5,12 M2,9 L5,12 L8,9" stroke="#000" stroke-width="1.5" fill="none"/></svg>
+          <div class="flow-box">
+            Object probability $P_o(s,r)$
+          </div>
+        </div>
+
+        <div class="formula-box">
+          $P_o(s,r) = Softmax(\phi(v_L[H]))$ <span style="font-weight: normal; font-size: 9.5px; color:#475569;">[object id]</span>
+        </div>
+      </div>
+      
+      <!-- PANEL B -->
+      <div class="panel panel-b">
+        <h2 class="panel-title">B. Causal Mediation Analysis (Destruction -&gt; Recovery)</h2>
+        
+        <div class="b-top-box">
+          Record clean hidden states $v_j[i]$ during successful recall
+        </div>
+
+        <!-- Fork indicator SVG -->
+        <div style="text-align: center; margin-bottom: 4px;">
+          <svg width="220" height="20" viewBox="0 0 220 20">
+            <path d="M 110,0 L 110,8 L 30,8 L 30,20 M 110,8 L 190,8 L 190,20" stroke="#000000" stroke-width="1.5" fill="none" />
+            <!-- arrows -->
+            <path d="M 30,17 L 30,20 L 27,17 M 30,20 L 33,17" stroke="#000000" stroke-width="1.5" fill="none" />
+            <path d="M 190,17 L 190,20 L 187,17 M 190,20 L 193,17" stroke="#000000" stroke-width="1.5" fill="none" />
+          </svg>
+        </div>
+
+        <div class="b-columns">
+          
+          <!-- SUBJECT COLUMN -->
+          <div class="b-column">
+            <div class="b-col-title subj">Subject analysis</div>
+            
+            <div class="step-box subj-theme">
+              <span class="step-num subj-bg">1</span>
+              <div>
+                <strong>Destruction:</strong> add noise to <strong>subject</strong> token embedding -&gt; contaminated prompt $I(s^*,r)$
+              </div>
+            </div>
+
+            <!-- Mini tokens -->
+            <div class="mini-tokens-row">
+              <span class="mini-token">Given</span>
+              <span class="mini-token subj-noisy">&lt;subj*&gt;</span>
+              <span class="mini-token">,</span>
+              <span class="mini-token">the</span>
+              <span class="mini-token rel-clean">&lt;relation&gt;</span>
+              <span style="font-size:7px; color:#94a3b8;">...</span>
+              <span class="mini-token" style="border-style:dashed;">is</span>
+            </div>
+
+            <div class="mini-grid-title" style="margin-top:2px;">Contaminated embeddings</div>
+            <!-- Embedded Box illustration -->
+            <div style="display:flex; justify-content:center; margin: 2px 0;">
+              <svg width="120" height="15" viewBox="0 0 120 15">
+                <rect x="2" y="1" width="10" height="10" fill="#fff" stroke="#94a3b8" />
+                <rect x="18" y="1" width="10" height="10" fill="#dbeafe" stroke="#2563eb" stroke-dasharray="1.5,1.5" />
+                <rect x="34" y="1" width="10" height="10" fill="#fff" stroke="#94a3b8" />
+                <rect x="50" y="1" width="10" height="10" fill="#fff" stroke="#94a3b8" />
+                <rect x="66" y="1" width="10" height="10" fill="#fff" stroke="#94a3b8" />
+                <text x="84" y="9" font-size="8" fill="#94a3b8">...</text>
+                <rect x="100" y="1" width="10" height="10" fill="#fff" stroke="#000" stroke-dasharray="2,2" />
+                <path d="M 23,11 L 23,15" stroke="#2563eb" stroke-width="1" />
+              </svg>
+            </div>
+            
+            <div class="mini-grid-title">Contamination spreads through hidden states</div>
+
+            <!-- Grid 1 -->
+            <div class="states-grid-wrapper">
+              <div class="states-grid">
+                <span class="grid-lbl">L</span>
+                <span class="grid-dot"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dots-text">...</span><span class="grid-dot last-y-noisy-b"></span>
+                <span class="grid-lbl">:</span>
+                <span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text"></span><span class="grid-dots-text">:</span>
+                <span class="grid-lbl">1</span>
+                <span class="grid-dot"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dots-text">...</span><span class="grid-dot last-y-noisy-b"></span>
+                <span class="grid-lbl">0</span>
+                <span class="grid-dot"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dots-text">...</span><span class="grid-dot last-y-noisy-b"></span>
+              </div>
+            </div>
+
+            <div class="step-box subj-theme" style="margin-top: 4px;">
+              <span class="step-num subj-bg">2</span>
+              <div>
+                <strong>Prediction drops:</strong> $P_o(s^*,r)$
+              </div>
+            </div>
+
+            <div style="text-align:center; margin: 2px 0;">
+              <svg width="10" height="12" viewBox="0 0 10 12"><path d="M5,0 L5,10 M2,7 L5,10 L8,7" stroke="#2563eb" stroke-width="1.2" fill="none"/></svg>
+            </div>
+
+            <div class="step-box subj-theme">
+              <span class="step-num subj-bg">3</span>
+              <div>
+                <strong>Recovery:</strong> restore one contaminated hidden state node $v_j[i]$ at a time using recorded clean state
+              </div>
+            </div>
+
+            <!-- Grid 2 with restored node -->
+            <div class="states-grid-wrapper">
+              <div class="states-grid">
+                <span class="grid-lbl">L</span>
+                <span class="grid-dot"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dots-text">...</span><span class="grid-dot last-y-noisy-b"></span>
+                <span class="grid-lbl">:</span>
+                <span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text"></span><span class="grid-dots-text">:</span>
+                <span class="grid-lbl">1</span>
+                <span class="grid-dot"></span><span class="grid-dot noisy-b"></span><span class="grid-dot restored-g"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dots-text">...</span><span class="grid-dot last-y-noisy-b"></span>
+                <span class="grid-lbl">0</span>
+                <span class="grid-dot"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dot noisy-b"></span><span class="grid-dots-text">...</span><span class="grid-dot last-y-noisy-b"></span>
+              </div>
+            </div>
+
+            <div style="text-align:center; margin: 2px 0;">
+              <svg width="10" height="12" viewBox="0 0 10 12"><path d="M5,0 L5,10 M2,7 L5,10 L8,7" stroke="#2563eb" stroke-width="1.2" fill="none"/></svg>
+            </div>
+
+            <div class="step-box subj-theme">
+              <span class="step-num subj-bg">4</span>
+              <div>
+                <strong>Measure mediating effect:</strong><br>
+                <span style="font-size: 9.5px; font-weight: bold; font-family: monospace;">ME(s) = P<sub>restore</sub>(s*, r) - P<sub>o</sub>(s*, r)</span>
+              </div>
+            </div>
+
+          </div>
+          
+          <!-- RELATION COLUMN -->
+          <div class="b-column">
+            <div class="b-col-title rel">Relation analysis</div>
+            
+            <div class="step-box rel-theme">
+              <span class="step-num rel-bg">1</span>
+              <div>
+                <strong>Destruction:</strong> add noise to <strong>relation</strong> token embedding -&gt; contaminated prompt $I(s,r^*)$
+              </div>
+            </div>
+
+            <!-- Mini tokens -->
+            <div class="mini-tokens-row">
+              <span class="mini-token">Given</span>
+              <span class="mini-token subj-clean">&lt;subj&gt;</span>
+              <span class="mini-token">,</span>
+              <span class="mini-token">the</span>
+              <span class="mini-token rel-noisy">&lt;relation*&gt;</span>
+              <span style="font-size:7px; color:#94a3b8;">...</span>
+              <span class="mini-token" style="border-style:dashed;">is</span>
+            </div>
+
+            <div class="mini-grid-title" style="margin-top:2px;">Contaminated embeddings</div>
+            <!-- Embedded Box illustration -->
+            <div style="display:flex; justify-content:center; margin: 2px 0;">
+              <svg width="120" height="15" viewBox="0 0 120 15">
+                <rect x="2" y="1" width="10" height="10" fill="#fff" stroke="#94a3b8" />
+                <rect x="18" y="1" width="10" height="10" fill="#fff" stroke="#94a3b8" />
+                <rect x="34" y="1" width="10" height="10" fill="#fff" stroke="#94a3b8" />
+                <rect x="50" y="1" width="10" height="10" fill="#fff" stroke="#94a3b8" />
+                <rect x="66" y="1" width="10" height="10" fill="#ffedd5" stroke="#ea580c" stroke-dasharray="1.5,1.5" />
+                <text x="84" y="9" font-size="8" fill="#94a3b8">...</text>
+                <rect x="100" y="1" width="10" height="10" fill="#fff" stroke="#000" stroke-dasharray="2,2" />
+                <path d="M 71,11 L 71,15" stroke="#ea580c" stroke-width="1" />
+              </svg>
+            </div>
+
+            <div class="mini-grid-title">Contamination spreads through hidden states</div>
+
+            <!-- Grid 1 -->
+            <div class="states-grid-wrapper">
+              <div class="states-grid">
+                <span class="grid-lbl">L</span>
+                <span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot noisy-o"></span><span class="grid-dot noisy-o"></span><span class="grid-dots-text">...</span><span class="grid-dot last-y-noisy-o"></span>
+                <span class="grid-lbl">:</span>
+                <span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text"></span><span class="grid-dots-text">:</span>
+                <span class="grid-lbl">1</span>
+                <span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot noisy-o"></span><span class="grid-dot noisy-o"></span><span class="grid-dots-text">...</span><span class="grid-dot last-y-noisy-o"></span>
+                <span class="grid-lbl">0</span>
+                <span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot noisy-o"></span><span class="grid-dot noisy-o"></span><span class="grid-dots-text">...</span><span class="grid-dot last-y-noisy-o"></span>
+              </div>
+            </div>
+
+            <div class="step-box rel-theme" style="margin-top: 4px;">
+              <span class="step-num rel-bg">2</span>
+              <div>
+                <strong>Prediction drops:</strong> $P_o(s,r^*)$
+              </div>
+            </div>
+
+            <div style="text-align:center; margin: 2px 0;">
+              <svg width="10" height="12" viewBox="0 0 10 12"><path d="M5,0 L5,10 M2,7 L5,10 L8,7" stroke="#ea580c" stroke-width="1.2" fill="none"/></svg>
+            </div>
+
+            <div class="step-box rel-theme">
+              <span class="step-num rel-bg">3</span>
+              <div>
+                <strong>Recovery:</strong> restore one hidden state node at a time
+              </div>
+            </div>
+
+            <!-- Grid 2 with restored node -->
+            <div class="states-grid-wrapper">
+              <div class="states-grid">
+                <span class="grid-lbl">L</span>
+                <span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot noisy-o"></span><span class="grid-dot noisy-o"></span><span class="grid-dots-text">...</span><span class="grid-dot last-y-noisy-o"></span>
+                <span class="grid-lbl">:</span>
+                <span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text">:</span><span class="grid-dots-text"></span><span class="grid-dots-text">:</span>
+                <span class="grid-lbl">1</span>
+                <span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot restored-g"></span><span class="grid-dot noisy-o"></span><span class="grid-dots-text">...</span><span class="grid-dot last-y-noisy-o"></span>
+                <span class="grid-lbl">0</span>
+                <span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot"></span><span class="grid-dot noisy-o"></span><span class="grid-dot noisy-o"></span><span class="grid-dots-text">...</span><span class="grid-dot last-y-noisy-o"></span>
+              </div>
+            </div>
+
+            <div style="text-align:center; margin: 2px 0;">
+              <svg width="10" height="12" viewBox="0 0 10 12"><path d="M5,0 L5,10 M2,7 L5,10 L8,7" stroke="#ea580c" stroke-width="1.2" fill="none"/></svg>
+            </div>
+
+            <div class="step-box rel-theme">
+              <span class="step-num rel-bg">4</span>
+              <div>
+                <strong>Measure mediating effect:</strong><br>
+                <span style="font-size: 9.5px; font-weight: bold; font-family: monospace;">ME(r) = P<sub>restore</sub>(s, r*) - P<sub>o</sub>(s, r*)</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Legend and summary -->
+        <div class="legend-box">
+          <div class="legend-item">
+            <span class="grid-dot noisy-b" style="width:7px; height:7px;"></span>
+            <span class="grid-dot noisy-o" style="width:7px; height:7px;"></span>
+            <span>= contaminated (noisy)</span>
+          </div>
+          <div class="legend-item">
+            <span class="grid-dot restored-g" style="width:7px; height:7px;"></span>
+            <span>= restored (clean)</span>
+          </div>
+          <div class="legend-item">
+            <span class="grid-dot" style="width:7px; height:7px;"></span>
+            <span>= clean (untouched)</span>
+          </div>
+          <div class="legend-item">
+            <span class="grid-dot last-y" style="width:7px; height:7px;"></span>
+            <span>= last position $v_j[H]$</span>
+          </div>
+        </div>
+
+        <div class="b-bottom-mediator-box">
+          Hidden states with large ME are<br>causal mediators for the disrupted concept.
+        </div>
+      </div>
+      
+      <!-- PANEL C -->
+      <div class="panel panel-c">
+        <h2 class="panel-title">C. Three-Stage Observation at the Last Position</h2>
+        
+        <div class="c-top-box">
+          Mediating effect (ME) at the last position only: $v_j[H]$
+        </div>
+
+        <div class="stages-container">
+          <div class="stage-item s1">
+            <div class="stage-num-title">1) Initial stage</div>
+            <div class="stage-range">(layers 0–3)</div>
+            <div class="stage-desc">No subject/<br>relation effect</div>
+          </div>
+          <div class="stage-item s2">
+            <div class="stage-num-title">2) Relational<br>Emergence stage</div>
+            <div class="stage-range">(layers 4–15)</div>
+            <div class="stage-desc">Relation effect<br>only</div>
+          </div>
+          <div class="stage-item s3">
+            <div class="stage-num-title">3) Conjoint<br>Influence stage</div>
+            <div class="stage-range">(layers 16–31)</div>
+            <div class="stage-desc">Both relation and<br>subject effects</div>
+          </div>
+        </div>
+
+        <!-- Plot SVG container -->
+        <div class="plot-container">
+          <svg viewBox="0 0 310 220" width="100%" height="220" style="font-family: sans-serif; background:#fff;">
+            <!-- Background vertical shading zones matching columns exactly -->
+            <!-- 0-3 -->
+            <rect x="35" y="15" width="22" height="155" fill="#f8fafc" />
+            <!-- 4-15 -->
+            <rect x="57" y="15" width="121" height="155" fill="#fff7ed" />
+            <!-- 16-31 -->
+            <rect x="178" y="15" width="112" height="155" fill="#eff6ff" />
+
+            <!-- Grid Lines & Ticks -->
+            <!-- zero line -->
+            <line x1="35" y1="110" x2="290" y2="110" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="3,3" />
+            <text x="31" y="113" font-size="8.5" text-anchor="end">0</text>
+
+            <!-- Vertical dividing lines -->
+            <line x1="57" y1="15" x2="57" y2="170" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2" />
+            <line x1="178" y1="15" x2="178" y2="170" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2" />
+
+            <!-- Y Axis -->
+            <line x1="35" y1="15" x2="35" y2="170" stroke="#475569" stroke-width="1.2" />
+            <text x="12" y="92" font-size="9" font-weight="bold" transform="rotate(-90 12 92)" text-anchor="middle">Mediating effect (ME)</text>
+            <text x="31" y="25" font-size="8" text-anchor="end">High</text>
+            <text x="31" y="165" font-size="8" text-anchor="end">Low</text>
+
+            <!-- X Axis -->
+            <line x1="35" y1="170" x2="290" y2="170" stroke="#475569" stroke-width="1.2" />
+            
+            <!-- X Ticks -->
+            <line x1="35" y1="170" x2="35" y2="174" stroke="#475569" stroke-width="1.2" />
+            <text x="35" y="184" font-size="8" text-anchor="middle">0</text>
+
+            <line x1="53" y1="170" x2="53" y2="174" stroke="#475569" stroke-width="1.2" />
+            <text x="53" y="184" font-size="8" text-anchor="middle">3</text>
+
+            <line x1="61" y1="170" x2="61" y2="174" stroke="#475569" stroke-width="1.2" />
+            <text x="61" y="184" font-size="8" text-anchor="middle">4</text>
+
+            <line x1="174" y1="170" x2="174" y2="174" stroke="#475569" stroke-width="1.2" />
+            <text x="174" y="184" font-size="8" text-anchor="middle">15</text>
+
+            <line x1="182" y1="170" x2="182" y2="174" stroke="#475569" stroke-width="1.2" />
+            <text x="182" y="184" font-size="8" text-anchor="middle">16</text>
+
+            <line x1="290" y1="170" x2="290" y2="174" stroke="#475569" stroke-width="1.2" />
+            <text x="290" y="184" font-size="8" text-anchor="middle">31</text>
+
+            <text x="162" y="198" font-size="9.5" font-weight="bold" text-anchor="middle">Layer ($j$)</text>
+
+            <!-- Curves & Shading underneath -->
+            <!-- 1. Shaded area for relation ME starting at x=57 -->
+            <path d="M 57,110 
+                     C 75,105 100,70 140,55 
+                     C 180,45 220,40 290,40 
+                     L 290,110 Z" 
+                  fill="#ffedd5" opacity="0.6" />
+
+            <!-- 2. Shaded area for subject ME starting at x=178 -->
+            <path d="M 178,110 
+                     C 190,110 215,90 235,70 
+                     C 260,50 280,50 290,50 
+                     L 290,110 Z" 
+                  fill="#dbeafe" opacity="0.6" />
+
+            <!-- 3. Relation ME curve (orange) -->
+            <path d="M 35,110 
+                     L 57,110
+                     C 75,105 100,70 140,55 
+                     C 180,45 220,40 290,40" 
+                  fill="none" stroke="#ea580c" stroke-width="1.8" />
+
+            <!-- 4. Subject ME curve (blue) -->
+            <path d="M 35,110 
+                     L 178,110 
+                     C 195,110 215,90 235,70 
+                     C 260,50 280,50 290,50" 
+                  fill="none" stroke="#2563eb" stroke-width="1.8" />
+
+            <!-- Curve Labels -->
+            <text x="120" y="58" font-size="8.5" font-weight="bold" fill="#ea580c" text-anchor="middle">Relation ME ($r$)</text>
+            <text x="245" y="86" font-size="8.5" font-weight="bold" fill="#2563eb" text-anchor="middle">Subject ME ($s$)</text>
+
+            <!-- Annotations -->
+            <text x="80" y="32" font-size="8" font-style="italic" fill="#000">last position only</text>
+            <path d="M 85,36 L 85,55" stroke="#000" stroke-width="0.8" fill="none" />
+            <path d="M 83,52 L 85,55 L 87,52" stroke="#000" stroke-width="0.8" fill="none" />
+          </svg>
+        </div>
+
+        <div class="c-bottom-hypothesis">
+          <strong>Hypothesis:</strong> hidden states in the <em>Relational Emergence stage</em> are <strong>relational representations</strong>, because they exclusively express relational causal effects.
+        </div>
+      </div>
+
+    </div>
+    
+    <!-- BOTTOM DATA BAR -->
+    <div class="data-bar">
+      Data: 3500 subject-object pairs, 22 relation types; prompt template: “Given <span class="subject-text">&lt;subject&gt;</span>, the <span class="relation-text">&lt;relation&gt;</span> of this one is”
+    </div>
+  </div>
+
+</body>
+</html>

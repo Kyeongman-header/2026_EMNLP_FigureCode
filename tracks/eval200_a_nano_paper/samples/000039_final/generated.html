@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>g-SAE Methodology Diagram</title>
+    <style>
+        :root {
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-serif: "Times New Roman", Times, Georgia, serif;
+            --color-bg-gray: #f2f2f2;
+            --color-bg-blue: #d9e1f2;
+            --color-bg-orange-light: #fce4d6;
+            --color-bg-orange-dark: #f8cbad;
+            --color-border-orange: #ed7d31;
+            --color-border-dark-orange: #c65911;
+            --color-arrow-blue: #2f5597;
+            --color-arrow-orange: #ed7d31;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            background-color: #ffffff;
+            font-family: var(--font-sans);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 1000px;
+            background: #ffffff;
+            position: relative;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        .diagram-canvas {
+            width: 1000px;
+            height: 500px;
+            position: relative;
+        }
+
+        /* SVG Layer styles */
+        .svg-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1000px;
+            height: 500px;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* HTML node styles layered on top */
+        .node {
+            position: absolute;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            box-sizing: border-box;
+            font-size: 13px;
+            font-weight: bold;
+            line-height: 1.25;
+            color: #000000;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .node:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        /* Specific node variations */
+        .node-gray {
+            background-color: var(--color-bg-gray);
+            border: 1.5px solid #000000;
+        }
+
+        .node-blue {
+            background-color: var(--color-bg-blue);
+            border: 1.5px solid #000000;
+        }
+
+        .node-rounded {
+            border-radius: 12px;
+        }
+
+        .node-orange-box {
+            background-color: var(--color-bg-orange-light);
+            border: 1.5px solid var(--color-border-orange);
+            border-radius: 8px;
+            padding: 10px;
+            align-items: flex-start;
+            justify-content: flex-start;
+        }
+
+        .node-orange-box:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .node-topk {
+            background-color: var(--color-bg-orange-dark);
+            border: 1.5px solid var(--color-border-dark-orange);
+            font-size: 13px;
+        }
+
+        /* Mathematical styling */
+        .math {
+            font-family: var(--font-serif);
+            font-style: italic;
+            font-weight: normal;
+        }
+        
+        .math sup {
+            font-style: normal;
+            font-size: 0.75em;
+            vertical-align: super;
+            line-height: 0;
+        }
+
+        .math sub {
+            font-style: normal;
+            font-size: 0.75em;
+            vertical-align: sub;
+            line-height: 0;
+        }
+
+        /* Specific placements */
+        #node-input-activation {
+            left: 20px;
+            top: 130px;
+            width: 110px;
+            height: 60px;
+        }
+
+        #node-encoder-text {
+            left: 175px;
+            top: 110px;
+            width: 90px;
+            height: 100px;
+            background: transparent;
+            border: none;
+            pointer-events: none;
+        }
+
+        #node-pre-activation {
+            left: 323px;
+            top: 130px;
+            width: 132px;
+            height: 60px;
+        }
+
+        #node-g-sae-container {
+            left: 320px;
+            top: 215px;
+            width: 303px;
+            height: 165px;
+        }
+
+        #node-top-k {
+            left: 500px;
+            top: 270px;
+            width: 90px;
+            height: 65px;
+        }
+
+        #node-decoder-text {
+            left: 715px;
+            top: 240px;
+            width: 85px;
+            height: 80px;
+            background: transparent;
+            border: none;
+            pointer-events: none;
+        }
+
+        #node-reconstructed-activation {
+            left: 850px;
+            top: 250px;
+            width: 125px;
+            height: 60px;
+        }
+
+        #node-gradient-projector-text {
+            left: 195px;
+            top: 235px;
+            width: 90px;
+            height: 100px;
+            background: transparent;
+            border: none;
+            pointer-events: none;
+        }
+
+        #node-model-loss {
+            left: 20px;
+            top: 250px;
+            width: 110px;
+            height: 60px;
+        }
+
+        #node-reconstruction-loss-top {
+            left: 488px;
+            top: 25px;
+            width: 148px;
+            height: 60px;
+        }
+
+        #node-reconstruction-loss-bottom {
+            left: 418px;
+            top: 410px;
+            width: 138px;
+            height: 48px;
+        }
+
+        /* Card: Evaluation Metrics */
+        .metrics-card {
+            position: absolute;
+            left: 735px;
+            top: 20px;
+            width: 240px;
+            border: 1px solid #7f7f7f;
+            background: #ffffff;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            z-index: 3;
+            font-size: 13px;
+        }
+
+        .metrics-header {
+            background-color: #e7e7e7;
+            padding: 6px 10px;
+            border-bottom: 1px solid #7f7f7f;
+            text-align: center;
+        }
+
+        .metrics-header h3 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .metrics-header p {
+            margin: 2px 0 0 0;
+            font-size: 11px;
+            color: #333333;
+        }
+
+        .metrics-body {
+            padding: 10px 12px;
+        }
+
+        .metrics-row {
+            margin-bottom: 10px;
+        }
+
+        .metrics-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .metrics-label {
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        /* Fraction layout */
+        .fraction-container {
+            display: inline-flex;
+            align-items: center;
+            margin: 4px 0;
+        }
+
+        .fraction {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+
+        .fraction-numerator {
+            border-bottom: 1px solid black;
+            padding: 0 4px 1px 4px;
+            text-align: center;
+        }
+
+        .fraction-denominator {
+            padding: 1px 4px 0 4px;
+            text-align: center;
+        }
+
+        .metrics-footer {
+            background-color: #f2f2f2;
+            padding: 4px 12px;
+            text-align: right;
+            border-top: 1px solid #e0e0e0;
+            font-size: 12px;
+        }
+
+        /* Static label texts */
+        .static-label {
+            position: absolute;
+            z-index: 2;
+            font-size: 13px;
+            color: #000000;
+        }
+
+        .caption-section {
+            width: 1000px;
+            margin-top: 24px;
+            font-family: Georgia, serif;
+            font-size: 14.5px;
+            line-height: 1.45;
+            color: #111111;
+            text-align: justify;
+            border-top: 1px solid #e0e0e0;
+            padding-top: 16px;
+        }
+
+        .caption-section strong {
+            font-family: var(--font-sans);
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Main Diagram Area -->
+        <div class="diagram-canvas">
+            
+            <!-- SVG Layer for Shapes and Arrows -->
+            <svg class="svg-layer">
+                <!-- Trapezoid: Encoder -->
+                <polygon points="175,110 265,130 265,190 175,210" fill="#cfe2f3" stroke="#000000" stroke-width="1.5" />
+                
+                <!-- Trapezoid: Decoder -->
+                <polygon points="715,240 800,255 800,305 715,320" fill="#cfe2f3" stroke="#000000" stroke-width="1.5" />
+                
+                <!-- Trapezoid: Gradient Projector -->
+                <polygon points="195,235 285,255 285,305 195,325" fill="#cfe2f3" stroke="#000000" stroke-width="1.5" />
+
+                <!-- Standard Flow Arrows (Blue) -->
+                <!-- Arrow: Input to Encoder -->
+                <path d="M 130,154 L 160,154 L 160,148 L 175,160 L 160,172 L 160,166 L 130,166 Z" fill="#2f5597" stroke="#000000" stroke-width="1" />
+                
+                <!-- Arrow: Encoder to Pre-activation -->
+                <path d="M 265,154 L 300,154 L 300,148 L 315,160 L 300,172 L 300,166 L 265,166 Z" fill="#2f5597" stroke="#000000" stroke-width="1" />
+                
+                <!-- Arrow: Pre-activation to g-SAE (downward bend) -->
+                <path d="M 445,154 L 496,154 L 496,202 L 504,202 L 490,216 L 476,202 L 484,202 L 484,166 L 445,166 Z" fill="#2f5597" stroke="#000000" stroke-width="1" />
+
+                <!-- Arrow: Decoder to Reconstructed Activation -->
+                <path d="M 800,274 L 835,274 L 835,268 L 850,280 L 835,292 L 835,286 L 800,286 Z" fill="#2f5597" stroke="#000000" stroke-width="1" />
+
+                <!-- Arrow: Input to top Reconstruction Loss -->
+                <path d="M 68,130 L 68,74 L 473,74 L 473,68 L 488,80 L 473,92 L 473,86 L 80,86 L 80,130 Z" fill="#2f5597" stroke="#000000" stroke-width="1" />
+
+                <!-- Giant Bottom Feedback Loops -->
+                <!-- Right Portion: Reconstructed Activation -> Bottom Reconstruction Loss -->
+                <path d="M 907,310 L 907,434 L 571,434 L 571,426 L 556,440 L 571,454 L 571,446 L 919,446 L 919,310 Z" fill="#2f5597" stroke="#000000" stroke-width="1" />
+                
+                <!-- Left Portion: Bottom Reconstruction Loss -> Model Loss -->
+                <path d="M 418,434 L 81,434 L 81,325 L 87,325 L 75,310 L 63,325 L 69,325 L 69,446 L 418,446 Z" fill="#2f5597" stroke="#000000" stroke-width="1" />
+
+                <!-- Standard Flow Arrows (Orange) -->
+                <!-- Arrow: g-SAE to Decoder -->
+                <path d="M 623,274 L 700,274 L 700,268 L 715,280 L 700,292 L 700,286 L 623,286 Z" fill="#ed7d31" stroke="#000000" stroke-width="1" />
+                
+                <!-- Arrow: Gradient Projector to Model Loss -->
+                <path d="M 195,274 L 145,274 L 145,268 L 130,280 L 145,292 L 145,286 L 195,286 Z" fill="#ed7d31" stroke="#000000" stroke-width="1" />
+
+                <!-- Loops Inside and Around the g-SAE Box -->
+                <!-- Blue Loop: Latent Value (z_i) -->
+                <path d="M 360,259 L 485,259 L 485,251 L 500,265 L 485,279 L 485,271 L 360,271 C 345,271 338,279 338,294 C 338,294 330,294 330,294 C 330,274 340,259 360,259 Z" fill="#2f5597" stroke="#000000" stroke-width="1" />
+
+                <!-- Orange Loop: Attribution Term -->
+                <path d="M 360,309 L 485,309 L 485,301 L 500,315 L 485,329 L 485,321 L 360,321 C 348,321 338,314 338,294 C 338,294 330,294 330,294 C 330,314 342,333 360,333 Z" fill="#ed7d31" stroke="#000000" stroke-width="1" />
+
+                <!-- Left-Pointing Orange Branch: Inside g-SAE out to Gradient Projector -->
+                <path d="M 335,284 L 295,284 L 295,276 L 280,290 L 295,304 L 295,296 L 335,296 Z" fill="#ed7d31" stroke="#000000" stroke-width="1" />
+
+                <!-- Tiny curvy helper arrow pointing from selection text to loop -->
+                <path d="M 154,345 Q 146,325 149,314" fill="none" stroke="#000000" stroke-width="1.2" />
+                <polygon points="145,319 150,310 154,317" fill="#000000" />
+            </svg>
+
+            <!-- HTML Nodes: Left to Right -->
+            
+            <!-- Node: Input Activation -->
+            <div class="node node-gray" id="node-input-activation">
+                <div>Input</div>
+                <div>Activation</div>
+                <div class="math">(x)</div>
+            </div>
+
+            <!-- Node: Encoder Text Layer -->
+            <div class="node" id="node-encoder-text">
+                <div>Encoder</div>
+                <div class="math">(W<sub>enc</sub>)</div>
+            </div>
+
+            <!-- Node: Pre-activation Latents -->
+            <div class="node node-blue node-rounded" id="node-pre-activation">
+                <div>Pre-activation</div>
+                <div>Latents</div>
+                <div class="math">(z)</div>
+            </div>
+
+            <!-- Node: g-SAE Activation Function Container (Orange Box) -->
+            <div class="node node-orange-box" id="node-g-sae-container">
+                <div style="font-size: 14px; margin-bottom: 2px; width: 100%; text-align: center;">
+                    g-SAE Activation function <span class="math">&sigma;(z)</span>
+                </div>
+            </div>
+
+            <!-- Static Labels inside/around g-SAE -->
+            <div class="static-label" style="left: 360px; top: 238px; font-weight: bold; font-size: 13.5px;">
+                Latent Value <span class="math">(z<sub>i</sub>)</span>
+            </div>
+            
+            <div class="static-label" style="left: 326px; top: 328px; font-weight: bold; font-size: 13px; text-align: left; line-height: 1.2;">
+                Attribution Term<br>
+                <span class="math" style="font-size:12px;">(&beta; &middot; z<sub>sub&thinsp;i</sub> &middot; (W<sub>dec</sub><sup>T</sup> &middot; &nabla;<sub>x</sub>L(x))<sub>i</sub>)</span>
+            </div>
+
+            <!-- Node: Top-K Selection -->
+            <div class="node node-topk" id="node-top-k">
+                <div>Top-K</div>
+                <div>Selection</div>
+                <div class="math">(K)</div>
+            </div>
+
+            <!-- Node: Decoder Text Layer -->
+            <div class="node" id="node-decoder-text">
+                <div>Decoder</div>
+                <div class="math">(W<sub>dec</sub>)</div>
+            </div>
+
+            <!-- Node: Reconstructed Activation -->
+            <div class="node node-gray" id="node-reconstructed-activation">
+                <div>Reconstructed</div>
+                <div>Activation</div>
+                <div class="math">(x&#x0302;)</div>
+            </div>
+
+            <!-- Node: Gradient Projector Text Layer -->
+            <div class="node" id="node-gradient-projector-text">
+                <div>Gradient</div>
+                <div>Projector</div>
+                <div class="math">(W<sub>dec</sub><sup>T</sup>)</div>
+            </div>
+
+            <!-- Node: Model Loss -->
+            <div class="node node-gray" id="node-model-loss">
+                <div>Model Loss</div>
+                <div class="math">L(x)</div>
+            </div>
+
+            <!-- Node: Reconstruction Loss Top -->
+            <div class="node node-blue" id="node-reconstruction-loss-top">
+                <div>Reconstruction</div>
+                <div>Loss (MSE)</div>
+                <div class="math" style="font-weight: normal; font-size: 12px;">(d(x, x&#x0302;))</div>
+            </div>
+
+            <!-- Node: Reconstruction Loss Bottom -->
+            <div class="node node-blue" id="node-reconstruction-loss-bottom">
+                <div>Reconstruction</div>
+                <div>Loss (MSE)</div>
+            </div>
+
+            <!-- SAE Loss Formulas -->
+            <div class="static-label" style="left: 480px; top: 92px; font-size: 13px; font-weight: bold;">
+                SAE Loss = <span class="math">||x &minus; x&#x0302;||<sup>2</sup></span>
+            </div>
+
+            <div class="static-label" style="left: 408px; top: 464px; font-size: 13px; font-weight: bold;">
+                SAE Loss = <span class="math">||x &minus; x&#x0302;||<sup>2</sup></span>
+            </div>
+
+            <!-- Gradient Information Labels -->
+            <div class="static-label" style="left: 128px; top: 202px; font-size: 12px; font-weight: bold; line-height: 1.1; text-align: left;">
+                Gradient<br>
+                <span class="math">&nabla;<sub>x</sub>L(x)</span>
+            </div>
+
+            <div class="static-label" style="left: 88px; top: 348px; font-size: 11px; line-height: 1.2; text-align: left; width: 150px; font-weight: 500;">
+                Gradient <span class="math">&nabla;<sub>x</sub>L(x)</span> used<br>
+                for selection only,<br>
+                not SAE training.
+            </div>
+
+            <div class="static-label" style="left: 628px; top: 228px; font-size: 12px; font-weight: bold; text-align: left; line-height: 1.2;">
+                Post-<br>activation<br>Latents
+            </div>
+
+            <!-- Evaluation Metrics Panel -->
+            <div class="metrics-card">
+                <div class="metrics-header">
+                    <h3>Evaluation Metrics</h3>
+                    <p>(Layer 7, GPT-2 small)</p>
+                </div>
+                <div class="metrics-body">
+                    <div class="metrics-row">
+                        <div class="metrics-label">Added Cross-Entropy:</div>
+                        <div class="fraction-container">
+                            <span class="math">added(x) =</span>
+                            <div class="fraction">
+                                <span class="fraction-numerator math">L(x&#x0302;) &minus; L(x)</span>
+                                <span class="fraction-denominator math">L(x)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="metrics-row" style="margin-top: 12px;">
+                        <div class="metrics-label">Normalized MSE:</div>
+                        <div class="fraction-container">
+                            <span class="math">NMSE(x) =</span>
+                            <div class="fraction">
+                                <span class="fraction-numerator math">||x &minus; x&#x0302;||<sup>2</sup></span>
+                                <span class="fraction-denominator math">||x||<sup>2</sup></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="metrics-footer">
+                    <span class="math">&beta; = 10<sup>5</sup></span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Academic Caption Section -->
+        <div class="caption-section">
+            <strong>Figure 1: The g-SAE methodology.</strong> The g-SAE activation function uses a Top-K selection based on a linear combination of the latent value and an attribution term derived from the model’s loss gradient, biased by hyperparameter <span class="math">&beta;</span>. This biases the SAE towards high-influence directions without using the input gradient in the SAE’s reconstruction. Evaluation metrics for experiments on GPT-2 small layer 7 are shown.
+        </div>
+    </div>
+
+</body>
+</html>

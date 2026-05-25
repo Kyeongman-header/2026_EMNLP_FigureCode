@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MeLLo Architecture</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f8f9fa;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .figure-container {
+    width: 900px;
+    aspect-ratio: 16/10;
+    background: #fff;
+    border: 1.5px solid #333;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+  .node {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.3;
+    border-radius: 6px;
+    padding: 6px 10px;
+    z-index: 2;
+  }
+  .node-rect {
+    border: 1.5px solid #333;
+    background: #e8f4f8;
+  }
+  .node-diamond {
+    transform: rotate(45deg);
+    border: 1.5px solid #333;
+    background: #fff3e0;
+  }
+  .node-diamond > span {
+    transform: rotate(-45deg);
+    display: block;
+  }
+  .node-oval {
+    border: 1.5px solid #333;
+    border-radius: 50%;
+    background: #e8f5e9;
+  }
+  .node-cylinder {
+    border: 1.5px solid #333;
+    border-radius: 20px;
+    background: #fce4ec;
+  }
+  .label {
+    position: absolute;
+    font-size: 10px;
+    color: #555;
+    z-index: 3;
+  }
+  .title {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 14px;
+    font-weight: 600;
+    color: #222;
+    z-index: 3;
+  }
+  .subtitle {
+    position: absolute;
+    top: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: #666;
+    z-index: 3;
+  }
+  .frozen-badge {
+    position: absolute;
+    font-size: 9px;
+    color: #888;
+    font-style: italic;
+  }
+  svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .arrow-head { fill: #333; }
+  .connector { fill: none; stroke: #333; stroke-width: 1.2; }
+  .dashed { stroke-dasharray: 5,3; }
+  .loop-back { stroke: #c62828; }
+  .loop-back-fill { fill: #c62828; }
+</style>
+</head>
+<body>
+
+<div class="figure-container">
+  <!-- Title -->
+  <div class="title">MeLLo: Inference-Time Architecture</div>
+  <div class="subtitle">Frozen base LM with explicit edited fact memory for multi-hop reasoning</div>
+
+  <!-- SVG Connectors -->
+  <svg viewBox="0 0 900 562.5" preserveAspectRatio="xMidYMid meet">
+    <!-- Arrow markers -->
+    <defs>
+      <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+        <polygon points="0,0 8,3 0,6" class="arrow-head"/>
+      </marker>
+      <marker id="arrow-red" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+        <polygon points="0,0 8,3 0,6" class="loop-back-fill"/>
+      </marker>
+    </defs>
+
+    <!-- Main flow: Decompose -> Subquestion -> Base LM -> Tentative Answer -->
+    <path d="M 450 85 L 450 115" class="connector" marker-end="url(#arrow)"/>
+    <path d="M 450 160 L 450 190" class="connector" marker-end="url(#arrow)"/>
+    <path d="M 450 235 L 450 265" class="connector" marker-end="url(#arrow)"/>
+
+    <!-- Base LM to Tentative Answer (already above) and to Retrieve -->
+    <path d="M 520 212 L 620 212 L 620 280" class="connector" marker-end="url(#arrow)"/>
+
+    <!-- Subquestion to Retrieve (as query) -->
+    <path d="M 380 212 L 280 212 L 280 280" class="connector" marker-end="url(#arrow)"/>
+
+    <!-- Retrieve to Self-Check -->
+    <path d="M 620 325 L 620 355" class="connector" marker-end="url(#arrow)"/>
+    <path d="M 280 325 L 280 380 L 520 380" class="connector" marker-end="url(#arrow)"/>
+
+    <!-- Self-Check to Update (Yes/Contradiction found) -->
+    <path d="M 620 425 L 620 455" class="connector" marker-end="url(#arrow)"/>
+
+    <!-- Self-Check loop back (No contradiction / Continue) -->
+    <path d="M 580 400 L 200 400 L 200 212 L 380 212" class="connector loop-back" marker-end="url(#arrow-red)"/>
+
+    <!-- Update to next iteration or final -->
+    <path d="M 680 480 L 750 480 L 750 212 L 520 212" class="connector loop-back" marker-end="url(#arrow-red)"/>
+
+    <!-- Memory box boundary -->
+    <rect x="240" y="270" width="420" height="70" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="4,2" rx="4"/>
+    <text x="450" y="265" text-anchor="middle" font-size="9" fill="#888" font-style="italic">Edited Fact Memory</text>
+  </svg>
+
+  <!-- Nodes -->
+
+  <!-- Input: Multi-hop Question -->
+  <div class="node node-rect" style="width:140px;height:40px;left:380px;top:45px;">
+    Multi-hop Question
+  </div>
+
+  <!-- Decompose -->
+  <div class="node node-rect" style="width:120px;height:36px;left:390px;top:120px;">
+    Decompose
+  </div>
+
+  <!-- Subquestion -->
+  <div class="node node-oval" style="width:130px;height:38px;left:385px;top:190px;">
+    Subquestion Q_i
+  </div>
+
+  <!-- Base LM (frozen) -->
+  <div class="node node-cylinder" style="width:110px;height:50px;left:395px;top:240px;">
+    <span>Base LM</span>
+  </div>
+  <div class="frozen-badge" style="left:515px;top:255px;">(frozen)</div>
+
+  <!-- Tentative Answer -->
+  <div class="node node-rect" style="width:130px;height:36px;left:555px;top:280px;background:#e3f2fd;">
+    Tentative Answer
+  </div>
+
+  <!-- Retrieve from Memory -->
+  <div class="node node-rect" style="width:120px;height:40px;left:560px;top:325px;background:#fff8e1;">
+    Retrieve Fact
+  </div>
+
+  <!-- Self-Check (Diamond) -->
+  <div class="node node-diamond" style="width:56px;height:56px;left:592px;top:370px;">
+    <span>Contradiction?</span>
+  </div>
+
+  <!-- Update Prediction -->
+  <div class="node node-rect" style="width:130px;height:40px;left:555px;top:460px;background:#e8f5e9;">
+    Update Prediction
+  </div>
+
+  <!-- Final Answer -->
+  <div class="node node-oval" style="width:120px;height:40px;left:390px;top:520px;">
+    Final Answer
+  </div>
+
+  <!-- Labels -->
+  <div class="label" style="left:460px;top:100px;">decompose</div>
+  <div class="label" style="left:460px;top:175px;">prompt</div>
+  <div class="label" style="left:460px;top:250px;">generate</div>
+  <div class="label" style="left:630px;top:295px;">tentative</div>
+  <div class="label" style="left:630px;top:340px;">retrieve</div>
+  <div class="label" style="left:640px;top:440px;">yes: update</div>
+  <div class="label" style="left:460px;top:505px;">return</div>
+
+  <!-- Loop labels -->
+  <div class="label" style="left:120px;top:390px;color:#c62828;">no: next subquestion</div>
+  <div class="label" style="left:760px;top:340px;color:#c62828;">iterate</div>
+
+  <!-- Query arrow label -->
+  <div class="label" style="left:290px;top:240px;">query</div>
+  <div class="label" style="left:290px;top:295px;">relevant fact</div>
+
+</div>
+
+</body>
+</html>

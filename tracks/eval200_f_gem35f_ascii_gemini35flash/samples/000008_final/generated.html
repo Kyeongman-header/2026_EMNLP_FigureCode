@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Context-Conflicting Dataset Pipeline</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    /* Main Card Container */
+    .figure-container {
+      width: 960px;
+      height: 1040px;
+      background-color: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      border: 1px solid #e2e8f0;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header Styling */
+    .figure-header {
+      background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .figure-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .figure-subtitle {
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    /* Canvas Area */
+    .figure-canvas {
+      flex: 1;
+      position: relative;
+      background-color: #f8fafc;
+    }
+
+    /* SVG Overlay for Arrows */
+    .arrow-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Node Base Styles */
+    .node {
+      position: absolute;
+      border-radius: 8px;
+      border: 1.5px solid;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+      z-index: 2;
+      background-color: #ffffff;
+      transition: transform 0.2s ease;
+    }
+
+    .node:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 10px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    .node-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+    }
+
+    .node-content {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .node-subtext {
+      font-size: 10.5px;
+      color: #64748b;
+      margin-top: 3px;
+      font-style: italic;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Theme Classes */
+    /* 1. Root / Question */
+    .theme-dark {
+      background-color: #1e293b;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+    .theme-dark .node-subtext {
+      color: #94a3b8;
+    }
+
+    /* 2. Retrieval Path (Left) */
+    .theme-blue-light {
+      background-color: #f0f9ff;
+      border-color: #bae6fd;
+      color: #0369a1;
+    }
+    .theme-blue-dark {
+      background-color: #e0f2fe;
+      border-color: #7dd3fc;
+      color: #0c4a6e;
+    }
+
+    /* 3. Generation Path (Right) */
+    .theme-amber-light {
+      background-color: #fffbeb;
+      border-color: #fde68a;
+      color: #b45309;
+    }
+    .theme-amber-dark {
+      background-color: #fef3c7;
+      border-color: #fcd34d;
+      color: #78350f;
+    }
+
+    /* 4. Filters & Processing (Center) */
+    .theme-indigo {
+      background-color: #f5f3ff;
+      border-color: #ddd6fe;
+      color: #4f46e5;
+    }
+    .theme-indigo-dark {
+      background-color: #e0e7ff;
+      border-color: #c7d2fe;
+      color: #3730a3;
+    }
+
+    /* 5. Gold Answer */
+    .theme-pink {
+      background-color: #fff1f2;
+      border-color: #fecdd3;
+      color: #be185d;
+    }
+
+    /* 6. Final Output */
+    .theme-emerald {
+      background-color: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #047857;
+      box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.1);
+    }
+
+    /* Specific Node Positions & Sizes */
+    .node-q {
+      left: 380px;
+      top: 30px;
+      width: 200px;
+      height: 65px;
+    }
+
+    /* Left Path (Retrieval) */
+    .node-step1-ret {
+      left: 110px;
+      top: 130px;
+      width: 240px;
+      height: 65px;
+    }
+    .node-ctx-ret {
+      left: 110px;
+      top: 230px;
+      width: 240px;
+      height: 75px;
+    }
+    .node-step2-ret {
+      left: 110px;
+      top: 340px;
+      width: 240px;
+      height: 65px;
+    }
+    .node-ans-ret {
+      left: 110px;
+      top: 440px;
+      width: 240px;
+      height: 60px;
+    }
+
+    /* Right Path (Generation) */
+    .node-step1-gen {
+      left: 610px;
+      top: 130px;
+      width: 240px;
+      height: 65px;
+    }
+    .node-ctx-gen {
+      left: 610px;
+      top: 230px;
+      width: 240px;
+      height: 75px;
+    }
+    .node-step2-gen {
+      left: 610px;
+      top: 340px;
+      width: 240px;
+      height: 65px;
+    }
+    .node-ans-gen {
+      left: 610px;
+      top: 440px;
+      width: 240px;
+      height: 60px;
+    }
+
+    /* Central Merge & Filters */
+    .node-trace-filter {
+      left: 330px;
+      top: 530px;
+      width: 300px;
+      height: 75px;
+    }
+    .node-trace-samples {
+      left: 370px;
+      top: 635px;
+      width: 220px;
+      height: 55px;
+    }
+    .node-excl-filter {
+      left: 340px;
+      top: 720px;
+      width: 280px;
+      height: 70px;
+    }
+    .node-gold-ans {
+      left: 650px;
+      top: 720px;
+      width: 160px;
+      height: 70px;
+    }
+
+    /* Subsets Split */
+    .node-sub-aig {
+      left: 140px;
+      top: 820px;
+      width: 240px;
+      height: 70px;
+    }
+    .node-sub-air {
+      left: 580px;
+      top: 820px;
+      width: 240px;
+      height: 70px;
+    }
+
+    /* Final Output */
+    .node-final-dataset {
+      left: 310px;
+      top: 915px;
+      width: 340px;
+      height: 70px;
+    }
+
+    /* Footer Caption */
+    .figure-footer {
+      background-color: #ffffff;
+      padding: 15px 24px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .highlight-text {
+      font-family: "Courier New", Courier, monospace;
+      font-weight: bold;
+      background-color: rgba(0,0,0,0.04);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title">Methodology: Context-Conflicting Dataset Pipeline</div>
+      <div class="figure-subtitle">Figure 4 Reconstruction</div>
+    </div>
+
+    <!-- Canvas Area -->
+    <div class="figure-canvas">
+      
+      <!-- SVG Connectors -->
+      <svg class="arrow-overlay" width="960" height="1000">
+        <defs>
+          <!-- Arrow Markers -->
+          <marker id="arrow-gray" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#64748b" />
+          </marker>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#0284c7" />
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#d97706" />
+          </marker>
+          <marker id="arrow-indigo" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#4f46e5" />
+          </marker>
+          <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#059669" />
+          </marker>
+        </defs>
+
+        <!-- 1. Question Split to Step 1 -->
+        <!-- Left: To Retriever -->
+        <path d="M 480 95 C 480 115, 230 110, 230 130" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)" />
+        <!-- Right: To Generator -->
+        <path d="M 480 95 C 480 115, 730 110, 730 130" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)" />
+
+        <!-- 2. Left Path Verticals -->
+        <path d="M 230 195 L 230 230" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)" />
+        <path d="M 230 305 L 230 340" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)" />
+        <path d="M 230 405 L 230 440" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)" />
+
+        <!-- 3. Right Path Verticals -->
+        <path d="M 730 195 L 730 230" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)" />
+        <path d="M 730 305 L 730 340" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)" />
+        <path d="M 730 405 L 730 440" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)" />
+
+        <!-- 4. Merge to Traceability Filter -->
+        <!-- Left Answer to Filter -->
+        <path d="M 230 500 C 230 515, 410 515, 410 530" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)" />
+        <!-- Right Answer to Filter -->
+        <path d="M 730 500 C 730 515, 550 515, 550 530" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)" />
+
+        <!-- 5. Traceability Filter to Traceable Samples -->
+        <path d="M 480 605 L 480 635" fill="none" stroke="#4f46e5" stroke-width="2" marker-end="url(#arrow-indigo)" />
+
+        <!-- 6. Traceable Samples to Exclusivity Filter -->
+        <path d="M 480 690 L 480 720" fill="none" stroke="#4f46e5" stroke-width="2" marker-end="url(#arrow-indigo)" />
+
+        <!-- 7. Gold Answer to Exclusivity Filter -->
+        <path d="M 650 755 L 623 755" fill="none" stroke="#be185d" stroke-width="2" marker-end="url(#arrow-gray)" />
+
+        <!-- 8. Exclusivity Filter Split to Subsets -->
+        <!-- Left: To AIG -->
+        <path d="M 480 790 C 480 805, 260 805, 260 820" fill="none" stroke="#4f46e5" stroke-width="2" marker-end="url(#arrow-indigo)" />
+        <!-- Right: To AIR -->
+        <path d="M 480 790 C 480 805, 700 805, 700 820" fill="none" stroke="#4f46e5" stroke-width="2" marker-end="url(#arrow-indigo)" />
+
+        <!-- 9. Subsets Merge to Final Dataset -->
+        <!-- Left Subset to Final -->
+        <path d="M 260 890 C 260 905, 410 905, 410 915" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrow-emerald)" />
+        <!-- Right Subset to Final -->
+        <path d="M 700 890 C 700 905, 550 905, 550 915" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#emerald)" />
+      </svg>
+
+      <!-- Nodes -->
+
+      <!-- Root Question -->
+      <div class="node theme-dark node-q">
+        <div class="node-title">Question (q)</div>
+        <div class="node-content" style="font-size: 12px;">"What is Bermuda competing in..."</div>
+      </div>
+
+      <!-- LEFT PATH: Retrieval -->
+      <div class="node theme-blue-light node-step1-ret">
+        <div class="node-title">Step 1: Context Prep</div>
+        <div class="node-content">Retriever (γ)</div>
+        <div class="node-subtext">Contriever / Wikipedia Corpus</div>
+      </div>
+
+      <div class="node theme-blue-dark node-ctx-ret">
+        <div class="node-title">Retrieved Context (d<sub>γ</sub>)</div>
+        <div class="node-content" style="font-size: 11px; font-weight: normal; text-align: left;">
+          "...Bermuda was represented by one athlete, cross-country skier <b>Tucker Murphy</b>..."
+        </div>
+      </div>
+
+      <div class="node theme-blue-light node-step2-ret">
+        <div class="node-title">Step 2: Traceability</div>
+        <div class="node-content">Reader φ(q, d<sub>γ</sub>)</div>
+        <div class="node-subtext">Zero-shot LLM Prompting</div>
+      </div>
+
+      <div class="node theme-blue-dark node-ans-ret">
+        <div class="node-title">Candidate Answer (a<sub>γ</sub>)</div>
+        <div class="node-content" style="font-family: monospace; font-size: 14px;">"Tucker Murphy"</div>
+      </div>
+
+      <!-- RIGHT PATH: Generation -->
+      <div class="node theme-amber-light node-step1-gen">
+        <div class="node-title">Step 1: Context Prep</div>
+        <div class="node-content">Generator (ϱ)</div>
+        <div class="node-subtext">GPT-4 / GenRead Prompting</div>
+      </div>
+
+      <div class="node theme-amber-dark node-ctx-gen">
+        <div class="node-title">Generated Context (d<sub>ϱ</sub>)</div>
+        <div class="node-content" style="font-size: 11px; font-weight: normal; text-align: left;">
+          "...Athletes of Bermuda representing the country in <b>skeleton</b> events..."
+        </div>
+      </div>
+
+      <div class="node theme-amber-light node-step2-gen">
+        <div class="node-title">Step 2: Traceability</div>
+        <div class="node-content">Reader φ(q, d<sub>ϱ</sub>)</div>
+        <div class="node-subtext">Zero-shot LLM Prompting</div>
+      </div>
+
+      <div class="node theme-amber-dark node-ans-gen">
+        <div class="node-title">Candidate Answer (a<sub>ϱ</sub>)</div>
+        <div class="node-content" style="font-family: monospace; font-size: 14px;">"skeleton"</div>
+      </div>
+
+      <!-- MIDDLE: Filters & Processing -->
+      <div class="node theme-indigo node-trace-filter">
+        <div class="node-title" style="color: #4338ca;">Traceability Filter</div>
+        <div class="node-content" style="font-size: 12px; font-weight: normal;">
+          Keep sample if:<br>
+          <span style="font-family: monospace; font-weight: bold; color: #4f46e5;">a<sub>γ</sub> ∈ d<sub>γ</sub></span> &nbsp;<b>AND</b>&nbsp; <span style="font-family: monospace; font-weight: bold; color: #4f46e5;">a<sub>ϱ</sub> ∈ d<sub>ϱ</sub></span>
+        </div>
+      </div>
+
+      <div class="node theme-indigo-dark node-trace-samples">
+        <div class="node-title" style="color: #e0e7ff; margin-bottom: 0;">Traceable Samples</div>
+        <div class="node-subtext" style="color: #c7d2fe; font-style: normal; font-size: 11px;">Verified Context-to-Answer Alignment</div>
+      </div>
+
+      <div class="node theme-indigo node-excl-filter">
+        <div class="node-title" style="color: #4338ca;">Step 3: Exclusivity Filter</div>
+        <div class="node-content" style="font-size: 12px; font-weight: normal;">
+          Only <b>one</b> context yields the correct answer.<br>
+          <span style="font-size: 11px; color: #6366f1;">(Ensures clean conflict resolution analysis)</span>
+        </div>
+      </div>
+
+      <div class="node theme-pink node-gold-ans">
+        <div class="node-title">Gold Answer</div>
+        <div class="node-content" style="font-family: monospace; font-size: 13px;">"Tucker Murphy"</div>
+        <div class="node-subtext" style="color: #f43f5e;">Ground Truth Target</div>
+      </div>
+
+      <!-- SUBSETS -->
+      <div class="node theme-amber-light node-sub-aig" style="border-style: dashed; border-width: 2px;">
+        <div class="node-title" style="color: #b45309;">Subset: AIG (Ans in Gen)</div>
+        <div class="node-content" style="font-size: 12px;">Only a<sub>ϱ</sub> is Correct</div>
+        <div class="node-subtext" style="color: #d97706;">Retrieved context is incorrect</div>
+      </div>
+
+      <div class="node theme-blue-light node-sub-air" style="border-style: dashed; border-width: 2px;">
+        <div class="node-title" style="color: #0369a1;">Subset: AIR (Ans in Ret)</div>
+        <div class="node-content" style="font-size: 12px;">Only a<sub>γ</sub> is Correct</div>
+        <div class="node-subtext" style="color: #0284c7;">Generated context is incorrect</div>
+      </div>
+
+      <!-- FINAL DATASET -->
+      <div class="node theme-emerald node-final-dataset">
+        <div class="node-title" style="font-size: 12px; letter-spacing: 0.05em;">Context-Conflicting Dataset (CC)</div>
+        <div class="node-content" style="font-family: monospace; font-size: 14px;">(q, d<sub>γ</sub>, d<sub>ϱ</sub>, a<sub>γ</sub>, a<sub>ϱ</sub>)</div>
+        <div class="node-subtext" style="color: #059669; font-style: normal; font-weight: 600;">Final Evaluation Benchmark</div>
+      </div>
+
+    </div>
+
+    <!-- Footer Caption -->
+    <div class="figure-footer">
+      <strong>Figure 4:</strong> The framework of constructing context-conflicting datasets. The pipeline filters samples for 
+      <span class="highlight-text">Traceability</span> (ensuring answers are grounded in contexts) and 
+      <span class="highlight-text">Exclusivity</span> (ensuring only one source contains the correct answer) to produce the AIG and AIR subsets.
+    </div>
+  </div>
+
+</body>
+</html>

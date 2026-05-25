@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>EvolvingQA: EDITED Dataset Construction Pipeline</title>
+  <style>
+    /* --- Base Styles & Reset --- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* --- Figure Container --- */
+    .figure-container {
+      width: 1200px;
+      height: 780px;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* --- Header --- */
+    .figure-header {
+      background-color: #1e293b;
+      color: #ffffff;
+      padding: 16px 24px;
+      border-bottom: 1px solid #334155;
+    }
+    .figure-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .figure-title span.tag {
+      background-color: #3b82f6;
+      color: #ffffff;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .figure-subtitle {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    /* --- Main Layout --- */
+    .figure-body {
+      display: flex;
+      flex: 1;
+      height: calc(100% - 68px);
+    }
+
+    /* --- Sidebar: EvolvingQA Context --- */
+    .sidebar {
+      width: 260px;
+      background-color: #f8fafc;
+      border-right: 1px solid #e2e8f0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .sidebar-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #475569;
+      letter-spacing: 0.05em;
+      border-bottom: 2px solid #cbd5e1;
+      padding-bottom: 6px;
+    }
+    .benchmark-tree {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tree-node {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+    }
+    .tree-node.active {
+      border-color: #3b82f6;
+      background-color: #eff6ff;
+      box-shadow: 0 2px 4px rgba(59, 130, 246, 0.08);
+    }
+    .tree-node-title {
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tree-node-desc {
+      color: #64748b;
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    .badge-blue { background-color: #dbeafe; color: #1e40af; font-size: 9px; padding: 1px 5px; border-radius: 4px; }
+    .badge-green { background-color: #d1fae5; color: #065f46; font-size: 9px; padding: 1px 5px; border-radius: 4px; }
+    .badge-purple { background-color: #f3e8ff; color: #5b21b6; font-size: 9px; padding: 1px 5px; border-radius: 4px; }
+
+    /* --- Pipeline Flow Area --- */
+    .pipeline-container {
+      flex: 1;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background-color: #ffffff;
+    }
+
+    /* --- Pipeline Stages --- */
+    .stages-row {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 12px;
+      height: 100%;
+    }
+
+    .stage-card {
+      flex: 1;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+      position: relative;
+    }
+    .stage-card.highlight {
+      border-color: #3b82f6;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.05);
+    }
+
+    .stage-header {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      background-color: #f8fafc;
+      border-top-left-radius: 11px;
+      border-top-right-radius: 11px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stage-number {
+      background-color: #3b82f6;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stage-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 0.025em;
+    }
+
+    .stage-body {
+      padding: 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    /* --- Specific Stage Elements --- */
+    /* Stage 1: Inputs */
+    .wiki-doc {
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      padding: 8px;
+      background-color: #f8fafc;
+    }
+    .wiki-doc-title {
+      font-weight: 600;
+      font-size: 11px;
+      color: #475569;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .wiki-text {
+      font-family: monospace;
+      font-size: 10px;
+      color: #64748b;
+      line-height: 1.2;
+    }
+    .diff-highlight-del {
+      background-color: #fee2e2;
+      color: #991b1b;
+      text-decoration: line-through;
+      padding: 0 2px;
+    }
+    .diff-highlight-add {
+      background-color: #d1fae5;
+      color: #065f46;
+      font-weight: bold;
+      padding: 0 2px;
+    }
+
+    /* Stage 2: Extraction */
+    .difflib-box {
+      background-color: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+      font-weight: 600;
+      color: #166534;
+    }
+    .extracted-context {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 11px;
+    }
+    .context-label {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .context-label.outdated { color: #ef4444; }
+    .context-label.updated { color: #10b981; }
+
+    /* Stage 3: Prompting & LLM */
+    .prompt-box {
+      background-color: #fef3c7;
+      border: 1px solid #fde68a;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 11px;
+    }
+    .prompt-item {
+      margin-bottom: 4px;
+      line-height: 1.2;
+    }
+    .prompt-item strong { color: #b45309; }
+    .llm-engine {
+      background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    }
+    .llm-title {
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .llm-subtitle {
+      font-size: 10px;
+      opacity: 0.9;
+    }
+
+    /* Stage 4: Filtering */
+    .filter-step {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      background-color: #fafafa;
+    }
+    .filter-step.pass {
+      border-left: 4px solid #10b981;
+    }
+    .filter-step.fail {
+      border-left: 4px solid #ef4444;
+      opacity: 0.6;
+    }
+    .filter-title {
+      font-weight: 600;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .filter-desc {
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    /* Stage 5: Output */
+    .qa-card {
+      border: 2px solid #3b82f6;
+      border-radius: 8px;
+      padding: 10px;
+      background-color: #eff6ff;
+    }
+    .qa-field {
+      margin-bottom: 6px;
+      font-size: 11px;
+    }
+    .qa-field:last-child { margin-bottom: 0; }
+    .qa-label {
+      font-weight: 700;
+      font-size: 9px;
+      text-transform: uppercase;
+      color: #1e40af;
+    }
+    .qa-val {
+      color: #1e293b;
+      font-family: monospace;
+    }
+    .qa-val.outdated { color: #b91c1c; font-weight: bold; }
+    .qa-val.updated { color: #047857; font-weight: bold; }
+
+    /* --- Connectors (SVG Arrows) --- */
+    .connector-col {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+    }
+    .connector-svg {
+      width: 24px;
+      height: 40px;
+    }
+
+    /* --- Footer / Caption --- */
+    .figure-footer {
+      background-color: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      padding: 12px 24px;
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title">
+        EDITED Dataset Construction Pipeline
+        <span class="tag">EvolvingQA Benchmark</span>
+      </div>
+      <div class="figure-subtitle">
+        Detailed workflow of extracting Wikipedia updates, prompting LLMs, filtering stylistic changes, and validating QA pairs.
+      </div>
+    </div>
+
+    <!-- Main Body -->
+    <div class="figure-body">
+      
+      <!-- Sidebar: Context -->
+      <div class="sidebar">
+        <div class="sidebar-title">EvolvingQA Benchmark</div>
+        
+        <div class="benchmark-tree">
+          <!-- Continual Pre-training -->
+          <div class="tree-node">
+            <div class="tree-node-title">
+              Continual Pre-training
+              <span class="badge-blue">CHANGED</span>
+            </div>
+            <div class="tree-node-desc">
+              Consecutive Wikipedia snapshots filtered for updates &gt; 500 chars. Salient Span Masking (T5 objective).
+            </div>
+          </div>
+
+          <!-- UNCHANGED Evaluation -->
+          <div class="tree-node">
+            <div class="tree-node-title">
+              Unaltered Knowledge
+              <span class="badge-purple">UNCHANGED</span>
+            </div>
+            <div class="tree-node-desc">
+              Measures catastrophic forgetting. Uses static Wikipedia parts from Feb 2023.
+            </div>
+          </div>
+
+          <!-- NEW Evaluation -->
+          <div class="tree-node">
+            <div class="tree-node-title">
+              New Knowledge
+              <span class="badge-green">NEW</span>
+            </div>
+            <div class="tree-node-desc">
+              Measures acquisition of non-contradictory new facts introduced at time step T.
+            </div>
+          </div>
+
+          <!-- EDITED Evaluation (Active) -->
+          <div class="tree-node active">
+            <div class="tree-node-title">
+              Updated Knowledge
+              <span class="badge-blue" style="background-color: #3b82f6; color: white;">EDITED</span>
+            </div>
+            <div class="tree-node-desc" style="color: #1e3a8a; font-weight: 500;">
+              Measures ability to overwrite outdated knowledge with newly revised facts.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pipeline Flow Area -->
+      <div class="pipeline-container">
+        <div class="stages-row">
+          
+          <!-- Stage 1: Input Snapshots -->
+          <div class="stage-card" style="flex: 1.1;">
+            <div class="stage-header">
+              <div class="stage-number">1</div>
+              <div class="stage-title">Wikipedia Snapshots</div>
+            </div>
+            <div class="stage-body">
+              <div class="wiki-doc">
+                <div class="wiki-doc-title">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                  Snapshot T<sub>i-1</sub> (Feb 2023)
+                </div>
+                <div class="wiki-text">
+                  ... In 2022, <span class="diff-highlight-del">John Doe</span> served as the CEO of TechCorp ...
+                </div>
+              </div>
+              
+              <div class="wiki-doc">
+                <div class="wiki-doc-title">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                  Snapshot T<sub>i</sub> (Mar 2023)
+                </div>
+                <div class="wiki-text">
+                  ... In March 2023, <span class="diff-highlight-add">Jane Smith</span> was appointed CEO of TechCorp ...
+                </div>
+              </div>
+              <div style="font-size: 10px; color: #64748b; text-align: center; font-style: italic;">
+                Articles filtered for &gt;500 char updates
+              </div>
+            </div>
+          </div>
+
+          <!-- Connector 1 -> 2 -->
+          <div class="connector-col">
+            <svg class="connector-svg" viewBox="0 0 24 24">
+              <path d="M5 12h14M13 6l6 6-6 6" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
+          </div>
+
+          <!-- Stage 2: Diff Extraction -->
+          <div class="stage-card" style="flex: 1.1;">
+            <div class="stage-header">
+              <div class="stage-number">2</div>
+              <div class="stage-title">Diff Extraction</div>
+            </div>
+            <div class="stage-body">
+              <div class="difflib-box">
+                difflib.SequenceMatcher
+              </div>
+              
+              <div class="extracted-context" style="background-color: #fef2f2; border-color: #fca5a5;">
+                <div class="context-label outdated">Outdated Context (T<sub>i-1</sub>)</div>
+                <div style="font-size: 10px; color: #7f1d1d;">"John Doe served as the CEO of TechCorp"</div>
+              </div>
+
+              <div class="extracted-context" style="background-color: #f0fdf4; border-color: #86efac;">
+                <div class="context-label updated">Updated Context (T<sub>i</sub>)</div>
+                <div style="font-size: 10px; color: #14532d;">"Jane Smith was appointed CEO of TechCorp"</div>
+              </div>
+              
+              <div style="font-size: 10px; color: #64748b; line-height: 1.2;">
+                Extracts exact modified sentences and aligns outdated vs. updated segments.
+              </div>
+            </div>
+          </div>
+
+          <!-- Connector 2 -> 3 -->
+          <div class="connector-col">
+            <svg class="connector-svg" viewBox="0 0 24 24">
+              <path d="M5 12h14M13 6l6 6-6 6" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
+          </div>
+
+          <!-- Stage 3: Prompting & LLM -->
+          <div class="stage-card" style="flex: 1.3;">
+            <div class="stage-header">
+              <div class="stage-number">3</div>
+              <div class="stage-title">LLM Generation</div>
+            </div>
+            <div class="stage-body">
+              <div class="prompt-box">
+                <div class="context-label" style="color: #b45309;">GPT-3.5 Prompt Template</div>
+                <div class="prompt-item"><strong>Contexts:</strong> Outdated &amp; Updated</div>
+                <div class="prompt-item"><strong>Entities:</strong> [John Doe, Jane Smith, TechCorp] <span style="color: #64748b; font-size: 9px;">(via spaCy)</span></div>
+                <div class="prompt-item"><strong>Instruction:</strong> Generate QA pair with outdated &amp; updated answers.</div>
+                <div class="prompt-item" style="color: #2563eb; font-weight: 600;">+ One-Shot Demonstration</div>
+              </div>
+
+              <div class="llm-engine">
+                <div class="llm-title">GPT-3.5 Turbo</div>
+                <div class="llm-subtitle">Instruction-tuned API</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Connector 3 -> 4 -->
+          <div class="connector-col">
+            <svg class="connector-svg" viewBox="0 0 24 24">
+              <path d="M5 12h14M13 6l6 6-6 6" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
+          </div>
+
+          <!-- Stage 4: Filtering & Validation -->
+          <div class="stage-card" style="flex: 1.2;">
+            <div class="stage-header">
+              <div class="stage-number">4</div>
+              <div class="stage-title">Multi-Stage Filtering</div>
+            </div>
+            <div class="stage-body">
+              <!-- Filter 1 -->
+              <div class="filter-step pass">
+                <div class="filter-title">
+                  <span>Factual Update Check</span>
+                  <span style="color: #10b981; font-weight: bold;">✔ Pass</span>
+                </div>
+                <div class="filter-desc">Discards purely stylistic or grammatical edits.</div>
+              </div>
+
+              <!-- Filter 2 -->
+              <div class="filter-step pass">
+                <div class="filter-title">
+                  <span>Entity Constraint</span>
+                  <span style="color: #10b981; font-weight: bold;">✔ Pass</span>
+                </div>
+                <div class="filter-desc">Answers must match extracted spaCy named entities.</div>
+              </div>
+
+              <!-- Filter 3 -->
+              <div class="filter-step pass">
+                <div class="filter-title">
+                  <span>Self-Validation</span>
+                  <span style="color: #10b981; font-weight: bold;">✔ Pass</span>
+                </div>
+                <div class="filter-desc">Kadavath et al. (2022) check: "Is the answer correct given context?"</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Connector 4 -> 5 -->
+          <div class="connector-col">
+            <svg class="connector-svg" viewBox="0 0 24 24">
+              <path d="M5 12h14M13 6l6 6-6 6" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
+          </div>
+
+          <!-- Stage 5: Final QA Pair -->
+          <div class="stage-card highlight" style="flex: 1.2;">
+            <div class="stage-header" style="background-color: #eff6ff;">
+              <div class="stage-number" style="background-color: #2563eb;">5</div>
+              <div class="stage-title" style="color: #1e40af;">EDITED QA Pair</div>
+            </div>
+            <div class="stage-body">
+              <div class="qa-card">
+                <div class="qa-field">
+                  <div class="qa-label">Question</div>
+                  <div class="qa-val" style="font-size: 11px; font-weight: 600;">"Who is the CEO of TechCorp?"</div>
+                </div>
+                <div class="qa-field">
+                  <div class="qa-label" style="color: #ef4444;">Outdated Answer</div>
+                  <div class="qa-val outdated">"John Doe"</div>
+                </div>
+                <div class="qa-field">
+                  <div class="qa-label" style="color: #10b981;">Updated Answer</div>
+                  <div class="qa-val updated">"Jane Smith"</div>
+                </div>
+              </div>
+              
+              <div style="background-color: #f1f5f9; border-radius: 6px; padding: 6px; text-align: center; font-size: 10px; font-weight: 600; color: #475569;">
+                Added to EDITED03 - 08
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="figure-footer">
+      <strong>Figure 2: Construction pipeline of EDITED.</strong> Wikipedia snapshots are compared using <code>difflib</code> to isolate factual updates. GPT-3.5 is prompted with aligned contexts, candidate entities, and one-shot demonstrations to generate structured QA pairs. Generated pairs undergo rigorous factual verification and self-validation filtering to eliminate hallucinations and stylistic noise before inclusion in the final evaluation benchmark.
+    </div>
+
+  </div>
+
+</body>
+</html>
+```

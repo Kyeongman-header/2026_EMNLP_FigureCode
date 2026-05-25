@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shortcut Neuron Detection & Patching</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: #FAFAFA;
+  color: #2C3E50;
+  min-width: 1200px;
+  padding: 24px;
+}
+
+.diagram-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.phase-header {
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  border-bottom: 2px solid #BDC3C7;
+}
+
+.phase-header h1 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.sample-input {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: #7F8C8D;
+  background: #ECF0F1;
+  padding: 8px 16px;
+  border-radius: 6px;
+}
+
+.architecture-grid {
+  display: grid;
+  grid-template-columns: 420px 480px 420px 120px;
+  align-items: start;
+  position: relative;
+}
+
+.model-panel {
+  padding: 20px;
+  min-height: 600px;
+}
+
+.model-panel.contaminated {
+  border-right: 2px solid #E74C3C;
+}
+
+.model-panel.uncontaminated {
+  border-left: 2px solid #27AE60;
+}
+
+.model-header {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 2px solid;
+  background: rgba(255,255,255,0.9);
+  box-shadow: 0 4px 6px rgba(0,0,0,0.07);
+}
+
+.model-panel.contaminated .model-header {
+  border-color: #E74C3C;
+  color: #C0392B;
+}
+
+.model-panel.uncontaminated .model-header {
+  border-color: #27AE60;
+  color: #1E8449;
+}
+
+.layer-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.layer-block {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 48px;
+  padding: 8px;
+  background: #FFFFFF;
+  border: 1px solid #BDC3C7;
+  border-radius: 4px;
+  position: relative;
+}
+
+.component {
+  width: 48%;
+  height: 32px;
+  background: rgba(0,0,0,0.03);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 500;
+  color: #7F8C8D;
+}
+
+.shortcut-indicator {
+  position: absolute;
+  right: 20px;
+  top: 18px;
+  width: 12px;
+  height: 12px;
+  background: #F39C12;
+  border: 2px solid #D35400;
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.2); opacity: 0.8; }
+}
+
+.analysis-hub {
+  position: relative;
+  height: 600px;
+  background: linear-gradient(to bottom, #F8F9FA, #FFFFFF);
+  padding: 20px;
+}
+
+.distance-calculation {
+  position: absolute;
+  top: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 200px;
+  height: 60px;
+  background: #ECF0F1;
+  border: 2px dashed #95A5A6;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.distance-calculation .label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #7F8C8D;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.distance-calculation .formula {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: #2C3E50;
+  margin-top: 4px;
+}
+
+.patching-station {
+  position: absolute;
+  top: 280px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 240px;
+  height: 80px;
+  background: #E8DAEF;
+  border: 2px solid #9B59B6;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.base-model-insert {
+  width: 80px;
+  height: 40px;
+  background: #7F8C8D;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.patching-operator {
+  font-size: 24px;
+  font-weight: 700;
+  color: #9B59B6;
+}
+
+.patching-label {
+  position: absolute;
+  bottom: -24px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #9B59B6;
+  text-transform: uppercase;
+}
+
+.evaluation-panel {
+  border-left: 2px solid #BDC3C7;
+  padding: 20px 12px;
+  min-height: 600px;
+}
+
+.metric-header {
+  font-size: 12px;
+  font-weight: 600;
+  color: #7F8C8D;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.metric-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.metric-row {
+  display: flex;
+  gap: 4px;
+}
+
+.metric-cell {
+  flex: 1;
+  padding: 8px 4px;
+  text-align: center;
+  font-size: 11px;
+  border-radius: 4px;
+}
+
+.metric-cell.header {
+  background: #ECF0F1;
+  font-weight: 600;
+  color: #7F8C8D;
+}
+
+.metric-cell.value {
+  background: #FFFFFF;
+  border: 1px solid #BDC3C7;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.metric-cell.delta {
+  background: #F39C12;
+  color: white;
+  border-color: #D35400;
+}
+
+.svg-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.connection-line {
+  fill: none;
+  stroke-width: 2;
+}
+
+.connection-line.comparative {
+  stroke: #34495E;
+}
+
+.connection-line.patching {
+  stroke: #9B59B6;
+  stroke-dasharray: 5,5;
+}
+
+.arrow-head {
+  fill: #34495E;
+}
+
+.arrow-head.patching {
+  fill: #9B59B6;
+}
+
+.layer-label {
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%) translateX(-100%);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: #7F8C8D;
+}
+
+.times-l {
+  text-align: center;
+  font-size: 12px;
+  color: #7F8C8D;
+  margin: 8px 0;
+  font-style: italic;
+}
+</style>
+</head>
+<body>
+<div class="diagram-container">
+  <div class="phase-header">
+    <h1>Shortcut Neuron Detection & Patching</h1>
+    <div class="sample-input">"If James has a routine..."</div>
+  </div>
+  
+  <div class="architecture-grid">
+    <!-- Left Panel: Contaminated Model -->
+    <div class="model-panel contaminated">
+      <div class="model-header">M_con (Contaminated)</div>
+      <div class="layer-stack">
+        <div class="layer-block" style="position: relative;">
+          <span class="layer-label">L</span>
+          <div class="component">MLP</div>
+          <div class="component">Attn</div>
+          <div class="shortcut-indicator"></div>
+        </div>
+        <div class="layer-block" style="position: relative;">
+          <span class="layer-label">L-1</span>
+          <div class="component">MLP</div>
+          <div class="component">Attn</div>
+        </div>
+        <div class="layer-block" style="position: relative;">
+          <span class="layer-label">L-2</span>
+          <div class="component">MLP</div>
+          <div class="component">Attn</div>
+          <div class="shortcut-indicator"></div>
+        </div>
+        <div class="layer-block" style="position: relative;">
+          <span class="layer-label">L-3</span>
+          <div class="component">MLP</div>
+          <div class="component">Attn</div>
+        </div>
+        <div class="layer-block" style="position: relative;">
+          <span class="layer-label">1</span>
+          <div class="component">MLP</div>
+          <div class="component">Attn</div>
+        </div>
+        <div class="times-l">× L layers</div>
+      </div>
+    </div>
+    
+    <!-- Center Panel: Analysis Hub -->
+    <div class="analysis-hub">
+      <div class="distance-calculation">
+        <div class="label">Calculate Distance</div>
+        <div class="formula">S_i^l = RMS(Δa_i^l)</div>
+      </div>
+      
+      <div class="patching-station">
+        <div class="base-model-insert">M_0</div>
+        <div class="patching-operator">+</div>
+        <div class="patching-label">Patching</div>
+      </div>
+    </div>
+    
+    <!-- Right Panel: Uncontaminated Model -->
+    <div class="model-panel uncontaminated">
+      <div class="model-header">M_un (Uncontaminated)</div>
+      <div class="layer-stack">
+        <div class="layer-block" style="position: relative;">
+          <span class="layer-label">L</span>
+          <div class="component">MLP</div>
+          <div class="component">Attn</div>
+        </div>
+        <div class="layer-block" style="position: relative;">
+          <span class="layer-label">L-1</span>
+          <div class="component">MLP</div>
+          <div class="component">Attn</div>
+        </div>
+        <div class="layer-block" style="position: relative;">
+          <span class="layer-label">L-2</span>
+          <div class="component">MLP</div>
+          <div class="component">Attn</div>
+        </div>
+        <div class="layer-block" style="position: relative;">
+          <span class="layer-label">L-3</span>
+          <div class="component">MLP</div>
+          <div class="component">Attn</div>
+        </div>
+        <div class="layer-block" style="position: relative;">
+          <span class="layer-label">1</span>
+          <div class="component">MLP</div>
+          <div class="component">Attn</div>
+        </div>
+        <div class="times-l">× L layers</div>
+      </div>
+    </div>
+    
+    <!-- Evaluation Panel -->
+    <div class="evaluation-panel">
+      <div class="metric-header">GSM8K Acc</div>
+      <div class="metric-columns">
+        <div class="metric-row">
+          <div class="metric-cell header">Ref</div>
+          <div class="metric-cell header">Ori.</div>
+          <div class="metric-cell header">TE</div>
+          <div class="metric-cell header">Δ</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-cell value">72.3</div>
+          <div class="metric-cell value">45.1</div>
+          <div class="metric-cell value">68.9</div>
+          <div class="metric-cell value delta">+23.8</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-cell value">68.5</div>
+          <div class="metric-cell value">38.2</div>
+          <div class="metric-cell value">64.7</div>
+          <div class="metric-cell value delta">+26.5</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-cell value">71.0</div>
+          <div class="metric-cell value">42.0</div>
+          <div class="metric-cell value">67.2</div>
+          <div class="metric-cell value delta">+25.2</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- SVG Overlay for Connections -->
+  <svg class="svg-overlay" viewBox="0 0 1440 600" preserveAspectRatio="none">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+        <polygon points="0 0, 10 3, 0 6" fill="#34495E"/>
+      </marker>
+      <marker id="arrowhead-patching" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+        <polygon points="0 0, 10 3, 0 6" fill="#9B59B6"/>
+      </marker>
+    </defs>
+    
+    <!-- Comparative flow: M_con to Distance Calculation -->
+    <path class="connection-line comparative" d="M 400 180 Q 440 180 480 150" marker-end="url(#arrowhead)"/>
+    
+    <!-- Comparative flow: M_un to Distance Calculation -->
+    <path class="connection-line comparative" d="M 920 180 Q 880 180 840 150" marker-end="url(#arrowhead)"/>
+    
+    <!-- Distance to Patching -->
+    <path class="connection-line comparative" d="M 660 180 L 660 280" marker-end="url(#arrowhead)"/>
+    
+    <!-- Patching to M_con -->
+    <path class="connection-line patching" d="M 600 320 Q 520 350 440 300" marker-end="url(#arrowhead-patching)"/>
+    
+    <!-- Patching to M_un -->
+    <path class="connection-line patching" d="M 720 320 Q 800 350 880 300" marker-end="url(#arrowhead-patching)"/>
+    
+    <!-- Output flows to evaluation -->
+    <path class="connection-line comparative" d="M 400 450 Q 500 500 1320 200" marker-end="url(#arrowhead)"/>
+    <path class="connection-line comparative" d="M 920 450 Q 820 500 1320 250" marker-end="url(#arrowhead)"/>
+  </svg>
+</div>
+</body>
+</html>

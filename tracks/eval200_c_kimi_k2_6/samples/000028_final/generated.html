@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Methodology Diagram</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f7fafc; }
+
+.diagram {
+  position: relative;
+  width: 1400px;
+  height: 900px;
+  margin: 0 auto;
+  background: #f7fafc;
+  overflow: hidden;
+}
+
+.connections {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.nodes {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 220px 280px 360px 320px 180px;
+  grid-template-rows: 120px 200px 280px 200px 80px;
+  gap: 20px 24px;
+  padding: 40px;
+}
+
+.node {
+  background: #fff;
+  border: 2px solid;
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.node:hover { transform: translateY(-2px); }
+
+.node-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.node-icon { width: 24px; height: 24px; flex-shrink: 0; }
+.node-title { font-size: 16px; font-weight: 600; line-height: 1.4; }
+
+.node-content { font-size: 13px; line-height: 1.5; flex: 1; }
+
+/* Node type colors */
+.node-source { background: #ebf8ff; border-color: #2b6cb0; color: #2c5282; }
+.node-agent { background: #faf5ff; border-color: #6b46c1; color: #553c9a; }
+.node-dataset { background: #fffaf0; border-color: #c05621; color: #9c4221; border-width: 3px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+.node-training { background: #faf5ff; border-color: #6b46c1; color: #553c9a; }
+.node-eval { background: #f0fff4; border-color: #276749; color: #22543d; }
+
+/* Dataset specific */
+.dataset-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  margin-top: 8px;
+}
+.stat-item { display: flex; flex-direction: column; }
+.stat-label { font-size: 12px; color: #7b341e; opacity: 0.8; }
+.stat-value { font-size: 18px; font-weight: 700; color: #9c4221; }
+
+.dataset-highlight {
+  margin-top: 16px;
+  padding: 10px 12px;
+  background: #fff5eb;
+  border-left: 4px solid #c05621;
+  border-radius: 0 6px 6px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #7b341e;
+}
+
+/* Training nodes */
+.training-content { font-size: 12px; color: #553c9a; opacity: 0.9; margin-top: 4px; }
+
+.badge {
+  display: inline-block;
+  background: #fed7e2;
+  color: #97266d;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+/* DPO mini diagram */
+.dpo-pairs {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 11px;
+}
+.dpo-pair {
+  flex: 1;
+  padding: 8px;
+  border-radius: 6px;
+  text-align: center;
+}
+.dpo-pair.pos { background: #c6f6d5; color: #22543d; }
+.dpo-pair.neg { background: #fed7d7; color: #742a2a; }
+.dpo-arrow { font-size: 14px; margin: 2px 0; }
+
+/* Evaluation */
+.eval-metric {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.eval-desc { font-size: 12px; opacity: 0.85; line-height: 1.5; }
+
+/* Formula panels */
+.formula-panel {
+  position: absolute;
+  background: #fff;
+  border: 1px solid #a0aec0;
+  border-radius: 6px;
+  padding: 16px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  z-index: 3;
+  font-family: 'Times New Roman', serif;
+}
+.formula-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4a5568;
+  margin-bottom: 8px;
+  font-family: -apple-system, sans-serif;
+}
+.formula-body {
+  font-size: 14px;
+  color: #2d3748;
+  line-height: 1.8;
+}
+.math-var { font-style: italic; }
+.math-sub { font-size: 11px; vertical-align: sub; }
+.math-op { margin: 0 4px; }
+.fraction {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 4px;
+}
+.frac-num { border-bottom: 1px solid #2d3748; padding: 0 4px; text-align: center; }
+.frac-den { padding: 0 4px; text-align: center; }
+.formula-ref {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  font-size: 12px;
+  color: #718096;
+  font-family: -apple-system, sans-serif;
+}
+
+/* Positioning helpers */
+.pos-abs { position: absolute; }
+
+/* Arrow marker */
+.arrow-line { fill: none; stroke: #718096; stroke-width: 2; marker-end: url(#arrowhead); }
+</style>
+</head>
+<body>
+
+<div class="diagram">
+
+<svg class="connections">
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0 0, 10 4, 0 8" fill="#718096"/>
+    </marker>
+  </defs>
+  
+  <!-- TESS to Agent -->
+  <path class="arrow-line" d="M 260,160 L 340,160"/>
+  
+  <!-- Agent to Dataset -->
+  <path class="arrow-line" d="M 540,160 L 620,160"/>
+  
+  <!-- Dataset to training methods -->
+  <path class="arrow-line" d="M 880,220 C 920,220 920,200 960,200"/>
+  <path class="arrow-line" d="M 880,300 L 960,300"/>
+  <path class="arrow-line" d="M 880,380 C 920,380 920,400 960,400"/>
+  
+  <!-- Training to Evaluation -->
+  <path class="arrow-line" d="M 1280,200 C 1320,200 1320,220 1360,220"/>
+  <path class="arrow-line" d="M 1280,300 C 1320,300 1320,260 1360,260"/>
+  <path class="arrow-line" d="M 1280,400 C 1320,400 1320,340 1360,340"/>
+</svg>
+
+<div class="nodes">
+
+  <!-- TESS Source -->
+  <div class="node node-source" style="grid-column: 1; grid-row: 1; align-self: end;">
+    <div class="node-header">
+      <svg class="node-icon" viewBox="0 0 24 24" fill="none" stroke="#2b6cb0" stroke-width="2">
+        <ellipse cx="12" cy="5" rx="9" ry="3"/>
+        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+        <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>
+      </svg>
+      <h3 class="node-title">TESS Project</h3>
+    </div>
+    <div class="node-content">Raw experimental survey data with demographic attributes and responses</div>
+  </div>
+
+  <!-- Reconstruction Agent -->
+  <div class="node node-agent" style="grid-column: 2; grid-row: 1; align-self: end;">
+    <div class="node-header">
+      <svg class="node-icon" viewBox="0 0 24 24" fill="none" stroke="#6b46c1" stroke-width="2">
+        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+      </svg>
+      <h3 class="node-title">o4-mini-high Agent</h3>
+    </div>
+    <div class="node-content">Reconstructs raw data into structured {persona, stimuli, response} format</div>
+  </div>
+
+  <!-- Dataset (spans rows 2-4) -->
+  <div class="node node-dataset" style="grid-column: 2; grid-row: 2 / span 3;">
+    <div class="node-header">
+      <svg class="node-icon" viewBox="0 0 24 24" fill="none" stroke="#c05621" stroke-width="2">
+        <polygon points="12 2 2 7 12 12 22 7"/>
+        <polyline points="2 17 12 22 22 17"/>
+        <polyline points="2 12 12 17 22 12"/>
+      </svg>
+      <h3 class="node-title">SOCSCI210</h3>
+    </div>
+    <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; margin-bottom: 4px;">Final Dataset</div>
+    <div class="node-content">
+      <div class="dataset-stats">
+        <div class="stat-item"><span class="stat-label">Responses</span><span class="stat-value">2.9M</span></div>
+        <div class="stat-item"><span class="stat-label">Participants</span><span class="stat-value">400,491</span></div>
+        <div class="stat-item"><span class="stat-label">Studies</span><span class="stat-value">210</span></div>
+        <div class="stat-item"><span class="stat-label">Outcomes</span><span class="stat-value">1,197</span></div>
+        <div class="stat-item"><span class="stat-label">Conditions</span><span class="stat-value">1,194</span></div>
+        <div class="stat-item"><span class="stat-label">Stimuli</span><span class="stat-value">5,998</span></div>
+      </div>
+      <div class="dataset-highlight">5&times; as many individuals as prior finetuning work</div>
+    </div>
+  </div>
+
+  <!-- SFT -->
+  <div class="node node-training" style="grid-column: 3; grid-row: 2; margin-top: 40px; height: 100px;">
+    <div class="node-header">
+      <svg class="node-icon" viewBox="0 0 24 24" fill="none" stroke="#553c9a" stroke-width="2">
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+        <path d="M6 12v5c0 2 3 4 6 4s6-2 6-4v-5"/>
+      </svg>
+      <h3 class="node-title">SFT</h3>
+    </div>
+    <div class="training-content">Supervised fine-tuning on (q, r) pairs</div>
+  </div>
+
+  <!-- SFT + Oracle -->
+  <div class="node node-training" style="grid-column: 3; grid-row: 3; height: 100px; align-self: center;">
+    <div class="node-header">
+      <svg class="node-icon" viewBox="0 0 24 24" fill="none" stroke="#553c9a" stroke-width="2">
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+        <path d="M6 12v5c0 2 3 4 6 4s6-2 6-4v-5"/>
+      </svg>
+      <h3 class="node-title">SFT + Oracle</h3>
+    </div>
+    <div class="training-content">SFT with reasoning traces before response</div>
+    <span class="badge">GPT-4o-mini generated</span>
+  </div>
+
+  <!-- DPO -->
+  <div class="node node-training" style="grid-column: 3; grid-row: 4; margin-bottom: 40px; height: 140px; align-self: start;">
+    <div class="node-header">
+      <svg class="node-icon" viewBox="0 0 24 24" fill="none" stroke="#553c9a" stroke-width="2">
+        <path d="M12 2v20M2 12h20"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+      <h3 class="node-title">DPO</h3>
+    </div>
+    <div class="training-content">Direct Preference Optimization with contrastive pairs</div>
+    <div class="dpo-pairs">
+      <div class="dpo-pair pos">
+        <div>p<sub>pos</sub></div>
+        <div class="dpo-arrow">&rarr;</div>
+        <div>r<sub>pos</sub> &#10003;</div>
+      </div>
+      <div class="dpo-pair neg">
+        <div>p<sub>neg</sub></div>
+        <div class="dpo-arrow">&rarr;</div>
+        <div>r<sub>neg</sub> &#10007;</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Individual Response Accuracy -->
+  <div class="node node-eval" style="grid-column: 4; grid-row: 2 / span 2; height: 240px;">
+    <div class="node-header">
+      <svg class="node-icon" viewBox="0 0 24 24" fill="none" stroke="#276749" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <circle cx="12" cy="12" r="6"/>
+        <circle cx="12" cy="12" r="2"/>
+      </svg>
+      <h3 class="node-title">Individual Response Accuracy</h3>
+    </div>
+    <div class="node-content">
+      <div class="eval-metric">Normalized accuracy per participant</div>
+      <div class="eval-desc">Measures how well F&prime; predicts individual responses r given persona P, condition c, and outcome o</div>
+    </div>
+  </div>
+
+  <!-- Distribution Alignment -->
+  <div class="node node-eval" style="grid-column: 4; grid-row: 4; height: 240px; align-self: start;">
+    <div class="node-header">
+      <svg class="node-icon" viewBox="0 0 24 24" fill="none" stroke="#276749" stroke-width="2">
+        <path d="M3 12c0-5 4-9 9-9s9 4 9 9-4 9-9 9"/>
+        <path d="M3 12c2 0 3-3 5-3s3 3 5 3 3-3 5-3 3 3 3 3"/>
+      </svg>
+      <h3 class="node-title">Distribution Alignment</h3>
+    </div>
+    <div class="node-content">
+      <div class="eval-metric">Wasserstein distance</div>
+      <div class="eval-desc">Measures distributional match between predicted and empirical response distributions across all participants for each (c, o) pair. Lower is better.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Formula panels positioned absolutely -->
+<div class="formula-panel" style="left: 960px; top: 520px; width: 280px; height: 120px;">
+  <div class="formula-title">SFT Objective</div>
+  <div class="formula-body">
+    <span class="math-var">L</span><sub class="math-sub">SFT</sub>
+    <span class="math-op">=</span>
+    <span class="math-op">&#8722;</span>
+    <span class="math-var">E</span><sub class="math-sub">(q,r)&#8764;D</sub>
+    <span class="fraction">
+      <span class="frac-num">log <span class="math-var">F</span><sub class="math-sub">&#8242;</sub>(<span class="math-var">r</span>|<span class="math-var">q</span>)</span>
+    </span>
+  </div>
+  <div class="formula-ref">(1)</div>
+</div>
+
+<div class="formula-panel" style="left: 960px; top: 680px; width: 320px; height: 160px;">
+  <div class="formula-title">DPO Objective</div>
+  <div class="formula-body">
+    <span class="math-var">L</span><sub class="math-sub">DPO</sub>
+    <span class="math-op">=</span>
+    <span class="math-op">&#8722;</span>
+    <span class="math-var">E</span><sub class="math-sub">(q,r<sub>pos</sub>,r<sub>neg</sub>)&#8764;D</sub>
+    log <span class="math-var">&#963;</span>
+    <span class="fraction">
+      <span class="frac-num">
+        <span class="math-var">&#946;</span> log
+        <span class="fraction">
+          <span class="frac-num"><span class="math-var">F</span><sub class="math-sub">&#8242;</sub>(<span class="math-var">r</span><sub class="math-sub">pos</sub>|<span class="math-var">q</span>)</span>
+          <span class="frac-den"><span class="math-var">F</span>(<span class="math-var">r</span><sub class="math-sub">pos</sub>|<span class="math-var">q</span>)</span>
+        </span>
+        <span class="math-op">&#8722;</span>
+        <span class="math-var">&#946;</span> log
+        <span class="fraction">
+          <span class="frac-num"><span class="math-var">F</span><sub class="math-sub">&#8242;</sub>(<span class="math-var">r</span><sub class="math-sub">neg</sub>|<span class="math-var">q</span>)</span>
+          <span class="frac-den"><span class="math-var">F</span>(<span class="math-var">r</span><sub class="math-sub">neg</sub>|<span class="math-var">q</span>)</span>
+        </span>
+      </span>
+    </span>
+  </div>
+  <div class="formula-ref">(2)</div>
+</div>
+
+<div class="formula-panel" style="left: 620px; top: 520px; width: 280px; height: 100px;">
+  <div class="formula-title">Normalized Accuracy</div>
+  <div class="formula-body">
+    <span class="fraction">
+      <span class="frac-num">|<span class="math-var">F</span><sub class="math-sub">&#8242;</sub>(<span class="math-var">P</span>,<span class="math-var">c</span>,<span class="math-var">o</span>) <span class="math-op">&#8722;</span> <span class="math-var">r</span>|</span>
+      <span class="frac-den"><span class="math-var">r</span><sub class="math-sub">max</sub> <span class="math-op">&#8722;</span> <span class="math-var">r</span><sub class="math-sub">min</sub></span>
+    </span>
+    <span style="margin-left: 8px;">averaged over all (<span class="math-var">P</span>,<span class="math-var">c</span>,<span class="math-var">o</span>)</span>
+  </div>
+</div>
+
+<div class="formula-panel" style="left: 620px; top: 640px; width: 280px; height: 80px;">
+  <div class="formula-title">Wasserstein Distance</div>
+  <div class="formula-body">
+    <span class="math-var">W</span><sub class="math-sub">1</sub>(<span class="math-var">P</span><sub class="math-sub">pred</sub>, <span class="math-var">P</span><sub class="math-sub">emp</sub>)
+    <span class="math-op">=</span>
+    <span class="math-var">inf</span><sub class="math-sub">&#947;&#8712;&#915;</sub>
+    <span class="math-var">E</span><sub class="math-sub">(x,y)&#8764;&#947;</sub>[|<span class="math-var">x</span><span class="math-op">&#8722;</span><span class="math-var">y</span>|]
+  </div>
+</div>
+
+</div>
+
+</body>
+</html>

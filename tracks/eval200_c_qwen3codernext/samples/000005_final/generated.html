@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Active-Prompt Pipeline</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #fff;
+            color: #222;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            width: 624px;
+            position: relative;
+        }
+        .title {
+            font-size: 14pt;
+            font-weight: bold;
+            color: #222;
+            text-align: center;
+            margin-top: 24px;
+            margin-bottom: 16px;
+        }
+        .caption {
+            font-size: 10pt;
+            font-style: italic;
+            color: #666;
+            text-align: center;
+            margin-top: 16px;
+            margin-bottom: 16px;
+        }
+        .block {
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+            padding: 12px 16px;
+            height: 80px;
+            width: 600px;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+        .block-title {
+            font-size: 12pt;
+            font-weight: bold;
+            color: #111;
+            margin-top: 4px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+        .block-content {
+            font-size: 11pt;
+            color: #222;
+            line-height: 1.4;
+        }
+        .input-block { background-color: #E6F0FA; }
+        .processing-block { background-color: #E8F5E9; }
+        .annotation-block { background-color: #FFF3E0; border-style: dashed; }
+        .output-block { background-color: #F3E5F5; }
+        .arrow {
+            width: 100%;
+            height: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .arrow-label {
+            position: absolute;
+            top: -12px;
+            font-size: 10pt;
+            font-weight: bold;
+            color: #333;
+            background-color: #fff;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .legend {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 120px;
+            height: 100px;
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 9pt;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            border-radius: 4px;
+        }
+        .sub-block {
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 8px;
+            margin-top: 12px;
+            font-size: 10pt;
+            background-color: #fff;
+        }
+        .sub-block-highlight {
+            border: 2px solid #4CAF50;
+        }
+        .sub-block-discard {
+            border: 1px solid #ccc;
+            opacity: 0.6;
+        }
+        .icon {
+            margin-right: 6px;
+        }
+        .monospace {
+            font-family: monospace;
+            font-size: 10pt;
+        }
+        .dashed-line {
+            border-top: 1px dashed #ccc;
+            margin: 16px 0;
+            text-align: center;
+            font-size: 9pt;
+            color: #666;
+        }
+        .loop-container {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .loop-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid #4CAF50;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 10pt;
+            font-weight: bold;
+            color: #4CAF50;
+            background-color: #fff;
+        }
+        .loop-arrow {
+            position: absolute;
+            right: -20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 2px;
+            background-color: #4CAF50;
+        }
+        .loop-arrow::after {
+            content: '';
+            position: absolute;
+            right: -6px;
+            top: -4px;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            border-left: 8px solid #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">Active-Prompt Pipeline</div>
+        
+        <!-- Input Data -->
+        <div class="block input-block">
+            <div>
+                <div class="block-title"><span class="icon">📥</span>Input Data</div>
+                <div class="block-content">
+                    Unlabeled Training Data: <span class="monospace">D<sub>tr</sub> = {q₁, q₂, ..., q<sub>l</sub>}</span><br>
+                    Test Data: <span class="monospace">D<sub>te</sub> = {p₁, p₂, ..., p<sub>m</sub>}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="arrow">
+            <svg width="100%" height="100%" viewBox="0 0 600 24" preserveAspectRatio="none">
+                <line x1="300" y1="0" x2="300" y2="24" stroke="#444" stroke-width="14" stroke-linecap="round" />
+                <polygon points="300,24 294,12 306,12" fill="#444" />
+            </svg>
+            <div class="arrow-label">Generate <span class="monospace">k</span> answers</div>
+        </div>
+        
+        <!-- Uncertainty Estimation -->
+        <div class="block processing-block">
+            <div>
+                <div class="block-title"><span class="icon">🧠</span>Uncertainty Estimation</div>
+                <div class="block-content">
+                    LLM inference on <span class="monospace">D<sub>tr</sub></span> with <span class="monospace">k</span> forward passes
+                </div>
+                <div class="sub-block">
+                    <div class="block-title" style="font-size: 10pt; margin-bottom: 6px;">Uncertainty Metrics</div>
+                    <div class="sub-block sub-block-highlight">
+                        <span class="icon">📊</span>Disagreement
+                    </div>
+                    <div class="sub-block sub-block-highlight">
+                        <span class="icon">📊</span>Entropy
+                    </div>
+                    <div class="sub-block sub-block-discard">
+                        Variance
+                    </div>
+                    <div class="sub-block sub-block-discard">
+                        Self-Confidence
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="arrow">
+            <svg width="100%" height="100%" viewBox="0 0 600 24" preserveAspectRatio="none">
+                <line x1="300" y1="0" x2="300" y2="24" stroke="#444" stroke-width="10" stroke-linecap="round" />
+                <polygon points="300,24 294,12 306,12" fill="#444" />
+            </svg>
+            <div class="arrow-label">Compute uncertainty</div>
+        </div>
+        
+        <div class="arrow">
+            <svg width="100%" height="100%" viewBox="0 0 600 24" preserveAspectRatio="none">
+                <line x1="300" y1="0" x2="300" y2="24" stroke="#444" stroke-width="14" stroke-linecap="round" />
+                <polygon points="300,24 294,12 306,12" fill="#444" />
+            </svg>
+            <div class="arrow-label">Select top-<span class="monospace">n</span></div>
+        </div>
+        
+        <!-- Human Annotation -->
+        <div class="block annotation-block">
+            <div>
+                <div class="block-title"><span class="icon">✍️</span>Human Annotation</div>
+                <div class="block-content">
+                    Annotate selected questions with reasoning chains and answers
+                </div>
+                <div class="dashed-line">Human Annotation (External)</div>
+            </div>
+        </div>
+        
+        <div class="arrow">
+            <svg width="100%" height="100%" viewBox="0 0 600 24" preserveAspectRatio="none">
+                <line x1="300" y1="0" x2="300" y2="24" stroke="#444" stroke-width="12" stroke-linecap="round" />
+                <polygon points="300,24 294,12 306,12" fill="#444" />
+            </svg>
+            <div class="arrow-label">Construct <span class="monospace">E</span></div>
+        </div>
+        
+        <!-- Exemplar Construction -->
+        <div class="block output-block">
+            <div>
+                <div class="block-title"><span class="icon">📦</span>Exemplar Set <span class="monospace">E</span></div>
+                <div class="block-content">
+                    <span class="monospace">E = {(q₁, c₁, a₁), ..., (q<sub>n</sub>, c<sub>n</sub>, a<sub>n</sub>)}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="arrow">
+            <svg width="100%" height="100%" viewBox="0 0 600 24" preserveAspectRatio="none">
+                <line x1="300" y1="0" x2="300" y2="24" stroke="#444" stroke-width="16" stroke-linecap="round" />
+                <polygon points="300,24 294,12 306,12" fill="#444" />
+            </svg>
+            <div class="arrow-label">Prompt with <span class="monospace">E</span></div>
+        </div>
+        
+        <!-- Inference -->
+        <div class="block processing-block">
+            <div>
+                <div class="block-title"><span class="icon">🧪</span>Inference</div>
+                <div class="block-content">
+                    Prompt LLM with exemplars <span class="monospace">E</span> on test questions
+                </div>
+                <div class="loop-container">
+                    <div class="loop-circle">Self-Consistency</div>
+                    <div class="loop-arrow"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="arrow">
+            <svg width="100%" height="100%" viewBox="0 0 600 24" preserveAspectRatio="none">
+                <line x1="300" y1="0" x2="300" y2="24" stroke="#444" stroke-width="14" stroke-linecap="round" />
+                <polygon points="300,24 294,12 306,12" fill="#444" />
+            </svg>
+            <div class="arrow-label">Final answer</div>
+        </div>
+        
+        <!-- Output -->
+        <div class="block output-block">
+            <div>
+                <div class="block-title"><span class="icon">✅</span>Output</div>
+                <div class="block-content">
+                    Final answer via majority voting of <span class="monospace">m</span> responses
+                </div>
+            </div>
+        </div>
+        
+        <!-- Legend -->
+        <div class="legend">
+            <div style="font-weight: bold; margin-bottom: 8px;">Legend</div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #E6F0FA;"></div>
+                <span>Input</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #E8F5E9;"></div>
+                <span>Processing</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #FFF3E0;"></div>
+                <span>Human-in-the-loop</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #F3E5F5;"></div>
+                <span>Output</span>
+            </div>
+        </div>
+        
+        <div class="caption">Figure 1: Schematic of Active-Prompt</div>
+    </div>
+</body>
+</html>

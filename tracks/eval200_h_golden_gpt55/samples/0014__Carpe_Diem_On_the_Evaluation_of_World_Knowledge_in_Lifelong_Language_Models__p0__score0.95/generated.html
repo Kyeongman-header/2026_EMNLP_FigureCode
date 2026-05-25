@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EvolvingQA EDITED Construction Pipeline</title>
+<style>
+  :root{
+    --ink:#1f2937;
+    --muted:#6b7280;
+    --line:#9ca3af;
+    --soft:#f8fafc;
+    --blue:#2563eb;
+    --blue-soft:#dbeafe;
+    --red:#dc2626;
+    --red-soft:#fee2e2;
+    --green:#16a34a;
+    --green-soft:#dcfce7;
+    --paper:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#eef2f7;
+    font-family:Arial, Helvetica, sans-serif;
+    color:var(--ink);
+  }
+  .figure{
+    width:900px;
+    height:1160px;
+    background:var(--paper);
+    border:1px solid #d1d5db;
+    box-shadow:0 8px 24px rgba(15,23,42,.12);
+    padding:26px 30px 24px;
+    position:relative;
+  }
+  .section-title{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    font-weight:700;
+    font-size:24px;
+    letter-spacing:.1px;
+    margin-bottom:16px;
+  }
+  .icon{
+    width:44px;
+    height:44px;
+    border-radius:50%;
+    display:grid;
+    place-items:center;
+    flex:0 0 auto;
+    font-weight:800;
+  }
+  .wiki{border:2px solid #111827;background:#fff;font-family:Georgia,serif;font-size:25px}
+  .gpt{background:#111827;color:#fff;font-size:14px}
+  .top{
+    height:640px;
+    display:grid;
+    grid-template-columns:112px 1fr;
+    gap:18px;
+  }
+  .axis{
+    position:relative;
+    height:580px;
+    margin-top:10px;
+  }
+  .axis svg{
+    position:absolute;
+    inset:0;
+  }
+  .axis-label{
+    position:absolute;
+    left:1px;
+    top:232px;
+    transform:rotate(-90deg);
+    transform-origin:center;
+    font-size:19px;
+    font-weight:700;
+    color:#374151;
+    white-space:nowrap;
+  }
+  .hourglass{
+    position:absolute;
+    left:39px;
+    top:455px;
+    width:34px;
+    height:46px;
+  }
+  .timeline{
+    height:590px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+  }
+  .snapshot{
+    border:2px solid #cbd5e1;
+    border-radius:16px;
+    background:linear-gradient(180deg,#ffffff,#f8fafc);
+    padding:14px 18px 13px;
+    min-height:132px;
+    box-shadow:0 2px 4px rgba(15,23,42,.06);
+  }
+  .snapshot-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:8px;
+  }
+  .date{
+    font-weight:800;
+    color:#111827;
+    font-size:18px;
+  }
+  .tag{
+    font-size:13px;
+    font-weight:700;
+    color:#475569;
+    background:#e2e8f0;
+    border-radius:999px;
+    padding:4px 10px;
+  }
+  .snapshot p{
+    margin:0;
+    font-size:17px;
+    line-height:1.38;
+    color:#374151;
+  }
+  .hl{
+    display:inline-block;
+    padding:0 5px;
+    border-radius:6px;
+    font-weight:800;
+    color:#1e40af;
+    background:#bfdbfe;
+    border:1px solid #93c5fd;
+  }
+  .marker{
+    height:56px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#4b5563;
+    font-weight:700;
+    font-size:18px;
+    position:relative;
+  }
+  .marker:before,.marker:after{
+    content:"";
+    height:1px;
+    flex:1;
+    max-width:210px;
+    border-top:2px dotted #cbd5e1;
+    margin:0 16px;
+  }
+  .marker-stack{
+    height:82px;
+    display:grid;
+    place-items:center;
+    color:#4b5563;
+    font-weight:700;
+    font-size:18px;
+  }
+  .dots{
+    line-height:12px;
+    color:#94a3b8;
+    font-size:28px;
+    letter-spacing:3px;
+  }
+  .divider{
+    height:30px;
+    display:flex;
+    align-items:center;
+    margin:2px 0 10px;
+  }
+  .divider span{
+    width:100%;
+    border-top:3px dashed #94a3b8;
+  }
+  .bottom{
+    height:410px;
+    position:relative;
+  }
+  .bottom .section-title{
+    margin-bottom:12px;
+  }
+  .question{
+    width:650px;
+    margin:0 auto 38px;
+    border:2px solid #93c5fd;
+    border-radius:16px;
+    background:#eff6ff;
+    padding:14px 22px;
+    text-align:center;
+    position:relative;
+    z-index:2;
+    box-shadow:0 2px 4px rgba(37,99,235,.1);
+  }
+  .question .label{
+    color:#1d4ed8;
+    font-size:14px;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:.6px;
+    margin-bottom:6px;
+  }
+  .question .text{
+    font-size:21px;
+    line-height:1.25;
+    font-weight:700;
+  }
+  .answers{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:24px;
+    position:relative;
+    z-index:2;
+  }
+  .eval{
+    border:2px solid #d1d5db;
+    border-radius:18px;
+    background:#ffffff;
+    overflow:hidden;
+    box-shadow:0 3px 8px rgba(15,23,42,.08);
+  }
+  .eval-head{
+    background:#f1f5f9;
+    border-bottom:1px solid #d1d5db;
+    padding:12px 14px;
+    text-align:center;
+    font-size:18px;
+    font-weight:800;
+  }
+  .verdicts{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    padding:16px;
+  }
+  .verdict{
+    min-height:122px;
+    border-radius:14px;
+    border:2px solid;
+    padding:12px 10px;
+    text-align:center;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+  }
+  .old{background:var(--red-soft);border-color:#fca5a5;color:#7f1d1d}
+  .new{background:var(--green-soft);border-color:#86efac;color:#14532d}
+  .badge{
+    width:34px;
+    height:34px;
+    border-radius:50%;
+    display:grid;
+    place-items:center;
+    font-weight:900;
+    font-size:22px;
+    color:#fff;
+  }
+  .old .badge{background:var(--red)}
+  .new .badge{background:var(--green)}
+  .verdict-label{
+    font-size:14px;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:.4px;
+  }
+  .answer{
+    font-size:25px;
+    font-weight:900;
+    color:#111827;
+  }
+  .note{
+    position:absolute;
+    left:30px;
+    right:30px;
+    bottom:12px;
+    text-align:center;
+    color:#64748b;
+    font-size:14px;
+    font-weight:600;
+  }
+  .connectors{
+    position:absolute;
+    left:0;
+    top:88px;
+    width:100%;
+    height:125px;
+    z-index:1;
+    pointer-events:none;
+  }
+</style>
+</head>
+<body>
+<div class="figure" role="img" aria-label="Construction pipeline of EDITED showing evolving Wikipedia snapshots and timestamp-specific outdated and updated answers.">
+  <div class="section-title">
+    <div class="icon wiki">W</div>
+    <div>Wikipedia article snapshots</div>
+  </div>
+
+  <div class="top">
+    <div class="axis">
+      <svg viewBox="0 0 112 580" aria-hidden="true">
+        <defs>
+          <marker id="arrowDown" markerWidth="10" markerHeight="10" refX="5" refY="8" orient="auto">
+            <path d="M1,1 L9,1 L5,9 Z" fill="#374151"></path>
+          </marker>
+        </defs>
+        <line x1="56" y1="18" x2="56" y2="535" stroke="#374151" stroke-width="5" stroke-linecap="round" marker-end="url(#arrowDown)"></line>
+        <circle cx="56" cy="55" r="7" fill="#374151"></circle>
+        <circle cx="56" cy="241" r="7" fill="#374151"></circle>
+        <circle cx="56" cy="498" r="7" fill="#374151"></circle>
+      </svg>
+      <div class="axis-label">Time elapse</div>
+      <svg class="hourglass" viewBox="0 0 40 54" aria-hidden="true">
+        <path d="M8 4h24M8 50h24" stroke="#374151" stroke-width="4" stroke-linecap="round"></path>
+        <path d="M11 7c0 12 6 17 9 20-3 3-9 8-9 20h18c0-12-6-17-9-20 3-3 9-8 9-20H11z" fill="#fff7ed" stroke="#374151" stroke-width="3" stroke-linejoin="round"></path>
+        <path d="M15 13h10c-.7 5-2.8 8-5 10-2.2-2-4.3-5-5-10zM15 43c.9-5 2.9-8 5-10 2.1 2 4.1 5 5 10H15z" fill="#f59e0b"></path>
+      </svg>
+    </div>
+
+    <div class="timeline">
+      <div class="snapshot">
+        <div class="snapshot-head">
+          <div class="date">March 2022</div>
+          <div class="tag">original fact</div>
+        </div>
+        <p>
+          Medicaid expansion under the Affordable Care Act was adopted by
+          <span class="hl">38 states</span> and the District of Columbia.
+          Other states continued to debate or reject the extension.
+        </p>
+      </div>
+
+      <div class="marker">February 2023 snapshot update</div>
+
+      <div class="snapshot">
+        <div class="snapshot-head">
+          <div class="date">February 2023</div>
+          <div class="tag">revised fact</div>
+        </div>
+        <p>
+          Following a new state decision, Medicaid expansion under the Affordable Care Act
+          had been accepted by <span class="hl">39 states</span> and the District of Columbia.
+        </p>
+      </div>
+
+      <div class="marker-stack">
+        <div>March 2023 evaluation</div>
+        <div class="dots">•••</div>
+        <div>March 2024 evaluation</div>
+      </div>
+
+      <div class="snapshot">
+        <div class="snapshot-head">
+          <div class="date">February 2024</div>
+          <div class="tag">latest revised fact</div>
+        </div>
+        <p>
+          After another adoption, the Affordable Care Act Medicaid extension
+          was accepted by <span class="hl">40 states</span> and the District of Columbia.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"><span></span></div>
+
+  <div class="bottom">
+    <div class="section-title">
+      <div class="icon gpt">GPT</div>
+      <div>Generated EDITED question-answer instance</div>
+    </div>
+
+    <svg class="connectors" viewBox="0 0 840 125" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <marker id="smallArrow" markerWidth="8" markerHeight="8" refX="4" refY="7" orient="auto">
+          <path d="M0,0 L8,0 L4,8 Z" fill="#64748b"></path>
+        </marker>
+      </defs>
+      <path d="M420 4 V48" stroke="#64748b" stroke-width="2.5" fill="none" marker-end="url(#smallArrow)"></path>
+      <path d="M420 50 H210 V118" stroke="#64748b" stroke-width="2.5" fill="none" marker-end="url(#smallArrow)"></path>
+      <path d="M420 50 H630 V118" stroke="#64748b" stroke-width="2.5" fill="none" marker-end="url(#smallArrow)"></path>
+    </svg>
+
+    <div class="question">
+      <div class="label">Static question</div>
+      <div class="text">How many states have accepted the Affordable Care Act Medicaid extension?</div>
+    </div>
+
+    <div class="answers">
+      <div class="eval">
+        <div class="eval-head">Evaluation as of March 2023</div>
+        <div class="verdicts">
+          <div class="verdict old">
+            <div class="badge">×</div>
+            <div class="verdict-label">Outdated</div>
+            <div class="answer">38 states</div>
+          </div>
+          <div class="verdict new">
+            <div class="badge">✓</div>
+            <div class="verdict-label">Updated</div>
+            <div class="answer">39 states</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="eval">
+        <div class="eval-head">Evaluation as of March 2024</div>
+        <div class="verdicts">
+          <div class="verdict old">
+            <div class="badge">×</div>
+            <div class="verdict-label">Outdated</div>
+            <div class="answer">39 states</div>
+          </div>
+          <div class="verdict new">
+            <div class="badge">✓</div>
+            <div class="verdict-label">Updated</div>
+            <div class="answer">40 states</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    EDITED evaluates whether a model forgets obsolete answers and acquires the temporally updated answer.
+  </div>
+</div>
+</body>
+</html>

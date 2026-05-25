@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOCSCI210 Reconstruction and Finetuning Workflow</title>
+<style>
+  :root{
+    --ink:#1f2937;
+    --muted:#64748b;
+    --line:#334155;
+    --blue:#dbeafe;
+    --blue2:#eff6ff;
+    --green:#dcfce7;
+    --green2:#f0fdf4;
+    --amber:#fef3c7;
+    --amber2:#fffbeb;
+    --purple:#ede9fe;
+    --purple2:#f5f3ff;
+    --rose:#ffe4e6;
+    --rose2:#fff1f2;
+    --gray:#f8fafc;
+    --stroke:#475569;
+  }
+  html,body{
+    margin:0;
+    background:#ffffff;
+    font-family: Arial, Helvetica, sans-serif;
+    color:var(--ink);
+  }
+  .wrap{
+    width:1200px;
+    height:760px;
+    margin:0 auto;
+    background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);
+  }
+  svg{
+    display:block;
+    width:1200px;
+    height:760px;
+  }
+  .title{
+    font-size:22px;
+    font-weight:700;
+    fill:#0f172a;
+  }
+  .subtitle{
+    font-size:13px;
+    fill:var(--muted);
+  }
+  .box{
+    stroke:var(--stroke);
+    stroke-width:1.5;
+    rx:14;
+    ry:14;
+    filter:url(#shadow);
+  }
+  .source{fill:url(#sourceGrad);}
+  .agent{fill:url(#agentGrad);}
+  .data{fill:url(#dataGrad);}
+  .prompt{fill:url(#promptGrad);}
+  .method{fill:url(#methodGrad);}
+  .sim{fill:url(#simGrad);}
+  .infer{fill:url(#inferGrad);}
+  .metric{fill:url(#metricGrad);}
+  .final{fill:url(#finalGrad);}
+  .group{
+    fill:rgba(248,250,252,.75);
+    stroke:#cbd5e1;
+    stroke-width:1.2;
+    stroke-dasharray:6 5;
+    rx:18;
+    ry:18;
+  }
+  .groupLabel{
+    font-size:12px;
+    font-weight:700;
+    fill:#475569;
+    letter-spacing:.4px;
+    text-transform:uppercase;
+  }
+  .head{
+    font-size:16px;
+    font-weight:700;
+    fill:#111827;
+  }
+  .txt{
+    font-size:13px;
+    fill:#334155;
+  }
+  .small{
+    font-size:12px;
+    fill:#475569;
+  }
+  .tiny{
+    font-size:10px;
+    fill:#64748b;
+  }
+  .formula{
+    font-size:13px;
+    font-weight:700;
+    fill:#1e293b;
+  }
+  .arrow{
+    stroke:var(--line);
+    stroke-width:2;
+    fill:none;
+    marker-end:url(#arrow);
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+  .arrowLight{
+    stroke:#475569;
+    stroke-width:1.8;
+    fill:none;
+    marker-end:url(#arrow);
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+  .merge{
+    stroke:#334155;
+    stroke-width:2;
+    fill:none;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+  .badge{
+    stroke:#334155;
+    stroke-width:1;
+    fill:#ffffff;
+  }
+  .badgeText{
+    font-size:11px;
+    font-weight:700;
+    fill:#334155;
+  }
+  .pill{
+    fill:#ffffff;
+    stroke:#cbd5e1;
+    stroke-width:1;
+    rx:8;
+    ry:8;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg viewBox="0 0 1200 760" role="img" aria-label="Workflow from TESS studies to SOCSCI210 dataset, finetuning methods, inference, and evaluation metrics">
+  <defs>
+    <filter id="shadow" x="-8%" y="-8%" width="116%" height="116%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity=".13"/>
+    </filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8.5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3 L0,6 Z" fill="#334155"></path>
+    </marker>
+    <linearGradient id="sourceGrad" x1="0" x2="1">
+      <stop offset="0" stop-color="#e0f2fe"/>
+      <stop offset="1" stop-color="#f0f9ff"/>
+    </linearGradient>
+    <linearGradient id="agentGrad" x1="0" x2="1">
+      <stop offset="0" stop-color="#ede9fe"/>
+      <stop offset="1" stop-color="#faf5ff"/>
+    </linearGradient>
+    <linearGradient id="dataGrad" x1="0" x2="1">
+      <stop offset="0" stop-color="#dcfce7"/>
+      <stop offset="1" stop-color="#f0fdf4"/>
+    </linearGradient>
+    <linearGradient id="promptGrad" x1="0" x2="1">
+      <stop offset="0" stop-color="#fef3c7"/>
+      <stop offset="1" stop-color="#fffbeb"/>
+    </linearGradient>
+    <linearGradient id="methodGrad" x1="0" x2="1">
+      <stop offset="0" stop-color="#e2e8f0"/>
+      <stop offset="1" stop-color="#f8fafc"/>
+    </linearGradient>
+    <linearGradient id="simGrad" x1="0" x2="1">
+      <stop offset="0" stop-color="#cffafe"/>
+      <stop offset="1" stop-color="#ecfeff"/>
+    </linearGradient>
+    <linearGradient id="inferGrad" x1="0" x2="1">
+      <stop offset="0" stop-color="#fee2e2"/>
+      <stop offset="1" stop-color="#fff1f2"/>
+    </linearGradient>
+    <linearGradient id="metricGrad" x1="0" x2="1">
+      <stop offset="0" stop-color="#dbeafe"/>
+      <stop offset="1" stop-color="#eff6ff"/>
+    </linearGradient>
+    <linearGradient id="finalGrad" x1="0" x2="1">
+      <stop offset="0" stop-color="#f5d0fe"/>
+      <stop offset="1" stop-color="#fdf4ff"/>
+    </linearGradient>
+  </defs>
+
+  <text class="title" x="600" y="30" text-anchor="middle">SOCSCI210 Data Construction, Finetuning, and Evaluation Pipeline</text>
+  <text class="subtitle" x="600" y="50" text-anchor="middle">From TESS social-science studies to persona-conditioned response simulation and study-level metrics</text>
+
+  <rect class="group" x="92" y="64" width="1016" height="214"></rect>
+  <text class="groupLabel" x="112" y="84">Dataset reconstruction</text>
+
+  <rect class="box source" x="405" y="75" width="390" height="64"></rect>
+  <circle class="badge" cx="427" cy="98" r="13"></circle>
+  <text class="badgeText" x="427" y="102" text-anchor="middle">1</text>
+  <text class="head" x="450" y="99">TESS social-science studies</text>
+  <text class="txt" x="450" y="121">raw surveys + conditions</text>
+
+  <path class="arrow" d="M600 139 L600 165"></path>
+
+  <rect class="box agent" x="360" y="165" width="480" height="82"></rect>
+  <circle class="badge" cx="382" cy="188" r="13"></circle>
+  <text class="badgeText" x="382" y="192" text-anchor="middle">2</text>
+  <text class="head" x="405" y="188">Data reconstruction agent</text>
+  <text class="txt" x="405" y="211">o4-mini-high parses each study</text>
+  <text class="formula" x="405" y="234">→ persona P, condition c, outcome o, resp r</text>
+
+  <path class="arrow" d="M600 247 L600 274"></path>
+
+  <rect class="box data" x="360" y="274" width="480" height="96"></rect>
+  <circle class="badge" cx="382" cy="297" r="13"></circle>
+  <text class="badgeText" x="382" y="301" text-anchor="middle">3</text>
+  <text class="head" x="405" y="297">SOCSCI210 dataset</text>
+  <text class="txt" x="405" y="319">210 studies | 400,491 people</text>
+  <text class="txt" x="405" y="341">2.9M responses | 5,998 stimuli</text>
+  <text class="formula" x="405" y="363">tuples: (P, c, o, r)</text>
+
+  <path class="arrow" d="M600 370 L600 397"></path>
+
+  <rect class="group" x="92" y="388" width="1016" height="230"></rect>
+  <text class="groupLabel" x="112" y="408">Prompting and finetuning</text>
+
+  <rect class="box prompt" x="360" y="397" width="480" height="104"></rect>
+  <circle class="badge" cx="382" cy="420" r="13"></circle>
+  <text class="badgeText" x="382" y="424" text-anchor="middle">4</text>
+  <text class="head" x="405" y="420">Prompt construction</text>
+  <text class="formula" x="405" y="443">q = persona demographics P</text>
+  <text class="txt" x="430" y="465">+ experimental condition c</text>
+  <text class="txt" x="430" y="487">+ outcome question o</text>
+  <text class="formula" x="610" y="487">target = human response r</text>
+
+  <path class="merge" d="M600 501 L600 523"></path>
+  <path class="merge" d="M600 523 L272 523"></path>
+  <path class="merge" d="M600 523 L600 523"></path>
+  <path class="merge" d="M600 523 L928 523"></path>
+  <path class="arrowLight" d="M272 523 L272 540"></path>
+  <path class="arrowLight" d="M600 523 L600 540"></path>
+  <path class="arrowLight" d="M928 523 L928 540"></path>
+
+  <rect class="box method" x="160" y="540" width="224" height="86"></rect>
+  <text class="head" x="184" y="565">SFT</text>
+  <text class="txt" x="184" y="588">minimize NLL</text>
+  <text class="formula" x="184" y="611">predict r | q</text>
+
+  <rect class="box method" x="468" y="540" width="264" height="86"></rect>
+  <text class="head" x="492" y="565">SFT + oracle traces</text>
+  <text class="txt" x="492" y="588">GPT-4o-mini rationale</text>
+  <text class="formula" x="492" y="611">target = rationale + r</text>
+
+  <rect class="box method" x="816" y="540" width="224" height="86"></rect>
+  <text class="head" x="840" y="565">DPO preference tuning</text>
+  <text class="txt" x="840" y="588">contrast pairs</text>
+  <text class="formula" x="840" y="611">r_pos preferred r_neg</text>
+
+  <path class="merge" d="M272 626 L272 646 L600 646"></path>
+  <path class="merge" d="M600 626 L600 646"></path>
+  <path class="merge" d="M928 626 L928 646 L600 646"></path>
+  <path class="arrow" d="M600 646 L600 665"></path>
+
+  <rect class="box sim" x="430" y="665" width="340" height="66"></rect>
+  <text class="head" x="460" y="691">Finetuned simulator F′</text>
+  <text class="formula" x="460" y="714">learns F′(P,c,o) ⇒ r</text>
+  <path class="arrowLight" d="M928 626 L928 698 L770 698"></path>
+
+  <path class="arrow" d="M600 731 L600 743"></path>
+
+  <rect class="group" x="92" y="626" width="1016" height="120"></rect>
+  <text class="groupLabel" x="112" y="646">Learned response simulator</text>
+
+  <rect class="box infer" x="300" y="765" width="600" height="76" transform="translate(0,-20)"></rect>
+  <text class="head" x="330" y="773">Inference on held-out study tuples</text>
+  <text class="formula" x="330" y="800">input: (P, c, o) → predicted response r_hat</text>
+
+  <path class="merge" d="M600 821 L600 848" transform="translate(0,-20)"></path>
+  <path class="merge" d="M600 848 L325 848" transform="translate(0,-20)"></path>
+  <path class="merge" d="M600 848 L875 848" transform="translate(0,-20)"></path>
+  <path class="arrowLight" d="M325 848 L325 865" transform="translate(0,-20)"></path>
+  <path class="arrowLight" d="M875 848 L875 865" transform="translate(0,-20)"></path>
+
+  <rect class="group" x="92" y="638" width="1016" height="112" opacity="0"></rect>
+
+  <g transform="translate(0,-132)">
+    <rect class="group" x="92" y="880" width="1016" height="194"></rect>
+    <text class="groupLabel" x="112" y="900">Evaluation</text>
+
+    <rect class="box metric" x="120" y="914" width="360" height="104"></rect>
+    <text class="head" x="150" y="941">Individual response accuracy</text>
+    <text class="txt" x="150" y="964">compare r_hat vs r</text>
+    <text class="txt" x="150" y="987">normalized by response scale</text>
+    <rect class="pill" x="150" y="1000" width="150" height="24"></rect>
+    <text class="small" x="225" y="1017" text-anchor="middle">higher is better</text>
+
+    <rect class="box metric" x="720" y="914" width="360" height="104"></rect>
+    <text class="head" x="750" y="941">Distribution alignment</text>
+    <text class="txt" x="750" y="964">group by each (c,o)</text>
+    <text class="txt" x="750" y="987">predicted dist vs human dist</text>
+    <rect class="pill" x="750" y="1000" width="232" height="24"></rect>
+    <text class="small" x="866" y="1017" text-anchor="middle">Wasserstein distance, lower best</text>
+
+    <path class="merge" d="M300 1018 L300 1045 L600 1045"></path>
+    <path class="merge" d="M900 1018 L900 1045 L600 1045"></path>
+    <path class="arrow" d="M600 1045 L600 1068"></path>
+
+    <rect class="box final" x="408" y="1068" width="384" height="76"></rect>
+    <text class="head" x="438" y="1094">Study-level averages</text>
+    <text class="txt" x="438" y="1117">then average across all studies</text>
+    <text class="formula" x="438" y="1138">report gains vs base LLM</text>
+  </g>
+
+  <path class="arrow" d="M600 731 L600 744"></path>
+  <path class="arrow" d="M600 821 L600 846" transform="translate(0,-20)"></path>
+
+  <text class="tiny" x="1045" y="735" text-anchor="end">P: persona attributes · c: condition · o: outcome · r: human response · r_hat: model prediction</text>
+</svg>
+</div>
+</body>
+</html>

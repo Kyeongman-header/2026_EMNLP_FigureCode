@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chain-of-Knowledge (CoK) Framework</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: sans-serif;
+            background-color: #F5F5F5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .figure-container {
+            width: 1200px;
+            height: 800px;
+            background-color: white;
+            border: 2px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+            position: relative;
+            display: grid;
+            grid-template-rows: 150px 200px 250px 200px;
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+        .section {
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            position: relative;
+        }
+        .section-title {
+            position: absolute;
+            top: -12px;
+            left: 10px;
+            background: white;
+            padding: 0 5px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+        }
+        .top-section {
+            grid-row: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 15px;
+            background-color: #F9F9F9;
+        }
+        .database {
+            width: 120px;
+            height: 80px;
+            background: #2E8B57;
+            position: relative;
+            border-radius: 5px 5px 0 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 12px;
+            text-align: center;
+            padding: 5px;
+        }
+        .database:before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 20px;
+            width: 80px;
+            height: 20px;
+            background: #2E8B57;
+            border-radius: 10px 10px 0 0;
+        }
+        .query-box {
+            width: 200px;
+            height: 60px;
+            background: #E8E8E8;
+            border: 2px solid #333;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+            padding: 5px;
+            text-align: center;
+        }
+        .prompt-box {
+            width: 300px;
+            height: 80px;
+            background: #D3D3D3;
+            border: 2px dashed #555;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+            padding: 5px;
+            text-align: center;
+        }
+        .llm-section {
+            grid-row: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #1E90FF;
+            border-radius: 10px;
+            padding: 15px;
+            color: white;
+        }
+        .llm-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .outputs {
+            display: flex;
+            justify-content: space-around;
+            width: 90%;
+        }
+        .output-box {
+            width: 180px;
+            height: 80px;
+            background: white;
+            border: 2px solid #333;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+            font-size: 14px;
+            text-align: center;
+            padding: 5px;
+        }
+        .verification-section {
+            grid-row: 3;
+            display: grid;
+            grid-template-columns: 1fr 100px 1fr;
+            align-items: start;
+        }
+        .verif-column {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .factuality {
+            background-color: #FF6B6B;
+        }
+        .faithfulness {
+            background-color: #4ECDC4;
+        }
+        .verif-box {
+            width: 350px;
+            height: 70px;
+            background: white;
+            border: 2px solid #333;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+            font-size: 13px;
+            text-align: center;
+            padding: 5px;
+        }
+        .merge-box {
+            width: 250px;
+            height: 60px;
+            background: #8A2BE2;
+            border: 2px solid #333;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 14px;
+            text-align: center;
+            padding: 5px;
+            margin: 0 auto;
+        }
+        .decision-section {
+            grid-row: 4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+            padding: 15px;
+        }
+        .diamond {
+            width: 100px;
+            height: 100px;
+            background: #FFD700;
+            border: 2px solid #333;
+            transform: rotate(45deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 10px;
+        }
+        .diamond-text {
+            transform: rotate(-45deg);
+            font-size: 14px;
+            font-weight: bold;
+            text-align: center;
+            color: #333;
+        }
+        .injection-box {
+            width: 300px;
+            height: 60px;
+            background: #FFA07A;
+            border: 2px solid #333;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+            font-size: 13px;
+            text-align: center;
+            padding: 5px;
+        }
+        .kb-cylinder {
+            position: absolute;
+            top: 200px;
+            right: 50px;
+            width: 100px;
+            height: 120px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+            font-size: 12px;
+            text-align: center;
+        }
+        .cylinder-body {
+            width: 80px;
+            height: 80px;
+            background: #6A0DAD;
+            border-radius: 40px 40px 0 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding-top: 15px;
+        }
+        .cylinder-base {
+            width: 100px;
+            height: 20px;
+            background: #6A0DAD;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <div class="top-section">
+            <div class="database">
+                Exemplars E<br>{(Q<sub>i</sub>, T<sub>i</sub>, H<sub>i</sub>, A<sub>i</sub>)}
+            </div>
+            <div class="query-box">
+                Test Query<br>Q̂<sub>i</sub>
+            </div>
+            <div class="prompt-box">
+                Construct Prompt Î<sub>i</sub> = [E; Q̂<sub>i</sub>]
+            </div>
+        </div>
+
+        <div class="llm-section">
+            <div class="llm-title">LLM Generation</div>
+            <div class="outputs">
+                <div class="output-box">Evidence Triples<br>T̂<sub>i</sub></div>
+                <div class="output-box">Explanation Hint<br>Ĥ<sub>i</sub></div>
+                <div class="output-box">Answer<br>Â<sub>i</sub></div>
+            </div>
+        </div>
+
+        <div class="verification-section">
+            <div class="verif-column factuality">
+                <div class="verif-box">Factuality Verification<br>f<sub>v</sub> (Exact: ∈ K?)</div>
+                <div class="verif-box">Factuality Verification<br>f<sub>v</sub> (Implicit: Graph Completion)</div>
+            </div>
+            <div></div>
+            <div class="verif-column faithfulness">
+                <div class="verif-box">Faithfulness Verification<br>f<sub>u</sub> (SimCSE Similarity)</div>
+            </div>
+        </div>
+        <div style="grid-row: 3; align-self: end; text-align: center;">
+            <div class="merge-box">Calculate Reliability Score<br>C<sub>i</sub> = γ·avg(f<sub>v</sub>) + (1-γ)·f<sub>u</sub></div>
+        </div>
+
+        <div class="decision-section">
+            <div class="diamond">
+                <div class="diamond-text">C<sub>i</sub> ≥ θ?</div>
+            </div>
+            <div style="display: flex; width: 100%; justify-content: space-around; align-items: center;">
+                <div style="font-size: 14px; font-weight: bold;">Yes → Final Answer</div>
+                <div class="injection-box">No → Select low-score triples & Inject corrected triples from KB</div>
+            </div>
+        </div>
+
+        <div class="kb-cylinder">
+            <div class="cylinder-body">Knowledge Base<br>(KB)</div>
+            <div class="cylinder-base"></div>
+        </div>
+
+        <svg width="1200" height="800" style="position: absolute; top: 0; left: 0; pointer-events: none;">
+            <!-- Top to LLM -->
+            <path d="M 600 150 L 600 220" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <!-- LLM to Verification -->
+            <path d="M 600 370 L 600 420" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <!-- T̂i to Factuality -->
+            <path d="M 380 370 Q 380 420 300 450" stroke="#333" stroke-width="2" fill="none" stroke-dasharray="5,5" marker-end="url(#arrowhead)"/>
+            <!-- Ĥi to Faithfulness -->
+            <path d="M 600 370 L 600 420" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <!-- Âi to Faithfulness -->
+            <path d="M 820 370 Q 820 420 900 450" stroke="#333" stroke-width="2" fill="none" stroke-dasharray="5,5" marker-end="url(#arrowhead)"/>
+            <!-- Factuality to Merge -->
+            <path d="M 475 580 L 550 620" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <!-- Faithfulness to Merge -->
+            <path d="M 725 580 L 650 620" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <!-- Merge to Decision -->
+            <path d="M 600 680 L 600 720" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <!-- Decision No to Injection -->
+            <path d="M 550 770 L 450 770 L 450 730" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <!-- Injection back to Prompt -->
+            <path d="M 450 730 L 450 200 L 500 150" stroke="#FF4500" stroke-width="2" fill="none" stroke-dasharray="5,5" marker-end="url(#arrowhead)"/>
+            <!-- KB to Factuality -->
+            <path d="M 1050 270 L 900 270 L 900 450" stroke="#333" stroke-width="2" fill="none" stroke-dasharray="5,5" marker-end="url(#arrowhead)"/>
+            <!-- KB to Injection -->
+            <path d="M 1050 320 L 1000 320 L 1000 730" stroke="#6A0DAD" stroke-width="2" fill="none" stroke-dasharray="5,5" marker-end="url(#arrowhead)"/>
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#333"/>
+                </marker>
+            </defs>
+        </svg>
+    </div>
+</body>
+</html>

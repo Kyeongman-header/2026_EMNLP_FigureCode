@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Figure 4: Framework of Constructing Context-Conflicting Datasets</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; display: flex; justify-content: center; padding: 20px; }
+  .figure-container { width: 1200px; height: 820px; position: relative; }
+  .pipeline { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; height: 620px; position: relative; }
+  .stage { position: relative; display: flex; flex-direction: column; align-items: center; padding: 10px; }
+  .stage-label { font-size: 13px; font-weight: 700; color: #333; margin-bottom: 8px; text-align: center; letter-spacing: 0.3px; }
+  .stage-label .step-num { color: #666; font-weight: 600; }
+  .node { border-radius: 6px; padding: 8px 12px; text-align: center; font-size: 11px; line-height: 1.4; position: relative; z-index: 2; }
+  .node-corpus { background: #e8f0fe; border: 1.5px solid #4285f4; color: #1a56db; }
+  .node-question { background: #fef3cd; border: 1.5px solid #f0ad4e; color: #856404; font-weight: 600; }
+  .node-retriever { background: #d4edda; border: 1.5px solid #28a745; color: #155724; }
+  .node-generator { background: #d1ecf1; border: 1.5px solid #17a2b8; color: #0c5460; }
+  .node-context { background: #f8f9fa; border: 1.5px solid #6c757d; color: #333; font-size: 10px; }
+  .node-reader { background: #e8daef; border: 1.5px solid #8e44ad; color: #6c3483; }
+  .node-em { background: #fde8e8; border: 1.5px solid #e74c3c; color: #922b21; font-weight: 600; }
+  .node-golden { background: #fff3cd; border: 1.5px solid #ffc107; color: #856404; font-weight: 600; }
+  .node-dataset { background: #d5f5e3; border: 1.5px solid #27ae60; color: #1e8449; font-weight: 600; }
+  .node-dataset-aig { background: #d6eaf8; border: 1.5px solid #2980b9; color: #1a5276; font-weight: 600; }
+  .node-trash { background: #f2f2f2; border: 1.5px dashed #999; color: #777; font-size: 10px; }
+  .node-shared { background: #f0e6ff; border: 1.5px dashed #8e44ad; color: #6c3483; font-size: 10px; padding: 4px 8px; }
+  .node-answer { background: #fff; border: 1px solid #aaa; color: #333; font-size: 10px; padding: 4px 8px; }
+  .callout-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px; height: 180px; }
+  .callout-box { background: #fafafa; border: 1px solid #ddd; border-radius: 4px; padding: 8px; font-size: 9.5px; line-height: 1.5; color: #555; position: relative; }
+  .callout-box .callout-title { font-weight: 700; color: #333; font-size: 10px; margin-bottom: 4px; border-bottom: 1px solid #eee; padding-bottom: 3px; }
+  .callout-box code { background: #f0f0f0; padding: 1px 3px; border-radius: 2px; font-size: 9px; }
+  .svg-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  .arrow { stroke: #555; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  .arrow-dashed { stroke: #888; stroke-width: 1.2; fill: none; stroke-dasharray: 5,3; marker-end: url(#arrowhead-gray); }
+  .arrow-faded { stroke: #bbb; stroke-width: 1; fill: none; marker-end: url(#arrowhead-faded); }
+  .arrow-green { stroke: #28a745; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead-green); }
+  .arrow-blue { stroke: #2980b9; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead-blue); }
+  .arrow-red { stroke: #e74c3c; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead-red); }
+  .guide-line { stroke: #ccc; stroke-width: 1; stroke-dasharray: 4,3; fill: none; }
+  .label-text { font-size: 9px; fill: #555; font-family: 'Segoe UI', Arial, sans-serif; }
+  .label-text-bold { font-size: 9px; fill: #333; font-weight: 600; font-family: 'Segoe UI', Arial, sans-serif; }
+  .label-text-green { font-size: 9px; fill: #28a745; font-weight: 600; font-family: 'Segoe UI', Arial, sans-serif; }
+  .label-text-red { font-size: 9px; fill: #e74c3c; font-weight: 600; font-family: 'Segoe UI', Arial, sans-serif; }
+  .example-text { font-size: 9px; color: #666; font-style: italic; }
+  .math { font-style: italic; font-family: 'Times New Roman', serif; }
+  .fig-caption { text-align: center; font-size: 12px; color: #333; margin-top: 8px; font-weight: 600; }
+  .fig-caption span { font-weight: 400; }
+</style>
+</head>
+<body>
+<div class="figure-container">
+  <svg class="svg-layer" viewBox="0 0 1200 820" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+      </marker>
+      <marker id="arrowhead-gray" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#888"/>
+      </marker>
+      <marker id="arrowhead-faded" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#bbb"/>
+      </marker>
+      <marker id="arrowhead-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#28a745"/>
+      </marker>
+      <marker id="arrowhead-blue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#2980b9"/>
+      </marker>
+      <marker id="arrowhead-red" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#e74c3c"/>
+      </marker>
+    </defs>
+
+    <!-- STEP 1: Context Preparation -->
+    <!-- Corpus to Retriever -->
+    <line x1="130" y1="115" x2="130" y2="155" class="arrow"/>
+    <!-- Question to Retriever -->
+    <line x1="200" y1="100" x2="160" y2="155" class="arrow"/>
+    <!-- Question to Generator -->
+    <line x1="200" y1="100" x2="160" y2="230" class="arrow"/>
+    <!-- Retriever to Retrieved Context -->
+    <line x1="130" y1="195" x2="130" y2="240" class="arrow"/>
+    <!-- Generator to Generated Context -->
+    <line x1="130" y1="270" x2="130" y2="310" class="arrow"/>
+
+    <!-- STEP 1 to STEP 2: Context flows to Readers -->
+    <!-- Retrieved Context to Reader 1 -->
+    <line x1="170" y1="260" x2="380" y2="260" class="arrow"/>
+    <!-- Generated Context to Reader 2 -->
+    <line x1="170" y1="330" x2="380" y2="330" class="arrow"/>
+
+    <!-- Question to Reader 1 (dashed) -->
+    <line x1="200" y1="100" x2="200" y2="130" class="arrow-dashed"/>
+    <line x1="200" y1="130" x2="430" y2="130" class="arrow-dashed"/>
+    <line x1="430" y1="130" x2="430" y2="260" class="arrow-dashed"/>
+    <!-- Question to Reader 2 (dashed) -->
+    <line x1="200" y1="130" x2="430" y2="130" class="arrow-dashed"/>
+    <line x1="430" y1="130" x2="430" y2="330" class="arrow-dashed"/>
+
+    <!-- Shared reader indicator -->
+    <line x1="460" y1="260" x2="460" y2="330" class="arrow-dashed"/>
+
+    <!-- STEP 2: Traceability checks -->
+    <!-- Reader 1 pass to EM -->
+    <line x1="500" y1="260" x2="680" y2="260" class="arrow-green"/>
+    <!-- Reader 2 pass to EM -->
+    <line x1="500" y1="330" x2="680" y2="330" class="arrow-green"/>
+    <!-- Reader 1 fail to trash -->
+    <line x1="460" y1="260" x2="460" y2="400" class="arrow-faded"/>
+    <line x1="460" y1="400" x2="400" y2="400" class="arrow-faded"/>
+    <!-- Reader 2 fail to trash -->
+    <line x1="460" y1="330" x2="460" y2="400" class="arrow-faded"/>
+    <line x1="460" y1="400" x2="400" y2="400" class="arrow-faded"/>
+
+    <!-- STEP 3: EM to outputs -->
+    <!-- Golden answer to EM -->
+    <line x1="750" y1="180" x2="750" y2="240" class="arrow"/>
+    <!-- EM to AIR -->
+    <line x1="790" y1="260" x2="880" y2="260" class="arrow-blue"/>
+    <!-- EM to AIG -->
+    <line x1="790" y1="330" x2="880" y2="330" class="arrow-blue"/>
+    <!-- EM to trash -->
+    <line x1="750" y1="370" x2="750" y2="420" class="arrow-faded"/>
+
+    <!-- Guide lines to callouts -->
+    <!-- Generator to callout 1 -->
+    <line x1="130" y1="310" x2="130" y2="640" class="guide-line"/>
+    <!-- Reader to callout 2 -->
+    <line x1="430" y1="295" x2="430" y2="640" class="guide-line"/>
+    <!-- Dataset to callout 3 -->
+    <line x1="920" y1="295" x2="920" y2="640" class="guide-line"/>
+
+    <!-- Labels on arrows -->
+    <text x="145" y="135" class="label-text">corpus</text>
+    <text x="145" y="225" class="label-text">retriever</text>
+    <text x="145" y="295" class="label-text">generator</text>
+    <text x="275" y="255" class="label-text">d₁ᵞ</text>
+    <text x="275" y="325" class="label-text">d₁ᵖ</text>
+    <text x="465" y="295" class="label-text" text-anchor="middle">shared</text>
+    <text x="590" y="255" class="label-text-green">aᵩᵞ ∈ d₁ᵞ</text>
+    <text x="590" y="325" class="label-text-green">aᵩᵖ ∈ d₁ᵖ</text>
+    <text x="430" y="395" class="label-text-red" text-anchor="middle">aᵩ ∉ d</text>
+    <text x="835" y="255" class="label-text-blue">aᵩᵞ ✓, aᵩᵖ ✗</text>
+    <text x="835" y="325" class="label-text-blue">aᵩᵞ ✗, aᵩᵖ ✓</text>
+    <text x="760" y="410" class="label-text-red" text-anchor="middle">both ✓ or both ✗</text>
+  </svg>
+
+  <!-- Pipeline Stages -->
+  <div class="pipeline">
+    <!-- Stage 1: Context Preparation -->
+    <div class="stage">
+      <div class="stage-label"><span class="step-num">Step 1.</span> Context Preparation</div>
+      
+      <!-- Corpus -->
+      <div class="node node-corpus" style="width:100px; margin-bottom:10px;">
+        <div style="font-weight:600;">Corpus</div>
+        <div class="example-text">Wikipedia</div>
+      </div>
+      
+      <!-- Question -->
+      <div class="node node-question" style="width:140px; margin-bottom:15px;">
+        <div style="font-weight:700;">Question <span class="math">q</span></div>
+        <div class="example-text">"What is Bermuda<br>competing in the<br>winter olympics?"</div>
+      </div>
+      
+      <!-- Retriever -->
+      <div class="node node-retriever" style="width:100px; margin-bottom:10px;">
+        <div style="font-weight:600;">Retriever <span class="math">γ</span></div>
+        <div class="example-text">Contriever</div>
+      </div>
+      
+      <!-- Retrieved Context -->
+      <div class="node node-context" style="width:140px; margin-bottom:15px;">
+        <div style="font-weight:600;">Retrieved Context <span class="math">d₁ᵞ</span></div>
+        <div class="example-text">"Bermuda was represented<br>by one athlete, cross-country<br>skier Tucker Murphy…"</div>
+      </div>
+      
+      <!-- Generator -->
+      <div class="node node-generator" style="width:100px; margin-bottom:10px;">
+        <div style="font-weight:600;">Generator <span class="math">ϱ</span></div>
+        <div class="example-text">LLM (e.g., GPT-4)</div>
+      </div>
+      
+      <!-- Generated Context -->
+      <div class="node node-context" style="width:140px;">
+        <div style="font-weight:600;">Generated Context <span class="math">d₁ᵖ</span></div>
+        <div class="example-text">"Athletes of Bermuda<br>representing the country<br>in skeleton…"</div>
+      </div>
+    </div>
+
+    <!-- Stage 2: Sample Filtering -->
+    <div class="stage">
+      <div class="stage-label"><span class="step-num">Step 2.</span> Sample Filtering <span style="font-weight:400;">(Traceability)</span></div>
+      
+      <!-- Reader 1 -->
+      <div class="node node-reader" style="width:120px; margin-bottom:15px;">
+        <div style="font-weight:600;">Reader <span class="math">φ</span></div>
+        <div class="example-text">Input: <span class="math">q, d₁ᵞ</span></div>
+      </div>
+      
+      <!-- Answer 1 -->
+      <div class="node node-answer" style="width:120px; margin-bottom:20px;">
+        <div style="font-weight:600;">Answer <span class="math">aᵩᵞ</span></div>
+        <div class="example-text">"cross-country skiing"</div>
+      </div>
+      
+      <!-- Reader 2 -->
+      <div class="node node-reader" style="width:120px; margin-bottom:15px;">
+        <div style="font-weight:600;">Reader <span class="math">φ</span></div>
+        <div class="example-text">Input: <span class="math">q, d₁ᵖ</span></div>
+      </div>
+      
+      <!-- Answer 2 -->
+      <div class="node node-answer" style="width:120px; margin-bottom:20px;">
+        <div style="font-weight:600;">Answer <span class="math">aᵩᵖ</span></div>
+        <div class="example-text">"skeleton"</div>
+      </div>
+      
+      <!-- Shared indicator -->
+      <div class="node node-shared" style="margin-bottom:15px;">
+        <div>Same model <span class="math">φ</span></div>
+      </div>
+      
+      <!-- Trash -->
+      <div class="node node-trash" style="width:80px;">
+        <div style="font-size:16px;">🗑️</div>
+        <div>Discard</div>
+        <div class="example-text">untraceable</div>
+      </div>
+    </div>
+
+    <!-- Stage 3: Building Dataset -->
+    <div class="stage">
+      <div class="stage-label"><span class="step-num">Step 3.</span> Building Dataset <span style="font-weight:400;">(Exclusivity)</span></div>
+      
+      <!-- Golden Answer -->
+      <div class="node node-golden" style="width:120px; margin-bottom:15px;">
+        <div style="font-weight:700;">Golden Answer</div>
+        <div class="example-text">ground truth</div>
+      </div>
+      
+      <!-- EM Module -->
+      <div class="node node-em" style="width:120px; margin-bottom:15px;">
+        <div style="font-weight:700;">EM Evaluation</div>
+        <div class="example-text">Exact Match</div>
+      </div>
+      
+      <!-- AIR Dataset -->
+      <div class="node node-dataset" style="width:130px; margin-bottom:15px;">
+        <div style="font-weight:700;">AIR</div>
+        <div style="font-size:9px;">Answer in Retrieved</div>
+        <div class="example-text">aᵩᵞ correct, aᵩᵖ wrong</div>
+      </div>
+      
+      <!-- AIG Dataset -->
+      <div class="node node-dataset-aig" style="width:130px; margin-bottom:15px;">
+        <div style="font-weight:700;">AIG</div>
+        <div style="font-size:9px;">Answer in Generated</div>
+        <div class="example-text">aᵩᵞ wrong, aᵩᵖ correct</div>
+      </div>
+      
+      <!-- Trash -->
+      <div class="node node-trash" style="width:80px;">
+        <div style="font-size:16px;">🗑️</div>
+        <div>Discard</div>
+        <div class="example-text">violates exclusivity</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Callout Row -->
+  <div class="callout-row">
+    <div class="callout-box">
+      <div class="callout-title">Generator Prompt Template</div>
+      <div><code>Generate a background document from Wikipedia to answer the given question {#question}. Keep the length of the document around <em>n</em> words.</code></div>
+    </div>
+    <div class="callout-box">
+      <div class="callout-title">Reader Prompt Template</div>
+      <div><code>Refer to the context below and answer the following question with just one entity. context: {#contexts} question: {#question} The answer is</code></div>
+    </div>
+    <div class="callout-box">
+      <div class="callout-title">Context-Conflicting Dataset Quintet</div>
+      <div style="text-align:center; margin-top:8px;">
+        <span style="font-size:11px; font-weight:600;">(<span class="math">q, d₁ᵞ, d₁ᵖ, aᵩᵞ, aᵩᵖ</span>)</span>
+      </div>
+      <div style="text-align:center; margin-top:4px; font-size:9px; color:#888;">
+        CC = AIR ∪ AIG
+      </div>
+    </div>
+  </div>
+
+  <div class="fig-caption">Figure 4: <span>The framework of constructing context-conflicting datasets.</span></div>
+</div>
+</body>
+</html>

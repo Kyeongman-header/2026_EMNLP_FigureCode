@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Autoregressive LLM Inference Architecture</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fira+Code:wght@400;500&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: #F9FAFB;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.figure-container {
+  width: 1400px;
+  height: 1000px;
+  background: #F9FAFB;
+  display: grid;
+  grid-template-columns: 350px 700px 350px;
+  grid-template-rows: 1fr;
+  gap: 0;
+  position: relative;
+}
+
+/* Input Composition */
+.input-composition {
+  padding: 40px 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.prompt-box {
+  background: #FFFFFF;
+  border: 1px solid #D1D5DB;
+  border-radius: 8px;
+  padding: 24px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.prompt-prefix {
+  color: #6B7280;
+  font-weight: 500;
+  margin-right: 8px;
+}
+
+.counterfactual-text {
+  color: #991B1B;
+  background: #FEE2E2;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'Fira Code', monospace;
+  font-size: 12px;
+}
+
+.separator {
+  color: #374151;
+  margin: 0 4px;
+}
+
+.factual-prefix {
+  color: #1E40AF;
+  background: #DBEAFE;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'Fira Code', monospace;
+  font-size: 12px;
+}
+
+.token-label {
+  font-size: 11px;
+  color: #6B7280;
+  margin-top: 16px;
+  font-family: 'Fira Code', monospace;
+}
+
+/* Residual Stack */
+.residual-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 800px;
+  padding: 100px 0;
+  position: relative;
+}
+
+.layer-block {
+  height: 60px;
+  width: 640px;
+  margin: 0 auto;
+  border: 1px solid #D1D5DB;
+  border-radius: 6px;
+  background: #FFFFFF;
+  display: flex;
+  position: relative;
+}
+
+.attention-block {
+  flex: 1;
+  border-right: 1px dashed #9CA3AF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.mlp-block {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.block-label {
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+  color: #111827;
+  font-weight: 500;
+}
+
+.layer-index {
+  position: absolute;
+  left: -40px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+  color: #6B7280;
+}
+
+/* Matrices */
+.matrix-block {
+  position: absolute;
+  width: 400px;
+  height: 40px;
+  left: 150px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.matrix-we {
+  bottom: 40px;
+  background: #E0E7FF;
+  border: 2px solid #3730A3;
+}
+
+.matrix-wu {
+  top: 60px;
+  background: #FCE7F3;
+  border: 2px solid #BE185D;
+}
+
+.matrix-label {
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+  color: #111827;
+  font-weight: 500;
+}
+
+/* Logit Inspection */
+.logit-inspection-panel {
+  padding: 100px 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 800px;
+}
+
+.logit-pair {
+  height: 60px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.logit-bar {
+  height: 22px;
+  border-radius: 3px;
+  position: relative;
+}
+
+.logit-bar-factual {
+  background: #1E40AF;
+}
+
+.logit-bar-counterfactual {
+  background: #991B1B;
+}
+
+.logit-label {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 9px;
+  color: #FFFFFF;
+  font-family: 'Fira Code', monospace;
+}
+
+.panel-title {
+  position: absolute;
+  top: 60px;
+  right: 30px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+}
+
+/* Attention Modifier Modal */
+.attention-modifier-modal {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  left: 560px;
+  top: 320px;
+  background: #FFFFFF;
+  border: 2px solid #4B5563;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  z-index: 10;
+}
+
+.modal-header {
+  height: 32px;
+  background: #F3F4F6;
+  border-bottom: 1px solid #D1D5DB;
+  border-radius: 6px 6px 0 0;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 11px;
+  color: #374151;
+  font-family: 'Fira Code', monospace;
+}
+
+.modal-content {
+  padding: 12px;
+}
+
+/* SVG overlays */
+.residual-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.connector-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.alpha-label {
+  position: absolute;
+  bottom: 8px;
+  right: 12px;
+  font-family: 'Fira Code', monospace;
+  font-size: 12px;
+  color: #7C3AED;
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+<div class="figure-container">
+  
+  <!-- Input Composition Panel -->
+  <div class="input-composition">
+    <div class="prompt-box">
+      <span class="prompt-prefix">Redefine:</span>
+      <span class="counterfactual-text">t<sup>c</sup><sub>1</sub>...t<sup>c</sup><sub>k'</sub></span>
+      <span class="separator">.</span>
+      <span class="factual-prefix">t<sup>f</sup><sub>1</sub>...t<sup>f</sup><sub>k-1</sub></span>
+    </div>
+    <div class="token-label">P(t<sub>k</sub> | t<sub>&lt;k</sub>) competition point</div>
+  </div>
+
+  <!-- Residual Stream Processing -->
+  <div class="residual-stack">
+    <!-- WE Matrix -->
+    <div class="matrix-block matrix-we">
+      <span class="matrix-label">WE ∈ ℝ<sup>|V|×d</sup></span>
+    </div>
+
+    <!-- WU Matrix -->
+    <div class="matrix-block matrix-wu">
+      <span class="matrix-label">WU ∈ ℝ<sup>d×|V|</sup></span>
+    </div>
+
+    <!-- Layer 12 -->
+    <div class="layer-block">
+      <span class="layer-index">L</span>
+      <div class="attention-block">
+        <span class="block-label">a<sup>[L]</sup></span>
+      </div>
+      <div class="mlp-block">
+        <span class="block-label">m<sup>[L]</sup></span>
+      </div>
+    </div>
+    <!-- Layer 11 -->
+    <div class="layer-block">
+      <span class="layer-index">11</span>
+      <div class="attention-block">
+        <span class="block-label">a<sup>[11]</sup></span>
+      </div>
+      <div class="mlp-block">
+        <span class="block-label">m<sup>[11]</sup></span>
+      </div>
+    </div>
+    <!-- Layer 10 -->
+    <div class="layer-block">
+      <span class="layer-index">10</span>
+      <div class="attention-block">
+        <span class="block-label">a<sup>[10]</sup></span>
+      </div>
+      <div class="mlp-block">
+        <span class="block-label">m<sup>[10]</sup></span>
+      </div>
+    </div>
+    <!-- Layer 9 -->
+    <div class="layer-block">
+      <span class="layer-index">9</span>
+      <div class="attention-block">
+        <span class="block-label">a<sup>[9]</sup></span>
+      </div>
+      <div class="mlp-block">
+        <span class="block-label">m<sup>[9]</sup></span>
+      </div>
+    </div>
+    <!-- Layer 8 -->
+    <div class="layer-block">
+      <span class="layer-index">8</span>
+      <div class="attention-block">
+        <span class="block-label">a<sup>[8]</sup></span>
+      </div>
+      <div class="mlp-block">
+        <span class="block-label">m<sup>[8]</sup></span>
+      </div>
+    </div>
+    <!-- Layer 7 -->
+    <div class="layer-block">
+      <span class="layer-index">7</span>
+      <div class="attention-block">
+        <span class="block-label">a<sup>[7]</sup></span>
+      </div>
+      <div class="mlp-block">
+        <span class="block-label">m<sup>[7]</sup></span>
+      </div>
+    </div>
+    <!-- Layer 6 - with intervention indicator -->
+    <div class="layer-block" style="border-color: #7C3AED; border-width: 2px;">
+      <span class="layer-index">6</span>
+      <div class="attention-block">
+        <span class="block-label">a<sup>[6]</sup></span>
+      </div>
+      <div class="mlp-block">
+        <span class="block-label">m<sup>[6]</sup></span>
+      </div>
+    </div>
+    <!-- Layer 5 -->
+    <div class="layer-block">
+      <span class="layer-index">5</span>
+      <div class="attention-block">
+        <span class="block-label">a<sup>[5]</sup></span>
+      </div>
+      <div class="mlp-block">
+        <span class="block-label">m<sup>[5]</sup></span>
+      </div>
+    </div>
+    <!-- Layer 4 -->
+    <div class="layer-block">
+      <span class="layer-index">4</span>
+      <div class="attention-block">
+        <span class="block-label">a<sup>[4]</sup></span>
+      </div>
+      <div class="mlp-block">
+        <span class="block-label">m<sup>[4]</sup></span>
+      </div>
+    </div>
+    <!-- Layer 3 -->
+    <div class="layer-block">
+      <span class="layer-index">3</span>
+      <div class="attention-block">
+        <span class="block-label">a<sup>[3]</sup></span>
+      </div>
+      <div class="mlp-block">
+        <span class="block-label">m<sup>[3]</sup></span>
+      </div>
+    </div>
+    <!-- Layer 2 -->
+    <div class="layer-block">
+      <span class="layer-index">2</span>
+      <div class="attention-block">
+        <span class="block-label">a<sup>[2]</sup></span>
+      </div>
+      <div class="mlp-block">
+        <span class="block-label">m<sup>[2]</sup></span>
+      </div>
+    </div>
+    <!-- Layer 1 -->
+    <div class="layer-block">
+      <span class="layer-index">1</span>
+      <div class="attention-block">
+        <span class="block-label">a<sup>[1]</sup></span>
+      </div>
+      <div class="mlp-block">
+        <span class="block-label">m<sup>[1]</sup></span>
+      </div>
+    </div>
+
+    <!-- Residual Connection SVG -->
+    <svg class="residual-svg" viewBox="0 0 700 1000" preserveAspectRatio="none">
+      <line x1="350" y1="120" x2="350" y2="880" stroke="#4B5563" stroke-width="3" fill="none"/>
+      <!-- Branch connectors for each layer -->
+      <line x1="350" y1="163" x2="280" y2="163" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="163" x2="420" y2="163" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="229" x2="280" y2="229" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="229" x2="420" y2="229" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="295" x2="280" y2="295" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="295" x2="420" y2="295" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="361" x2="280" y2="361" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="361" x2="420" y2="361" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="427" x2="280" y2="427" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="427" x2="420" y2="427" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="493" x2="280" y2="493" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="493" x2="420" y2="493" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="559" x2="280" y2="559" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="559" x2="420" y2="559" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="625" x2="280" y2="625" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="625" x2="420" y2="625" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="691" x2="280" y2="691" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="691" x2="420" y2="691" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="757" x2="280" y2="757" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="757" x2="420" y2="757" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="823" x2="280" y2="823" stroke="#4B5563" stroke-width="1.5"/>
+      <line x1="350" y1="823" x2="420" y2="823" stroke="#4B5563" stroke-width="1.5"/>
+    </svg>
+  </div>
+
+  <!-- Method 1: Logit Inspection -->
+  <div class="logit-inspection-panel">
+    <span class="panel-title">Method 1: Logit Lens</span>
+    <!-- Layer 12 -->
+    <div class="logit-pair">
+      <div class="logit-bar logit-bar-factual" style="width: 85%;"><span class="logit-label">t<sub>fact</sub></span></div>
+      <div class="logit-bar logit-bar-counterfactual" style="width: 45%;"><span class="logit-label">t<sub>cofa</sub></span></div>
+    </div>
+    <!-- Layer 11 -->
+    <div class="logit-pair">
+      <div class="logit-bar logit-bar-factual" style="width: 78%;"><span class="logit-label">t<sub>fact</sub></span></div>
+      <div class="logit-bar logit-bar-counterfactual" style="width: 52%;"><span class="logit-label">t<sub>cofa</sub></span></div>
+    </div>
+    <!-- Layer 10 -->
+    <div class="logit-pair">
+      <div class="logit-bar logit-bar-factual" style="width: 72%;"><span class="logit-label">t<sub>fact</sub></span></div>
+      <div class="logit-bar logit-bar-counterfactual" style="width: 58%;"><span class="logit-label">t<sub>cofa</sub></span></div>
+    </div>
+    <!-- Layer 9 -->
+    <div class="logit-pair">
+      <div class="logit-bar logit-bar-factual" style="width: 68%;"><span class="logit-label">t<sub>fact</sub></span></div>
+      <div class="logit-bar logit-bar-counterfactual" style="width: 62%;"><span class="logit-label">t<sub>cofa</sub></span></div>
+    </div>
+    <!-- Layer 8 -->
+    <div class="logit-pair">
+      <div class="logit-bar logit-bar-factual" style="width: 65%;"><span class="logit-label">t<sub>fact</sub></span></div>
+      <div class="logit-bar logit-bar-counterfactual" style="width: 64%;"><span class="logit-label">t<sub>cofa</sub></span></div>
+    </div>
+    <!-- Layer 7 -->
+    <div class="logit-pair">
+      <div class="logit-bar logit-bar-factual" style="width: 58%;"><span class="logit-label">t<sub>fact</sub></span></div>
+      <div class="logit-bar logit-bar-counterfactual" style="width: 70%;"><span class="logit-label">t<sub>cofa</sub></span></div>
+    </div>
+    <!-- Layer 6 -->
+    <div class="logit-pair">
+      <div class="logit-bar logit-bar-factual" style="width: 52%;"><span class="logit-label">t<sub>fact</sub></span></div>
+      <div class="logit-bar logit-bar-counterfactual" style="width: 75%;"><span class="logit-label">t<sub>cofa</sub></span></div>
+    </div>
+    <!-- Layer 5 -->
+    <div class="logit-pair">
+      <div class="logit-bar logit-bar-factual" style="width: 48%;"><span class="logit-label">t<sub>fact</sub></span></div>
+      <div class="logit-bar logit-bar-counterfactual" style="width: 72%;"><span class="logit-label">t<sub>cofa</sub></span></div>
+    </div>
+    <!-- Layer 4 -->
+    <div class="logit-pair">
+      <div class="logit-bar logit-bar-factual" style="width: 55%;"><span class="logit-label">t<sub>fact</sub></span></div>
+      <div class="logit-bar logit-bar-counterfactual" style="width: 68%;"><span class="logit-label">t<sub>cofa</sub></span></div>
+    </div>
+    <!-- Layer 3 -->
+    <div class="logit-pair">
+      <div class="logit-bar logit-bar-factual" style="width: 62%;"><span class="logit-label">t<sub>fact</sub></span></div>
+      <div class="logit-bar logit-bar-counterfactual" style="width: 58%;"><span class="logit-label">t<sub>cofa</sub></span></div>
+    </div>
+    <!-- Layer 2 -->
+    <div class="logit-pair">
+      <div class="logit-bar logit-bar-factual" style="width: 70%;"><span class="logit-label">t<sub>fact</sub></span></div>
+      <div class="logit-bar logit-bar-counterfactual" style="width: 48%;"><span class="logit-label">t<sub>cofa</sub></span></div>
+    </div>
+    <!-- Layer 1 -->
+    <div class="logit-pair">
+      <div class="logit-bar logit-bar-factual" style="width: 75%;"><span class="logit-label">t<sub>fact</sub></span></div>
+      <div class="logit-bar logit-bar-counterfactual" style="width: 42%;"><span class="logit-label">t<sub>cofa</sub></span></div>
+    </div>
+  </div>
+
+  <!-- Method 2: Attention Modification Modal -->
+  <div class="attention-modifier-modal">
+    <div class="modal-header">A<sup>[h,6]</sup> ∈ ℝ<sup>n×n</sup> — head h, layer 6</div>
+    <div class="modal-content">
+      <svg width="252" height="220" viewBox="0 0 252 220">
+        <!-- Generate 11x11 attention matrix grid -->
+        <defs>
+          <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <rect width="20" height="20" fill="none"/>
+          </pattern>
+        </defs>
+        <!-- Row 0 -->
+        <rect x="0" y="0" width="16" height="16" fill="#FEF3C7"/>
+        <rect x="20" y="0" width="16" height="16" fill="#FDE68A"/>
+        <rect x="40" y="0" width="16" height="16" fill="#FCD34D"/>
+        <rect x="60" y="0" width="16" height="16" fill="#F59E0B"/>
+        <rect x="80" y="0" width="16" height="16" fill="#D97706"/>
+        <rect x="100" y="0" width="16" height="16" fill="#B45309"/>
+        <rect x="120" y="0" width="16" height="16" fill="#92400E"/>
+        <rect x="140" y="0" width="16" height="16" fill="#B45309"/>
+        <rect x="160" y="0" width="16" height="16" fill="#D97706"/>
+        <rect x="180" y="0" width="16" height="16" fill="#F59E0B"/>
+        <rect x="200" y="0" width="16" height="16" fill="#FCD34D"/>
+        <rect x="220" y="0" width="16" height="16" fill="#FDE68A"/>
+        <!-- Row 1 -->
+        <rect x="0" y="20" width="16" height="16" fill="#FEF3C7"/>
+        <rect x="20" y="20" width="16" height="16" fill="#FDE68A"/>
+        <rect x="40" y="20" width="16" height="16" fill="#FCD34D"/>
+        <rect x="60" y="20" width="16" height="16" fill="#F59E0B"/>
+        <rect x="80" y="20" width="16" height="16" fill="#D97706"/>
+        <rect x="100" y="20" width="16" height="16" fill="#B45309"/>
+        <rect x="120" y="20" width="16" height="16" fill="#92400E"/>
+        <rect x="140" y="20" width="16" height="16" fill="#B45309"/>
+        <rect x="160" y="20" width="16" height="16" fill="#D97706"/>
+        <rect x="180" y="20" width="16" height="16" fill="#F59E0B"/>
+        <rect x="200" y="20" width="16" height="16" fill="#FCD34D"/>
+        <rect x="220" y="20" width="16" height="16" fill="#FDE68A"/>
+        <!-- Row 2 -->
+        <rect x="0" y="40" width="16" height="16" fill="#FEF3C7"/>
+        <rect x="20" y="40" width="16" height="16" fill="#FDE68A"/>
+        <rect x="40" y="40" width="16" height="16" fill="#FCD34D"/>
+        <rect x="60" y="40" width="16" height="16" fill="#F59E0B"/>
+        <rect x="80" y="40" width="16" height="16" fill="#D97706"/>
+        <rect x="100" y="40" width="16" height="16" fill="#B45309"/>
+        <rect x="120" y="40" width="16" height="16" fill="#92400E"/>
+        <rect x="140" y="40" width="16" height="16" fill="#B45309"/>
+        <rect x="160" y="40" width="16" height="16" fill="#D97706"/>
+        <rect x="180" y="40" width="16" height="16" fill="#F59E0B"/>
+        <rect x="200" y="40" width="16" height="16" fill="#FCD34D"/>
+        <rect x="220" y="40" width="16" height="16" fill="#FDE68A"/>
+        <!-- Row 3 -->
+        <rect x="0" y="60" width="16" height="16" fill="#FEF3C7"/>
+        <rect x="20" y="60" width="16" height="16" fill="#FDE68A"/>
+        <rect x="40" y="60" width="16" height="16" fill="#FCD34D"/>
+        <rect x="60" y="60" width="16" height="16" fill="#F59E0B"/>
+        <rect x="80" y="60" width="16" height="16" fill="#D97706"/>
+        <rect x="100" y="60" width="16" height="16" fill="#B45309"/>
+        <rect x="120" y="60" width="16" height="16" fill="#92400E"/>
+        <rect x="140" y="60" width="16" height="16" fill="#B45309"/>
+        <rect x="160" y="60" width="16" height="16" fill="#D97706"/>
+        <rect x="180" y="60" width="16" height="16" fill="#F59E0B"/>
+        <rect x="200" y="60" width="16" height="16" fill="#FCD34D"/>
+        <rect x="220" y="60" width="16" height="16" fill="#FDE68A"/>
+        <!-- Row 4 -->
+        <rect x="0" y="80" width="16" height="16" fill="#FEF3C7"/>
+        <rect x="20" y="80" width="16" height="16" fill="#FDE68A"/>
+        <rect x="40" y="80" width="16" height="16" fill="#FCD34D"/>
+        <rect x="60" y="80" width="16" height="16" fill="#F59E0B"/>
+        <rect x="80" y="80" width="16" height="16" fill="#D97706"/>
+        <rect x="100" y="80" width="16" height="16" fill="#B45309"/>
+        <rect x="120" y="80" width="16" height="16" fill="#92400E"/>
+        <rect x="140" y="80" width="16" height="16" fill="#B45309"/>
+        <rect x="160" y="80" width="16" height="16" fill="#D97706"/>
+        <rect x="180" y="80" width="16" height="16" fill="#F59E0B"/>
+        <rect x="200" y="80" width="16" height="16" fill="#FCD34D"/>
+        <rect x="220" y="80" width="16" height="16" fill="#FDE68A"/>
+        <!-- Row 5 - modified cell at (5,3) -->
+        <rect x="0" y="100" width="16" height="16" fill="#FEF3C7"/>
+        <rect x="20" y="100" width="16" height="16" fill="#FDE68A"/>
+        <rect x="40" y="100" width="16" height="16" fill="#FCD34D"/>
+        <rect x="60" y="100" width="16" height="16" fill="#F59E0B"/>
+        <rect x="80" y="100" width="16" height="16" fill="#D97706"/>
+        <rect x="100" y="100" width="16" height="16" fill="#B45309"/>
+        <rect x="120" y="100" width="16" height="16" fill="#92400E"/>
+        <rect x="140" y="100" width="16" height="16" fill="#B45309"/>
+        <rect x="160" y="100" width="16" height="16" fill="#D97706"/>
+        <rect x="180" y="100" width="16" height="16" fill="#F59E0B"/>
+        <rect x="200" y="100" width="16" height="16" fill="#FCD34D"/>
+        <rect x="220" y="100" width="16" height="16" fill="#FDE68A"/>
+        <!-- Row 6 - contains modified cell at (6,4) -->
+        <rect x="0" y="120" width="16" height="16" fill="#FEF3C7"/>
+        <rect x="20" y="120" width="16" height="16" fill="#FDE68A"/>
+        <rect x="40" y="120" width="16" height="16" fill="#FCD34D"/>
+        <rect x="60" y="120" width="16" height="16" fill="#F59E0B"/>
+        <!-- MODIFIED CELL: i=6, j=4 (0-indexed: row 6, col 4) -->
+        <rect x="80" y="120" width="16" height="16" fill="#7C3AED" stroke="#000000" stroke-width="2"/>
+        <rect x="100" y="120" width="16" height="16" fill="#B45309"/>
+        <rect x="120" y="120" width="16" height="16" fill="#92400E"/>
+        <rect x="140" y="120" width="16" height="16" fill="#B45309"/>
+        <rect x="160" y="120" width="16" height="16" fill="#D97706"/>
+        <rect x="180" y="120" width="16" height="16" fill="#F59E0B"/>
+        <rect x="200" y="120" width="16" height="16" fill="#FCD34D"/>
+        <rect x="220" y="120" width="16" height="16" fill="#FDE68A"/>
+        <!-- Row 7 -->
+        <rect x="0" y="140" width="16" height="16" fill="#FEF3C7"/>
+        <rect x="20" y="140" width="16" height="16" fill="#FDE68A"/>
+        <rect x="40" y="140" width="16" height="16" fill="#FCD34D"/>
+        <rect x="60" y="140" width="16" height="16" fill="#F59E0B"/>
+        <rect x="80" y="140" width="16" height="16" fill="#D97706"/>
+        <rect x="100" y="140" width="16" height="16" fill="#B45309"/>
+        <rect x="120" y="140" width="16" height="16" fill="#92400E"/>
+        <rect x="140" y="140" width="16" height="16" fill="#B45309"/>
+        <rect x="160" y="140" width="16" height="16" fill="#D97706"/>
+        <rect x="180" y="140" width="16" height="16" fill="#F59E0B"/>
+        <rect x="200" y="140" width="16" height="16" fill="#FCD34D"/>
+        <rect x="220" y="140" width="16" height="16" fill="#FDE68A"/>
+        <!-- Row 8 -->
+        <rect x="0" y="160" width="16" height="16" fill="#FEF3C7"/>
+        <rect x="20" y="160" width="16" height="16" fill="#FDE68A"/>
+        <rect x="40" y="160" width="16" height="16" fill="#FCD34D"/>
+        <rect x="60" y="160" width="16" height="16" fill="#F59E0B"/>
+        <rect x="80" y="160" width="16" height="16" fill="#D97706"/>
+        <rect x="100" y="160" width="16" height="16" fill="#B45309"/>
+        <rect x="120" y="160" width="16" height="16" fill="#92400E"/>
+        <rect x="140" y="160" width="16" height="16" fill="#B45309"/>
+        <rect x="160" y="160" width="16" height="16" fill="#D97706"/>
+        <rect x="180" y="160" width="16" height="16" fill="#F59E0B"/>
+        <rect x="200" y="160" width="16" height="16" fill="#FCD34D"/>
+        <rect x="220" y="160" width="16" height="16" fill="#FDE68A"/>
+        <!-- Row 9 -->
+        <rect x="0" y="180" width="16" height="16" fill="#FEF3C7"/>
+        <rect x="20" y="180" width="16" height="16" fill="#FDE68A"/>
+        <rect x="40" y="180" width="16" height="16" fill="#FCD34D"/>
+        <rect x="60" y="180" width="16" height="16" fill="#F59E0B"/>
+        <rect x="80" y="180" width="16" height="16" fill="#D97706"/>
+        <rect x="100" y="180" width="16" height="16" fill="#B45309"/>
+        <rect x="120" y="180" width="16" height="16" fill="#92400E"/>
+        <rect x="140" y="180" width="16" height="16" fill="#B45309"/>
+        <rect x="160" y="180" width="16" height="16" fill="#D97706"/>
+        <rect x="180" y="180" width="16" height="16" fill="#F59E0B"/>
+        <rect x="200" y="180" width="16" height="16" fill="#FCD34D"/>
+        <rect x="220" y="180" width="16" height="16" fill="#FDE68A"/>
+        <!-- Row 10 -->
+        <rect x="0" y="200" width="16" height="16" fill="#FEF3C7"/>
+        <rect x="20" y="200" width="16" height="16" fill="#FDE68A"/>
+        <rect x="40" y="200" width="16" height="16" fill="#FCD34D"/>
+        <rect x="60" y="200" width="16" height="16" fill="#F59E0B"/>
+        <rect x="80" y="200" width="16" height="16" fill="#D97706"/>
+        <rect x="100" y="200" width="16" height="16" fill="#B45309"/>
+        <rect x="120" y="200" width="16" height="16" fill="#92400E"/>
+        <rect x="140" y="200" width="16" height="16" fill="#B45309"/>
+        <rect x="160" y="200" width="16" height="16" fill="#D97706"/>
+        <rect x="180" y="200" width="16" height="16" fill="#F59E0B"/>
+        <rect x="200" y="200" width="16" height="16" fill="#FCD34D"/>
+        <rect x="220" y="200" width="16" height="16" fill="#FDE68A"/>
+        <!-- Labels -->
+        <text x="88" y="132" font-size="8" fill="#FFFFFF" text-anchor="middle" font-family="Fira Code, monospace">α</text>
+      </svg>
+    </div>
+    <span class="alpha-label">A<sup>[h,6]</sup><sub>i,j</sub> ← α · A<sup>[h,6]</sup><sub>i,j</sub></span>
+  </div>
+
+  <!-- Connector SVG for cross-panel arrows -->
+  <svg class="connector-svg" viewBox="0 0 1400 1000">
+    <!-- Input to Residual Stack -->
+    <path d="M 320 200 L 380 200 L 380 900 L 350 900" stroke="#4B5563" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+    <!-- Residual Stack to Logit Lens -->
+    <g stroke="#4B5563" stroke-width="1" fill="none">
+      <!-- Layer 12 -->
+      <line x1="700" y1="163" x2="1050" y2="163"/>
+      <!-- Layer 11 -->
+      <line x1="700" y1="229" x2="1050" y2="229"/>
+      <!-- Layer 10 -->
+      <line x1="700" y1="295" x2="1050" y2="295"/>
+      <!-- Layer 9 -->
+      <line x1="700" y1="361" x2="1050" y2="361"/>
+      <!-- Layer 8 -->
+      <line x1="700" y1="427" x2="1050" y2="427"/>
+      <!-- Layer 7 -->
+      <line x1="700" y1="493" x2="1050" y2="493"/>
+      <!-- Layer 6 -->
+      <line x1="700" y1="559" x2="1050" y2="559"/>
+      <!-- Layer 5 -->
+      <line x1="700" y1="625" x2="1050" y2="625"/>
+      <!-- Layer 4 -->
+      <line x1="700" y1="691" x2="1050" y2="691"/>
+      <!-- Layer 3 -->
+      <line x1="700" y1="757" x2="1050" y2="757"/>
+      <!-- Layer 2 -->
+      <line x1="700" y1="823" x2="1050" y2="823"/>
+      <!-- Layer 1 -->
+      <line x1="700" y1="889" x2="1050" y2="889"/>
+    </g>
+    <!-- WU to Logit Lens -->
+    <path d="M 550 100 L 550 80 L 1050 80 L 1050 100" stroke="#BE185D" stroke-width="1.5" fill="none" stroke-dasharray="4,2"/>
+    <!-- Attention block to Modal -->
+    <line x1="700" y1="559" x2="560" y2="450" stroke="#7C3AED" stroke-width="2" stroke-dasharray="5,3"/>
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#4B5563"/>
+      </marker>
+    </defs>
+  </svg>
+
+</div>
+</body>
+</html>

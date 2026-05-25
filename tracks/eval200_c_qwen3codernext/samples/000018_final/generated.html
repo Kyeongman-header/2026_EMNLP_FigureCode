@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>D-cMRF Architecture Figure</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .figure-container {
+            width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .header {
+            text-align: center;
+        }
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            font-size: 16px;
+            color: #555;
+            font-style: italic;
+        }
+        .main-content {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+        }
+        .timeline {
+            flex: 1;
+            display: flex;
+            gap: 20px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+        .step-block {
+            display: flex;
+            flex-direction: column;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+            width: 220px;
+            position: relative;
+        }
+        .step-header {
+            font-size: 14px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+            color: #444;
+        }
+        .sequence-display {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            margin-bottom: 10px;
+            font-family: monospace;
+            font-size: 12px;
+            background-color: #fff;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #eee;
+        }
+        .token {
+            padding: 2px 4px;
+            border-radius: 3px;
+            background-color: #e0e0e0;
+        }
+        .token.masked {
+            background-color: #bdc3c7;
+            color: #7f8c8d;
+        }
+        .token.selected {
+            background-color: #ffe0b2;
+            border: 1px solid #e67e22;
+            color: #d35400;
+            font-weight: bold;
+        }
+        .entropy-calc {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            margin-bottom: 8px;
+            color: #e67e22;
+        }
+        .entropy-bar {
+            flex: 1;
+            height: 6px;
+            background-color: #eee;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .entropy-fill {
+            height: 100%;
+            background-color: #e67e22;
+        }
+        .comparator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            margin-bottom: 8px;
+            color: #7f8c8d;
+        }
+        .cMRF-block {
+            background-color: #e8f8f5;
+            border: 1px solid #2ecc71;
+            border-radius: 6px;
+            padding: 8px;
+            margin-bottom: 10px;
+            font-size: 11px;
+            color: #27ae60;
+        }
+        .cMRF-title {
+            font-weight: bold;
+            margin-bottom: 4px;
+            text-align: center;
+        }
+        .sampler {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            margin-bottom: 8px;
+            color: #3498db;
+        }
+        .output-sequence {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px dashed #ccc;
+        }
+        .energy-monitor {
+            width: 120px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .energy-chart {
+            width: 100%;
+            height: 150px;
+            border-left: 2px solid #333;
+            border-bottom: 2px solid #333;
+            position: relative;
+            background-color: #fafafa;
+        }
+        .energy-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .energy-point {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background-color: #e74c3c;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .energy-label {
+            position: absolute;
+            font-size: 10px;
+            color: #e74c3c;
+            transform: translate(-10px, -50%);
+        }
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            font-size: 12px;
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            border: 1px solid #eee;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .legend-icon {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+        }
+        .caption {
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+            margin-top: 10px;
+        }
+        .badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: #e74c3c;
+            color: white;
+            font-size: 10px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .condition-bus {
+            position: absolute;
+            top: -30px;
+            left: 0;
+            width: 100%;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #3498db;
+            background-color: #ebf5fb;
+            border-radius: 4px;
+        }
+        .condition-label {
+            background-color: #3498db;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+        .formula {
+            font-family: monospace;
+            font-size: 10px;
+            color: #555;
+            text-align: center;
+            margin-top: 5px;
+        }
+        .connector {
+            position: absolute;
+            top: 50%;
+            right: -20px;
+            width: 20px;
+            height: 2px;
+            background-color: #999;
+        }
+        .connector-arrow {
+            position: absolute;
+            top: -4px;
+            right: -6px;
+            width: 0;
+            height: 0;
+            border-top: 5px solid transparent;
+            border-bottom: 5px solid transparent;
+            border-left: 6px solid #999;
+        }
+        .svg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .svg-overlay line, .svg-overlay path {
+            stroke: #999;
+            stroke-width: 1.5;
+            fill: none;
+        }
+        .svg-overlay text {
+            font-size: 10px;
+            fill: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <div class="header">
+            <div class="title">Figure: D-cMRF Architecture</div>
+            <div class="subtitle">Entropy-Guided Diffusion with Energy-Based Denoising (EAGS/ENS)</div>
+        </div>
+        
+        <div class="main-content">
+            <div class="timeline">
+                <!-- Step t=10 -->
+                <div class="step-block" style="border-color: #bdc3c7;">
+                    <div class="step-header">t = 10 (T)</div>
+                    <div class="condition-bus">
+                        <span class="condition-label">Y (Condition)</span>
+                    </div>
+                    <div class="sequence-display">
+                        <span class="token masked">[MASK]</span>
+                        <span class="token masked">[MASK]</span>
+                        <span class="token masked">[MASK]</span>
+                        <span class="token masked">[MASK]</span>
+                        <span class="token masked">[MASK]</span>
+                        <span class="token masked">[MASK]</span>
+                        <span class="token masked">[MASK]</span>
+                        <span class="token masked">[MASK]</span>
+                    </div>
+                    <div class="entropy-calc">
+                        <span>H</span>
+                        <div class="entropy-bar">
+                            <div class="entropy-fill" style="width: 100%;"></div>
+                        </div>
+                        <span>1.5</span>
+                    </div>
+                    <div class="comparator">
+                        <span>H ≥ τ</span>
+                        <span>✓</span>
+                    </div>
+                    <div class="cMRF-block">
+                        <div class="cMRF-title">MLM (as cMRF)</div>
+                        <div class="formula">Eθ = −∑ log ϕₗ</div>
+                    </div>
+                    <div class="sampler">
+                        <span>Sampler</span>
+                        <span>→</span>
+                    </div>
+                    <div class="output-sequence">
+                        <span class="token selected">x′</span>
+                        <span class="token selected">x′</span>
+                        <span class="token selected">x′</span>
+                        <span class="token selected">x′</span>
+                        <span class="token selected">x′</span>
+                        <span class="token selected">x′</span>
+                        <span class="token selected">x′</span>
+                        <span class="token selected">x′</span>
+                    </div>
+                    <div class="badge">High Energy</div>
+                </div>
+
+                <!-- Step t=5 -->
+                <div class="step-block" style="border-color: #95a5a6;">
+                    <div class="step-header">t = 5</div>
+                    <div class="condition-bus">
+                        <span class="condition-label">Y</span>
+                    </div>
+                    <div class="sequence-display">
+                        <span class="token">the</span>
+                        <span class="token masked">[MASK]</span>
+                        <span class="token">cat</span>
+                        <span class="token masked">[MASK]</span>
+                        <span class="token">sat</span>
+                        <span class="token">on</span>
+                        <span class="token masked">[MASK]</span>
+                        <span class="token">mat</span>
+                    </div>
+                    <div class="entropy-calc">
+                        <span>H</span>
+                        <div class="entropy-bar">
+                            <div class="entropy-fill" style="width: 65%;"></div>
+                        </div>
+                        <span>0.9</span>
+                    </div>
+                    <div class="comparator">
+                        <span>H ≥ τ</span>
+                        <span>✓</span>
+                    </div>
+                    <div class="cMRF-block">
+                        <div class="cMRF-title">MLM (as cMRF)</div>
+                        <div class="formula">Eθ = −∑ log ϕₗ</div>
+                    </div>
+                    <div class="sampler">
+                        <span>Sampler</span>
+                        <span>→</span>
+                    </div>
+                    <div class="output-sequence">
+                        <span class="token">the</span>
+                        <span class="token selected">black</span>
+                        <span class="token">cat</span>
+                        <span class="token">sat</span>
+                        <span class="token">sat</span>
+                        <span class="token">on</span>
+                        <span class="token selected">the</span>
+                        <span class="token">mat</span>
+                    </div>
+                </div>
+
+                <!-- Step t=1 -->
+                <div class="step-block" style="border-color: #7f8c8d;">
+                    <div class="step-header">t = 1</div>
+                    <div class="condition-bus">
+                        <span class="condition-label">Y</span>
+                    </div>
+                    <div class="sequence-display">
+                        <span class="token">the</span>
+                        <span class="token">black</span>
+                        <span class="token">cat</span>
+                        <span class="token">sat</span>
+                        <span class="token">sat</span>
+                        <span class="token">on</span>
+                        <span class="token">the</span>
+                        <span class="token">mat</span>
+                    </div>
+                    <div class="entropy-calc">
+                        <span>H</span>
+                        <div class="entropy-bar">
+                            <div class="entropy-fill" style="width: 25%;"></div>
+                        </div>
+                        <span>0.3</span>
+                    </div>
+                    <div class="comparator">
+                        <span>H ≥ τ</span>
+                        <span>✓</span>
+                    </div>
+                    <div class="cMRF-block">
+                        <div class="cMRF-title">MLM (as cMRF)</div>
+                        <div class="formula">Eθ = −∑ log ϕₗ</div>
+                    </div>
+                    <div class="sampler">
+                        <span>Sampler</span>
+                        <span>→</span>
+                    </div>
+                    <div class="output-sequence">
+                        <span class="token">the</span>
+                        <span class="token">black</span>
+                        <span class="token">cat</span>
+                        <span class="token">sat</span>
+                        <span class="token">on</span>
+                        <span class="token">the</span>
+                        <span class="token">mat</span>
+                    </div>
+                </div>
+
+                <!-- Step t=0 -->
+                <div class="step-block" style="border-color: #34495e;">
+                    <div class="step-header">t = 0</div>
+                    <div class="condition-bus">
+                        <span class="condition-label">Y</span>
+                    </div>
+                    <div class="sequence-display">
+                        <span class="token">the</span>
+                        <span class="token">black</span>
+                        <span class="token">cat</span>
+                        <span class="token">sat</span>
+                        <span class="token">on</span>
+                        <span class="token">the</span>
+                        <span class="token">mat</span>
+                    </div>
+                    <div class="entropy-calc">
+                        <span>H</span>
+                        <div class="entropy-bar">
+                            <div class="entropy-fill" style="width: 5%;"></div>
+                        </div>
+                        <span>0.1</span>
+                    </div>
+                    <div class="comparator">
+                        <span>H ≥ τ</span>
+                        <span>✗</span>
+                    </div>
+                    <div class="cMRF-block">
+                        <div class="cMRF-title">MLM (as cMRF)</div>
+                        <div class="formula">Eθ = −∑ log ϕₗ</div>
+                    </div>
+                    <div class="sampler">
+                        <span>Final</span>
+                        <span>Output</span>
+                    </div>
+                    <div class="output-sequence">
+                        <span class="token">the</span>
+                        <span class="token">black</span>
+                        <span class="token">cat</span>
+                        <span class="token">sat</span>
+                        <span class="token">on</span>
+                        <span class="token">the</span>
+                        <span class="token">mat</span>
+                    </div>
+                    <div class="badge" style="background-color: #27ae60;">Low Energy</div>
+                </div>
+            </div>
+
+            <div class="energy-monitor">
+                <div class="step-header">Energy Monitor</div>
+                <div class="energy-chart">
+                    <svg class="energy-line" viewBox="0 0 100 150" preserveAspectRatio="none">
+                        <path d="M10,10 L30,40 L60,80 L90,140" stroke="#e74c3c" stroke-width="2" fill="none" />
+                    </svg>
+                    <div class="energy-point" style="top: 10px; left: 10px;"></div>
+                    <div class="energy-label" style="top: 10px; left: 10px;">Eθ(X⁽¹⁰⁾)</div>
+                    <div class="energy-point" style="top: 40px; left: 30px;"></div>
+                    <div class="energy-label" style="top: 40px; left: 30px;">Eθ(X⁽⁵⁾)</div>
+                    <div class="energy-point" style="top: 80px; left: 60px;"></div>
+                    <div class="energy-label" style="top: 80px; left: 60px;">Eθ(X⁽¹⁾)</div>
+                    <div class="energy-point" style="top: 140px; left: 90px;"></div>
+                    <div class="energy-label" style="top: 140px; left: 90px;">Eθ(X⁽⁰⁾)</div>
+                </div>
+                <div class="formula" style="margin-top: 10px;">Progressive Energy Reduction</div>
+                <div class="badge" style="top: auto; bottom: 10px; background-color: #27ae60;">✓ Eθ(X⁽⁰⁾) ≤ Eθ(X⁽ᵀ⁾)</div>
+            </div>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-icon" style="background-color: #bdc3c7;"></div>
+                <span>[MASK] - Masked Token</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="background-color: #ffe0b2; border: 1px solid #e67e22;"></div>
+                <span>Mₜ - Selected for Update</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="background-color: #e8f8f5; border: 1px solid #2ecc71;"></div>
+                <span>MLM-as-cMRF Denoiser</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="background-color: #e74c3c;"></div>
+                <span>Energy Eθ</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="background-color: #3498db;"></div>
+                <span>Condition Y</span>
+            </div>
+        </div>
+
+        <div class="caption">
+            Figure: D-cMRF Framework — Entropy-Guided Diffusion with Energy-Based Denoising (EAGS/ENS). 
+            Left-to-right: t=T (fully masked, high entropy) → t=0 (reconstructed, low entropy). 
+            At each step, tokens with entropy Hᵢ ≥ τₜ (orange highlight) are updated via the conditional MRF denoiser.
+        </div>
+    </div>
+</body>
+</html>

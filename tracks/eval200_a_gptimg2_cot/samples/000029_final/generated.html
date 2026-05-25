@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LEAFER Architecture Diagram</title>
+  <style>
+    :root {
+      --gold-border: #df9f28;
+      --gold-bg: #fffdf2;
+      --gold-text: #805c00;
+      --blue-border: #0033cc;
+      --blue-text: #0033cc;
+      --blue-dark: #002060;
+      --red-border: #cc0000;
+      --red-text: #cc0000;
+      --green-border: #385723;
+      --green-bg: #e2efda;
+      --green-text: #385723;
+      --orange-border: #ed7d31;
+      --orange-bg: #fdf2e9;
+      --orange-text: #ed7d31;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: auto;
+      padding: 20px;
+    }
+
+    /* Fixed-size canvas to guarantee absolute positioning perfection */
+    #canvas {
+      width: 1120px;
+      height: 820px;
+      background: #ffffff;
+      position: relative;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+      border-radius: 12px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* Global SVG Overlay for precise paths and arrows */
+    .overlay-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1120px;
+      height: 820px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Section Labels on the left */
+    .section-label {
+      position: absolute;
+      text-align: center;
+      font-weight: bold;
+      line-height: 1.3;
+    }
+
+    .label-layer2 {
+      left: 10px;
+      top: 105px;
+      width: 115px;
+      font-size: 14px;
+      color: var(--gold-text);
+    }
+
+    .label-leafer {
+      left: 10px;
+      top: 345px;
+      width: 115px;
+      font-size: 15px;
+      color: var(--red-text);
+    }
+
+    .label-layer1 {
+      left: 10px;
+      top: 575px;
+      width: 115px;
+      font-size: 14px;
+      color: var(--blue-dark);
+    }
+
+    /* Golden Container (Layer-2 Self-Refinement) */
+    .gold-container {
+      position: absolute;
+      left: 145px;
+      top: 15px;
+      width: 610px;
+      height: 215px;
+      border: 2px dashed var(--gold-border);
+      background-color: var(--gold-bg);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .gold-container-title {
+      text-align: center;
+      font-size: 14px;
+      font-weight: bold;
+      color: #000;
+      margin-bottom: 8px;
+    }
+
+    /* Comparison Box inside Gold Container */
+    .comparison-box {
+      position: absolute;
+      width: 115px;
+      height: 135px;
+      border: 1px solid var(--gold-border);
+      background: #ffffff;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px;
+    }
+
+    .comp-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: #000;
+      margin-bottom: 12px;
+    }
+
+    .comp-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+
+    .blue-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: #2f5597;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .double-arrow-svg {
+      width: 20px;
+      height: 10px;
+    }
+
+    .comp-question {
+      font-size: 9px;
+      text-align: center;
+      color: #333;
+      line-height: 1.2;
+    }
+
+    .comp-dots {
+      font-size: 12px;
+      font-weight: bold;
+      margin-top: 4px;
+      color: #333;
+    }
+
+    /* Aggregate Pairwise Scores Box */
+    .aggregate-box {
+      position: absolute;
+      left: 495px;
+      top: 35px;
+      width: 170px;
+      height: 135px;
+      border: 1px solid var(--gold-border);
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 6px;
+    }
+
+    .agg-title {
+      font-size: 10.5px;
+      font-weight: bold;
+      text-align: center;
+      color: #000;
+      margin-bottom: 4px;
+    }
+
+    .agg-sub-box {
+      border: 1px solid var(--gold-border);
+      background-color: var(--gold-bg);
+      border-radius: 4px;
+      padding: 4px;
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    .agg-sub-title {
+      font-size: 10px;
+      font-weight: bold;
+      color: #000;
+    }
+
+    .agg-sub-desc {
+      font-size: 8.5px;
+      color: #333;
+    }
+
+    .agg-sub-formula {
+      font-size: 8px;
+      font-family: 'Times New Roman', Times, serif;
+      font-style: italic;
+      color: #000;
+    }
+
+    /* Formula outside under aggregate box */
+    .formula-box {
+      position: absolute;
+      left: 495px;
+      top: 178px;
+      width: 170px;
+      height: 24px;
+      border: 1px solid var(--gold-border);
+      background: #ffffff;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: bold;
+      color: #000;
+    }
+
+    .formula-box span {
+      font-family: 'Times New Roman', Times, serif;
+      font-style: italic;
+      font-weight: normal;
+    }
+
+    /* Pills (Candidates and Corrected Candidates) */
+    .pill {
+      position: absolute;
+      border: 1.5px solid #000000;
+      border-radius: 8px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      padding: 4px 8px;
+      box-sizing: border-box;
+    }
+
+    .pill-circle {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: #2f5597;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+
+    .pill-text {
+      font-size: 10.5px;
+      font-weight: bold;
+      color: #000000;
+      white-space: nowrap;
+    }
+
+    .pill-text.red-highlight {
+      color: var(--red-text);
+    }
+
+    .side-annotation {
+      position: absolute;
+      font-size: 11px;
+      font-style: italic;
+      color: #000;
+      text-align: right;
+      line-height: 1.2;
+    }
+
+    /* LEAFER Module Boxes */
+    .leafer-box {
+      position: absolute;
+      border: 2px dashed var(--red-border);
+      border-radius: 8px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      padding: 6px 10px;
+      box-sizing: border-box;
+      gap: 8px;
+    }
+
+    .leafer-icon-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .leafer-content {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .leafer-box-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--red-text);
+      line-height: 1.2;
+    }
+
+    .leafer-box-desc {
+      font-size: 9.5px;
+      color: #000;
+      line-height: 1.2;
+    }
+
+    /* Layer-1 Local Extractor Boxes */
+    .extractor-box {
+      position: absolute;
+      border: 2px dashed var(--blue-border);
+      border-radius: 8px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      box-sizing: border-box;
+    }
+
+    .extractor-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--blue-text);
+      margin-bottom: 2px;
+    }
+
+    .extractor-desc {
+      font-size: 10px;
+      color: #000;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .extractor-desc span {
+      font-family: 'Times New Roman', Times, serif;
+      font-style: italic;
+    }
+
+    /* Ellipsis elements */
+    .row-ellipsis {
+      position: absolute;
+      font-size: 20px;
+      font-weight: bold;
+      color: #000;
+      text-align: center;
+    }
+
+    /* Passage Blocks at the bottom */
+    .passage-block {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 150px;
+    }
+
+    .doc-icon-svg {
+      width: 30px;
+      height: 36px;
+      margin-bottom: 6px;
+    }
+
+    .passage-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: #000;
+    }
+
+    .passage-subtitle {
+      font-size: 10.5px;
+      color: #555;
+    }
+
+    .passage-subtitle span {
+      font-family: 'Times New Roman', Times, serif;
+      font-style: italic;
+    }
+
+    /* Right Column - Document level extractor and final sets */
+    .final-local-set {
+      position: absolute;
+      left: 770px;
+      top: 153px;
+      width: 110px;
+      height: 42px;
+      border: 1.5px solid var(--orange-border);
+      background: #ffffff;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--orange-text);
+    }
+
+    .final-local-set span {
+      font-family: 'Times New Roman', Times, serif;
+      font-style: italic;
+    }
+
+    .doc-extractor-box {
+      position: absolute;
+      left: 810px;
+      top: 505px;
+      width: 180px;
+      height: 80px;
+      border: 2px dashed var(--green-border);
+      border-radius: 8px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+    }
+
+    .doc-extractor-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--green-text);
+      margin-bottom: 2px;
+    }
+
+    .doc-extractor-desc {
+      font-size: 10.5px;
+      color: #000;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .doc-extractor-desc span {
+      font-family: 'Times New Roman', Times, serif;
+      font-style: italic;
+    }
+
+    .doc-extractor-sub {
+      font-size: 10.5px;
+      font-style: italic;
+      color: #000;
+      margin-top: 2px;
+    }
+
+    .doc-arguments-box {
+      position: absolute;
+      left: 830px;
+      top: 375px;
+      width: 140px;
+      height: 75px;
+      border: 1.5px solid var(--green-border);
+      background-color: var(--green-bg);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+    }
+
+    .doc-arguments-title {
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--green-text);
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .doc-arguments-subtitle {
+      font-size: 10.5px;
+      font-style: italic;
+      color: var(--green-text);
+      margin-top: 4px;
+    }
+
+    /* Final Argument Set Box (ULTRA+) */
+    .ultra-box {
+      position: absolute;
+      left: 925px;
+      top: 115px;
+      width: 180px;
+      height: 165px;
+      border: 2px solid var(--orange-border);
+      background-color: var(--orange-bg);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ultra-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .ultra-title-desc {
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--orange-text);
+      line-height: 1.2;
+    }
+
+    .ultra-divider {
+      height: 1px;
+      background-color: var(--orange-border);
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .ultra-list {
+      list-style-type: none;
+      padding-left: 0;
+      margin-bottom: 12px;
+    }
+
+    .ultra-list li {
+      font-size: 10.5px;
+      font-weight: bold;
+      color: #000;
+      position: relative;
+      padding-left: 10px;
+      margin-bottom: 4px;
+    }
+
+    .ultra-list li::before {
+      content: "•";
+      color: #000;
+      position: absolute;
+      left: 0;
+      top: -1px;
+      font-size: 12px;
+    }
+
+    .ultra-footer {
+      font-size: 10px;
+      font-style: italic;
+      font-weight: bold;
+      color: var(--orange-text);
+      text-align: center;
+      margin-top: auto;
+    }
+
+    /* Legend / Bottom info */
+    .bottom-legend {
+      position: absolute;
+      bottom: 15px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      color: #333;
+    }
+
+    .legend-main {
+      font-size: 12.5px;
+    }
+
+    .legend-main .italic-bold {
+      font-weight: bold;
+      font-style: italic;
+    }
+
+    .legend-main .separator {
+      margin: 0 15px;
+      color: #999;
+    }
+
+    .legend-sub {
+      font-size: 11px;
+      font-style: italic;
+      color: #555;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas">
+
+    <!-- Section Labels Left -->
+    <div class="section-label label-layer2">Layer-2<br>Self-Refinement</div>
+    <div class="section-label label-leafer">LEAFER<br>Module</div>
+    <div class="section-label label-layer1">Layer-1<br>Local Understanding</div>
+
+    <!-- Side Annotations for Candidate Rows -->
+    <div class="side-annotation" style="left: 95px; top: 250px; width: 80px;">corrected<br>candidates <span>α'</span></div>
+    <div class="side-annotation" style="left: 95px; top: 435px; width: 80px;">candidate<br>set <span>α</span></div>
+
+    <!-- Golden Container (Layer-2) -->
+    <div class="gold-container">
+      <div class="gold-container-title">Pairwise Comparison + Ranking + Filtering</div>
+      
+      <!-- 1 vs 2 Box -->
+      <div class="comparison-box" style="left: 15px; top: 35px;">
+        <div class="comp-title">1 vs 2</div>
+        <div class="comp-flow">
+          <div class="blue-circle">1</div>
+          <svg class="double-arrow-svg" viewBox="0 0 24 12" fill="none">
+            <path d="M 4 6 L 20 6 M 7 2 L 2 6 L 7 10 M 17 2 L 22 6 L 17 10" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="blue-circle">2</div>
+        </div>
+        <div class="comp-question">Which answer<br>is better?</div>
+        <div class="comp-dots">...</div>
+      </div>
+
+      <!-- 1 vs 3 Box -->
+      <div class="comparison-box" style="left: 140px; top: 35px;">
+        <div class="comp-title">1 vs 3</div>
+        <div class="comp-flow">
+          <div class="blue-circle">1</div>
+          <svg class="double-arrow-svg" viewBox="0 0 24 12" fill="none">
+            <path d="M 4 6 L 20 6 M 7 2 L 2 6 L 7 10 M 17 2 L 22 6 L 17 10" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="blue-circle">3</div>
+        </div>
+        <div class="comp-question">Which answer<br>is better?</div>
+        <div class="comp-dots">...</div>
+      </div>
+
+      <!-- 2 vs 3 Box -->
+      <div class="comparison-box" style="left: 265px; top: 35px;">
+        <div class="comp-title">2 vs 3</div>
+        <div class="comp-flow">
+          <div class="blue-circle">2</div>
+          <svg class="double-arrow-svg" viewBox="0 0 24 12" fill="none">
+            <path d="M 4 6 L 20 6 M 7 2 L 2 6 L 7 10 M 17 2 L 22 6 L 17 10" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="blue-circle">3</div>
+        </div>
+        <div class="comp-question">Which answer<br>is better?</div>
+        <div class="comp-dots">...</div>
+      </div>
+
+      <!-- Aggregate pairwise scores -->
+      <div class="aggregate-box">
+        <div class="agg-title">Aggregate pairwise scores</div>
+        
+        <div class="agg-sub-box">
+          <div class="agg-sub-title">Calibration</div>
+          <div class="agg-sub-desc">reduce positional bias</div>
+          <div class="agg-sub-formula">P(a<sub>i</sub>|d) from raw vs prior</div>
+        </div>
+
+        <div class="agg-sub-box" style="margin-bottom: 0;">
+          <div class="agg-sub-title">Pruning</div>
+          <div class="agg-sub-desc">keep earliest 5 candidates</div>
+        </div>
+      </div>
+
+      <!-- Formula below -->
+      <div class="formula-box">
+        |a<sub>f</sub>| = floor(1 + log<sub>2</sub> |a'|)
+      </div>
+    </div>
+
+    <!-- Corrected Candidates Row (Y = 245) -->
+    <div class="pill" style="left: 185px; top: 245px; width: 140px; height: 45px;">
+      <div class="pill-circle">1</div>
+      <div class="pill-text">between March<br>and May</div>
+    </div>
+
+    <div class="pill" style="left: 350px; top: 245px; width: 160px; height: 45px;">
+      <div class="pill-circle">2</div>
+      <div class="pill-text red-highlight">between March and<br>May this year</div>
+    </div>
+
+    <div class="row-ellipsis" style="left: 520px; top: 250px; width: 30px;">...</div>
+
+    <div class="pill" style="left: 565px; top: 245px; width: 145px; height: 45px;">
+      <div class="pill-circle">3</div>
+      <div class="pill-text">in early summer</div>
+    </div>
+
+    <!-- LEAFER Row (Y = 325) -->
+    <!-- LEAFER 1 -->
+    <div class="leafer-box" style="left: 165px; top: 325px; width: 180px; height: 75px;">
+      <div class="leafer-icon-wrapper">
+        <svg class="leafer-icon" width="28" height="28" viewBox="0 0 36 36">
+          <circle cx="16" cy="16" r="10" fill="none" stroke="#cc0000" stroke-width="2.5" />
+          <line x1="23" y1="23" x2="31" y2="31" stroke="#cc0000" stroke-width="3.5" stroke-linecap="round" />
+          <path d="M 12 16 L 15 19 L 21 13" fill="none" stroke="#cc0000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div class="leafer-content">
+        <div class="leafer-box-title">LEAFER</div>
+        <div class="leafer-box-desc">generate judgment /</div>
+        <div class="leafer-box-desc">fix span boundary</div>
+      </div>
+    </div>
+
+    <!-- LEAFER 2 -->
+    <div class="leafer-box" style="left: 350px; top: 325px; width: 170px; height: 75px;">
+      <div class="leafer-icon-wrapper">
+        <svg class="leafer-icon" width="28" height="28" viewBox="0 0 36 36">
+          <circle cx="16" cy="16" r="10" fill="none" stroke="#cc0000" stroke-width="2.5" />
+          <line x1="23" y1="23" x2="31" y2="31" stroke="#cc0000" stroke-width="3.5" stroke-linecap="round" />
+          <path d="M 12 16 L 15 19 L 21 13" fill="none" stroke="#cc0000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div class="leafer-content">
+        <div class="leafer-box-title">LEAFER</div>
+        <div class="leafer-box-desc">generate judgment /</div>
+        <div class="leafer-box-desc">fix span boundary</div>
+      </div>
+    </div>
+
+    <!-- LEAFER 3 -->
+    <div class="leafer-box" style="left: 555px; top: 325px; width: 165px; height: 75px;">
+      <div class="leafer-icon-wrapper">
+        <svg class="leafer-icon" width="28" height="28" viewBox="0 0 36 36">
+          <circle cx="16" cy="16" r="10" fill="none" stroke="#cc0000" stroke-width="2.5" />
+          <line x1="23" y1="23" x2="31" y2="31" stroke="#cc0000" stroke-width="3.5" stroke-linecap="round" />
+          <path d="M 12 16 L 15 19 L 21 13" fill="none" stroke="#cc0000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div class="leafer-content">
+        <div class="leafer-box-title">LEAFER</div>
+        <div class="leafer-box-desc">generate judgment /</div>
+        <div class="leafer-box-desc">fix span boundary</div>
+      </div>
+    </div>
+
+    <!-- Candidate Set Row (Y = 425) -->
+    <div class="pill" style="left: 185px; top: 425px; width: 140px; height: 45px;">
+      <div class="pill-circle">1</div>
+      <div class="pill-text">between March<br>and May</div>
+    </div>
+
+    <div class="pill" style="left: 355px; top: 425px; width: 145px; height: 45px;">
+      <div class="pill-circle">2</div>
+      <div class="pill-text">March and May</div>
+    </div>
+
+    <div class="row-ellipsis" style="left: 520px; top: 430px; width: 30px;">...</div>
+
+    <div class="pill" style="left: 565px; top: 425px; width: 145px; height: 45px;">
+      <div class="pill-circle">3</div>
+      <div class="pill-text">in early summer</div>
+    </div>
+
+    <!-- Layer-1 Local Extractor Boxes (Y = 505) -->
+    <div class="extractor-box" style="left: 175px; top: 505px; width: 160px; height: 80px;">
+      <div class="extractor-title">Local Extractor</div>
+      <div class="extractor-desc">Instruction <span>I</span> +<br>window <span>w<sub>i</sub></span> + question <span>q<sub>j</sub></span></div>
+    </div>
+
+    <div class="extractor-box" style="left: 350px; top: 505px; width: 155px; height: 80px;">
+      <div class="extractor-title">Local Extractor</div>
+      <div class="extractor-desc">Instruction <span>I</span> +<br>window <span>w<sub>i</sub></span> + question <span>q<sub>j</sub></span></div>
+    </div>
+
+    <div class="extractor-box" style="left: 555px; top: 505px; width: 165px; height: 80px;">
+      <div class="extractor-title">Local Extractor</div>
+      <div class="extractor-desc">Instruction <span>I</span> +<br>window <span>w<sub>i</sub></span> + question <span>q<sub>j</sub></span></div>
+    </div>
+
+    <!-- Passages Row (Y = 625) -->
+    <div class="passage-block" style="left: 180px; top: 625px;">
+      <svg class="doc-icon-svg" viewBox="0 0 24 28" fill="none">
+        <path d="M4 1 H14 L20 7 V25 A 2 2 0 0 1 18 27 H4 A 2 2 0 0 1 2 25 V3 A 2 2 0 0 1 4 1 Z" fill="white" stroke="#333" stroke-width="2"/>
+        <polyline points="14 1 14 7 20 7" stroke="#333" stroke-width="2" fill="none" />
+        <line x1="5" y1="12" x2="15" y2="12" stroke="#333" stroke-width="1.8"/>
+        <line x1="5" y1="16" x2="15" y2="16" stroke="#333" stroke-width="1.8"/>
+        <line x1="5" y1="20" x2="12" y2="20" stroke="#333" stroke-width="1.8"/>
+      </svg>
+      <div class="passage-title">Passage 1</div>
+      <div class="passage-subtitle">(window <span>w<sub>1</sub></span>)</div>
+    </div>
+
+    <div class="passage-block" style="left: 350px; top: 625px;">
+      <svg class="doc-icon-svg" viewBox="0 0 24 28" fill="none">
+        <path d="M4 1 H14 L20 7 V25 A 2 2 0 0 1 18 27 H4 A 2 2 0 0 1 2 25 V3 A 2 2 0 0 1 4 1 Z" fill="white" stroke="#333" stroke-width="2"/>
+        <polyline points="14 1 14 7 20 7" stroke="#333" stroke-width="2" fill="none" />
+        <line x1="5" y1="12" x2="15" y2="12" stroke="#333" stroke-width="1.8"/>
+        <line x1="5" y1="16" x2="15" y2="16" stroke="#333" stroke-width="1.8"/>
+        <line x1="5" y1="20" x2="12" y2="20" stroke="#333" stroke-width="1.8"/>
+      </svg>
+      <div class="passage-title">Passage 2</div>
+      <div class="passage-subtitle">(window <span>w<sub>2</sub></span>)</div>
+    </div>
+
+    <div class="row-ellipsis" style="left: 512px; top: 650px; width: 30px;">...</div>
+
+    <div class="passage-block" style="left: 560px; top: 625px;">
+      <svg class="doc-icon-svg" viewBox="0 0 24 28" fill="none">
+        <path d="M4 1 H14 L20 7 V25 A 2 2 0 0 1 18 27 H4 A 2 2 0 0 1 2 25 V3 A 2 2 0 0 1 4 1 Z" fill="white" stroke="#333" stroke-width="2"/>
+        <polyline points="14 1 14 7 20 7" stroke="#333" stroke-width="2" fill="none" />
+        <line x1="5" y1="12" x2="15" y2="12" stroke="#333" stroke-width="1.8"/>
+        <line x1="5" y1="16" x2="15" y2="16" stroke="#333" stroke-width="1.8"/>
+        <line x1="5" y1="20" x2="12" y2="20" stroke="#333" stroke-width="1.8"/>
+      </svg>
+      <div class="passage-title">Passage <span>n</span></div>
+      <div class="passage-subtitle">(window <span>w<sub>n</sub></span>)</div>
+    </div>
+
+    <!-- Right Side Elements -->
+    <!-- Final local set a_f -->
+    <div class="final-local-set">
+      final local set <span>a<sub>f</sub></span>
+    </div>
+
+    <!-- Document-level Extractor -->
+    <div class="doc-extractor-box">
+      <div class="doc-extractor-title">Document-level Extractor</div>
+      <div class="doc-extractor-desc">full article + <span>q<sub>j</sub></span></div>
+      <div class="doc-extractor-sub">zero-shot</div>
+    </div>
+
+    <!-- Document level arguments -->
+    <div class="doc-arguments-box">
+      <div class="doc-arguments-title">document-level<br>arguments</div>
+      <div class="doc-arguments-subtitle">high precision</div>
+    </div>
+
+    <!-- Full Article (Bottom Right) -->
+    <div class="passage-block" style="left: 770px; top: 625px; width: 150px;">
+      <svg class="doc-icon-svg" viewBox="0 0 24 28" fill="none">
+        <path d="M4 1 H14 L20 7 V25 A 2 2 0 0 1 18 27 H4 A 2 2 0 0 1 2 25 V3 A 2 2 0 0 1 4 1 Z" fill="white" stroke="#333" stroke-width="2"/>
+        <polyline points="14 1 14 7 20 7" stroke="#333" stroke-width="2" fill="none" />
+        <line x1="5" y1="12" x2="15" y2="12" stroke="#333" stroke-width="1.8"/>
+        <line x1="5" y1="16" x2="15" y2="16" stroke="#333" stroke-width="1.8"/>
+        <line x1="5" y1="20" x2="12" y2="20" stroke="#333" stroke-width="1.8"/>
+      </svg>
+      <div class="passage-title">Full Article</div>
+      <div class="passage-subtitle">(document <span>d</span>)</div>
+    </div>
+
+    <!-- Final Argument Set (ULTRA+) -->
+    <div class="ultra-box">
+      <div class="ultra-header">
+        <svg viewBox="0 0 24 28" fill="none" style="width: 22px; height: 26px;">
+          <path d="M4 1 H14 L20 7 V25 A 2 2 0 0 1 18 27 H4 A 2 2 0 0 1 2 25 V3 A 2 2 0 0 1 4 1 Z" fill="white" stroke="var(--orange-border)" stroke-width="2"/>
+          <polyline points="14 1 14 7 20 7" stroke="var(--orange-border)" stroke-width="2" fill="none" />
+          <line x1="5" y1="12" x2="15" y2="12" stroke="var(--orange-border)" stroke-width="1.8"/>
+          <line x1="5" y1="16" x2="15" y2="16" stroke="var(--orange-border)" stroke-width="1.8"/>
+          <line x1="5" y1="20" x2="12" y2="20" stroke="var(--orange-border)" stroke-width="1.8"/>
+        </svg>
+        <div class="ultra-title-desc">Final argument set<br>(ULTRA+)</div>
+      </div>
+      <div class="ultra-divider"></div>
+      <ul class="ultra-list">
+        <li>refined local outputs</li>
+        <li>document-level outputs</li>
+      </ul>
+      <div class="ultra-footer">high recall + high precision</div>
+    </div>
+
+    <!-- SVG Connections overlay -->
+    <svg class="overlay-svg">
+      <defs>
+        <!-- Blue arrow head -->
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#0033cc" />
+        </marker>
+        <!-- Red arrow head -->
+        <marker id="arrow-red" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#cc0000" />
+        </marker>
+        <!-- Orange arrow head -->
+        <marker id="arrow-orange" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#ed7d31" />
+        </marker>
+        <!-- Green arrow head -->
+        <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#385723" />
+        </marker>
+        <!-- Black arrow head -->
+        <marker id="arrow-black" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+        </marker>
+      </defs>
+
+      <!-- Vertical Flow Column 1 -->
+      <path d="M 255 620 L 255 592" stroke="#0033cc" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <path d="M 255 505 L 255 477" stroke="#0033cc" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <path d="M 255 425 L 255 407" stroke="#0033cc" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <path d="M 255 325 L 255 297" stroke="#cc0000" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#arrow-red)"/>
+
+      <!-- Vertical Flow Column 2 -->
+      <path d="M 427 620 L 427 592" stroke="#0033cc" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <path d="M 427 505 L 427 477" stroke="#0033cc" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <path d="M 427 425 L 427 407" stroke="#0033cc" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <path d="M 427 325 L 427 297" stroke="#cc0000" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#arrow-red)"/>
+
+      <!-- Vertical Flow Column 3 -->
+      <path d="M 637 620 L 637 592" stroke="#0033cc" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <path d="M 637 505 L 637 477" stroke="#0033cc" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <path d="M 637 425 L 637 407" stroke="#0033cc" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <path d="M 637 325 L 637 297" stroke="#cc0000" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#arrow-red)"/>
+
+      <!-- Document level flow (Right side) -->
+      <path d="M 845 620 L 845 592" stroke="#000000" stroke-width="2" marker-end="url(#arrow-black)"/>
+      <path d="M 900 505 L 900 457" stroke="#385723" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+      <!-- Orange complex arrow from Full Article area to final local set -->
+      <path d="M 800 650 L 755 650 A 10 10 0 0 1 745 640 L 745 202" fill="none" stroke="#ed7d31" stroke-width="2" marker-end="url(#arrow-orange)"/>
+
+      <!-- Small orange arrow from gold box to final local set -->
+      <path d="M 755 174 L 763 174" fill="none" stroke="#ed7d31" stroke-width="2" marker-end="url(#arrow-orange)"/>
+
+      <!-- Orange arrow from final local set to ultra box -->
+      <path d="M 880 174 L 918 174" fill="none" stroke="#ed7d31" stroke-width="2" marker-end="url(#arrow-orange)"/>
+
+      <!-- Orange bent arrow from document-level arguments to ULTRA+ box -->
+      <path d="M 900 375 L 900 345 A 10 10 0 0 1 910 335 L 970 335 A 10 10 0 0 0 980 325 L 980 287" fill="none" stroke="#ed7d31" stroke-width="2" marker-end="url(#arrow-orange)"/>
+
+      <!-- Red brackets for LEAFER Module and Layer-1 -->
+      <!-- LEAFER Bracket -->
+      <path d="M 135 315 L 128 315 A 3 3 0 0 0 125 318 L 125 355 A 5 5 0 0 1 120 360 A 5 5 0 0 1 125 365 L 125 402 A 3 3 0 0 0 128 405 L 135 405" fill="none" stroke="#cc0000" stroke-width="1.8"/>
+
+      <!-- Layer-1 Bracket -->
+      <path d="M 135 495 L 128 495 A 3 3 0 0 0 125 498 L 125 610 A 5 5 0 0 1 120 615 A 5 5 0 0 1 125 620 L 125 732 A 3 3 0 0 0 128 735 L 135 735" fill="none" stroke="#002060" stroke-width="1.8"/>
+    </svg>
+
+    <!-- Bottom Legend -->
+    <div class="bottom-legend">
+      <div class="legend-main">
+        <span class="italic-bold">ULTRA-base:</span> 5-sentence windows
+        <span class="separator">|</span>
+        <span class="italic-bold">ULTRA-long:</span> 15-sentence windows
+      </div>
+      <div class="legend-sub">(differ only in local window size)</div>
+    </div>
+
+  </div>
+
+</body>
+</html>

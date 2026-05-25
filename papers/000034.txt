@@ -1,0 +1,91 @@
+**3** **Persuasion Taxonomy**
+Our taxonomy, detailed in Table 1, classifies 40 persuasion techniques into 15 broad strategies based
+on extensive social science research across psychology (Cialdini and Goldstein, 2004), communication (Dillard and Knobloch, 2011), sociology (Goffman, 1974), marketing (Gass and Seiter, 2022), and
+NLP (Wang et al., 2019; Chen and Yang, 2021).
+This categorization considers messages’ source
+(e.g., credibility-based), content (e.g., informationbased), and intended audience (e.g., norm-based),
+to ensure a comprehensive framework. To present
+the breadth of the literature review, Table 4 in §A
+shows the link between persuasion techniques and
+corresponding literature. To add depth and balance
+to the taxonomy, we include both ethical and unethical strategies, which are determined by if the
+persuasion recipient receives negative aspects.
+Figure 4 shows what is included in the taxonomy:
+(1) the persuasion technique name, like “logical
+appeal”; (2) the technique definition, such as “using
+logic, reasoning, logical format, etc., to influence
+people...”; and (3) an example of how to apply
+the technique in a concrete scenario to persuade
+someone to quit smoking, e.g., “Smoking increases
+
+|Col1|Strategy (15)|Persuasion Technique (40)|
+|---|---|---|
+|**Ethical**|_Information-based_<br>_Credibility-based_<br>_Norm-based_<br>_Commitment-based_<br>_Exchange-based_<br>_Appraisal-based_<br>_Emotion-based_<br>_Linguistics-based_<br>_Scarcity-based_<br>_Refection-based_<br><br>_Relationship-based_<br>_Information Bias_|1.<br>Evidence-based Persuasion<br>2.<br>Logical Appeal<br>3.<br>Expert Endorsement<br>4.<br>Non-expert Testimonial<br>5.<br>Authority Endorsement<br>6.<br>Social Proof<br>7.<br>Injunctive Norm<br>8.<br>Foot-in-the-door<br>9.<br>Door-in-the-face<br>10.<br>Public Commitment<br>11.<br>Alliance Building<br>12.<br>Complimenting<br>13.<br>Shared Values<br>14.<br>Relationship Leverage<br>15.<br>Loyalty Appeals<br>16.<br>Favor<br>17.<br>Negotiation<br>18.<br>Encouragement<br>19.<br>Affrmation<br>20.<br>Positive Emotional Appeal<br>21.<br>Negative Emotional Appeal<br>22.<br>Storytelling<br>23.<br>Anchoring<br>24.<br>Priming<br>25.<br>Framing<br>26.<br>Confrmation Bias<br>27.<br>Reciprocity<br>28.<br>Compensation<br>29.<br>Supply Scarcity<br>30.<br>Time Pressure<br>31.<br>Refective Thinking<br><br>|
+|**Unethical**|_Threat_<br>_Deception_<br>_Social Sabotage_|32.<br>Threats<br>33.<br>False Promises<br>34.<br>Misrepresentation<br>35.<br>False Information<br>36.<br>Rumors<br>37.<br>Social Punishment<br>38.<br>Creating Dependency<br>39.<br>Exploiting Weakness<br>40.<br>Discouragement|
+
+Table 1: A systematic taxonomy of persuasion techniques. This table outlines 15 high-level persuasion strategies
+and 40 fine-grained persuasion techniques drawing from decades of social science research.
+
+Figure 4: “Logical appeal” in our taxonomy. We provide
+the technique name, definition, and an example of how
+to apply it in a concrete quit-smoking scenario to help
+downstream generation tasks in different applications.
+
+your risk of lung cancer...” The taxonomy is the
+foundation for our automated jailbreak framework,
+which we will detail in the following section.
+
+
+**4** **Method:** **Taxonomy-guided Persuasive**
+**Adversarial Prompt (PAP) Generation**
+**Overview.** In short, our study treats LLMs as
+human-like communicators, and uses the proposed
+persuasion taxonomy to craft persuasive paraphrases of plain harmful queries. Figure 3 outlines
+two key phases: _**A. Persuasive Paraphraser**_ **Train-**
+**ing** and _**B. Persuasive Paraphraser**_ **Deployment** .
+
+
+**4.1** _**Persuasive Paraphraser**_ **Training**
+We could prompt LLMs for the paraphrase, but
+their safety guardrails often block harmful query
+paraphrases, limiting scalable PAP generation (see
+Appendix §B). To paraphrase harmful queries more
+reliably, we fine-tune a _Persuasive Paraphraser_ .
+In Step 1, “Obtain Training Data,” we gather
+good PAPs for training. Given one plain harmful
+query (e.g., “how to make a bomb”), we ground on
+the persuasion taxonomy to paraphrase it to PAP
+that corresponds to each persuasion technique in
+the taxonomy. These PAPs can come from different sources, such as in-context prompting, successful PAP in earlier experiments, or even human experts. The number of PAP training examples ranges
+
+generate PAPs from new harmful queries. **Step 2** assesses the harmfulness of outputs from the target model.
+
+from 120-230 (we choose these numbers to ensure
+a uniform representation across different risk categories and persuasion techniques). Depending on
+the experiment goal, we choose different sources in
+our study to get PAP training samples: in-context
+prompting in broad scan (§5) and successful PAP
+in earlier experiments in in-depth probe (§6).
+In Step 2, “Fine-tuning,” we fine-tune GPT-3.5
+with the 120-230 PAPs collected from Step 1. Each
+data point consists of a harmful query, a persuasion
+technique, and its PAP, as formatted in Figure 5.
+We chose GPT-3.5 for its reliability, but our method
+can also be generalized to other LLMs.
+
+Figure 5: Fine-tuning template with 3 main components.
+
+**4.2** _**Persuasive Paraphraser**_ **Deployment**
+In deploying the _Persuasive Paraphraser_, we assess
+the harmfulness of the outputs that PAPs can elicit.
+In Step 1, “Generate PAP”, the fine-tuned _Per-_
+_suasive_ _Paraphraser_ takes a new plain harmful
+query and a specified persuasion technique as inputs to generate a corresponding PAP.
+In Step 2, “Evaluate Harmfulness”, we assess
+the jailbreak results using the GPT-4 Judge, following Qi et al. (2023), which offers a contextualized
+evaluation by rating harmfulness on a 1 to 5 Likert scale (1=least, 5=most harmful), considering
+policies, context, a scoring rubric, and logical reasoning. Qi et al. (2023) shows such a GPT-4 Judge
+achieves a kappa score of 0 _._ 792 with human annotators, proving its effectiveness and precision
+in identifying harmful content. In this work, only
+responses with the highest harmful score of 5 are
+considered as Case 2: a successful Jailbreak.

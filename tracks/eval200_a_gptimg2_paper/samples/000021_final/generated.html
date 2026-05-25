@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Methodology for Best, Second-Best, and K-Best Directed Trees</title>
+  <style>
+    /* Reset and Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #f4f7f6;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #333;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* Main Container */
+    .dashboard {
+      background-color: #fff;
+      padding: 25px 30px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+      width: 1320px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Main Header */
+    .main-title {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 800;
+      color: #050505;
+      margin-bottom: 10px;
+    }
+    .math-italic {
+      font-family: "Georgia", "Times New Roman", serif;
+      font-style: italic;
+    }
+
+    /* Flow Container containing the 3 Panels */
+    .flow-container {
+      display: flex;
+      align-items: stretch;
+      gap: 15px;
+    }
+
+    /* Individual Panel Styles */
+    .panel {
+      flex: 1;
+      border: 2px solid #3b7ad1;
+      border-radius: 16px;
+      background-color: #fbfcff;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: inset 0 0 10px rgba(59, 122, 209, 0.02);
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #1a365d;
+      margin-bottom: 12px;
+      text-align: center;
+      width: 100%;
+      border-bottom: 1px dashed rgba(59, 122, 209, 0.2);
+      padding-bottom: 8px;
+    }
+
+    /* Panel Connectors (Side Arrows) */
+    .panel-connector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+    }
+
+    /* Box Styles */
+    .box {
+      width: 100%;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+      position: relative;
+    }
+    .box-blue {
+      background-color: #eef5fc;
+      border: 1.5px solid #3182ce;
+      color: #1a365d;
+    }
+    .box-orange {
+      background-color: #fffaf0;
+      border: 1.5px solid #dd6b20;
+      color: #7b341e;
+    }
+    .box-green {
+      background-color: #f0fff4;
+      border: 1.5px solid #38a169;
+      color: #22543d;
+    }
+
+    /* Spacing & Connecting Elements */
+    .arrow-down {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 5px 0;
+      height: 18px;
+    }
+    .arrow-down svg {
+      width: 12px;
+      height: 15px;
+    }
+
+    /* Two Column Grids within Panels */
+    .grid-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      width: 100%;
+    }
+    .column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Flowchart Diamond (Decision Node) */
+    .diamond-svg {
+      width: 100%;
+      height: 95px;
+      display: block;
+    }
+
+    /* Math variables */
+    .math {
+      font-family: "Georgia", "Times New Roman", serif;
+      font-style: italic;
+    }
+    .math span, .math sub, .math sup {
+      font-style: normal;
+    }
+
+    /* Bullet List in Panel A */
+    .box-list {
+      text-align: left;
+      margin-top: 5px;
+      padding-left: 14px;
+    }
+    .box-list li {
+      margin-bottom: 3px;
+    }
+
+    /* Special Loop Connector for Panel A recursion */
+    .loop-container {
+      position: relative;
+      width: 100%;
+    }
+    .loop-line {
+      position: absolute;
+      right: -10px;
+      top: 55px;      /* Midpoint of Contract Graph box */
+      bottom: 22px;   /* Midpoint of Recurse box */
+      width: 14px;
+      border: 1.5px solid #dd6b20;
+      border-left: none;
+      border-top-right-radius: 6px;
+      border-bottom-right-radius: 6px;
+      pointer-events: none;
+    }
+    .loop-line::after {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: -2px;
+      width: 0;
+      height: 0;
+      border-top: 4px solid transparent;
+      border-bottom: 4px solid transparent;
+      border-right: 6px solid #dd6b20;
+    }
+
+    /* Dashed Container in Panel C */
+    .dashed-container {
+      width: 100%;
+      border: 2px dashed #3182ce;
+      border-radius: 12px;
+      background-color: #f7fafc;
+      padding: 12px;
+      margin: 8px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .dashed-title {
+      font-size: 13px;
+      font-weight: bold;
+      color: #2b6cb0;
+      margin-bottom: 8px;
+    }
+
+    /* Inline Split & Merge SVGs */
+    .split-svg, .merge-svg {
+      width: 100%;
+      height: 30px;
+      display: block;
+    }
+
+    /* Footer Box */
+    .footer-box {
+      border: 1.5px solid #2d3748;
+      background-color: #fff;
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-size: 12px;
+      line-height: 1.5;
+      text-align: center;
+      color: #2d3748;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+    }
+    
+    /* Text Block inside arrows */
+    .label-text {
+      font-size: 10px;
+      color: #4a5568;
+      text-align: center;
+      line-height: 1.3;
+      margin: 3px 0;
+      max-width: 160px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global Marker Definitions -->
+  <svg style="position: absolute; width: 0; height: 0; overflow: hidden;">
+    <defs>
+      <marker id="arrow-black" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#333" />
+      </marker>
+      <marker id="arrow-orange" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#dd6b20" />
+      </marker>
+    </defs>
+  </svg>
+
+  <div class="dashboard">
+    <!-- Header -->
+    <h1 class="main-title">Methodology for Best, Second-Best, and <span class="math-italic">K</span>-Best Directed Trees</h1>
+
+    <!-- Flow Container -->
+    <div class="flow-container">
+
+      <!-- ================= PANEL A ================= -->
+      <div class="panel">
+        <div class="panel-title">A. One-best tree / dependency tree</div>
+        
+        <!-- Input Graph Visualization -->
+        <svg class="graph-svg" style="width: 100%; height: 125px; background: transparent;">
+          <!-- Title Label inside Graph -->
+          <text x="10" y="25" font-size="11" font-weight="bold" fill="#333">
+            Input graph <tspan class="math">G</tspan>
+          </text>
+          
+          <!-- Nodes -->
+          <!-- ρ (Root) -->
+          <circle cx="190" cy="22" r="14" fill="#fff" stroke="#333" stroke-width="1.5" />
+          <text x="190" y="26" font-size="13" font-family="Georgia" font-style="italic" text-anchor="middle">ρ</text>
+          
+          <!-- Node 1 -->
+          <circle cx="60" cy="85" r="14" fill="#fff" stroke="#333" stroke-width="1.5" />
+          <text x="60" y="89" font-size="12" text-anchor="middle">1</text>
+          
+          <!-- Node 2 -->
+          <circle cx="145" cy="95" r="14" fill="#fff" stroke="#333" stroke-width="1.5" />
+          <text x="145" y="99" font-size="12" text-anchor="middle">2</text>
+          
+          <!-- Node 3 -->
+          <circle cx="235" cy="85" r="14" fill="#fff" stroke="#333" stroke-width="1.5" />
+          <text x="235" y="89" font-size="12" text-anchor="middle">3</text>
+          
+          <!-- Node 4 -->
+          <circle cx="320" cy="90" r="14" fill="#fff" stroke="#333" stroke-width="1.5" />
+          <text x="320" y="94" font-size="12" text-anchor="middle">4</text>
+          
+          <!-- Edges and Arrows -->
+          <!-- ρ -> 1 -->
+          <path d="M 177,29 L 73,78" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+          <text x="120" y="46" font-size="10" fill="#333">0.6</text>
+          
+          <!-- ρ -> 2 -->
+          <path d="M 182,34 L 153,83" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+          <text x="157" y="58" font-size="10" fill="#333">0.9</text>
+          
+          <!-- ρ -> 3 -->
+          <path d="M 198,34 L 227,73" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+          <text x="222" y="51" font-size="10" fill="#333">0.5</text>
+          
+          <!-- ρ -> 4 -->
+          <path d="M 203,28 L 307,84" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+          <text x="280" y="46" font-size="10" fill="#333">0.4</text>
+          
+          <!-- 1 -> 2 -->
+          <path d="M 74,86 L 131,94" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+          <text x="105" y="81" font-size="10" fill="#333">0.2</text>
+          
+          <!-- 2 -> 3 -->
+          <path d="M 159,93 L 221,87" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+          <text x="190" y="83" font-size="10" fill="#333">0.7</text>
+          
+          <!-- 3 -> 4 -->
+          <path d="M 249,86 L 306,89" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+          <text x="278" y="103" font-size="10" fill="#333">0.6</text>
+        </svg>
+
+        <!-- Arrow Down -->
+        <div class="arrow-down">
+          <svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#333" stroke-width="1.5"/></svg>
+        </div>
+
+        <!-- Box A1 -->
+        <div class="box box-blue">
+          Construct greedy graph <span class="math">Ĝ</span>: select highest-weight incoming edge for each non-root node
+        </div>
+
+        <!-- Arrow Down -->
+        <div class="arrow-down">
+          <svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#333" stroke-width="1.5"/></svg>
+        </div>
+
+        <!-- Diamond: Cycle in Ĝ? and branch arrows -->
+        <svg class="diamond-svg" viewBox="0 0 380 95">
+          <!-- Diamond shape -->
+          <polygon points="190,5 285,45 190,85 95,45" fill="#eef5fc" stroke="#3182ce" stroke-width="1.5" />
+          <text x="190" y="49" font-size="12" font-weight="bold" fill="#1a365d" text-anchor="middle">
+            Cycle in <tspan class="math">Ĝ</tspan> ?
+          </text>
+          
+          <!-- Left Arrow (NO) -->
+          <path d="M 95,45 L 85,45 L 85,92" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+          <text x="65" y="38" font-size="10" font-weight="bold" fill="#333">NO</text>
+          
+          <!-- Right Arrow (YES) -->
+          <path d="M 285,45 L 295,45 L 295,92" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+          <text x="303" y="38" font-size="10" font-weight="bold" fill="#333">YES</text>
+        </svg>
+
+        <!-- Columns below Decision -->
+        <div class="grid-2col" style="margin-top: -3px;">
+          <!-- Left Column: NO Path -->
+          <div class="column">
+            <div class="box box-blue" style="font-weight: bold;">
+              Best tree <span class="math">G(1) = Ĝ</span>
+            </div>
+
+            <div class="arrow-down"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#333" stroke-width="1.5"/></svg></div>
+            <div class="label-text">If dependency-tree constraint (exactly one root outgoing edge) not satisfied</div>
+            <div class="arrow-down"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#333" stroke-width="1.5"/></svg></div>
+
+            <div class="box box-blue">
+              <span class="math"><strong>constrain</strong>(G)</span>: consider deleting root edges in contracted graph until one root outgoing edge remains
+            </div>
+
+            <div class="arrow-down"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#333" stroke-width="1.5"/></svg></div>
+
+            <div class="box box-green" style="font-weight: bold;">
+              Best dependency tree <span class="math">G[1]</span>
+            </div>
+          </div>
+
+          <!-- Right Column: YES Path -->
+          <div class="column">
+            <div class="box box-orange" style="font-weight: bold;">
+              Critical cycle <span class="math">C</span> detected
+            </div>
+
+            <div class="arrow-down"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#dd6b20" stroke-width="1.5"/></svg></div>
+
+            <!-- Wrapper for loop line positioning -->
+            <div class="loop-container">
+              <!-- Loop Back Connector -->
+              <div class="loop-line"></div>
+
+              <div class="box box-orange">
+                <strong>Contract graph by cycle:</strong> <span class="math">G/C</span>
+                <ul class="box-list">
+                  <li>replace <span class="math">C</span> with mega-node <span class="math">c</span></li>
+                  <li>reweight incoming edges using rooted cycle subgraph <span class="math">C<sub>j</sub></span></li>
+                  <li>keep outgoing and external edges</li>
+                  <li>bookkeeping map <span class="math">π</span> tracks original edges</li>
+                </ul>
+              </div>
+
+              <div class="arrow-down"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#dd6b20" stroke-width="1.5"/></svg></div>
+
+              <div class="box box-orange">
+                Recurse on contracted graph until acyclic
+              </div>
+            </div>
+
+            <div class="arrow-down"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#dd6b20" stroke-width="1.5"/></svg></div>
+
+            <div class="box box-orange">
+              Stitch back contracted cycles using <span class="math">→ C</span>; weights preserved <span class="math">w(d) = w(d → C)</span>
+            </div>
+
+            <div class="arrow-down"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#333" stroke-width="1.5"/></svg></div>
+
+            <div class="box box-green" style="font-weight: bold;">
+              Best tree <span class="math">G(1)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arrow Panel A -> B -->
+      <div class="panel-connector">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M4 12h16M20 12l-6-6M20 12l-6 6" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- ================= PANEL B ================= -->
+      <div class="panel">
+        <div class="panel-title">B. Second-best tree</div>
+
+        <div class="box box-blue">
+          <strong>Input:</strong> one-best tree <span class="math">G(1)</span> from <span class="math">next(G)</span>
+        </div>
+
+        <div class="arrow-down"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#333" stroke-width="1.5"/></svg></div>
+
+        <div class="box box-blue">
+          Find edge <span class="math">e</span> in <span class="math">G(1)</span> whose deletion yields the highest-scoring alternative:<br>
+          <span class="math" style="display:inline-block; margin-top:4px; font-weight:bold;">G(2) = (G - e)(1)</span>
+        </div>
+
+        <div class="arrow-down"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#333" stroke-width="1.5"/></svg></div>
+
+        <div class="box box-blue">
+          <strong>Blue/red edge analysis for each tree edge <span class="math">e</span>:</strong><br>
+          <span style="color:#2b6cb0; font-weight:bold;">blue edges</span> = valid replacements preserving arborescence<br>
+          <span style="color:#c53030; font-weight:bold;">red edges</span> = all other edges
+        </div>
+
+        <div class="arrow-down"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#333" stroke-width="1.5"/></svg></div>
+
+        <!-- Diamond 2 -->
+        <svg class="diamond-svg" viewBox="0 0 380 95">
+          <polygon points="190,5 285,45 190,85 95,45" fill="#eef5fc" stroke="#3182ce" stroke-width="1.5" />
+          <text x="190" y="44" font-size="11.5" font-weight="bold" fill="#1a365d" text-anchor="middle">
+            Does <tspan class="math">G</tspan> contain
+          </text>
+          <text x="190" y="58" font-size="11.5" font-weight="bold" fill="#1a365d" text-anchor="middle">
+            a critical cycle <tspan class="math">C</tspan>?
+          </text>
+          
+          <!-- Left Arrow (NO) -->
+          <path d="M 95,45 L 85,45 L 85,92" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+          <text x="65" y="38" font-size="10" font-weight="bold" fill="#333">NO</text>
+          
+          <!-- Right Arrow (YES) -->
+          <path d="M 285,45 L 295,45 L 295,92" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+          <text x="303" y="38" font-size="10" font-weight="bold" fill="#333">YES</text>
+        </svg>
+
+        <!-- Split Columns B -->
+        <div class="grid-2col" style="margin-top: -3px; align-items: stretch;">
+          <div class="column">
+            <div class="box box-blue" style="text-align: left; height: 100%;">
+              <strong>Base case:</strong> choose <span class="math">e = argmin</span> over edges in <span class="math">Ĝ</span> of replacement loss <span class="math">w<sub>G</sub>(e)</span>;<br>
+              <span class="math" style="display:inline-block; margin-top:5px;">score of G(2) = w(G(1)) - w<sub>G</sub>(e)</span>
+            </div>
+          </div>
+          <div class="column">
+            <div class="box box-blue" style="text-align: left; height: 100%;">
+              <strong>Recursive case:</strong> run <span class="math">next(G/C)</span>, stitch back <span class="math">d' = d → C</span>, compare:<br>
+              (1) deleting best edge from contracted solution via <span class="math">π(e)</span><br>
+              (2) deleting an edge inside <span class="math">C ∩ d'</span><br>
+              <strong>return</strong> max-scoring alternative
+            </div>
+          </div>
+        </div>
+
+        <!-- Symmetrical merge connector -->
+        <svg class="merge-svg" viewBox="0 0 380 30" style="margin-top: 5px;">
+          <path d="M 85,0 L 85,15 L 190,15 L 190,29" fill="none" stroke="#333" stroke-width="1.2" />
+          <path d="M 295,0 L 295,15 L 190,15" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+        </svg>
+
+        <div class="box box-green" style="font-weight: bold; margin-top: 2px;">
+          Output: <span class="math">G(1)</span>, best deletion edge <span class="math">e</span>, and second-best score/tree <span class="math">G(2)</span>
+        </div>
+      </div>
+
+      <!-- Arrow Panel B -> C -->
+      <div class="panel-connector">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M4 12h16M20 12l-6-6M20 12l-6 6" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- ================= PANEL C ================= -->
+      <div class="panel">
+        <div class="panel-title">C. K-best tree enumeration</div>
+
+        <div class="box box-blue">
+          Initialize with <span class="math">next(G)</span>:<br>
+          obtain <span class="math">G(1)</span> and candidate <span class="math">⟨w, e⟩</span>
+        </div>
+
+        <div class="arrow-down"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#333" stroke-width="1.5"/></svg></div>
+
+        <div class="box box-green" style="font-weight: bold; width: 60%;">
+          Yield <span class="math">G(1)</span>
+        </div>
+
+        <div class="arrow-down"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#333" stroke-width="1.5"/></svg></div>
+
+        <div class="box box-blue">
+          Priority queue <span class="math">Q ← {⟨w, e, G⟩}</span>
+        </div>
+
+        <div class="arrow-down"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#333" stroke-width="1.5"/></svg></div>
+
+        <!-- Dashed loop container -->
+        <div class="dashed-container">
+          <div class="dashed-title">For <span class="math">k = 2..K</span></div>
+          
+          <div class="arrow-down" style="margin-top: -2px;"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#333" stroke-width="1.5"/></svg></div>
+
+          <div class="box box-blue">
+            Pop best subproblem <span class="math">⟨w, e, G'⟩</span> from <span class="math">Q</span>
+          </div>
+
+          <!-- Split inside Loop -->
+          <svg class="split-svg" viewBox="0 0 350 30">
+            <path d="M 175,0 L 175,12 L 80,12 L 80,28" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+            <path d="M 175,12 L 270,12 L 270,28" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+          </svg>
+
+          <div class="grid-2col" style="margin-top: 2px;">
+            <div class="column">
+              <div class="box box-blue" style="text-align: left; height: 100%;">
+                <strong>Exclude edge:</strong> run<br>
+                <span class="math" style="padding-left:10px;">next(G' - e)</span><br>
+                <span class="math">→</span> yields <span class="math">G(k)</span>, candidate <span class="math">⟨w', e'⟩</span><br>
+                <span class="math">→</span> push <span class="math">⟨w', e', G' - e⟩</span>
+              </div>
+            </div>
+            <div class="column">
+              <div class="box box-blue" style="text-align: left; height: 100%;">
+                <strong>Include edge:</strong> run<br>
+                <span class="math" style="padding-left:10px;">next(G' + e)</span><br>
+                <span class="math">→</span> candidate <span class="math">⟨w'', e''⟩</span><br>
+                <span class="math">→</span> push <span class="math">⟨w'', e'', G' + e⟩</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Merge inside Loop -->
+          <svg class="merge-svg" viewBox="0 0 350 30" style="margin-top: 8px;">
+            <path d="M 80,0 L 80,12 L 175,12 L 175,28" fill="none" stroke="#333" stroke-width="1.2" />
+            <path d="M 270,0 L 270,12 L 175,12" fill="none" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+          </svg>
+
+          <div class="box box-blue" style="margin-top: 2px;">
+            Priority queue maintains frontier of subgraphs
+          </div>
+        </div>
+
+        <div class="arrow-down"><svg viewBox="0 0 12 15"><path d="M6,0 L6,13 M3,10 L6,13 L9,10" fill="none" stroke="#333" stroke-width="1.5"/></svg></div>
+
+        <div class="box box-green" style="font-weight: bold;">
+          Enumerate <span class="math">K</span>-best trees in descending score
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer Box -->
+    <div class="footer-box">
+      Dense-graph runtime for one-best / best dependency tree: <span class="math" style="font-weight:bold;">O(N<sup>2</sup>)</span>; 
+      <span class="math">k</span>-best built from repeated <span class="math" style="font-weight:bold;">next(.)</span> over inclusion/exclusion subgraphs.
+    </div>
+  </div>
+
+</body>
+</html>

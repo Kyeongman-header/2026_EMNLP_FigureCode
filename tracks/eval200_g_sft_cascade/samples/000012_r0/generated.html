@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EvolvingQA Architecture Diagram</title>
+<style>
+    body {
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        background-color: #ffffff;
+        color: #212529;
+    }
+
+    .diagram-container {
+        display: grid;
+        grid-template-columns: 500px 100px 500px;
+        gap: 100px;
+        width: 1100px;
+        padding: 20px;
+        box-sizing: border-box;
+    }
+
+    .column {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .stage {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        background-color: #f8f9fa;
+        padding: 16px;
+    }
+
+    .stage-header {
+        font-weight: bold;
+        font-size: 18px;
+        text-align: center;
+        margin-bottom: 16px;
+        color: #495057;
+    }
+
+    .node {
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        background-color: #ffffff;
+        padding: 16px;
+        margin-bottom: 16px;
+    }
+
+    .node:last-child {
+        margin-bottom: 0;
+    }
+
+    .node-header {
+        font-weight: bold;
+        font-size: 16px;
+        text-align: center;
+        margin-bottom: 8px;
+        color: #0d6efd;
+    }
+
+    .node-content {
+        font-size: 14px;
+        line-height: 1.5;
+        text-align: center;
+    }
+
+    .node-content strong {
+        font-weight: 600;
+    }
+
+    .arrow {
+        text-align: center;
+        font-size: 24px;
+        color: #495057;
+        line-height: 1;
+        margin: 4px 0;
+    }
+
+    .subgraph {
+        border: 1px dashed #dee2e6;
+        border-radius: 8px;
+        padding: 16px;
+        background-color: #fff3cd;
+    }
+
+    .subgraph-header {
+        font-weight: bold;
+        font-size: 14px;
+        text-align: center;
+        margin-bottom: 12px;
+        color: #856404;
+    }
+
+    .subgraph-internal {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .input-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .highlight-node {
+        border-color: #ffc107;
+        background-color: #fff3cd;
+    }
+
+    .highlight-node .node-header {
+        color: #856404;
+    }
+
+    .eval-node {
+        border-color: #0dcaf0;
+        background-color: #d1ecf1;
+    }
+
+    .eval-node .node-header {
+        color: #087f58;
+    }
+
+    .small-note {
+        font-size: 12px;
+        font-style: italic;
+        color: #6c757d;
+        margin-top: 4px;
+    }
+</style>
+</head>
+<body>
+
+<div class="diagram-container">
+    <!-- Left Column: Continual Pre-training Dataset -->
+    <div class="column left-column">
+        <div class="stage">
+            <div class="stage-header">Wikipedia Snapshots</div>
+            <div class="arrow">↓</div>
+            <div class="node">
+                <div class="node-header">CHANGED sets</div>
+                <div class="node-content">
+                    Filtered articles with significant updates (>500 characters) between snapshots.
+                </div>
+            </div>
+            <div class="arrow">↓</div>
+            <div class="node">
+                <div class="node-header">Salient Span Masking</div>
+                <div class="node-content">
+                    T5-style pre-training objective where entities and dates are masked for reconstruction.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Middle Column: Spacer / Arrows -->
+    <div class="column middle-column">
+        <div class="stage">
+            <div class="stage-header">Wikipedia Snapshots</div>
+            <div class="arrow">↓</div>
+            <div class="node eval-node">
+                <div class="node-header">UNCHANGED</div>
+                <div class="node-content">
+                    Unmodified articles from the Feb 2023 snapshot.
+                </div>
+            </div>
+            <div class="arrow">↓</div>
+            <div class="node eval-node">
+                <div class="node-header">NEW</div>
+                <div class="node-content">
+                    Changed articles from corresponding time steps.
+                </div>
+            </div>
+            <div class="arrow">↓</div>
+            <div class="node highlight-node">
+                <div class="node-header">EDITED</div>
+                <div class="node-content">
+                    Knowledge editing pipeline for measuring factual updates.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: EvolvingQA benchmark details -->
+    <div class="column right-column">
+        <div class="stage">
+            <div class="stage-header">EvolvingQA benchmark</div>
+            <div class="subgraph">
+                <div class="subgraph-header">EDITED Construction Pipeline</div>
+                <div class="subgraph-internal">
+                    <div class="input-row">
+                        <div class="node">
+                            <div class="node-header">Original Part</div>
+                            <div class="node-content">
+                                Outdated text from previous snapshot.
+                            </div>
+                        </div>
+                        <div class="node">
+                            <div class="node-header">Revised Part</div>
+                            <div class="node-content">
+                                Updated text from current snapshot.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="arrow">↓</div>
+                    <div class="node highlight-node">
+                        <div class="node-header">GPT-3.5 QA Generation</div>
+                        <div class="node-content">
+                            Generates question with outdated and updated answers.
+                        </div>
+                    </div>
+                    <div class="arrow">↓</div>
+                    <div class="node highlight-node">
+                        <div class="node-header">GPT-3.5 Filtering</div>
+                        <div class="node-content">
+                            Removes hallucinations and stylistic-only changes.
+                        </div>
+                    </div>
+                    <div class="arrow">↓</div>
+                    <div class="node highlight-node">
+                        <div class="node-header">EDITED QA Instance</div>
+                        <div class="node-content">
+                            Final filtered question-answer pair.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

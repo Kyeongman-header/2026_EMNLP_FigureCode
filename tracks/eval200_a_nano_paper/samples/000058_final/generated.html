@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Methodology: Causal Mediation Analysis and Three-Stage Hypothesis</title>
+    <style>
+        /* CSS Reset & Variable Definitions */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #ffffff;
+            color: #000000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Main Container Layout */
+        .main-container {
+            width: 1240px;
+            background-color: #ffffff;
+            padding: 10px;
+        }
+        
+        .main-title {
+            text-align: center;
+            font-size: 26px;
+            font-weight: 800;
+            margin-bottom: 22px;
+            letter-spacing: -0.5px;
+        }
+
+        .content-wrapper {
+            display: flex;
+            gap: 20px;
+            height: 770px;
+        }
+
+        /* Section A: Left Container */
+        .section-left {
+            position: relative;
+            width: 820px;
+            height: 750px;
+            border: 2px dashed #000000;
+            border-radius: 16px;
+            padding: 15px;
+            background-color: #ffffff;
+        }
+
+        /* Section B: Right Container */
+        .section-right {
+            position: relative;
+            width: 380px;
+            height: 750px;
+            border: 2px dashed #000000;
+            border-radius: 16px;
+            padding: 15px;
+            background-color: #ffffff;
+        }
+
+        /* Titles and Typography */
+        .section-header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            line-height: 1.2;
+        }
+        .section-subtitle {
+            font-size: 15px;
+            font-weight: bold;
+            margin-top: 2px;
+        }
+
+        /* Absolute Positioning for Left Section Elements */
+        .abs-element {
+            position: absolute;
+        }
+
+        /* Top Flow Elements */
+        .input-prompt {
+            left: 20px;
+            top: 110px;
+            width: 90px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .input-prompt .math {
+            font-size: 16px;
+            font-style: italic;
+            margin-top: 4px;
+        }
+
+        .embedding-layer {
+            left: 140px;
+            top: 80px;
+            width: 100px;
+            height: 135px;
+            border: 1.5px solid #000000;
+            border-radius: 12px;
+            background-color: #ffffff;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 1px 1px 3px rgba(0,0,0,0.05);
+        }
+        .embedding-title {
+            font-size: 11px;
+            font-weight: bold;
+            text-align: center;
+            line-height: 1.2;
+        }
+        .embedding-capsule {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1.5px solid #000000;
+            border-radius: 20px;
+            width: 82px;
+            height: 38px;
+            font-size: 12px;
+            font-weight: bold;
+            gap: 4px;
+        }
+        .capsule-s { background-color: #dae8fc; }
+        .capsule-r { background-color: #f8cecc; }
+        .capsule-circle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border: 1px solid #000000;
+            border-radius: 50%;
+            background-color: #ffffff;
+            font-size: 11px;
+            font-weight: bold;
+            font-style: italic;
+        }
+
+        .transformer-model {
+            left: 280px;
+            top: 70px;
+            width: 220px;
+            height: 155px;
+            border: 1.5px solid #000000;
+            border-radius: 12px;
+            background-color: #f5f5f5;
+            padding: 8px 10px;
+        }
+        .transformer-title {
+            font-size: 12px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 6px;
+            line-height: 1.2;
+        }
+        .layer-box {
+            border: 1.5px solid #000000;
+            border-radius: 8px;
+            padding: 4px 6px;
+            margin-bottom: 2px;
+        }
+        .layer-l { background-color: #fff2cc; }
+        .layer-1 { background-color: #d5e8d4; }
+        .layer-name {
+            font-size: 11px;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 3px;
+        }
+        .layer-row {
+            display: flex;
+            gap: 4px;
+        }
+        .sub-block {
+            flex: 1;
+            background-color: #ffffff;
+            border: 1px solid #000000;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            padding: 3px 0;
+            text-align: center;
+        }
+        .sub-block span {
+            font-style: italic;
+            font-size: 9px;
+            font-weight: normal;
+        }
+        .dots-separator {
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            line-height: 1;
+            margin: -2px 0;
+        }
+
+        .classification-head {
+            left: 545px;
+            top: 70px;
+            width: 50px;
+            height: 155px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+        }
+        .class-title {
+            font-size: 11px;
+            font-weight: bold;
+            text-align: center;
+            line-height: 1.2;
+            margin-bottom: 8px;
+            white-space: nowrap;
+        }
+        .softmax-box {
+            border: 1.5px solid #000000;
+            background-color: #dae8fc;
+            width: 32px;
+            height: 105px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .softmax-text {
+            transform: rotate(-90deg);
+            white-space: nowrap;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .output-probability {
+            left: 635px;
+            top: 110px;
+            width: 150px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .output-probability .math {
+            font-size: 16px;
+            font-style: italic;
+            margin-top: 4px;
+        }
+
+        /* Top Flow Static Arrows */
+        .flow-arrow-1 { left: 110px; top: 135px; }
+        .flow-arrow-2 { left: 247px; top: 135px; }
+        .flow-arrow-3 { left: 508px; top: 135px; }
+        .flow-arrow-4 { left: 602px; top: 135px; }
+
+        /* Labels for Complex Connectors */
+        .clean-states-label {
+            left: 522px;
+            top: 250px;
+            width: 120px;
+            font-size: 11px;
+            font-weight: bold;
+            line-height: 1.2;
+        }
+
+        /* Analysis Cards (Subject & Relation) */
+        .analysis-card {
+            top: 275px;
+            width: 370px;
+            height: 360px;
+            background-color: #f5f5f5;
+            border: 1.5px solid #000000;
+            border-radius: 12px;
+            padding: 12px;
+        }
+        .subject-card { left: 20px; }
+        .relation-card { left: 410px; }
+
+        .card-header {
+            font-size: 14px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+        .card-header span {
+            font-weight: normal;
+        }
+
+        /* Card Content Grid Components */
+        .box-destroy {
+            position: absolute;
+            left: 15px;
+            top: 42px;
+            width: 160px;
+            height: 48px;
+            border: 1.5px solid #000000;
+            background-color: #ffffff;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            line-height: 1.3;
+        }
+        .card-arrow-down {
+            position: absolute;
+            left: 87px;
+            top: 90px;
+        }
+        .box-corrupted {
+            position: absolute;
+            left: 15px;
+            top: 118px;
+            width: 160px;
+            height: 48px;
+            border: 1.5px solid #000000;
+            background-color: #f8cecc;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            line-height: 1.3;
+        }
+        .box-recovery {
+            position: absolute;
+            left: 195px;
+            top: 80px;
+            width: 160px;
+            height: 86px;
+            border: 1.5px solid #000000;
+            background-color: #dae8fc;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            line-height: 1.3;
+            padding: 4px;
+        }
+        .box-recovery .underline {
+            text-decoration: underline;
+            margin-bottom: 3px;
+        }
+
+        /* Inside-Card Connecting Arrows */
+        .arrow-recovery-to-corrupted {
+            position: absolute;
+            left: 175px;
+            top: 132px;
+        }
+        .arrow-output-left {
+            position: absolute;
+            left: 87px;
+            top: 166px;
+        }
+        .arrow-output-right {
+            position: absolute;
+            left: 267px;
+            top: 166px;
+        }
+
+        /* Math outputs inside Card */
+        .math-output-left {
+            position: absolute;
+            left: 15px;
+            top: 190px;
+            width: 160px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .math-output-left span {
+            font-style: italic;
+        }
+        .math-output-left .label-destroyed {
+            font-size: 11px;
+            font-weight: normal;
+            margin-top: 2px;
+        }
+        .math-output-right {
+            position: absolute;
+            left: 195px;
+            top: 200px;
+            width: 160px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .math-output-right span {
+            font-style: italic;
+        }
+
+        /* Math Equation Box bottom of Card */
+        .equation-box {
+            position: absolute;
+            left: 15px;
+            top: 285px;
+            width: 340px;
+            height: 60px;
+            border: 1.5px solid #000000;
+            background-color: #ffffff;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .equation-box .equation {
+            font-size: 13px;
+            font-style: italic;
+            margin-top: 4px;
+        }
+
+        /* Bottom Merge Target */
+        .identify-mediators {
+            left: 260px;
+            top: 710px;
+            width: 300px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        /* SECTION B - Right Column Details */
+        .stages-container {
+            position: absolute;
+            left: 120px;
+            top: 80px;
+            width: 225px;
+            height: 480px;
+            border: 2px solid #000000;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Stage Boxes with exact heights */
+        .stage-box {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        .stage-3 {
+            height: 42%;
+            background-color: #e1d5e7;
+            border-bottom: 1.5px solid #000000;
+        }
+        .stage-2 {
+            height: 42%;
+            background-color: #dae8fc;
+            border-bottom: 1.5px solid #000000;
+        }
+        .stage-1 {
+            height: 16%;
+            background-color: #e5e5e5;
+        }
+
+        /* Stage Iconography */
+        .stage-icon-wrap {
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .stage-title {
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 4px;
+            line-height: 1.2;
+        }
+        .stage-desc {
+            font-size: 11.5px;
+            line-height: 1.25;
+        }
+
+        /* Axis Column Layout */
+        .axis-container {
+            position: absolute;
+            left: 0;
+            top: 80px;
+            width: 120px;
+            height: 480px;
+        }
+        .axis-line {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: -15px;
+            width: 2.5px;
+            background-color: #000000;
+        }
+        .axis-arrowhead {
+            position: absolute;
+            bottom: -23px;
+            right: -5px;
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 10px solid #000000;
+        }
+        .axis-label-wrap {
+            position: absolute;
+            right: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            width: 110px;
+        }
+        .layer-capsule {
+            background-color: #dbdbdb;
+            border: 1px solid #777777;
+            border-radius: 12px;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: bold;
+            text-align: center;
+            white-space: nowrap;
+            display: inline-block;
+            line-height: 1.1;
+        }
+        .axis-label-wrap .tick {
+            width: 8px;
+            height: 1.5px;
+            background-color: #000000;
+            position: absolute;
+            right: -12px;
+        }
+        .axis-dots {
+            position: absolute;
+            right: 25px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #000000;
+        }
+
+        /* Hypothesis Box Details */
+        .hypothesis-box {
+            position: absolute;
+            left: 0px;
+            top: 575px;
+            width: 345px;
+            height: 160px;
+            border: 3px solid #000000;
+            border-radius: 10px;
+            background-color: #ffffff;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .hypothesis-title {
+            font-size: 13.5px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+        .hypothesis-text {
+            font-size: 11.5px;
+            line-height: 1.4;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <!-- Main Academic Title -->
+        <h1 class="main-title">Methodology: Causal Mediation Analysis and Three-Stage Hypothesis</h1>
+        
+        <div class="content-wrapper">
+            
+            <!-- SECTION A -->
+            <div class="section-left">
+                <div class="section-header">
+                    <div class="section-title">A. Causal Mediation Analysis Paradigm</div>
+                    <div class="section-subtitle">(Destruction-then-Recovery)</div>
+                </div>
+
+                <!-- Input Prompt Step -->
+                <div class="abs-element input-prompt">
+                    <div>Input Prompt</div>
+                    <div class="math">I(s, r)</div>
+                </div>
+
+                <!-- Arrow 1 -->
+                <div class="abs-element flow-arrow-1">
+                    <svg width="30" height="16" viewBox="0 0 30 16" fill="none">
+                        <path d="M0 8H26M26 8L19 1M26 8L19 15" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+
+                <!-- Embedding Layer Box -->
+                <div class="abs-element embedding-layer">
+                    <div class="embedding-title">Embedding Layer</div>
+                    <div class="embedding-capsule capsule-s">
+                        <span class="capsule-circle">s</span> subject
+                    </div>
+                    <div class="embedding-capsule capsule-r">
+                        <span class="capsule-circle">r</span> relation
+                    </div>
+                </div>
+
+                <!-- Arrow 2 -->
+                <div class="abs-element flow-arrow-2">
+                    <svg width="33" height="16" viewBox="0 0 33 16" fill="none">
+                        <path d="M0 8H29M29 8L22 1M29 8L22 15" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+
+                <!-- Transformer Model Box -->
+                <div class="abs-element transformer-model">
+                    <div class="transformer-title">Transformer Model<br>T (L Layers)</div>
+                    
+                    <!-- Layer L -->
+                    <div class="layer-box layer-l">
+                        <span class="layer-name">Layer L</span>
+                        <div class="layer-row">
+                            <div class="sub-block">Self-Attn</div>
+                            <div class="sub-block">MLP <span>v<sub>j</sub>[i]</span></div>
+                        </div>
+                    </div>
+                    
+                    <div class="dots-separator">⋮</div>
+                    
+                    <!-- Layer 1 -->
+                    <div class="layer-box layer-1">
+                        <span class="layer-name">Layer 1</span>
+                        <div class="layer-row">
+                            <div class="sub-block">Self-Attn</div>
+                            <div class="sub-block">MLP <span>v<sub>j</sub>[i]</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Arrow 3 -->
+                <div class="abs-element flow-arrow-3">
+                    <svg width="37" height="16" viewBox="0 0 37 16" fill="none">
+                        <path d="M0 8H33M33 8L26 1M33 8L26 15" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+
+                <!-- Classification Head Step -->
+                <div class="abs-element classification-head">
+                    <div class="class-title">Classification<br>Head &phi; &amp;</div>
+                    <div class="softmax-box">
+                        <div class="softmax-text">&amp; Softmax</div>
+                    </div>
+                </div>
+
+                <!-- Arrow 4 -->
+                <div class="abs-element flow-arrow-4">
+                    <svg width="33" height="16" viewBox="0 0 33 16" fill="none">
+                        <path d="M0 8H29M29 8L22 1M29 8L22 15" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+
+                <!-- Output Probability Step -->
+                <div class="abs-element output-probability">
+                    <div>Output Probability</div>
+                    <div class="math">P<sub>o</sub>(s, r)</div>
+                </div>
+
+                <!-- Labels for Complex Connections -->
+                <div class="abs-element clean-states-label">
+                    Collect Clean Hidden States
+                </div>
+
+                <!-- Subject Analysis Card -->
+                <div class="abs-element analysis-card subject-card">
+                    <div class="card-header">Subject Analysis <span>(Destroy s)</span></div>
+                    
+                    <div class="box-destroy">
+                        Destroy Subject<br>Embedding (s*) &rarr; Noise
+                    </div>
+                    
+                    <div class="card-arrow-down">
+                        <svg width="16" height="20" viewBox="0 0 16 20" fill="none">
+                            <path d="M8 0V16M8 16L3 11M8 16L13 11" stroke="black" stroke-width="1.5"/>
+                        </svg>
+                    </div>
+
+                    <div class="box-corrupted">
+                        Corrupted Layers<br>&amp; Flow
+                    </div>
+
+                    <div class="arrow-recovery-to-corrupted">
+                        <svg width="20" height="16" viewBox="0 0 20 16" fill="none">
+                            <path d="M20 8H3M3 8L10 1M3 8L10 15" stroke="black" stroke-width="1.5"/>
+                        </svg>
+                    </div>
+
+                    <div class="box-recovery">
+                        <span class="underline">Recovery Step:</span>
+                        Restore Discrete State v<sub>j</sub>[i] with Clean Value
+                    </div>
+
+                    <div class="arrow-output-left">
+                        <svg width="16" height="20" viewBox="0 0 16 20" fill="none">
+                            <path d="M8 0V16M8 16L3 11M8 16L13 11" stroke="black" stroke-width="1.5"/>
+                        </svg>
+                    </div>
+
+                    <div class="math-output-left">
+                        <div><span>P<sub>o</sub>(s*, r)</span></div>
+                        <div class="label-destroyed">(Destroyed)</div>
+                    </div>
+
+                    <div class="arrow-output-right">
+                        <svg width="16" height="20" viewBox="0 0 16 20" fill="none">
+                            <path d="M8 0V16M8 16L3 11M8 16L13 11" stroke="black" stroke-width="1.5"/>
+                        </svg>
+                    </div>
+
+                    <div class="math-output-right">
+                        <span>P<sub>o</sub><sup>restore</sup>(s*, r)</span>
+                    </div>
+
+                    <div class="equation-box">
+                        <div>Calculate Mediating Effect:</div>
+                        <div class="equation">ME(s) = P<sub>o</sub><sup>restore</sup>(s*, r) &minus; P<sub>o</sub>(s*, r)</div>
+                    </div>
+                </div>
+
+                <!-- Relation Analysis Card -->
+                <div class="abs-element analysis-card relation-card">
+                    <div class="card-header">Relation Analysis <span>(Destroy r)</span></div>
+                    
+                    <div class="box-destroy">
+                        Destroy Relation<br>Embedding (r*) &rarr; Noise
+                    </div>
+                    
+                    <div class="card-arrow-down">
+                        <svg width="16" height="20" viewBox="0 0 16 20" fill="none">
+                            <path d="M8 0V16M8 16L3 11M8 16L13 11" stroke="black" stroke-width="1.5"/>
+                        </svg>
+                    </div>
+
+                    <div class="box-corrupted">
+                        Corrupted Layers<br>&amp; Flow
+                    </div>
+
+                    <div class="arrow-recovery-to-corrupted">
+                        <svg width="20" height="16" viewBox="0 0 20 16" fill="none">
+                            <path d="M20 8H3M3 8L10 1M3 8L10 15" stroke="black" stroke-width="1.5"/>
+                        </svg>
+                    </div>
+
+                    <div class="box-recovery">
+                        <span class="underline">Recovery Step:</span>
+                        Restore Discrete State v<sub>j</sub>[i] with Clean Value
+                    </div>
+
+                    <div class="arrow-output-left">
+                        <svg width="16" height="20" viewBox="0 0 16 20" fill="none">
+                            <path d="M8 0V16M8 16L3 11M8 16L13 11" stroke="black" stroke-width="1.5"/>
+                        </svg>
+                    </div>
+
+                    <div class="math-output-left">
+                        <div><span>P<sub>o</sub>(s, r*)</span></div>
+                        <div class="label-destroyed">(Destroyed)</div>
+                    </div>
+
+                    <div class="arrow-output-right">
+                        <svg width="16" height="20" viewBox="0 0 16 20" fill="none">
+                            <path d="M8 0V16M8 16L3 11M8 16L13 11" stroke="black" stroke-width="1.5"/>
+                        </svg>
+                    </div>
+
+                    <div class="math-output-right">
+                        <span>P<sub>o</sub><sup>restore</sup>(s, r*)</span>
+                    </div>
+
+                    <div class="equation-box">
+                        <div>Calculate Mediating Effect:</div>
+                        <div class="equation">ME(r) = P<sub>o</sub><sup>restore</sup>(s, r*) &minus; P<sub>o</sub>(s, r*)</div>
+                    </div>
+                </div>
+
+                <!-- Final Label Bottom -->
+                <div class="abs-element identify-mediators">
+                    Identify Mediator Roles
+                </div>
+
+                <!-- Global Vector Line Overlay for Left Box Paradigm Connectors -->
+                <svg width="820" height="750" style="position: absolute; top: 0; left: 0; pointer-events: none; z-index: 1;">
+                    <defs>
+                        <marker id="arrow-blk" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="black" />
+                        </marker>
+                    </defs>
+                    
+                    <!-- Branch from top flow to Destroy Cards -->
+                    <!-- Center drop from gap arrow 2 (x=263, y=135) to cards space -->
+                    <path d="M 263 140 L 263 245 L 115 245 L 115 272" fill="none" stroke="black" stroke-width="2" marker-end="url(#arrow-blk)" />
+                    <path d="M 263 245 L 505 245 L 505 272" fill="none" stroke="black" stroke-width="2" marker-end="url(#arrow-blk)" />
+
+                    <!-- Collect Clean Hidden States routes from Transformer -->
+                    <!-- Path starts right of Transformer (approx x=500, top-level y=115 and lower-level y=195) -->
+                    <path d="M 480 115 L 515 115" fill="none" stroke="black" stroke-width="1.5" />
+                    <path d="M 480 195 L 515 195" fill="none" stroke="black" stroke-width="1.5" />
+                    <!-- Drop down past bottom split -->
+                    <path d="M 515 115 L 515 390 L 378 390" fill="none" stroke="black" stroke-width="1.5" marker-end="url(#arrow-blk)" />
+                    <!-- Right Branch extends horizontally, loops behind card to recover box -->
+                    <path d="M 515 390 L 785 390 L 785 410 L 768 410" fill="none" stroke="black" stroke-width="1.5" marker-end="url(#arrow-blk)" />
+
+                    <!-- Bottom Merge: From both equations to final identification block -->
+                    <!-- Eq 1 center is approx x=205, Eq 2 is approx x=595. Target center is x=410, target top is y=710 -->
+                    <path d="M 205 637 L 205 675 L 595 675 L 595 637" fill="none" stroke="black" stroke-width="2" />
+                    <path d="M 410 675 L 410 703" fill="none" stroke="black" stroke-width="2" marker-end="url(#arrow-blk)" />
+                </svg>
+            </div>
+
+            <!-- SECTION B -->
+            <div class="section-right">
+                <div class="section-header">
+                    <div class="section-title">B. Three-Stage Observation &amp;</div>
+                    <div class="section-title">Hypothesis <span style="font-size: 14px; font-weight: normal;">(at Last Position)</span></div>
+                </div>
+
+                <!-- Layer Axis Container Left of the stages block -->
+                <div class="axis-container">
+                    <div class="axis-line"></div>
+                    <div class="axis-arrowhead"></div>
+
+                    <!-- Axis Layer Tags -->
+                    <div class="axis-label-wrap" style="top: 8px;">
+                        <span class="layer-capsule">Layer L<br><span style="font-size: 8.5px; font-weight: normal;">(approx. 31)</span></span>
+                        <div class="tick"></div>
+                    </div>
+                    
+                    <div class="axis-dots" style="top: 92px;">⋮</div>
+
+                    <div class="axis-label-wrap" style="top: 178px;">
+                        <span class="layer-capsule">Layer 16</span>
+                        <div class="tick"></div>
+                    </div>
+
+                    <div class="axis-label-wrap" style="top: 212px;">
+                        <span class="layer-capsule">Layer 15</span>
+                        <div class="tick"></div>
+                    </div>
+
+                    <div class="axis-dots" style="top: 292px;">⋮</div>
+
+                    <div class="axis-label-wrap" style="top: 378px;">
+                        <span class="layer-capsule">Layer 4</span>
+                        <div class="tick"></div>
+                    </div>
+
+                    <div class="axis-label-wrap" style="top: 412px;">
+                        <span class="layer-capsule">Layer 3</span>
+                        <div class="tick"></div>
+                    </div>
+
+                    <div class="axis-label-wrap" style="top: 440px;">
+                        <span class="layer-capsule">Layer 2</span>
+                        <div class="tick"></div>
+                    </div>
+
+                    <div class="axis-label-wrap" style="top: 468px;">
+                        <span class="layer-capsule">Layer 0</span>
+                        <div class="tick"></div>
+                    </div>
+                </div>
+
+                <!-- Visual Stages Box -->
+                <div class="stages-container">
+                    
+                    <!-- Stage 3 -->
+                    <div class="stage-box stage-3">
+                        <div class="stage-icon-wrap">
+                            <svg width="48" height="30" viewBox="0 0 48 30">
+                                <!-- Settings Cog Silhouette -->
+                                <g transform="translate(4, 2) scale(0.95)" fill="#333333">
+                                    <path d="M12 8.5c-1.93 0-3.5 1.57-3.5 3.5s1.57 3.5 3.5 3.5 3.5-1.57 3.5-3.5-1.57-3.5-3.5-3.5zm7.4 2.3l-1.6-1.2c-.1-.1-.2-.2-.2-.4l.2-2c0-.3-.2-.6-.5-.7l-2.2-.8c-.3-.1-.6 0-.8.3l-1.2 1.6c-.1.1-.3.2-.4.2l-2-.2c-.3 0-.6.2-.7.5l-.8 2.2c-.1.3 0 .6.3.8l1.6 1.2c.1.1.2.2.2.4l-.2 2c0 .3.2.6.5.7l2.2.8c.3.1.6 0 .8-.3l1.2-1.6c.1-.1.3-.2.4-.2l2 .2c.3 0 .6-.2.7-.5l.8-2.2c.1-.3 0-.6-.3-.8z" />
+                                </g>
+                                <!-- Person Silhouette -->
+                                <g transform="translate(24, 2) scale(0.95)" fill="#333333">
+                                    <circle cx="10" cy="8" r="4.5" />
+                                    <path d="M2 22c0-4.4 3.6-8 8-8s8 3.6 8 8H2z" />
+                                </g>
+                            </svg>
+                        </div>
+                        <div class="stage-title">Stage 3:<br>Conjoint Influence Stage</div>
+                        <div class="stage-desc">Both Relation &amp;<br>Subject Effects Emerge</div>
+                    </div>
+
+                    <!-- Stage 2 -->
+                    <div class="stage-box stage-2">
+                        <div class="stage-icon-wrap">
+                            <svg width="48" height="30" viewBox="0 0 48 30">
+                                <!-- Settings Cog Silhouette -->
+                                <g transform="translate(4, 2) scale(0.95)" fill="#333333">
+                                    <path d="M12 8.5c-1.93 0-3.5 1.57-3.5 3.5s1.57 3.5 3.5 3.5 3.5-1.57 3.5-3.5-1.57-3.5-3.5-3.5zm7.4 2.3l-1.6-1.2c-.1-.1-.2-.2-.2-.4l.2-2c0-.3-.2-.6-.5-.7l-2.2-.8c-.3-.1-.6 0-.8.3l-1.2 1.6c-.1.1-.3.2-.4.2l-2-.2c-.3 0-.6.2-.7.5l-.8 2.2c-.1.3 0 .6.3.8l1.6 1.2c.1.1.2.2.2.4l-.2 2c0 .3.2.6.5.7l2.2.8c.3.1.6 0 .8-.3l1.2-1.6c.1-.1.3-.2.4-.2l2 .2c.3 0 .6-.2.7-.5l.8-2.2c.1-.3 0-.6-.3-.8z" />
+                                </g>
+                                <!-- Person Silhouette with Crossed Slash (Prohibition) -->
+                                <g transform="translate(24, 2) scale(0.95)">
+                                    <!-- Person -->
+                                    <circle cx="10" cy="8" r="4.5" fill="#333333" />
+                                    <path d="M2 22c0-4.4 3.6-8 8-8s8 3.6 8 8H2z" fill="#333333" />
+                                    <!-- Red Prohibited Overlay -->
+                                    <circle cx="10" cy="12" r="8" stroke="#c0392b" stroke-width="2.5" fill="none" />
+                                    <line x1="4.3" y1="6.3" x2="15.7" y2="17.7" stroke="#c0392b" stroke-width="2.5" />
+                                </g>
+                            </svg>
+                        </div>
+                        <div class="stage-title">Stage 2:<br>Relational Emergence</div>
+                        <div class="stage-desc">Only Relation Effects<br>Emerge, No Subject<br>Effect</div>
+                    </div>
+
+                    <!-- Stage 1 -->
+                    <div class="stage-box stage-1">
+                        <div class="stage-title">Stage 1:<br>Initial Stage</div>
+                        <div class="stage-desc">No Subject or<br>Relation Effects</div>
+                    </div>
+                </div>
+
+                <!-- Hypothesis Callout Box -->
+                <div class="hypothesis-box">
+                    <h3 class="hypothesis-title">Hypothesis for Relation Locating</h3>
+                    <p class="hypothesis-text">
+                        Hidden states in the Relational Emergence Stage (Stage 2) are considered relational representations, due to exclusive relational causal effects.
+                    </p>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+</body>
+</html>

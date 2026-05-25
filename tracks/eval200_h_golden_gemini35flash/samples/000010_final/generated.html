@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chain-of-Knowledge Framework</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr 1fr; /* Adjust column widths */
+            gap: 20px;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 1200px; /* Fixed width for the entire figure */
+            box-sizing: border-box;
+            position: relative; /* For absolute positioning of SVG */
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            padding: 10px;
+            border-right: 1px dashed #eee;
+        }
+
+        .column:last-child {
+            border-right: none;
+        }
+
+        .section-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 1.1em;
+            color: #0056b3;
+        }
+
+        .card {
+            background-color: #f0f8ff;
+            border: 1px solid #a0d8ff;
+            border-radius: 8px;
+            padding: 10px 15px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            font-size: 0.85em;
+            line-height: 1.4;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .card-rounded-lg {
+            border-radius: 15px;
+            padding: 15px;
+            background-color: #e6f7ff;
+            border: 1px solid #91d5ff;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .llm-block {
+            background-color: #d4edda;
+            border: 1px solid #28a745;
+            border-radius: 8px;
+            padding: 10px 15px;
+            text-align: center;
+            font-weight: bold;
+            color: #155724;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .kb-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 5px;
+            background-color: #fff3cd;
+            border: 1px solid #ffeeba;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 0.75em;
+            text-align: left;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .kb-grid div {
+            background-color: #fff;
+            padding: 5px;
+            border-radius: 4px;
+            border: 1px solid #ffeeba;
+        }
+
+        .highlight-strip-red {
+            background-color: #ffe0e6;
+            border: 1px solid #ffb3c6;
+            padding: 5px;
+            margin-top: 5px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            text-align: left;
+        }
+
+        .highlight-strip-blue {
+            background-color: #e0f2f7;
+            border: 1px solid #b3e0f2;
+            padding: 5px;
+            margin-top: 5px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            text-align: left;
+        }
+
+        .dashed-box {
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            padding: 10px;
+            width: 100%;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .document-icon {
+            width: 20px;
+            height: 20px;
+            background-color: #a0d8ff;
+            border: 1px solid #007bff;
+            border-radius: 3px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.7em;
+            color: #fff;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .verification-header-box {
+            background-color: #f8d7da;
+            border: 1px solid #dc3545;
+            border-radius: 8px;
+            padding: 8px 12px;
+            text-align: center;
+            font-weight: bold;
+            color: #721c24;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .verified-box {
+            background-color: #d4edda;
+            border: 1px solid #28a745;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 0.8em;
+            text-align: left;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .verified-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 3px;
+        }
+
+        .checkmark {
+            color: #28a745;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        .score-box {
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 0.8em;
+            text-align: center;
+            width: fit-content;
+            margin: 0 auto;
+        }
+
+        .score-box.factuality {
+            background-color: #ffe0e6;
+            border: 1px solid #ffb3c6;
+            color: #cc0033;
+        }
+
+        .score-box.faithfulness {
+            background-color: #e0f2f7;
+            border: 1px solid #b3e0f2;
+            color: #006699;
+        }
+
+        .arrow-label {
+            font-size: 0.75em;
+            fill: #555;
+            text-anchor: middle;
+        }
+
+        .arrow-label-left {
+            text-anchor: start;
+        }
+
+        .arrow-label-right {
+            text-anchor: end;
+        }
+
+        .arrow-label-bottom {
+            text-anchor: middle;
+            dominant-baseline: hanging;
+        }
+
+        .arrow-label-top {
+            text-anchor: middle;
+            dominant-baseline: alphabetic;
+        }
+
+        .small-text {
+            font-size: 0.7em;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="column" id="col1">
+            <div class="section-title">Exemplars Construction</div>
+            <div class="card" id="raw-exemplar">
+                <b>Exemplar #1</b><br>
+                Q: [Question]<br>
+                Prompt: "Let's think step by step."
+            </div>
+            <div class="llm-block" id="zero-shot-llm">LLM (Zero-shot)</div>
+            <div class="llm-block" id="retrieving">Retrieving</div>
+            <div class="kb-grid" id="kb-col1">
+                <div style="grid-column: 1 / -1; font-weight: bold; text-align: center;">Knowledge Base (K)</div>
+                <div>Dictionary</div>
+                <div>Commonsense</div>
+                <div>Entity</div>
+                <div>Event</div>
+                <div>Script</div>
+                <div>Causality</div>
+            </div>
+            <div class="llm-block" id="human-annotators" style="background-color: #fcf8e3; border-color: #8a6d3b; color: #8a6d3b;">Human Annotators</div>
+            <div class="card-rounded-lg" id="finalized-exemplar">
+                <b>Exemplar #1</b><br>
+                Q: [Question]<br>
+                <div class="highlight-strip-red">
+                    <b>CoK-ET:</b><br>
+                    (s1, r1, o1)<br>
+                    (s2, r2, o2)
+                </div>
+                <div class="highlight-strip-blue">
+                    <b>CoK-EH:</b><br>
+                    [Explanation Hint]
+                </div>
+                A: [Answer]
+            </div>
+        </div>
+
+        <div class="column" id="col2">
+            <div class="section-title">Chain-of-Knowledge Reasoning</div>
+            <div class="dashed-box" id="prompt-container">
+                <div style="font-weight: bold; margin-bottom: 5px;">Prompt</div>
+                <div style="display: flex; gap: 10px; justify-content: center; width: 100%;">
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <div class="document-icon">1</div>
+                        <span class="small-text">Exemplar #1</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <div class="document-icon">2</div>
+                        <span class="small-text">Exemplar #2</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <div class="document-icon">...</div>
+                        <span class="small-text">...</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <div class="document-icon">K</div>
+                        <span class="small-text">Exemplar #K</span>
+                    </div>
+                </div>
+                <div class="card" style="width: 90%; margin-top: 10px;">
+                    <b>Test Example</b><br>
+                    Q: [New Question]
+                </div>
+            </div>
+            <div class="llm-block" id="central-llm">LLM</div>
+            <div class="card-rounded-lg" id="output-card">
+                <b>Output</b><br>
+                Q: [New Question]<br>
+                <div style="border: 1.5px dashed #b35c5c; padding: 5px; margin-top: 5px; border-radius: 5px; font-size: 0.8em; text-align: left;">
+                    <b>Generated CoK-ET:</b><br>
+                    (s'1, r'1, o'1)<br>
+                    (s'2, r'2, o'2)
+                </div>
+                <div style="border: 1.5px dashed #5b9bd5; padding: 5px; margin-top: 5px; border-radius: 5px; font-size: 0.8em; text-align: left;">
+                    <b>Generated CoK-EH:</b><br>
+                    [Explanation Hint]
+                </div>
+                A: [Answer]
+            </div>
+        </div>
+
+        <div class="column" id="col3">
+            <div class="section-title">$F^2$-Verification</div>
+            <div class="kb-grid" id="kb-col3">
+                <div style="grid-column: 1 / -1; font-weight: bold; text-align: center;">Knowledge Base (K)</div>
+                <div>Dictionary</div>
+                <div>Commonsense</div>
+                <div>Entity</div>
+                <div>Event</div>
+                <div>Script</div>
+                <div>Causality</div>
+            </div>
+            <div class="verification-header-box" id="factuality-verification">Factuality Verification</div>
+            <div class="verified-box" id="verified-facts">
+                <div style="font-weight: bold; margin-bottom: 5px;">Verified Facts:</div>
+                <div class="verified-item"><span class="checkmark">✓</span> (s'1, r'1, o'1)</div>
+                <div class="verified-item"><span class="checkmark">✓</span> (s'2, r'2, o'2)</div>
+            </div>
+            <div class="score-box factuality" id="factuality-score">Factuality Score: 1.0</div>
+            <div class="verification-header-box" id="faithfulness-verification">Faithfulness Verification</div>
+            <div class="score-box faithfulness" id="faithfulness-score">Faithfulness Score: 0.9</div>
+            <div class="card-rounded-lg" id="final-answer">
+                <b>Final Answer:</b><br>
+                No.
+            </div>
+        </div>
+
+        <svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;">
+            <!-- Column 1 Arrows -->
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
+                </marker>
+                <marker id="red-arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#b35c5c" />
+                </marker>
+                <marker id="blue-arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#5b9bd5" />
+                </marker>
+            </defs>
+
+            <!-- Connection 1: Raw Exemplar Card to Zero-Shot LLM Node -->
+            <line x1="170" y1="120" x2="170" y2="170" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="170" y="145" class="arrow-label arrow-label-right" dx="5">Zero-shot Reasoning</text>
+
+            <!-- Connection 2: Zero-Shot LLM Node to Retrieving Node -->
+            <line x1="170" y1="220" x2="170" y2="270" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="170" y="245" class="arrow-label arrow-label-right" dx="5">Chain-of-Thought</text>
+
+            <!-- Connection 3: Knowledge Base to Retrieving Node -->
+            <path d="M 250 330 L 250 295 L 220 295 L 220 295" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" fill="none" />
+            <line x1="250" y1="330" x2="250" y2="295" stroke="#555" stroke-width="2" />
+            <line x1="250" y1="295" x2="220" y2="295" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Connection 4: Retrieving Node to Human Annotators -->
+            <line x1="170" y1="320" x2="170" y2="370" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Connection from Human Annotators to Finalized Exemplar Card -->
+            <line x1="170" y1="420" x2="170" y2="470" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="170" y="445" class="arrow-label arrow-label-right" dx="5">Chain-of-Knowledge</text>
+
+            <!-- Connection 5: Finalized Exemplar Card to Prompt Container (Exemplar #1 icon) -->
+            <path d="M 250 500 C 350 500, 350 300, 450 300" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" fill="none" />
+
+            <!-- Connection 6: Prompt Container to Central LLM Node -->
+            <line x1="570" y1="400" x2="570" y2="450" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Connection 7: Central LLM Node to Output Card -->
+            <line x1="570" y1="500" x2="570" y2="550" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Connection 8: Output Evidence Triples to Factuality Verification Module -->
+            <path d="M 670 590 C 750 590, 750 450, 850 450" stroke="#b35c5c" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#red-arrowhead)" fill="none" />
+
+            <!-- Connection 9: Knowledge Base (Col3) to Factuality Verification Module -->
+            <line x1="970" y1="330" x2="970" y2="380" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Connection 10: Factuality Verification Module to Verified Facts Container -->
+            <line x1="970" y1="480" x2="970" y2="530" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Connection 11: Verified Facts Container to Factuality Score & Faithfulness Verification Module -->
+            <line x1="970" y1="630" x2="970" y2="680" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+            <line x1="970" y1="630" x2="970" y2="730" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Connection 12: Output Explanation Hints to Faithfulness Verification Module -->
+            <path d="M 670 650 C 750 650, 750 750, 850 750" stroke="#5b9bd5" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#blue-arrowhead)" fill="none" />
+
+            <!-- Connection 13: Faithfulness Verification Module to Faithfulness Score Box -->
+            <line x1="970" y1="780" x2="970" y2="830" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Connection 14: Verification Container to Final Answer Card -->
+            <line x1="970" y1="880" x2="970" y2="930" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="970" y="905" class="arrow-label arrow-label-right" dx="5">If reliable, output the answer.</text>
+
+            <!-- Connection 15: Verification Container to Central LLM Node (Rethink Loop) -->
+            <path d="M 1050 800 C 1150 800, 1150 475, 670 475 C 570 475, 570 475, 570 475" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" fill="none" />
+            <text x="1100" y="700" class="arrow-label arrow-label-left" transform="rotate(90 1100 700)">If unreliable, let's rethink.</text>
+        </svg>
+    </div>
+
+    <script>
+        // Dynamically adjust SVG arrow positions if needed, though static positioning is preferred for stability.
+        // This script is a placeholder and not strictly necessary if static coordinates are precise.
+        window.addEventListener('load', () => {
+            const getCoords = (id) => {
+                const el = document.getElementById(id);
+                const rect = el.getBoundingClientRect();
+                const containerRect = document.querySelector('.container').getBoundingClientRect();
+                return {
+                    x: rect.left + rect.width / 2 - containerRect.left,
+                    y: rect.top + rect.height / 2 - containerRect.top,
+                    top: rect.top - containerRect.top,
+                    bottom: rect.bottom - containerRect.top,
+                    left: rect.left - containerRect.left,
+                    right: rect.right - containerRect.left,
+                    width: rect.width,
+                    height: rect.height
+                };
+            };
+
+            // Example of how to get coordinates for dynamic arrow drawing
+            // const rawExemplar = getCoords('raw-exemplar');
+            // const zeroShotLlm = getCoords('zero-shot-llm');
+            // console.log(rawExemplar, zeroShotLlm);
+        });
+    </script>
+</body>
+</html>

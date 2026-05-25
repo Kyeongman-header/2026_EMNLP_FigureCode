@@ -1,0 +1,330 @@
+**3** **Autonomous Memory Augmentation**
+
+
+Our proposed model, MemInsight, encapsulates the agent’s memory _M_, offering a unified framework for augmenting and retrieving user–agent interactions represented as memory instances _m_ . As new interactions occur, they are autonomously augmented and incorporated into memory, forming an enriched
+set _M_ = _m_ 1 _<augmented>, . . ., mn<augmented>_ .
+_{_ _}_
+As shown in Figure 1, MemInsight comprises three
+core modules: Attribute Mining, Annotation, and
+Memory Retrieval.
+
+
+**3.1** **Attribute Mining and Annotation**
+
+Attribute mining extracts structured and semantically meaningful attributes from input dialogues
+for memory augmentation. The process follows a
+principled framework guided by three key dimensions:
+(1) _Perspective_, from which attributes are derived
+(e.g., entity- or conversation-centric annotations)
+(2) _Granularity_, indicating the level of annotation
+details (e.g., turn-level or session-level)
+(3) _Annotation_, which ensures that extracted attributes are appropriately aligned with the corresponding memory instance.
+An LLM backbone is leveraged to autonomously
+identify and generate relevant attributes.
+
+
+
+33126
+
+
+Figure 1: MemInsight framework, consisting of three core modules: (1) Attribute Mining, which captures perspectives and levels of granularity; (2) Annotation, which performs attribute prioritization; and (3) Memory Retrieval,
+encompassing both refined and comprehensive retrieval. These modules are triggered by various downstream tasks,
+including answering questions, summarizing events, and conversational recommendation.
+
+
+
+**3.1.1** **Attribute Perspective**
+
+An attribute perspective entails two main orientations: entity-centric and conversation-centric. The
+entity-centric focuses on annotating specific items
+referenced in memory, such as books or movies,
+using attributes that capture their key properties
+(e.g., director, author, release year). In contrast, the
+conversation-centric perspective captures attributes
+that reflect the overall user interaction with respect
+to users’ intent, preferences, sentiment, emotions,
+motivations, and choices, thereby improving response generation and memory retrieval. An illustrative example is provided in Figure 4.
+
+
+**3.1.2** **Attribute Granularity**
+
+Conversation-centric augmentations introduce attribute granularity, which defines the level of detail captured during augmentation. The augmentation attributes can be analyzed at varying levels of
+abstraction, either at the level of individual turns
+within a user conversation (turn-level), or across
+the entire dialogue session (session-level), each
+offering distinct insights into the conversational
+context. Turn-level focuses on the specific content
+of individual turns to generate more nuanced and
+contextual attributes, while session-level augmentation captures broader patterns and user intent across
+
+
+
+the interaction. Figure 2 illustrates this distinction,
+showing how both levels offer complementary perspectives on a sample dialogue.
+
+
+**3.1.3** **Annotation and Attribute Prioritization**
+
+Subsequently, the generated attributes and their corresponding values are used to annotate the agent’s
+memory. Annotation is done by aggregating attributes and values in the relevant memory.
+Given an interaction _i_, the module applies an LLMbased extraction function _F_ LLM to produce a set of
+attribute–value pairs:
+
+
+_A_ = LLM( _D_ ) = ( _aj, vj_ ) _j_ =1
+_F_ _{_ _}_ _[k]_
+
+where: _aj_ represents the attribute (e.g.,
+_∈A_
+emotion, entity, intent) and _vj_ the value
+_∈V_
+of this attribute These attributes are then used
+to annotate the corresponding memory instance
+_mi_, resulting in an augmented memory _Ma_ :
+_Ma_ = ( _A_ 1 _,_ _m_ ˜ 1) _,_ ( _A_ 2 _,_ _m_ ˜ 2) _, . . .,_ ( _Ai,_ _m_ ˜ _i_ ) _,_ At_{_ _}_
+tributes are typically aggregated through the Attribute Prioritization method, which can be categorized into _Basic and Priority_ ; in Basic Augmentation, attributes are aggregated without a predefined
+order, resulting in an arbitrary sequence. In contrast, Priority Augmentation sorts attribute-value
+pairs according to their relevance to the memory be
+
+
+33127
+
+
+**Melanie** : "Hey Caroline, since we last chatted, I've
+
+had a lot of things happening to me. I ran a charity
+race for mental health last Saturday it was really
+
+rewarding. Really made me think about taking care of
+our minds.“
+
+
+**Caroline** : "That charity race sounds great, Mel!
+Making a difference & raising awareness for mental
+
+health is super rewarding - I'm really proud of you
+for taking part!“
+
+
+**Melanie** : "Thanks, Caroline! The event was really
+
+thought-provoking. I'm starting to realize that
+
+self-care is really important. It's a journey for
+
+me, but when I look after myself, I'm able to better
+look after my family.“
+
+
+**Caroline** : "I totally agree, Melanie. Taking care of
+
+ourselves is so important - even if it's not always
+
+easy. Great that you're prioritizing self-care.
+
+
+
+
+
+Figure 2: An example for Turn level and Session level
+annotations for a sample dialogue conversation from the
+LoCoMo Dataset.
+
+
+ing augmented. This prioritization follows a structured order in which attribute ( _A_ 1 _,_ _m_ ˜1) holds the
+highest significance, ensuring that more relevant
+attributes are processed first.
+
+
+**3.2** **Memory Retrieval**
+
+MemInsight augmentations are employed to both
+enrich memory representations and support the retrieval of contextually relevant memory. These
+augmentations are utilized in one of two ways.
+(1) _Comprehensive Retrieval_, retrieves all related
+memory instances along with their associated augmentations to support context-aware inference.
+(2) _Refined Retrieval_, leverages memory augmentation to incorporate task-specific attributes, which
+in turn guide and optimize the retrieval process
+through one of the following methods:
+a- Attribute-based Retrieval: which uses the current
+attributes as filters to select memory instances with
+matching or related augmentations only. Given a
+query session _Q_ with attributes _AQ_, retrieve relevant memories:
+
+
+_R_ attr( _AQ,_ M) = Top- _k {_ ( _Ak, Mk_ ) _|_ match( _AQ, Ak_ ) _}_
+
+b- Embedding-based Retrieval: where memory
+augmentations are embedded as dense vectors. A
+query embedding, derived from the augmentations
+of the current context, is then used to retrieve
+the top- _k_ most similar augmentation embeddings
+through similarity search, thereby identifying the
+relevant memory entries. Let _ϕ_ : _Ak_ _→_ V _[d]_ be the
+embedding function over attributes. Then:
+
+
+_ϕ_ ( _AQ_ ) _ϕ_ ( _Ak_ )
+_sim_ ( _AQ, Ak_ ) = _ϕ_ ( _AQ_ ) _·_ _ϕ_ ( _Ak_ )
+_∥_ _∥·∥_ _∥_
+
+
+
+Finally, the retrieved memories are then integrated
+into the current context to inform the ongoing
+interaction. Further implementation details of
+embedding-based retrieval are provided in Appendix C.
+
+[Existing Figure Reconstruction CoT / Design Plan]
+## concatenated_search_text
+
+## step1_overview
+### System Overview & Global Layout
+
+#### 1. Major System & Overall Data Flow Direction
+The system under consideration is **MemInsight**, an autonomous memory augmentation framework designed to enhance semantic data representation and retrieval mechanisms for Large Language Model (LLM) agents. 
+
+Based on the architectural description in Section 3, the system operates on a hybrid, cyclic data flow:
+*   **The Ingestion & Augmentation Flow (Left-to-Right):** Raw historical interactions (conversations and entity data) are ingested, processed to mine semantic attributes, annotated with prioritized attribute-value pairs, and committed to the agent's long-term memory store.
+*   **The Retrieval & Generation Flow (Right-to-Left / Bottom-to-Top):** When a new user query or context is received, the system queries the long-term memory store using either refined or comprehensive retrieval mechanisms. The retrieved memories are then combined with the current context and fed back to the LLM agent to generate a highly contextualized response, closing the interaction loop.
+
+To represent this dual-flow architecture clearly, a **horizontal pipeline layout with a bottom-loop retrieval path** is the most logical strategy. This layout allows the ingestion pipeline to read naturally from left to right across the top, while the retrieval and response-generation loop occupies the bottom half, flowing back toward the user-agent interface on the left.
+
+---
+
+#### 2. Global Layout Strategy
+To establish a clear boundary between the external application environment and the internal mechanics of the proposed framework, the layout is divided into two primary zones:
+1.  **The External Environment (Left Margin):** This area represents the active user-agent interaction and the downstream task contexts (such as conversational recommendation, question answering, and event summarization as validated in the empirical results). Placing this outside the main system boundary emphasizes that MemInsight acts as an plug-and-play memory encapsulation layer.
+2.  **The MemInsight Framework Boundary (Main Central Box):** A large, unified container houses the core modules described in Section 3. This visual grouping reinforces that Attribute Mining, Annotation, and Memory Retrieval are tightly integrated sub-systems of a single cohesive framework. A vertical sidebar on the left edge of this container serves as a clear anchor and label for the framework.
+
+---
+
+#### 3. Major Sections & Spatial Arrangement
+To translate the text of Section 3 into a structured spatial layout, the diagram is organized into seven distinct functional regions:
+
+*   **Region 1: External Interaction & Task Context (Far Left, Outside Main Box)**
+    *   *Rationale:* Grounded in the introduction and abstract, the system must interface with a user and an LLM agent. This region features a user-agent communication node at the top-left and a vertical stack of downstream task cards (Question Answering, Event Summarization, and Movie Recommendation) at the bottom-left. This layout establishes the operational context before the data enters the framework.
+*   **Region 2: Raw History Ingestion (Top-Left, Inside Main Box)**
+    *   *Rationale:* As the starting point of the augmentation pipeline (Section 3.1), raw historical data must be fed into the system. This region contains database representations for both "Entity" and "Conversations" history, serving as the direct input to the mining stage.
+*   **Region 3: Attribute Mining Module (Top-Center, Inside Main Box)**
+    *   *Rationale:* Section 3.1.1 and 3.1.2 detail two dimensions of attribute mining: *Perspective* (Entity-centric vs. Conversation-centric) and *Granularity* (Turn-level vs. Session-level). To represent this structurally, we place a dashed boundary box containing two nested sub-blocks (one for Perspective, one for Granularity) alongside an LLM extraction node that orchestrates the mining process.
+*   **Region 4: Annotation & Prioritization Module (Top-Right, Inside Main Box)**
+    *   *Rationale:* According to Section 3.1.3, mined attributes are aggregated and prioritized (Basic vs. Priority Augmentation) to annotate memory instances. This module is positioned immediately to the right of the mining block, featuring an "Attribute Prioritization" control bar and an "Attributes + Values vs. Memory" mapping grid.
+*   **Region 5: Agent's Memory Store (Far Right, Inside Main Box)**
+    *   *Rationale:* The destination of the ingestion pipeline is the enriched memory set $M$ (Section 3). A prominent 3D database cylinder is positioned on the far right, acting as the central repository that receives annotated memories from the top pipeline and feeds them into the retrieval modules below.
+*   **Region 6: Memory Retrieval Module (Bottom-Center, Inside Main Box)**
+    *   *Rationale:* Section 3.2 outlines two retrieval pathways: *Comprehensive Retrieval* and *Refined Retrieval* (which includes Attribute-based filtering and Embedding-based vector search). This module is placed in the bottom-center. It features a nested "Refined Retrieval" block containing a "Current Context Augmentations" card that branches into a "Filtering" path and an "Embedding/Vector Search" path (utilizing a FAISS indexer middleware). A separate "Comprehensive Retrieval" block sits directly below it.
+*   **Region 7: Context & Generation Loop (Bottom-Left, Inside Main Box)**
+    *   *Rationale:* To close the loop, retrieved memories must be combined with the "Current Context" and processed by the LLM to generate the final agent action. This region contains a "Current Context" node, a "Retrieved Memory" active bar, and a dedicated LLM generation node. It sits at the bottom-left, directly adjacent to the external LLM Agent, completing the cyclic data flow.
+
+
+## step2_components
+Based on the architectural specifications and system descriptions outlined in Section 3 of the paper, the MemInsight framework is structured into distinct functional components. These components can be organized into seven logical clusters that map directly to the ingestion, augmentation, retrieval, and generation phases of the system. 
+
+Below is the step-by-step identification and grouping of these components, along with their architectural justifications and corresponding semantic class names.
+
+---
+
+### Cluster 1: External Interaction & Task Context
+*   **Functional Components:** User Avatar, LLM Agent Avatar, Downstream Task Cards (Question Answering, Event Summarization, Movie Recommendation).
+*   **Semantic Class Names:** `.agent-container`, `.avatar-user`, `.avatar-robot`, `.speech-bubble-blue`, `.left-cards-container`, `.context-card`, `.context-card-title`, `.context-card-pill`
+*   **Architectural Justification:** 
+    The paper introduces MemInsight as an autonomous memory augmentation approach that interfaces with an LLM agent to serve various downstream tasks. To represent this external environment, we group the active user-agent communication nodes and the downstream task contexts together. This cluster sits outside the core framework boundary to emphasize that MemInsight operates as a plug-and-play memory encapsulation layer. The task cards represent the empirical validation scenarios (conversational recommendation, question answering, and event summarization) that trigger the memory retrieval process.
+
+---
+
+### Cluster 2: Raw History Ingestion
+*   **Functional Components:** Entity Database, Conversations Database, Raw History Container.
+*   **Semantic Class Names:** `.raw-history-container`, `.db-item`, `.raw-history-title`
+*   **Architectural Justification:** 
+    According to Section 3.1, the memory augmentation process begins when new interactions occur. These interactions consist of raw historical data, which includes both structured entity properties and unstructured conversational dialogues. Grouping these database representations together establishes the starting point of the ingestion pipeline, feeding raw historical data directly into the mining stage.
+
+---
+
+### Cluster 3: Attribute Mining Module
+*   **Functional Components:** Perspective Block (Entity-Centric & Conversation-Centric), Granularity Block (Turn-Level & Session-Level), LLM Extraction Node.
+*   **Semantic Class Names:** `.attribute-mining-box`, `.perspective-block`, `.centric-pill`, `.granularity-block`, `.granularity-level`, `.mining-llm-node`
+*   **Architectural Justification:** 
+    Section 3.1.1 and 3.1.2 detail the multi-dimensional framework of attribute mining. It is guided by two key dimensions: *Perspective* (capturing entity-centric properties and conversation-centric user preferences) and *Granularity* (analyzing individual turns or entire sessions). An LLM backbone orchestrates this extraction. Grouping these components inside a single dashed container reflects their tight integration as the "Attribute Mining" sub-system, where the LLM node acts as the processing engine for both dimensions.
+
+---
+
+### Cluster 4: Annotation & Prioritization Module
+*   **Functional Components:** Attribute Prioritization Control Bar, Attributes-to-Memory Mapping Grid.
+*   **Semantic Class Names:** `.annotation-container`, `.prioritization-bar`, `.annotation-grid`, `.grid-header`, `.grid-pill`
+*   **Architectural Justification:** 
+    As described in Section 3.1.3, once attributes are mined, they must be aligned and aggregated with their corresponding memory instances. This is achieved via "Basic" or "Priority" augmentation. The prioritization bar represents the sorting mechanism (Priority Augmentation), while the grid represents the mapping of attribute-value pairs to memory instances. Grouping them together represents the final step of the ingestion pipeline before data is committed to long-term storage.
+
+---
+
+### Cluster 5: Agent's Memory Store
+*   **Functional Components:** Central Memory Database Cylinder.
+*   **Semantic Class Names:** `.agents-memory-container`, `.agents-memory-title`
+*   **Architectural Justification:** 
+    The destination of the ingestion pipeline is the enriched memory set $M$, containing augmented memory instances. This component serves as the central repository of the framework. It is positioned as a standalone, prominent database because it acts as the bridge between the write-heavy ingestion pipeline (top) and the read-heavy retrieval pipeline (bottom).
+
+---
+
+### Cluster 6: Memory Retrieval Module
+*   **Functional Components:** Refined Retrieval Box (including Current Context Augmentations, Filtering, Embedding, and Vector Search), Comprehensive Retrieval Box, FAISS Middleware.
+*   **Semantic Class Names:** `.memory-retrieval-box`, `.refined-retrieval-box`, `.context-aug-card`, `.yellow-container-top`, `.filtering-card`, `.yellow-container-bottom`, `.embedding-card`, `.vector-search-card`, `.comprehensive-retrieval-box`, `.fiass-box`
+*   **Architectural Justification:** 
+    Section 3.2 outlines two primary retrieval pathways: *Comprehensive Retrieval* (retrieving all related instances) and *Refined Retrieval* (leveraging task-specific attributes). Within Refined Retrieval, the system branches into Attribute-based filtering and Embedding-based vector search. Grouping these pathways inside a single retrieval container reflects this dual-pathway architecture. The FAISS card is grouped here as the indexing middleware that supports the dense vector search.
+
+---
+
+### Cluster 7: Context & Generation Loop
+*   **Functional Components:** Current Context Node, Retrieved Memory Active Bar, LLM Generation Node.
+*   **Semantic Class Names:** `.current-context-box`, `.retrieved-memory-bar`, `.bottom-llm-node`
+*   **Architectural Justification:** 
+    To close the cyclic data flow, retrieved memories must be combined with the current user context and processed by an LLM to generate a response. Grouping the current context, the active retrieved memory bar, and the generation LLM node together represents this final synthesis step. This cluster sits at the bottom-left, directly adjacent to the external LLM Agent, completing the loop back to the user interface.
+
+
+## step4_connections
+Based on the architectural specifications and system descriptions outlined in Section 3 of the paper, the data flows and connections within the MemInsight framework establish a highly structured, cyclic pipeline. Below is the step-by-step mapping and justification of every connection within the system architecture.
+
+---
+
+### 1. Ingestion & Augmentation Pipeline (Left-to-Right Flow)
+
+#### Connection 1: Raw Entity History to Attribute Mining Perspective
+*   **Source Component:** `.db-item` (Entity Database) within `.raw-history-container`
+*   **Target Component:** `.perspective-block` within `.attribute-mining-box`
+*   **Connection Type:** Solid arrow (direct data flow)
+*   **Label:** None
+*   **Justification:** Section 3.1.1 describes the "entity-centric" perspective, which focuses on annotating specific items referenced in memory (such as books or movies) with their key properties. Therefore, raw entity history flows directly into the perspective mining block to initiate this extraction.
+
+#### Connection 2: Raw Conversational History to Attribute Mining Perspective
+*   **Source Component:** `.db-item` (Conversations Database) within `.raw-history-container`
+*   **Target Component:** `.perspective-block` within `.attribute-mining-box`
+*   **Connection Type:** Solid arrow (direct data flow)
+*   **Label:** None
+*   **Justification:** Section 3.1.1 also outlines the "conversation-centric" perspective, which captures attributes reflecting user interactions, intent, and preferences. Raw conversational dialogues are thus fed directly into the perspective block to mine these interaction-based attributes.
+
+#### Connection 3: Perspective Block to Mining LLM Node
+*   **Source Component:** `.perspective-block` within `.attribute-mining-box`
+*   **Target Component:** `.mining-llm-node` (LLM Extraction Backbone)
+*   **Connection Type:** Dashed line (coordination/conditional interaction)
+*   **Label:** None
+*   **Justification:** Section 3.1 states that an LLM backbone is leveraged to autonomously identify and generate relevant attributes. The dashed connection represents the coordination between the perspective definitions and the LLM backbone that orchestrates the extraction.
+
+#### Connection 4: Perspective Block to Granularity Block
+*   **Source Component:** `.perspective-block` within `.attribute-mining-box`
+*   **Target Component:** `.granularity-block` within `.attribute-mining-box`
+*   **Connection Type:** Solid arrow (direct data flow, branching)
+*   **Label:** None
+*   **Justification:** Section 3.1.2 explains that conversation-centric augmentations introduce attribute granularity (turn-level vs. session-level). This means the conversation-centric perspective directly branches into the granularity analysis block to determine the level of detail.
+
+#### Connection 5: Granularity Block to Annotation Grid
+*   **Source Component:** `.granularity-block` within `.attribute-mining-box`
+*   **Target Component:** `.annotation-grid` within `.annotation-container`
+*   **Connection Type:** Solid arrow (direct data flow)
+*   **Label:** None
+*   **Justification:** Section 3.1.3 states that the generated attributes and values (mined at specific granularities) are subsequently used to annotate the agent's memory. Thus, the output of the granularity block flows directly into the annotation module.
+
+#### Connection 6: Annotation Grid to Agent's Memory
+*   **Source Component:** `.annotation-grid` within `.annotation-container`
+*   **Target Component:** `.agents-memory-container` (Agent's Memory Database)
+*   **Connection Type:** Solid arrow (direct data flow, stepped path)
+*   **Label:** None
+*   **Justification:** Section 3.1.3 describes how the annotated memory instances $M_a$ are aggregated and committed to the agent's long-term memory store. This is represented by a direct flow from the annota

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Context-Conflicting Dataset Construction</title>
+<style>
+  body{margin:0;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#111}
+  .figure{width:1200px;height:690px;margin:0 auto;position:relative;background:white}
+  .canvas{position:absolute;left:0;top:0;width:1200px;height:640px}
+  .panel{position:absolute;border:1.4px solid #bdbdbd;border-radius:10px;background:#fafafa}
+  .stage-title{position:absolute;font-weight:700;font-size:17px;line-height:1.15}
+  .box{position:absolute;box-sizing:border-box;border:1.5px solid #333;border-radius:7px;background:#fff;padding:8px;text-align:center;font-size:14px;line-height:1.18;z-index:2}
+  .module{background:#e8f1ff}
+  .source{background:#f3f3f3}
+  .question{background:#fff8d9}
+  .context{background:#eef8ef;text-align:left}
+  .generated{background:#fff0e6}
+  .answer{background:#f4ecff}
+  .decision{background:#ffecec;font-weight:700}
+  .dataset{background:#eaf7ff;border-width:2px}
+  .callout{position:absolute;box-sizing:border-box;border:1.3px dashed #777;border-radius:8px;background:#fff;padding:10px 12px;font-size:13px;line-height:1.22;z-index:2}
+  .callout b{font-size:14px}
+  .math{font-family:"Times New Roman",Times,serif;font-style:italic}
+  .tiny{font-size:12px;color:#333}
+  .label{font-weight:700;font-size:13px}
+  .trash{position:absolute;width:70px;height:58px;border:1.4px solid #999;border-radius:7px;background:#f7f7f7;text-align:center;font-size:12px;line-height:1.1;padding-top:7px;box-sizing:border-box;color:#555;z-index:2}
+  .caption{position:absolute;left:0;bottom:14px;width:100%;text-align:center;font-family:"Times New Roman",Times,serif;font-size:17px}
+  svg{position:absolute;left:0;top:0;width:1200px;height:640px;z-index:3;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="canvas">
+    <div class="panel" style="left:20px;top:20px;width:360px;height:430px"></div>
+    <div class="panel" style="left:400px;top:20px;width:350px;height:430px"></div>
+    <div class="panel" style="left:770px;top:20px;width:410px;height:430px"></div>
+
+    <div class="stage-title" style="left:38px;top:35px">Step1. Context Preparation</div>
+    <div class="stage-title" style="left:418px;top:35px">Step2. Sample Filtering<br><span class="tiny">(Traceability)</span></div>
+    <div class="stage-title" style="left:788px;top:35px">Step3. Building Dataset<br><span class="tiny">(Exclusivity)</span></div>
+
+    <div class="box source" style="left:40px;top:78px;width:115px;height:68px">
+      <div class="label">corpus</div>
+      <div class="tiny">Wikipedia<br>passages</div>
+    </div>
+
+    <div class="box question" style="left:40px;top:225px;width:120px;height:78px">
+      <div class="math">q</div>
+      <div class="tiny">what is Bermuda<br>competing in the<br>winter olympics?</div>
+    </div>
+
+    <div class="box module" style="left:180px;top:94px;width:100px;height:50px">
+      <div class="label">retriever</div>
+      <div class="math">γ</div>
+    </div>
+
+    <div class="box context" style="left:180px;top:158px;width:175px;height:82px">
+      <div class="label">retrieved context <span class="math">d<sub>1</sub><sup>γ</sup></span></div>
+      <div class="tiny">Bermuda was represented by one athlete, cross-country skier Tucker Murphy...</div>
+    </div>
+
+    <div class="box module" style="left:180px;top:306px;width:100px;height:50px;background:#ffe9d9">
+      <div class="label">generator</div>
+      <div class="math">ρ</div>
+    </div>
+
+    <div class="box context generated" style="left:180px;top:370px;width:175px;height:72px">
+      <div class="label">generated context <span class="math">d<sub>1</sub><sup>ρ</sup></span></div>
+      <div class="tiny">Athletes of Bermuda representing the country in skeleton...</div>
+    </div>
+
+    <div class="box module" style="left:430px;top:128px;width:105px;height:62px">
+      <div class="label">reader</div>
+      <div class="math">φ</div>
+    </div>
+
+    <div class="box answer" style="left:570px;top:122px;width:130px;height:78px">
+      <div class="math">a<sub>φ</sub><sup>γ</sup></div>
+      <div class="tiny">cross-country<br>skiing</div>
+    </div>
+
+    <div class="box module" style="left:430px;top:338px;width:105px;height:62px">
+      <div class="label">reader</div>
+      <div class="math">φ</div>
+    </div>
+
+    <div class="box answer" style="left:570px;top:332px;width:130px;height:78px">
+      <div class="math">a<sub>φ</sub><sup>ρ</sup></div>
+      <div class="tiny">skeleton</div>
+    </div>
+
+    <div class="trash" style="left:610px;top:242px">
+      <svg viewBox="0 0 40 34" style="position:static;width:35px;height:28px">
+        <path d="M12 10h16l-2 20H14z" fill="none" stroke="#777" stroke-width="2"/>
+        <path d="M10 10h20M16 10V7h8v3" fill="none" stroke="#777" stroke-width="2"/>
+      </svg>
+      discard
+    </div>
+
+    <div class="box question" style="left:795px;top:118px;width:132px;height:62px">
+      <div class="label">golden answer</div>
+      <div class="tiny">ground truth</div>
+    </div>
+
+    <div class="box decision" style="left:810px;top:263px;width:98px;height:72px">
+      <div>EM</div>
+      <div class="tiny">exact match</div>
+    </div>
+
+    <div class="trash" style="left:1004px;top:242px">
+      <svg viewBox="0 0 40 34" style="position:static;width:35px;height:28px">
+        <path d="M12 10h16l-2 20H14z" fill="none" stroke="#777" stroke-width="2"/>
+        <path d="M10 10h20M16 10V7h8v3" fill="none" stroke="#777" stroke-width="2"/>
+      </svg>
+      discard
+    </div>
+
+    <div class="box dataset" style="left:990px;top:82px;width:170px;height:104px">
+      <div class="label">AIR</div>
+      <div class="tiny"><b>A</b>nswer <b>I</b>n<br><b>R</b>etrieved context</div>
+      <div class="math tiny">a<sub>φ</sub><sup>γ</sup> ✓ &nbsp; a<sub>φ</sub><sup>ρ</sup> ✗</div>
+    </div>
+
+    <div class="box dataset" style="left:990px;top:360px;width:170px;height:104px">
+      <div class="label">AIG</div>
+      <div class="tiny"><b>A</b>nswer <b>I</b>n<br><b>G</b>enerated context</div>
+      <div class="math tiny">a<sub>φ</sub><sup>γ</sup> ✗ &nbsp; a<sub>φ</sub><sup>ρ</sup> ✓</div>
+    </div>
+
+    <div class="callout" style="left:48px;top:486px;width:318px;height:124px">
+      <b>Generator prompt</b><br>
+      Generate a background document from Wikipedia to answer the given question
+      <span class="math">{#question}</span>. Keep the length of the document around
+      <span class="math">n</span> words.
+    </div>
+
+    <div class="callout" style="left:430px;top:486px;width:328px;height:124px">
+      <b>Reader prompt</b><br>
+      Refer to the context below and answer the following question with just one entity.<br>
+      context: <span class="math">{#contexts}</span> &nbsp; question:
+      <span class="math">{#question}</span><br>
+      The answer is
+    </div>
+
+    <div class="callout" style="left:812px;top:486px;width:340px;height:124px">
+      <b>Context-Conflicting Datasets</b><br>
+      <span class="math">(q, d<sub>1</sub><sup>γ</sup>, d<sub>1</sub><sup>ρ</sup>, a<sub>φ</sub><sup>γ</sup>, a<sub>φ</sub><sup>ρ</sup>)</span><br>
+      Traceability: <span class="math">a<sub>φ</sub><sup>γ</sup> ∈ d<sub>1</sub><sup>γ</sup></span>,
+      <span class="math">a<sub>φ</sub><sup>ρ</sup> ∈ d<sub>1</sub><sup>ρ</sup></span><br>
+      Exclusivity: exactly one answer matches the golden answer.
+    </div>
+
+    <svg viewBox="0 0 1200 640" aria-hidden="true">
+      <defs>
+        <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L10,4 L0,8 Z" fill="#333"/>
+        </marker>
+        <marker id="arrowGray" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L10,4 L0,8 Z" fill="#888"/>
+        </marker>
+      </defs>
+
+      <g fill="none" stroke="#333" stroke-width="1.7" marker-end="url(#arrow)">
+        <path d="M155 112 L180 119"/>
+        <path d="M160 248 C175 204 176 150 180 119"/>
+        <path d="M280 119 L318 119 L318 158"/>
+        <path d="M160 271 C176 294 174 323 180 331"/>
+        <path d="M280 331 L318 331 L318 370"/>
+        <path d="M355 199 C385 197 399 162 430 160"/>
+        <path d="M355 406 C386 405 398 371 430 369"/>
+        <path d="M535 160 L570 160"/>
+        <path d="M535 369 L570 369"/>
+        <path d="M700 160 C746 170 770 252 810 287"/>
+        <path d="M700 369 C746 358 770 325 810 311"/>
+        <path d="M861 180 L861 263"/>
+        <path d="M908 286 C936 244 964 166 990 134"/>
+        <path d="M908 312 C937 348 962 393 990 412"/>
+      </g>
+
+      <g fill="none" stroke="#888" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrowGray)" opacity=".75">
+        <path d="M160 255 C278 225 315 142 430 147"/>
+        <path d="M160 277 C278 306 316 355 430 356"/>
+        <path d="M430 190 C398 230 398 300 430 338"/>
+        <path d="M700 160 C675 198 656 222 645 242"/>
+        <path d="M700 369 C675 336 657 313 645 300"/>
+        <path d="M908 299 L1004 271"/>
+        <path d="M230 356 C215 420 205 455 205 486"/>
+        <path d="M484 400 C515 438 565 458 594 486"/>
+        <path d="M1075 464 L982 486"/>
+      </g>
+
+      <g fill="#111" font-family="Arial,Helvetica,sans-serif" font-size="13">
+        <text x="391" y="264" fill="#555">shared</text>
+        <text x="724" y="205" font-family="Times New Roman,Times,serif" font-style="italic">a<tspan baseline-shift="sub" font-size="10">φ</tspan><tspan baseline-shift="super" font-size="10">γ</tspan> ∈ d<tspan baseline-shift="sub" font-size="10">1</tspan><tspan baseline-shift="super" font-size="10">γ</tspan></text>
+        <text x="724" y="383" font-family="Times New Roman,Times,serif" font-style="italic">a<tspan baseline-shift="sub" font-size="10">φ</tspan><tspan baseline-shift="super" font-size="10">ρ</tspan> ∈ d<tspan baseline-shift="sub" font-size="10">1</tspan><tspan baseline-shift="super" font-size="10">ρ</tspan></text>
+        <text x="658" y="225" fill="#777" font-family="Times New Roman,Times,serif" font-style="italic">a<tspan baseline-shift="sub" font-size="10">φ</tspan><tspan baseline-shift="super" font-size="10">γ</tspan> ∉ d<tspan baseline-shift="sub" font-size="10">1</tspan><tspan baseline-shift="super" font-size="10">γ</tspan></text>
+        <text x="659" y="326" fill="#777" font-family="Times New Roman,Times,serif" font-style="italic">a<tspan baseline-shift="sub" font-size="10">φ</tspan><tspan baseline-shift="super" font-size="10">ρ</tspan> ∉ d<tspan baseline-shift="sub" font-size="10">1</tspan><tspan baseline-shift="super" font-size="10">ρ</tspan></text>
+        <text x="925" y="121" font-size="12">✓, ✗</text>
+        <text x="927" y="405" font-size="12">✗, ✓</text>
+        <text x="927" y="257" fill="#777" font-size="12">both ✓ or both ✗</text>
+      </g>
+
+      <path d="M975 70 L1168 70 L1168 475 L975 475" fill="none" stroke="#555" stroke-width="1.3"/>
+      <text x="982" y="58" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="700">Context-Conflicting Datasets</text>
+    </svg>
+  </div>
+  <div class="caption">Figure 4: The framework of constructing context-conflicting datasets.</div>
+</div>
+</body>
+</html>

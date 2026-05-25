@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MeLLo: Memory-based Editing for LLMs</title>
+  <style>
+    html, body { margin: 0; background: #f3f5f8; font-family: Arial, Helvetica, sans-serif; }
+    .wrap { width: min(1200px, 100vw); margin: 0 auto; padding: 10px; box-sizing: border-box; }
+    svg { width: 100%; height: auto; display: block; background: #fbfdff; border-radius: 18px; }
+    .outer { fill: #ffffff; stroke: #1f2937; stroke-width: 2.2; }
+    .title-pill { fill: #ffffff; stroke: #1f2937; stroke-width: 1.8; }
+    .title { font-size: 22px; font-weight: 700; fill: #111827; }
+    .region { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.4; stroke-dasharray: 6 5; }
+    .region.offline { fill: #fff8ed; }
+    .region.infer { fill: #f2f8ff; }
+    .section { font-size: 15px; font-weight: 800; letter-spacing: .7px; fill: #334155; }
+    .box { fill: #ffffff; stroke: #334155; stroke-width: 1.7; filter: url(#shadow); }
+    .box.memory { fill: #fffaf0; stroke: #b45309; }
+    .box.model { fill: #f8fbff; stroke: #2563eb; }
+    .box.check { fill: #f7f5ff; stroke: #6d28d9; }
+    .box.update { fill: #ecfdf5; stroke: #059669; }
+    .box.keep { fill: #f8fafc; stroke: #475569; }
+    .box.final { fill: #fff7ed; stroke: #ea580c; }
+    .box-title { font-size: 15px; font-weight: 700; fill: #111827; }
+    .box-sub { font-size: 13px; fill: #475569; }
+    .small { font-size: 12px; fill: #475569; }
+    .edge { fill: none; stroke: #475569; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; marker-end: url(#arrow-gray); }
+    .edge.memory-q { stroke: #2563eb; marker-end: url(#arrow-blue); }
+    .edge.memory-r { stroke: #059669; marker-end: url(#arrow-green); }
+    .edge.loop { stroke: #7c3aed; stroke-width: 2; stroke-dasharray: 7 6; marker-end: url(#arrow-purple); }
+    .edge-label { font-size: 12px; font-weight: 700; fill: #334155; }
+    .yes { fill: #059669; font-weight: 700; }
+    .no { fill: #475569; font-weight: 700; }
+    .label-bg { fill: #fbfdff; stroke: #e2e8f0; stroke-width: .8; rx: 7; }
+    .badge { fill: #e0f2fe; stroke: #0284c7; stroke-width: 1; }
+    .badge-text { font-size: 11px; font-weight: 800; fill: #075985; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+<svg viewBox="0 0 1200 900" role="img" aria-label="MeLLo memory-based editing for large language models scientific workflow diagram">
+  <defs>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0f172a" flood-opacity=".14"/>
+    </filter>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#059669"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#7c3aed"/>
+    </marker>
+  </defs>
+
+  <rect x="25" y="25" width="1150" height="860" rx="18" class="outer"/>
+  <rect x="338" y="15" width="524" height="40" rx="18" class="title-pill"/>
+  <text x="600" y="42" text-anchor="middle" class="title">MeLLo: Memory-based Editing for LLMs</text>
+
+  <rect x="60" y="82" width="1090" height="152" rx="14" class="region offline"/>
+  <rect x="60" y="250" width="1090" height="620" rx="14" class="region infer"/>
+  <text x="80" y="108" class="section">OFFLINE EDIT MEMORY</text>
+  <text x="80" y="276" class="section">INFERENCE</text>
+
+  <!-- loop arrow behind main boxes -->
+  <path d="M887 837 L887 826 L1140 826 L1140 245 L635 245 L635 267" class="edge loop"/>
+  <rect x="1047" y="358" width="64" height="22" class="label-bg"/>
+  <text x="1079" y="374" text-anchor="middle" class="edge-label" fill="#7c3aed">loop</text>
+
+  <!-- OFFLINE MEMORY PIPELINE -->
+  <rect x="80" y="128" width="155" height="70" rx="9" class="box memory"/>
+  <text x="157.5" y="160" text-anchor="middle" class="box-title">Edited facts</text>
+
+  <rect x="350" y="116" width="215" height="92" rx="9" class="box memory"/>
+  <text x="457.5" y="150" text-anchor="middle" class="box-title">Edit statements</text>
+  <text x="457.5" y="176" text-anchor="middle" class="box-sub">“X is Y” facts</text>
+
+  <rect x="850" y="116" width="210" height="92" rx="9" class="box memory"/>
+  <text x="955" y="150" text-anchor="middle" class="box-title">Retrieval index</text>
+  <text x="955" y="176" text-anchor="middle" class="box-sub">explicit memory</text>
+
+  <path d="M235 163 L350 163" class="edge"/>
+  <rect x="271" y="139" width="72" height="22" class="label-bg"/>
+  <text x="307" y="155" text-anchor="middle" class="edge-label">templates</text>
+
+  <path d="M565 163 L850 163" class="edge"/>
+  <rect x="640" y="139" width="142" height="22" class="label-bg"/>
+  <text x="711" y="155" text-anchor="middle" class="edge-label">Contriever embed</text>
+
+  <path d="M955 208 L955 238" class="edge memory-r"/>
+  <text x="970" y="231" class="edge-label" fill="#059669">retrieve</text>
+
+  <!-- INFERENCE MAIN FLOW -->
+  <rect x="80" y="286" width="220" height="78" rx="10" class="box"/>
+  <text x="190" y="330" text-anchor="middle" class="box-title">Multi-hop question</text>
+
+  <rect x="505" y="267" width="260" height="92" rx="10" class="box"/>
+  <text x="635" y="304" text-anchor="middle" class="box-title">Subquestion q_t</text>
+  <text x="635" y="331" text-anchor="middle" class="box-sub">e.g., spouse of ...?</text>
+
+  <path d="M300 325 L505 313" class="edge"/>
+  <rect x="330" y="290" width="154" height="22" class="label-bg"/>
+  <text x="407" y="306" text-anchor="middle" class="edge-label">decompose iteratively</text>
+
+  <rect x="505" y="395" width="260" height="88" rx="10" class="box model"/>
+  <text x="635" y="431" text-anchor="middle" class="box-title">Frozen base LLM</text>
+  <text x="635" y="458" text-anchor="middle" class="box-sub">tentative answer a_t</text>
+  <path d="M635 359 L635 395" class="edge"/>
+
+  <!-- Retrieval query and returned memory fact -->
+  <path d="M765 313 L818 313 L818 238 L955 238" class="edge memory-q"/>
+  <rect x="802" y="286" width="140" height="22" class="label-bg"/>
+  <text x="872" y="302" text-anchor="middle" class="edge-label" fill="#2563eb">query=subquestion</text>
+
+  <path d="M1010 208 L1010 500 L850 515" class="edge memory-r"/>
+  <rect x="1019" y="340" width="112" height="36" class="label-bg"/>
+  <text x="1075" y="354" text-anchor="middle" class="edge-label" fill="#059669">retrieved</text>
+  <text x="1075" y="369" text-anchor="middle" class="edge-label" fill="#059669">edit fact</text>
+
+  <rect x="340" y="515" width="560" height="88" rx="12" class="box check"/>
+  <text x="620" y="549" text-anchor="middle" class="box-title">Self-check with retrieved edit fact</text>
+  <text x="620" y="576" text-anchor="middle" class="box-sub">“Does memory fact contradict tentative answer?”</text>
+  <path d="M635 483 L635 515" class="edge"/>
+
+  <!-- Decision branches -->
+  <rect x="350" y="638" width="245" height="76" rx="10" class="box update"/>
+  <text x="472.5" y="668" text-anchor="middle" class="box-title">Update intermediate</text>
+  <text x="472.5" y="692" text-anchor="middle" class="box-sub">answer using edit fact</text>
+
+  <rect x="680" y="638" width="245" height="76" rx="10" class="box keep"/>
+  <text x="802.5" y="668" text-anchor="middle" class="box-title">Keep tentative answer</text>
+  <text x="802.5" y="692" text-anchor="middle" class="box-sub">unchanged</text>
+
+  <path d="M488 603 L488 638" class="edge"/>
+  <text x="504" y="624" class="small yes">yes</text>
+  <path d="M765 603 L765 638" class="edge"/>
+  <text x="781" y="624" class="small no">no</text>
+
+  <rect x="510" y="750" width="260" height="60" rx="10" class="box update"/>
+  <text x="640" y="786" text-anchor="middle" class="box-title">Accepted answer a′_t</text>
+
+  <path d="M472.5 714 L472.5 733 L602 733 L602 750" class="edge"/>
+  <path d="M802.5 714 L802.5 733 L678 733 L678 750" class="edge"/>
+
+  <rect x="825" y="746" width="300" height="68" rx="10" class="box final"/>
+  <text x="975" y="786" text-anchor="middle" class="box-title">Next subquestion or final response?</text>
+  <path d="M770 780 L825 780" class="edge"/>
+
+  <rect x="805" y="837" width="165" height="42" rx="9" class="box model"/>
+  <text x="887.5" y="863" text-anchor="middle" class="box-title">Generate q_t+1</text>
+
+  <rect x="1000" y="837" width="145" height="42" rx="9" class="box final"/>
+  <text x="1072.5" y="863" text-anchor="middle" class="box-title">Final answer</text>
+
+  <path d="M914 814 L887.5 837" class="edge"/>
+  <text x="887" y="831" text-anchor="middle" class="small">next</text>
+  <path d="M1035 814 L1072.5 837" class="edge"/>
+  <text x="1062" y="831" text-anchor="middle" class="small">final</text>
+
+  <!-- Small visual badges for the core stages -->
+  <circle cx="88" cy="92" r="11" class="badge"/>
+  <text x="88" y="96" text-anchor="middle" class="badge-text">1</text>
+  <circle cx="88" cy="260" r="11" class="badge"/>
+  <text x="88" y="264" text-anchor="middle" class="badge-text">2</text>
+</svg>
+</div>
+</body>
+</html>

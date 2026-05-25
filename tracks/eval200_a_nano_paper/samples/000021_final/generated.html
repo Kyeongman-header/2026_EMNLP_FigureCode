@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Finding the K-best Trees and Dependency Trees</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 40px 20px;
+      background-color: #ffffff;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #000000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 1240px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .title {
+      font-size: 26px;
+      font-weight: 800;
+      margin-bottom: 30px;
+      text-align: center;
+      letter-spacing: -0.5px;
+    }
+
+    .columns-wrapper {
+      position: relative;
+      display: flex;
+      gap: 40px;
+      width: 1200px;
+      height: 780px;
+    }
+
+    /* Card styling */
+    .card {
+      position: relative;
+      border: 1.5px solid #a6a6a6;
+      border-radius: 12px;
+      background-color: #ffffff;
+      padding: 20px 15px;
+      box-sizing: border-box;
+      height: 100%;
+    }
+
+    #col1 {
+      width: 360px;
+    }
+
+    #col2 {
+      width: 390px;
+    }
+
+    #col3 {
+      width: 370px;
+    }
+
+    /* Card Headers */
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 15px;
+    }
+
+    .header-title {
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.3px;
+    }
+
+    .header-sub {
+      font-size: 13.5px;
+      font-weight: normal;
+      color: #333333;
+    }
+
+    /* Box styles */
+    .box {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      text-align: center;
+      padding: 4px 10px;
+    }
+
+    .gray-box {
+      background-color: #d9d9d9;
+      border: 1.5px solid #404040;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 13.5px;
+    }
+
+    .blue-box {
+      background-color: #dce6f1;
+      border: 1.5px solid #305496;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .orange-box {
+      background-color: #fce4d6;
+      border: 1.5px solid #c65911;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 13px;
+    }
+
+    /* Diamond Styles */
+    .diamond-container {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+
+    .diamond-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .diamond-text {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: bold;
+      line-height: 1.25;
+    }
+
+    /* Sub-containers styled like loop/sub-flow */
+    .sub-flow-container {
+      position: absolute;
+      border: 1.2px solid #7f7f7f;
+      border-radius: 10px;
+      background-color: #f2f2f2;
+      box-sizing: border-box;
+    }
+
+    .sub-flow-title {
+      font-size: 13.5px;
+      font-weight: bold;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    /* Labels */
+    .label {
+      position: absolute;
+      font-size: 11.5px;
+      line-height: 1.25;
+      pointer-events: none;
+      color: #000000;
+    }
+
+    .bold-label {
+      font-weight: bold;
+    }
+
+    /* Footer Box */
+    .footer-box {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 62px;
+      border-top: 1.5px solid #a6a6a6;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 12.5px;
+      line-height: 1.4;
+      background-color: #ffffff;
+      border-bottom-left-radius: 10px;
+      border-bottom-right-radius: 10px;
+    }
+
+    /* Global SVG overlay for precise connectors */
+    .global-connections {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1200px;
+      height: 780px;
+      pointer-events: none;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="title">
+    Finding the <i>K</i>-best Trees and Dependency Trees (<i>G</i><sup>[1]</sup> to <i>G</i><sup>[<i>K</i>]</sup>)
+  </div>
+
+  <div class="columns-wrapper">
+
+    <!-- COLUMN 1 -->
+    <div class="card" id="col1">
+      <div class="card-header">
+        <div class="header-title">1. Finding the Best Tree (<i>G</i><sup>[1]</sup>)</div>
+        <div class="header-sub">(Fig. 3)</div>
+      </div>
+
+      <!-- Graph G -->
+      <div class="box gray-box" style="top: 55px; left: 120px; width: 120px; height: 36px;">
+        Graph <i>G</i>
+      </div>
+
+      <!-- Greedy Graph -->
+      <div class="box blue-box" style="top: 115px; left: 45px; width: 270px; height: 50px;">
+        <div><b>Greedy Graph [−(<i>A</i>)] <i>G</i></b></div>
+        <div style="font-size: 11.5px;">(Highest weighted incoming edges)</div>
+      </div>
+
+      <!-- Diamond 1 -->
+      <div class="diamond-container" style="top: 189px; left: 95px; width: 170px; height: 85px;">
+        <svg class="diamond-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <polygon points="50,2 98,50 50,98 2,50" fill="#fce4d6" stroke="#c65911" stroke-width="1.5"/>
+        </svg>
+        <div class="diamond-text">Critical<br>Cycle <i>C</i>?</div>
+      </div>
+
+      <!-- Graph Contraction -->
+      <div class="box blue-box" style="top: 304px; left: 75px; width: 210px; height: 36px; font-weight: bold;">
+        Graph Contraction <i>G</i>/<i>C</i>
+      </div>
+
+      <!-- opt_G/C -->
+      <div class="box orange-box" style="top: 364px; left: 125px; width: 110px; height: 36px;">
+        opt<sub><i>G/C</i></sub> −
+      </div>
+
+      <!-- Expand Cycle -->
+      <div class="box blue-box" style="top: 424px; left: 95px; width: 170px; height: 36px; font-weight: bold;">
+        Expand Cycle [❖] <i>C</i>
+      </div>
+
+      <!-- Diamond 2 -->
+      <div class="diamond-container" style="top: 484px; left: 75px; width: 210px; height: 85px;">
+        <svg class="diamond-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <polygon points="50,2 98,50 50,98 2,50" fill="#fce4d6" stroke="#c65911" stroke-width="1.5"/>
+        </svg>
+        <div class="diamond-text">Dependency Tree<br>Required?</div>
+      </div>
+
+      <!-- constrain([G]) -->
+      <div class="box blue-box" style="top: 590px; left: 15px; width: 140px; height: 54px; font-weight: bold;">
+        <div>constrain([<i>G</i>])</div>
+        <div style="font-weight: normal; font-size: 11px; margin-top: 2px;">(Remove excess<br>root edges)</div>
+      </div>
+
+      <!-- G[(1)] -->
+      <div class="box gray-box" style="top: 610px; left: 255px; width: 90px; height: 36px;">
+        <i>G</i><sup>[(1)]</sup>
+      </div>
+
+      <!-- G[[1]] -->
+      <div class="box gray-box" style="top: 665px; left: 40px; width: 90px; height: 36px;">
+        <i>G</i><sup>[[1]]</sup>
+      </div>
+
+      <!-- Column 1 Labels -->
+      <div class="label" style="top: 202px; left: 18px; width: 75px; text-align: right;">
+        Based on<br>Zmigrod et al.<br>(2020)
+      </div>
+      <div class="label bold-label" style="top: 278px; left: 195px;">
+        Yes (Recursive)
+      </div>
+      <div class="label" style="top: 373px; left: 60px; width: 60px; text-align: right;">
+        Recursive
+      </div>
+      <div class="label bold-label" style="top: 504px; left: 46px;">
+        Yes
+      </div>
+      <div class="label bold-label" style="top: 504px; left: 304px;">
+        No
+      </div>
+
+      <!-- Column 1 Footer -->
+      <div class="footer-box">
+        <div style="font-weight: bold; font-size: 13.5px; margin-bottom: 2px;">Runtime <i>O</i>(<i>N</i><sup>2</sup>)</div>
+        <div style="font-size: 11.5px; color: #111111;">(Tarjan, 1977; Gabow and Tarjan, 1984)</div>
+      </div>
+    </div>
+
+
+    <!-- COLUMN 2 -->
+    <div class="card" id="col2">
+      <div class="card-header" style="flex-direction: column; align-items: flex-start; margin-bottom: 15px;">
+        <div class="header-title">2. Finding the Second Best Tree</div>
+        <div class="header-sub" style="margin-top: 2px; font-weight: bold; font-size: 14px;">(<i>G</i><sup>[2]</sup>) <span style="font-weight: normal; font-size: 13.5px; margin-left: 2px;">(Fig. 5, Thm 1)</span></div>
+      </div>
+
+      <!-- Graph G and G[1] inputs -->
+      <div class="box gray-box" style="top: 55px; left: 75px; width: 110px; height: 36px;">
+        Graph <i>G</i>
+      </div>
+      <div class="box gray-box" style="top: 55px; left: 215px; width: 90px; height: 36px;">
+        <i>G</i><sup>[1]</sup>
+      </div>
+
+      <!-- Calculate b & r -->
+      <div class="box blue-box" style="top: 115px; left: 35px; width: 320px; height: 50px;">
+        <div><b>Calculate <i>b</i> (<i>G, e, d</i>) &amp; <i>r</i> (<i>G, e, d<sub>i</sub></i>)</b></div>
+        <div style="font-size: 11.5px;">(Blue &amp; Red edges)</div>
+      </div>
+
+      <!-- Sub-flow Container (Determine Best Edge) -->
+      <div class="sub-flow-container" style="top: 205px; left: 20px; width: 350px; height: 290px;">
+        <div class="sub-flow-title">
+          Determine Best Edge to Delete<br>
+          <span style="font-style: italic; font-weight: normal;">e</span> (using <span style="font-style: italic; font-weight: normal;">next</span>(<i>G</i>))
+        </div>
+
+        <!-- Diamond 3 inside Sub-flow -->
+        <div class="diamond-container" style="top: 60px; left: 95px; width: 160px; height: 80px;">
+          <svg class="diamond-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <polygon points="50,2 98,50 50,98 2,50" fill="#fce4d6" stroke="#c65911" stroke-width="1.5"/>
+          </svg>
+          <div class="diamond-text">Critical<br>Cycle <i>C</i>?</div>
+        </div>
+
+        <!-- next G/C inside Sub-flow -->
+        <div class="box orange-box" style="top: 165px; left: 20px; width: 110px; height: 36px;">
+          next <i>G/C</i>
+        </div>
+
+        <!-- Minimize w_G,d' inside Sub-flow -->
+        <div class="box orange-box" style="top: 225px; left: 15px; width: 120px; height: 52px; font-weight: normal; line-height: 1.3;">
+          Minimize<br><b><i>w<sub>G,d'</sub>(e')</i></b>
+        </div>
+
+        <!-- Minimize w_G inside Sub-flow -->
+        <div class="box orange-box" style="top: 165px; left: 215px; width: 120px; height: 52px; font-weight: normal; line-height: 1.3;">
+          Minimize<br><b><i>w<sub>G</sub>(e)</i></b>
+        </div>
+
+        <!-- Sub-flow Labels -->
+        <div class="label bold-label" style="top: 80px; left: 10px; width: 80px; text-align: right;">
+          Yes<br>(Recursive)
+        </div>
+        <div class="label bold-label" style="top: 80px; left: 260px; width: 80px; text-align: left;">
+          No<br>(Base Case)
+        </div>
+      </div>
+
+      <!-- Edge Exclusion -->
+      <div class="box blue-box" style="top: 535px; left: 120px; width: 150px; height: 52px; line-height: 1.3;">
+        <b>Edge Exclusion</b><br><b><i>G − e</i></b>
+      </div>
+
+      <!-- G[2] Result -->
+      <div class="box orange-box" style="top: 625px; left: 90px; width: 210px; height: 36px; background-color: #ffffff; border-color: #404040;">
+        <i>G</i><sup>[2]</sup> = (<i>G − e</i>)<sup>([1])</sup>
+      </div>
+
+      <!-- Label 'e' above Edge Exclusion -->
+      <div class="label bold-label" style="top: 511px; left: 202px; font-size: 13.5px; font-style: italic;">
+        e
+      </div>
+    </div>
+
+
+    <!-- COLUMN 3 -->
+    <div class="card" id="col3">
+      <div class="card-header" style="flex-direction: column; align-items: flex-start; margin-bottom: 15px;">
+        <div class="header-title">3. Finding the <i>K</i>th Best Tree</div>
+        <div class="header-sub" style="margin-top: 2px; font-weight: bold; font-size: 14px;">(<i>G</i><sup>[<i>K</i>]</sup>) <span style="font-weight: normal; font-size: 13.5px; margin-left: 2px;">(Fig. 7)</span></div>
+      </div>
+
+      <!-- G[1] input -->
+      <div class="box gray-box" style="top: 55px; left: 140px; width: 90px; height: 36px;">
+        <i>G</i><sup>[1]</sup>
+      </div>
+
+      <!-- Initialize PQ -->
+      <div class="box blue-box" style="top: 115px; left: 65px; width: 240px; height: 36px; font-weight: bold;">
+        Initialize Priority Queue <i>Q</i>
+      </div>
+
+      <!-- Loop Container -->
+      <div class="sub-flow-container" style="top: 185px; left: 20px; width: 330px; height: 395px;">
+        <div class="sub-flow-title">
+          Loop for <i>k</i> = 2 , ... , <i>K</i>
+        </div>
+
+        <!-- Pop best candidate -->
+        <div class="box blue-box" style="top: 55px; left: 60px; width: 210px; height: 52px; line-height: 1.35;">
+          Pop best candidate:<br>
+          <b>&langle;<i>w, e, G</i>&rangle; from <i>Q</i></b>
+        </div>
+
+        <!-- G[k] -->
+        <div class="box gray-box" style="top: 145px; left: 120px; width: 90px; height: 36px;">
+          <i>G</i><sup>[<i>k</i>]</sup>
+        </div>
+
+        <!-- Call next(G-e) -->
+        <div class="box blue-box" style="top: 215px; left: 60px; width: 210px; height: 68px; line-height: 1.3;">
+          <div>Call <i>next</i>(<i>G − e</i>)</div>
+          <div style="font-size: 11px; margin-top: 3px; font-weight: normal; color: #111111;">
+            Generate new candidate and push it to <i>Q</i>
+          </div>
+        </div>
+
+        <!-- Call next(Gx+e) -->
+        <div class="box blue-box" style="top: 315px; left: 60px; width: 210px; height: 68px; line-height: 1.3;">
+          <div>Call <i>next</i>(<i>G<sub>x</sub> + e</i>)</div>
+          <div style="font-size: 11px; margin-top: 3px; font-weight: normal; color: #111111;">
+            Generate new candidate and push it to <i>Q</i>
+          </div>
+        </div>
+      </div>
+
+      <!-- K-best trees result -->
+      <div class="box gray-box" style="top: 625px; left: 80px; width: 210px; height: 52px; line-height: 1.35; border-width: 1.5px;">
+        <div style="font-weight: 800; font-size: 14px; letter-spacing: -0.2px;"><i>K</i>-best trees:</div>
+        <div style="font-size: 13px;"><i>G</i><sup>[(1)]</sup> , ... , <i>G</i> <sup>([<i>K</i>])</sup></div>
+      </div>
+    </div>
+
+    <!-- GLOBAL CONNECTIONS SVG OVERLAY -->
+    <svg class="global-connections">
+      <defs>
+        <!-- Perfect crisp arrow head -->
+        <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1.5 L 7 5 L 1 8.5 z" fill="#000000" stroke="#000000" stroke-width="1" stroke-linejoin="miter"/>
+        </marker>
+      </defs>
+
+      <!-- COLUMN 1 INNER LINES -->
+      <!-- Box 1 -> Box 2 -->
+      <path d="M 180 91 L 180 114" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Box 2 -> Diamond 1 -->
+      <path d="M 180 165 L 180 188" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Diamond 1 -> Box 3 -->
+      <path d="M 180 274 L 180 303" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Box 3 -> Box 4 -->
+      <path d="M 180 340 L 180 363" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Box 4 -> Box 5 -->
+      <path d="M 180 400 L 180 423" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Box 5 -> Diamond 2 -->
+      <path d="M 180 460 L 180 483" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Diamond 1 Bypass (Right and down to Box 4) -->
+      <path d="M 265 231.5 L 330 231.5 L 330 382 L 236 382" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Diamond 2 Left Branch (Yes) -->
+      <path d="M 75 526.5 L 45 526.5 L 45 589" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Diamond 2 Right Branch (No) -->
+      <path d="M 285 526.5 L 300 526.5 L 300 609" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Box 6 -> Box 8 -->
+      <path d="M 85 644 L 85 664" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+
+
+      <!-- COLUMN 2 INNER LINES -->
+      <!-- Input G -> Box 2 -->
+      <path d="M 530 91 L 530 114" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Input G[1] -> Box 2 -->
+      <path d="M 660 91 L 660 114" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Box 2 -> Sub-flow Container -->
+      <path d="M 595 165 L 595 204" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Sub-flow Header -> Diamond 3 -->
+      <path d="M 595 245 L 595 264" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Diamond 3 Left Branch (Yes) -->
+      <path d="M 515 305 L 495 305 L 495 369" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Diamond 3 Right Branch (No) -->
+      <path d="M 675 305 L 695 305 L 695 369" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Box 4 -> Box 5 -->
+      <path d="M 495 406 L 495 429" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Box 5 -> Box 7 (Left Merge Path) -->
+      <path d="M 495 482 L 495 510 L 595 510 L 595 534" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Box 6 -> Box 7 (Right Merge Path) -->
+      <path d="M 695 422 L 695 510 L 595 510" stroke="#000" stroke-width="1.5" fill="none"/>
+      <!-- Box 7 -> Box 8 -->
+      <path d="M 595 587 L 595 624" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+
+
+      <!-- COLUMN 3 INNER LINES -->
+      <!-- Input G[1] -> PQ -->
+      <path d="M 1015 91 L 1015 114" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- PQ -> Loop Container -->
+      <path d="M 1015 151 L 1015 184" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Loop Header -> Box 3 -->
+      <path d="M 1015 220 L 1015 239" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Box 3 -> Box 4 -->
+      <path d="M 1015 292 L 1015 329" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Box 4 -> Box 5 -->
+      <path d="M 1015 366 L 1015 399" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Box 5 -> Box 6 -->
+      <path d="M 1015 468 L 1015 499" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Loop Connector (Box 6 back to Box 3) -->
+      <path d="M 1015 568 L 1015 575 L 865 575 L 865 266 L 909 266" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+      <!-- Loop Container exit -> Box 7 -->
+      <path d="M 1015 580 L 1015 624" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+
+
+      <!-- CROSS-COLUMN INTER-CONNECTIONS -->
+      <!-- Connection A: Column 1 (G[(1)]) to Column 2 (Calculate b & r) -->
+      <path d="M 345 628 L 380 628 L 380 140 L 434 140" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+
+      <!-- Connection B Line 1: Column 2 (G[2] result) to Column 3 (Initialize PQ) -->
+      <path d="M 700 643 L 790 643 L 790 133 L 894 133" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" fill="none"/>
+
+      <!-- Connection B Line 2: Column 2 (Subflow Box 6 Branch) to Column 3 (Initialize PQ) -->
+      <path d="M 695 460 L 790 460" stroke="#000" stroke-width="1.5" fill="none"/>
+    </svg>
+
+    <!-- Cross-Column Labels (placed in gap area) -->
+    <div class="label" style="top: 535px; left: 705px; width: 110px; line-height: 1.3; font-size: 11.5px;">
+      Candidate<br>&amp; Weight<br>for Queue
+    </div>
+
+  </div>
+
+</body>
+</html>

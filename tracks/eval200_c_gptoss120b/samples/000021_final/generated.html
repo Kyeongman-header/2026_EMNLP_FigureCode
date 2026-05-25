@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Methodology Figure</title>
+<style>
+  body { margin:0; padding:0; background:#FFFFFF; font-family:'Roboto',sans-serif; }
+  .canvas { position:relative; width:1200px; height:800px; overflow:auto; max-width:100%; margin:auto; box-shadow:0 2px 6px rgba(0,0,0,0.1); }
+  .zones { display:flex; flex-direction:row; width:100%; height:100%; }
+  .zone { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; position:relative; }
+  .prompt-zone { flex:0 0 300px; }
+  .llm-zone { flex:0 0 600px; }
+  .metric-zone { flex:0 0 300px; }
+  .box { width:260px; height:120px; background:#FFFFFF; border:2px solid #CCCCCC; border-radius:8px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 4px rgba(0,0,0,0.1); margin-top:40px; }
+  .box:first-child { margin-top:100px; }
+  .box.substituted { margin-top:20px; }
+  .substitution-module { position:absolute; top:80px; left:20px; width:260px; height:120px; border:2px dashed #7ED321; border-radius:6px; pointer-events:none; }
+  .layer-stack { display:flex; flex-direction:column; gap:10px; margin-top:100px; }
+  .layer { width:560px; height:40px; background:#F0F0F0; border:1px solid #D8D8D8; border-radius:4px; box-shadow:0 1px 2px rgba(0,0,0,0.05); }
+  .layer.highlight { border:3px solid #F5A623; box-shadow:0 0 8px rgba(245,166,35,0.6); }
+  .metric-box { width:200px; height:80px; background:#FAFAFA; border:1px solid #E0E0E0; border-radius:6px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+  .dist-box { width:200px; height:80px; background:#FAFAFA; border:1px solid #E0E0E0; border-radius:6px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+  .cross-entropy { width:220px; height:100px; background:linear-gradient(to bottom,#F8E71C,#F5A623); border:2px solid #D8D8D8; border-radius:8px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+  .cnstscore { width:180px; height:70px; background:#FFFFFF; border:1px solid #9B9B9B; border-radius:6px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+  .final-box { width:300px; height:120px; background:#E0F7FA; border:2px solid #00BCD4; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 2px 4px rgba(0,0,0,0.1); position:absolute; left:900px; top:620px; }
+  .gradient-icon { width:12px; height:12px; fill:#F5A623; }
+  .gauge { position:absolute; }
+  svg { position:absolute; top:0; left:0; width:1200px; height:800px; pointer-events:none; }
+  .arrow { fill:none; marker-end:url(#arrowhead); }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="zones">
+    <!-- Prompt Construction Zone -->
+    <div class="zone prompt-zone">
+      <div class="substitution-module"></div>
+      <div class="box" id="box-t2h">τ₂H (two‑hop)</div>
+      <div class="box" id="box-t1h">τ₁H (one‑hop)</div>
+      <div class="box substituted" id="box-t2h-prime">τ₂H′ (altered two‑hop)</div>
+    </div>
+
+    <!-- LLM Internal Processing Zone -->
+    <div class="zone llm-zone">
+      <div class="layer-stack" id="layer-stack">
+        <!-- 12 layers -->
+        <div class="layer" id="layer-0"></div>
+        <div class="layer" id="layer-1"></div>
+        <div class="layer" id="layer-2"></div>
+        <div class="layer" id="layer-3"></div>
+        <div class="layer" id="layer-4"></div>
+        <div class="layer highlight" id="layer-5"></div>
+        <div class="layer" id="layer-6"></div>
+        <div class="layer" id="layer-7"></div>
+        <div class="layer" id="layer-8"></div>
+        <div class="layer" id="layer-9"></div>
+        <div class="layer" id="layer-10"></div>
+        <div class="layer" id="layer-11"></div>
+      </div>
+
+      <!-- Hidden state and projection boxes -->
+      <div class="box metric-box" style="position:absolute; left:920px; top:330px;" id="box-xl">x[l] (hidden state)</div>
+      <div class="box metric-box" style="position:absolute; left:920px; top:430px;" id="box-proj">Log‑Softmax over Vocabulary (W_U)</div>
+      <div class="box metric-box" style="position:absolute; left:920px; top:530px;" id="box-entrec">ENTREC Score (log prob of first token)</div>
+
+      <!-- Gradient icon -->
+      <svg style="position:absolute; left:595px; top:340px;">
+        <polygon points="6,0 12,12 0,12" class="gradient-icon"/>
+      </svg>
+    </div>
+
+    <!-- Metric Extraction Zone -->
+    <div class="zone metric-zone">
+      <div class="dist-box" style="position:absolute; left:900px; top:100px;" id="dist-t2h">Output Distribution pτ₂H</div>
+      <div class="dist-box" style="position:absolute; left:1130px; top:100px;" id="dist-t1h">Output Distribution pτ₁H</div>
+      <div class="cross-entropy" style="position:absolute; left:900px; top:250px;" id="cross-entropy">Cross‑Entropy Calculator</div>
+      <div class="cnstscore" style="position:absolute; left:910px; top:380px;" id="cnstscore">CNSTSCORE</div>
+    </div>
+  </div>
+
+  <!-- SVG Arrows -->
+  <svg>
+    <defs>
+      <marker id="arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L6,3 z" fill="#4A90E2"/>
+      </marker>
+      <marker id="arrowhead-dashed" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L6,3 z" fill="#7ED321"/>
+      </marker>
+      <marker id="arrowhead-red" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L6,3 z" fill="#D0021B"/>
+      </marker>
+      <marker id="arrowhead-gray" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L6,3 z" fill="#9B9B9B"/>
+      </marker>
+      <marker id="arrowhead-double" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L6,3 z" fill="#50E3C2"/>
+      </marker>
+    </defs>
+
+    <!-- Substitution arrow τ₂H → τ₂H′ -->
+    <line x1="150" y1="220" x2="150" y2="400" stroke="#4A90E2" stroke-width="2" marker-end="url(#arrowhead)" class="arrow"/>
+    <text x="155" y="310" fill="#4A90E2" font-size="12" font-family="Roboto">Entity / Relation Substitution</text>
+
+    <!-- Convergence arrows (dashed) -->
+    <line x1="280" y1="160" x2="320" y2="120" stroke="#7ED321" stroke-width="1.5" stroke-dasharray="5,5" marker-end="url(#arrowhead-dashed)" class="arrow"/>
+    <line x1="280" y1="320" x2="320" y2="120" stroke="#7ED321" stroke-width="1.5" stroke-dasharray="5,5" marker-end="url(#arrowhead-dashed)" class="arrow"/>
+    <line x1="280" y1="460" x2="320" y2="120" stroke="#7ED321" stroke-width="1.5" stroke-dasharray="5,5" marker-end="url(#arrowhead-dashed)" class="arrow"/>
+
+    <!-- Highlighted layer to x[l] -->
+    <line x1="880" y1="370" x2="920" y2="370" stroke="#D0021B" stroke-width="2" marker-end="url(#arrowhead-red)" class="arrow"/>
+
+    <!-- x[l] to Log‑Softmax -->
+    <line x1="1020" y1="410" x2="1020" y2="430" stroke="#D0021B" stroke-width="2" marker-end="url(#arrowhead-red)" class="arrow"/>
+
+    <!-- Log‑Softmax to ENTREC -->
+    <line x1="1020" y1="510" x2="1020" y2="530" stroke="#D0021B" stroke-width="2" marker-end="url(#arrowhead-red)" class="arrow"/>
+
+    <!-- Final layer to output distributions -->
+    <line x1="880" y1="670" x2="900" y2="140" stroke="#9B9B9B" stroke-width="2" marker-end="url(#arrowhead-gray)" class="arrow"/>
+    <line x1="880" y1="670" x2="1130" y2="140" stroke="#9B9B9B" stroke-width="2" marker-end="url(#arrowhead-gray)" class="arrow"/>
+
+    <!-- Distributions to Cross‑Entropy -->
+    <line x1="1000" y1="180" x2="1010" y2="250" stroke="#9B9B9B" stroke-width="2" marker-end="url(#arrowhead-gray)" class="arrow"/>
+    <line x1="1230" y1="180" x2="1010" y2="250" stroke="#9B9B9B" stroke-width="2" marker-end="url(#arrowhead-gray)" class="arrow"/>
+
+    <!-- Cross‑Entropy to CNSTSCORE -->
+    <line x1="1010" y1="350" x2="1000" y2="380" stroke="#9B9B9B" stroke-width="2" marker-end="url(#arrowhead-gray)" class="arrow"/>
+
+    <!-- ENTREC to Final Analysis (double arrow) -->
+    <line x1="1020" y1="610" x2="1050" y2="620" stroke="#50E3C2" stroke-width="2" marker-end="url(#arrowhead-double)" class="arrow"/>
+
+    <!-- CNSTSCORE to Final Analysis (double arrow) -->
+    <line x1="1000" y1="450" x2="1050" y2="620" stroke="#50E3C2" stroke-width="2" marker-end="url(#arrowhead-double)" class="arrow"/>
+  </svg>
+
+  <!-- Final Analysis Box with gauges -->
+  <div class="final-box">
+    <div>Analysis &amp; Frequency Reporting</div>
+    <svg width="200" height="100">
+      <circle cx="50" cy="50" r="40" stroke="#E0E0E0" stroke-width="8" fill="none"/>
+      <circle cx="50" cy="50" r="40" stroke="#4A90E2" stroke-width="8" fill="none" stroke-dasharray="251.2" stroke-dashoffset="62.8"/>
+      <text x="50" y="55" font-size="12" text-anchor="middle" fill="#333">70%</text>
+
+      <circle cx="150" cy="50" r="40" stroke="#E0E0E0" stroke-width="8" fill="none"/>
+      <circle cx="150" cy="50" r="40" stroke="#4A90E2" stroke-width="8" fill="none" stroke-dasharray="251.2" stroke-dashoffset="125.6"/>
+      <text x="150" y="55" font-size="12" text-anchor="middle" fill="#333">50%</text>
+    </svg>
+  </div>
+</div>
+</body>
+</html>

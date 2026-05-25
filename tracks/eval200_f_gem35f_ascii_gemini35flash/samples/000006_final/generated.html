@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AdaRewriter Framework Diagram</title>
+  <style>
+    /* --- Theme & Variables --- */
+    :root {
+      --bg-main: #f8fafc;
+      --bg-card: #ffffff;
+      --border-color: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      
+      /* Phase Colors */
+      --p1-color: #2563eb;
+      --p1-bg: #f0f6ff;
+      --p1-border: #bfdbfe;
+      
+      --p2-color: #059669;
+      --p2-bg: #f0fdf4;
+      --p2-border: #bbf7d0;
+      
+      /* Component Colors */
+      --llm-color: #7c3aed;
+      --llm-bg: #f5f3ff;
+      --llm-border: #ddd6fe;
+      
+      --eval-color: #d97706;
+      --eval-bg: #fffbeb;
+      --eval-border: #fde68a;
+      
+      --loss-color: #dc2626;
+      --loss-bg: #fef2f2;
+      --loss-border: #fecaca;
+      
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    /* --- Base Reset & Layout --- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* --- Figure Container --- */
+    .figure-container {
+      width: 1000px;
+      height: 720px;
+      background-color: var(--bg-main);
+      background-image: radial-gradient(#e2e8f0 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* --- Header --- */
+    .figure-header {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 12px;
+    }
+
+    .figure-header h1 {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .figure-header h1::before {
+      content: '';
+      display: inline-block;
+      width: 8px;
+      height: 18px;
+      background: linear-gradient(to bottom, var(--p1-color), var(--p2-color));
+      border-radius: 2px;
+    }
+
+    .figure-header .version-badge {
+      font-size: 11px;
+      font-weight: 600;
+      background-color: #e2e8f0;
+      color: #475569;
+      padding: 3px 8px;
+      border-radius: 12px;
+    }
+
+    /* --- Phase Containers --- */
+    .phase-card {
+      position: absolute;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+    }
+
+    /* Phase 1: Training */
+    .phase-1 {
+      left: 20px;
+      top: 80px;
+      width: 540px;
+      height: 540px;
+    }
+
+    /* Phase 2: Inference */
+    .phase-2 {
+      left: 580px;
+      top: 80px;
+      width: 400px;
+      height: 540px;
+    }
+
+    /* --- Phase Badges --- */
+    .phase-badge {
+      position: absolute;
+      top: 15px;
+      left: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-p1 {
+      background-color: var(--p1-bg);
+      color: var(--p1-color);
+      border: 1px solid var(--p1-border);
+    }
+
+    .badge-p2 {
+      background-color: var(--p2-bg);
+      color: var(--p2-color);
+      border: 1px solid var(--p2-border);
+    }
+
+    /* --- Nodes & Blocks --- */
+    .node {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-card);
+      font-size: 12px;
+      text-align: center;
+      padding: 8px 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .node:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .node-title {
+      font-weight: 700;
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .node-subtitle {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Node Specializations */
+    .input-node {
+      background-color: #f8fafc;
+      border-color: #cbd5e1;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .llm-node {
+      background-color: var(--llm-bg);
+      border-color: var(--llm-border);
+      color: var(--llm-color);
+    }
+
+    .eval-node {
+      background-color: var(--eval-bg);
+      border-color: var(--eval-border);
+      color: var(--eval-color);
+    }
+
+    .loss-node {
+      background-color: var(--loss-bg);
+      border-color: var(--loss-border);
+      color: var(--loss-color);
+    }
+
+    .model-node-p1 {
+      background-color: var(--p1-bg);
+      border-color: var(--p1-border);
+      color: var(--p1-color);
+    }
+
+    .model-node-p2 {
+      background-color: var(--p2-bg);
+      border-color: var(--p2-border);
+      color: var(--p2-color);
+    }
+
+    .select-node {
+      background-color: var(--p2-bg);
+      border-color: var(--p2-border);
+      color: var(--p2-color);
+    }
+
+    /* Candidates List Box */
+    .candidates-box {
+      position: absolute;
+      background-color: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #475569;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: 600;
+    }
+
+    /* Gold Passage Badge */
+    .gold-passage {
+      position: absolute;
+      background-color: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #b45309;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    /* Output Box */
+    .output-box {
+      position: absolute;
+      background: linear-gradient(135deg, #059669, #10b981);
+      border: none;
+      color: white;
+      border-radius: 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2);
+    }
+
+    .output-title {
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .output-dest {
+      font-size: 10px;
+      opacity: 0.9;
+      margin-top: 1px;
+    }
+
+    /* --- Absolute Positioning of Elements --- */
+    
+    /* Phase 1 Elements */
+    .p1-el-1 { top: 55px; left: 210px; width: 310px; height: 35px; } /* Input */
+    .p1-el-2 { top: 120px; left: 210px; width: 310px; height: 45px; } /* LLM */
+    .p1-el-3 { top: 200px; left: 210px; width: 310px; height: 35px; } /* Candidates */
+    .p1-el-4 { top: 270px; left: 210px; width: 200px; height: 45px; } /* Eval */
+    .p1-el-5 { top: 270px; left: 435px; width: 85px; height: 45px; }  /* Gold Passage */
+    .p1-el-6 { top: 350px; left: 210px; width: 310px; height: 45px; } /* Fusion Metric */
+    .p1-el-7 { top: 430px; left: 210px; width: 310px; height: 45px; } /* Loss */
+    .p1-el-8 { top: 430px; left: 20px; width: 160px; height: 45px; }  /* Reward Model */
+
+    /* Phase 2 Elements */
+    .p2-el-1 { top: 55px; left: 50px; width: 300px; height: 35px; }  /* Input */
+    .p2-el-2 { top: 120px; left: 50px; width: 300px; height: 45px; }  /* LLM */
+    .p2-el-3 { top: 200px; left: 50px; width: 300px; height: 35px; }  /* Candidates */
+    .p2-el-4 { top: 270px; left: 50px; width: 300px; height: 45px; }  /* Reward Model */
+    .p2-el-5 { top: 365px; left: 50px; width: 300px; height: 45px; }  /* Select */
+    .p2-el-6 { top: 455px; left: 50px; width: 300px; height: 50px; }  /* Output */
+
+    /* --- Labels on Connectors --- */
+    .connector-label {
+      position: absolute;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background-color: var(--bg-card);
+      padding: 2px 6px;
+      border-radius: 4px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    /* --- SVG Overlay for Connectors --- */
+    .svg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* --- Caption / Footer --- */
+    .figure-caption {
+      position: absolute;
+      bottom: 15px;
+      left: 20px;
+      right: 20px;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-color);
+      padding-top: 10px;
+    }
+
+    .figure-caption strong {
+      color: #334155;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <h1>ADAREWRITER FRAMEWORK</h1>
+      <div class="version-badge">Best-of-N Paradigm</div>
+    </div>
+
+    <!-- ================= PHASE 1 ================= -->
+    <div class="phase-card phase-1">
+      <div class="phase-badge badge-p1">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        PHASE 1: REWARD MODEL TRAINING
+      </div>
+      
+      <!-- Input -->
+      <div class="node input-node p1-el-1">
+        Session {q, H} + Prompt {I, D}
+      </div>
+
+      <!-- Vanilla LLM -->
+      <div class="node llm-node p1-el-2">
+        <div class="node-title">Vanilla LLM</div>
+        <div class="node-subtitle">Candidate Generator</div>
+      </div>
+
+      <!-- Candidates -->
+      <div class="candidates-box p1-el-3">
+        [ S⁽¹⁾, S⁽²⁾, ..., S⁽ⁿ⁾ ]
+      </div>
+
+      <!-- Retrieval Eval -->
+      <div class="node eval-node p1-el-4">
+        <div class="node-title">Dense & Sparse Retrieval</div>
+        <div class="node-subtitle">End-to-End Evaluation</div>
+      </div>
+
+      <!-- Gold Passage -->
+      <div class="gold-passage p1-el-5">
+        Gold Passage (p)
+      </div>
+
+      <!-- Fusion Ranking Metric -->
+      <div class="node eval-node p1-el-6">
+        <div class="node-title">Fusion Ranking Metric</div>
+        <div class="node-subtitle">M(S⁽ⁱ⁾) Score Calculation</div>
+      </div>
+
+      <!-- Contrastive Loss -->
+      <div class="node loss-node p1-el-7">
+        <div class="node-title">Contrastive Ranking Loss</div>
+        <div class="node-subtitle">Margin λ Optimization</div>
+      </div>
+
+      <!-- Reward Model -->
+      <div class="node model-node-p1 p1-el-8">
+        <div class="node-title">Reward Model</div>
+        <div class="node-subtitle">g<sub>θ</sub> (BERT-sized)</div>
+      </div>
+    </div>
+
+    <!-- ================= PHASE 2 ================= -->
+    <div class="phase-card phase-2">
+      <div class="phase-badge badge-p2">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        PHASE 2: BEST-OF-N INFERENCE
+      </div>
+
+      <!-- Input -->
+      <div class="node input-node p2-el-1">
+        Session {q, H}
+      </div>
+
+      <!-- Vanilla LLM -->
+      <div class="node llm-node p2-el-2">
+        <div class="node-title">Vanilla LLM</div>
+        <div class="node-subtitle">Candidate Generator</div>
+      </div>
+
+      <!-- Candidates -->
+      <div class="candidates-box p2-el-3">
+        [ S⁽¹⁾, S⁽²⁾, ..., S⁽ᴺ⁾ ]
+      </div>
+
+      <!-- Reward Model -->
+      <div class="node model-node-p2 p2-el-4">
+        <div class="node-title">Reward Model</div>
+        <div class="node-subtitle">g<sub>θ</sub> (BERT-sized)</div>
+      </div>
+
+      <!-- Best-of-N Select -->
+      <div class="node select-node p2-el-5">
+        <div class="node-title">Best-of-N Select</div>
+        <div class="node-subtitle">ArgMax Score Selection</div>
+      </div>
+
+      <!-- Output -->
+      <div class="output-box p2-el-6">
+        <div class="output-title">Best Reformulation S</div>
+        <div class="output-dest">To Search Engine</div>
+      </div>
+    </div>
+
+    <!-- Connector Labels (HTML positioned) -->
+    <div class="connector-label" style="left: 295px; top: 252px;">Generate n candidates</div>
+    <div class="connector-label" style="left: 695px; top: 252px;">N Candidates</div>
+    <div class="connector-label" style="left: 695px; top: 412px; color: var(--p2-color);">Scores r<sub>j</sub></div>
+    <div class="connector-label" style="left: 185px; top: 508px; color: var(--loss-color); border: 1px solid var(--loss-border);">Update Weights</div>
+    <div class="connector-label" style="left: 240px; top: 365px; color: var(--accent-purple); border: 1px dashed #c7d2fe; font-weight: 700;">Deploys Trained Model</div>
+
+    <!-- ================= SVG CONNECTORS ================= -->
+    <svg class="svg-overlay">
+      <defs>
+        <!-- Arrowheads -->
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2563eb"/>
+        </marker>
+        <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#059669"/>
+        </marker>
+        <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#d97706"/>
+        </marker>
+        <marker id="arrow-red" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#dc2626"/>
+        </marker>
+        <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#7c3aed"/>
+        </marker>
+      </defs>
+
+      <!-- PHASE 1 ARROWS -->
+      <!-- Input -> LLM -->
+      <path d="M 385 170 L 385 196" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <!-- LLM -> Candidates -->
+      <path d="M 385 245 L 385 276" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <!-- Candidates -> Retrieval Eval -->
+      <path d="M 330 315 L 330 346" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <!-- Gold Passage -> Retrieval Eval -->
+      <path d="M 455 372 L 434 372" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+      <!-- Retrieval Eval -> Fusion Metric -->
+      <path d="M 330 395 L 375 426" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <!-- Fusion Metric -> Loss -->
+      <path d="M 385 475 L 385 506" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <!-- Loss -> Reward Model (Update Weights) -->
+      <path d="M 230 532 L 204 532" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+
+      <!-- PHASE 2 ARROWS -->
+      <!-- Input -> LLM -->
+      <path d="M 780 170 L 780 196" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+      <!-- LLM -> Candidates -->
+      <path d="M 780 245 L 780 276" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+      <!-- Candidates -> Reward Model -->
+      <path d="M 780 315 L 780 346" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+      <!-- Reward Model -> Select -->
+      <path d="M 780 395 L 780 441" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+      <!-- Select -> Output -->
+      <path d="M 780 490 L 780 531" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+      <!-- INTER-PHASE CONNECTION (Deployment) -->
+      <!-- From P1 Reward Model (top) to P2 Reward Model (left) -->
+      <path d="M 120 510 C 120 385, 300 385, 626 385" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#arrow-purple)"/>
+    </svg>
+
+    <!-- Caption -->
+    <div class="figure-caption">
+      <strong>Figure 2: Overview of the AdaRewriter framework.</strong> 
+      Phase 1 illustrates the outcome-supervised reward model training pipeline, leveraging contrastive ranking loss to optimize the BERT-sized reward model based on sparse and dense retrieval evaluation. 
+      Phase 2 shows the plug-and-play Best-of-N inference pipeline, where the trained reward model scores candidates generated by a vanilla LLM to select the best query reformulation.
+    </div>
+
+  </div>
+
+</body>
+</html>

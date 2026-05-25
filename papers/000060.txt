@@ -1,0 +1,503 @@
+# **3** **Multi-Modal Retrieval Model via Visual**
+**Module Plugin (MARVEL)**
+
+
+In this section, we first describe the multi-modal
+retrieval (Sec. 3.1) and then introduce the model
+architecture of MARVEL (Sec. 3.2).
+
+
+**3.1** **Preliminary of Multi-Modal Retrieval**
+
+Given a query _q_, the retrieval task requires the
+dense retrieval models to search relevant documents from the document collection _D_ to meet
+the information needs of users.
+Previous dense retrieval models (Karpukhin
+et al., 2020; Xiong et al., 2021a; Gao and Callan,
+2021; Yu et al., 2023) usually focus on the text
+retrieval task, which aims to model the relevance
+between user query _q_ and text documents _D_ =
+_{d_ [1] Text _[, ..., d][m]_ Text _[}]_ [.] [They encode both query and the]
+_i_ -th document _d_ _[i]_ Text [using language models, such as]
+BERT (Devlin et al., 2019), RoBERTa (Liu et al.,
+2019) and T5 (Raffel et al., 2020):
+
+
+_⃗q_ = TextEncoder( _q_ ); _d_ _[⃗][i]_ Text [=][ TextEncoder][(] _[d]_ Text _[i]_ [)] _[.]_ (1)
+
+
+Different from text retrieval (Nguyen et al., 2016;
+Thakur et al., 2021), the multi-modal retrieval
+task (Chang et al., 2022) aims to return a fusion result of documents from the collection _D_, which are
+from different modalities. The document collection
+
+
+
+_D_ not only contains texts _T_ = _{d_ [1] Text _[, ..., d][m]_ Text _[}]_ [,]
+but also includes images _I_ = _{d_ [1] Image _[, ..., d][n]_ Image _[}]_ [.]
+The multi-modal retrieval task requires retrievers to conduct relevance modeling, cross-modal
+matching, and modality fusion (Liu et al., 2023b).
+Previous work (Liu et al., 2023b) maps text and image documents in an embedding space for retrieval,
+encodes texts and images using different encoders,
+and tries to bridge the modality gap using image
+verbalization methods. However, this limits the
+capability of dense retrieval models, hindering the
+expansion of text matching knowledge for learning
+representations for multi-modal documents.
+
+
+**3.2** **Universal Multi-Modal Encoding**
+
+We show the model architecture in Figure 2. Different from previous work (Liu et al., 2023b), we
+can universally encode query _q_ and multi-modal
+documents _D_ = _{d_ [1] Text _[, ..., d][m]_ Text _[, d]_ [1] Image _[, ..., d][n]_ Image _[}]_
+using one encoder, T5-ANCE-CLIP:
+
+
+
+where _d_ _[i]_ Image [(] _[I]_ [)][ and] _[ d][i]_ Image [(] _[C]_ [)][ are the image fea-]
+ture and caption of the _i_ -th image document _d_ _[i]_ Image [.]
+Then we calculate the relevance score _f_ ( _q, d_ _[i]_ )
+between query _q_ and the _i_ -th document _d_ _[i]_ using
+cosine similarity:
+
+
+_f_ ( _q, d_ _[i]_ ) = cos( _⃗q, d_ _[⃗][i]_ ) _._ (3)
+
+
+Following this, we conduct KNN search (Johnson
+et al., 2019) to retrieve multi-modal document candidates for the given query _q_ .
+Subsequently, we first introduce the visual module plugin architecture of our MARVEL model
+(Sec. 3.2.1). Then we adapt the visual module to
+T5-ANCE by pretraining the visual understanding
+module (Sec. 3.2.2). Finally, we finetune the parameters of T5-ANCE to learn an embedding space
+for multi-modal retrieval (Sec. 3.2.3).
+
+
+**3.2.1** **Dense Retrieval with Visual Plugin**
+
+MARVEL starts from the T5-ANCE model (Yu
+et al., 2023), which is a dense retrieval model that
+is well-trained using MS MARCO dataset (Nguyen
+et al., 2016). Then we enable T5-ANCE by incorporating the visual module from the vision-language
+model, CLIP (Radford et al., 2021), and conduct
+the T5-ANCE-CLIP model. We can use a universal
+
+
+
+_⃗q_ = T5-ANCE-CLIP( _q_ );
+_⃗d_ _[i]_ Text [=][ T5-ANCE-CLIP][(] _[d]_ Text _[i]_ [);]
+_⃗d_ _[i]_ Image [=][ T5-ANCE-CLIP][(] _[d]_ Image _[i]_ [(] _[I]_ [)] _[, d][i]_ Image [(] _[C]_ [))] _[,]_
+
+
+
+(2)
+
+
+
+14610
+
+
+**Cap.on:** Library Reading Room
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+(a) Visual Module Adaption Pretraining.
+
+
+(b) Modality-Balanced Language Model Finetuning. We follow previous work (Liu et al., 2023b) and sample one image
+document and one text document from corresponding negative document collections.
+
+
+Figure 2: The Architecture of **M** ulti-mod **A** l **R** etrieval model via **V** isual modul **E** p **L** ugin (MARVEL). We first
+pretrain the visual modules using the image-caption alignment task (Figure 2(a)) and then finetune the language
+model to conduct multi-modal retrieval (Figure 2(b)).
+
+
+
+encoder, T5-ANCE-CLIP, to encode texts, image
+features, and image documents.
+Specifically, we encode the image feature _I_ using the visual encoder of CLIP (Radford et al.,
+2021) and get its encoded visual representation _[⃗]_ _h_ _[I]_ :
+
+
+_⃗h_ _[I]_ = CLIP( _I_ ) _,_ (4)
+
+
+This representation is obtained from the grid features of the last layer of the visual encoder of CLIP,
+and _[⃗]_ _h_ _[I]_ = _{_ _[⃗]_ _h_ _[I]_ 1 _[, ...,⃗h]_ 49 _[I]_ _[}]_ [.] [Here] [49] [is] [the] [number]
+of patches. Then we follow the previous visuallanguage model (Merullo et al., 2023) and use a
+linear transformation layer to adapt the visual features _[⃗]_ _h_ _[I]_ _i_ [into the embedding space of the inputs of]
+dense retrieval model:
+
+_⃗Ii_ = Linear( _⃗h_ _[I]_ _i_ [)] _[.]_ (5)
+
+
+Finally, we can feed these encoded image features
+_⃗I_ = _⃗I_ 1 _, ..., ⃗I_ 49 as the ahead input embeddings
+_{_ _}_
+_⃗X_ for T5-ANCE:
+
+
+_⃗X_ = _⃗e_ (<start>); _⃗I_ 1; _..._ ; _⃗I_ 49; _⃗e_ (<end>); _⃗e_ 1; _..._ ; _⃗ek,_ (6)
+
+
+where ; is the concatenation operation. _⃗e_ (<start>)
+and _⃗e_ (<end>) are the embeddings of prompt tokens
+to denote the start and end of encoded image feature
+representations. _⃗e_ 1 _..._ ; _⃗ek_ are the word embed_{_ _}_
+dings of the text input sequence _T_ = _T_ 1 _, ..., Tk_ .
+_{_ _}_
+
+
+
+Different from these visual-language models (Alayrac et al., 2022; Li et al., 2023; Liu et al.,
+2023a; Tsimpoukelli et al., 2021), our MARVEL
+model aims to bring the advance of text retrievalbased pretraining to multi-modal retrieval tasks by
+using the visual module plugin to bridge the modality gap between images and texts.
+
+**3.2.2** **Visual Module Adaption Pretraining**
+In MARVEL, we adapt the visual understanding
+module to T5-ANCE by only pretraining the parameters of the visual module (Eq. 4) and the projection
+layer (Eq. 5). We follow Radford et al. (2021) and
+leverage the image-caption contrastive training loss
+_L_ VM to pretrain the visual understanding module.
+The training loss utilizes the alignment between
+image features _I_ and captions _C_ :
+
+_L_ VM = _L_ IC + _L_ CI _,_ (7)
+
+where _L_ IC and _L_ CI are the dual direction training
+losses to regard image and caption as queries and
+then map them with corresponding caption and
+image, respectively:
+
+
+
+_e_ _[f]_ [(] _[I,C]_ [+][)] _[/τ]_
+_L_ IC = _−_ log _e_ _[f]_ [(] _[I,C]_ [+][)] _[/τ]_ + ~~[]~~ _C_ _[−]_ _∈D_
+
+_e_ _[f]_ [(] _[C,I]_ [+][)] _[/τ]_
+_L_ CI = _−_ log _e_ _[f]_ [(] _[C,I]_ [+][)] _[/τ]_ + ~~[]~~
+
+
+
+
+_[,]_ (8)
+_C_ _[−]_ _∈DC_ _[−]_ _[e][f]_ [(] _[I,C][−]_ [)] _[/τ]_
+
+
+
+_e_ _[f]_ [(] _[I,C]_ [+][)] _[/τ]_ + ~~[]~~
+
+
+
+_e_ _[f]_ [(] _[C,I]_ [+][)] _[/τ]_ + ~~[]~~
+
+
+
+14611
+
+
+
+
+_[,]_ (9)
+_I_ _[−]_ _∈DI_ _[−]_ _[e][f]_ [(] _[C,I][−]_ [)] _[/τ]_
+
+
+**3.2.3** **Modality-Balanced Language Model**
+**Finetuning**
+During finetuning, we can freeze the parameters
+of the visual module (Eq. 4) and optimize other
+parameters of MARVEL. To enable the MARVEL
+model to learn a universal embedding space for
+both queries and multi-modal documents, we follow previous work (Liu et al., 2023b) and employ
+modality-balanced hard negative training to alleviate the modality discrimination of retrieval models:
+
+
+
+_e_ _[f]_ [(] _[q,d]_ [+][)] _[/τ]_
+_L_ LM = _−_ log _e_ _[f]_ [(] _[q,d]_ [+][)] _[/τ]_ + ~~[]~~
+
+
+
+_e_ _[f]_ [(] _[q,d]_ [+][)] _[/τ]_ + ~~[]~~
+
+
+
+_d_ _[−]_ _∈D_ _[−]_ _[e][f]_ [(] _[q,d][−]_ [)] _[/τ]_
+
+
+
+
+  + log(
+
+
+
++ _e_ _[f]_ [(] _[q,d][−]_ Text [)] _[/τ]_
+
+ - ~~~~  - ~~~~
+_L_ Text
+
+
+
+)) _,_
+
+
+
+_f_ ( _q, d_ [+] ) _/τ_
+_∝−_ - ~~~~ ~~~~
+_L_ Align
+
+
+
+( _e_ _[f]_ [(] _[q,d][−]_ Image [)] _[/τ]_
+
+    -  ~~~~
+_d_ _[−]_ _∈D_ _[−]_ _L_ Image
+
+
+
+(10)
+
+
+where _D_ _[−]_ contains the same number of negative
+documents of image and text. _L_ Align teaches models to align the query with related documents. _L_ Text
+and _L_ Image guide retrievers to choose the modality
+and make the embedding space uniform (Liu et al.,
+2023b; Wang and Isola, 2020; Chen et al., 2020).
+
+[Existing Figure Reconstruction CoT / Design Plan]
+## concatenated_search_text
+
+## step1_overview
+### System Overview & Global Layout
+
+#### 1. System Identification & Data Flow Direction
+Based on the paper's description of MARVEL (Multi-Modal Retrieval via Visual Module Plugin) in Section 3, the system is designed to ingest multi-modal queries and documents, encode them into a shared embedding space, and perform dense retrieval. 
+
+To represent this process logically, the global layout must follow a **top-to-bottom data flow**. This direction mirrors the operational pipeline of a dense retrieval system:
+1. **Ingestion**: Raw inputs (queries, text documents, and image documents) enter the system at the top.
+2. **Encoding**: These inputs pass downward into the core neural network encoders (the bi-encoder architecture described in Section 3.2).
+3. **Retrieval**: The resulting embeddings are projected into a unified vector space at the bottom, where a nearest-neighbor search is executed to produce the final ranked results.
+
+---
+
+#### 2. Global Layout Strategy & Justification
+The global layout is structured to balance the dual-stream nature of bi-encoder retrieval models with the auxiliary training pipelines required for multi-modal adaptation. 
+
+* **Bi-Encoder Separation**: In Section 3.1, the paper outlines a dual-encoding mechanism where queries ($q$) and documents ($d$) are processed to compute relevance. To represent this, the encoding layer is split horizontally into a **Query branch** and a **Document branch**.
+* **The Plugin Paradigm**: Section 3.2.1 details how MARVEL incorporates a visual module as a "plugin" to a well-trained text retriever (T5-ANCE). To represent this visually without referencing an image, we must establish a clear spatial connection between the visual module and the document encoder. Placing the visual module directly below the document encoder allows us to construct a vertical "connector" or "cable," symbolizing how the visual module plugs into the text retriever's input space.
+* **Pretraining vs. Finetuning**: Section 3.2.2 and Section 3.2.3 describe a two-stage training process: visual module adaptation pretraining (using image-caption contrastive learning) and language model finetuning. The layout places the contrastive training components adjacent to the visual module to show their direct relationship, while the query encoder is positioned downstream of its MS MARCO pretraining source.
+
+---
+
+#### 3. Major Sections & Spatial Arrangement
+The system architecture is organized into three primary stacked regions:
+
+1. **Input Layer (Top Region)**:
+   * Arranged horizontally to present the three distinct data modalities processed by the system: **Queries** (left), **Image Documents** (center), and **Text Documents** (right). This horizontal alignment establishes the multi-modal inputs before they are processed by the encoders.
+
+2. **MARVEL Encoders Container (Middle Region)**:
+   * This is the central, bounded functional block of the system. It is divided internally into two rows to separate the primary encoding paths from the auxiliary pretraining paths:
+     * **Upper Row (Bi-Encoder Path)**: 
+       * *Left*: The **Query Encoder**, which receives queries from the input layer. It is preceded by a horizontal transition from an **MS MARCO** pretraining block, representing the text-matching knowledge inherited by the retriever.
+       * *Right*: The **Document Encoder**, which receives text and image documents.
+     * **Lower Row (Visual Adaptation Path)**:
+       * *Left*: The **Contrastive Training** block, containing paired stacks of images and texts undergoing alignment.
+       * *Right*: The **Vision Module**, which receives the aligned representations and is linked vertically to the Document Encoder above it, representing the "plugin" mechanism.
+
+3. **Retrieval & Output Layer (Bottom Region)**:
+   * Placed at the bottom to receive the output embeddings from the encoders.
+   * *Left*: A **3D Vector Space Plot** showing the spatial alignment of queries (represented as a central target), text documents, and image documents.
+   * *Center*: A **KNN Search** transition arrow.
+   * *Right*: The final **Ranking List**, showing the retrieved multi-modal documents sorted by relevance.
+
+
+## step2_components
+Based on the architectural design of MARVEL described in the paper, the system is organized into five logical clusters. Each cluster represents a distinct stage of the multi-modal retrieval pipeline, from raw input ingestion to vector space projection and final ranking. 
+
+Below is the step-by-step specification of these functional components, their logical groupings, and the semantic class names designed to represent them.
+
+---
+
+### Group 1: Multi-Modal Input Layer
+This group represents the raw, heterogeneous inputs that the system must ingest. Section 3.1 defines the multi-modal retrieval task as handling a query $q$, text documents $T$, and image documents $I$. 
+
+*   **Functional Components**:
+    *   **Query Input Node**: Represents the user's search intent (typically text-based, such as anchor texts from ClueWeb22).
+    *   **Image Document Input Node**: Represents the visual documents ($d_{\text{Image}}$) in the collection.
+    *   **Text Document Input Node**: Represents the textual documents ($d_{\text{Text}}$) in the collection.
+*   **Grouping Justification**: These components belong together because they represent the entry point of the pipeline. Grouping them horizontally establishes the multi-modal nature of the retrieval corpus before any neural processing occurs.
+*   **Semantic Class Names**:
+    *   Container: `top-inputs`
+    *   Individual Items: `input-item`
+    *   Modality-specific borders/indicators: `border-orange` (Queries), `border-yellow` / `bg-yellow` (Image Docs), `border-blue` / `bg-blue` (Text Docs)
+    *   Labels: `input-label`
+
+---
+
+### Group 2: Text Retrieval Pretraining Source
+This group represents the prior knowledge and pretraining foundation of the dense retriever. Section 3.2.1 states that MARVEL starts from T5-ANCE, a dense retriever well-trained on the MS MARCO dataset.
+
+*   **Functional Components**:
+    *   **MS MARCO Knowledge Base Node**: A structural representation of the massive text-matching dataset used to pretrain the base retriever.
+    *   **Pretraining Transition Arrow**: Represents the transfer of text-matching knowledge into the active query encoder.
+*   **Grouping Justification**: These components must be grouped together on the query-processing side of the architecture. They illustrate that the query encoder does not start from scratch but inherits robust unimodal text-retrieval capabilities.
+*   **Semantic Class Names**:
+    *   Pretraining Source Wrapper: `ms-marco-wrapper`
+    *   Pretraining Label: `ms-marco-label`
+    *   Transition Arrow Wrapper: `pretrain-arrow-wrapper`
+    *   Transition Label: `pretrain-label`
+
+---
+
+### Group 3: Core Dual-Encoder Architecture
+This group represents the primary dual-encoding pipeline of the dense retriever. Section 3.2 describes the universal multi-modal encoding process where queries and documents are mapped into a shared space.
+
+*   **Functional Components**:
+    *   **Query Encoder**: The neural network block responsible for mapping the query $q$ into the embedding space.
+    *   **Document Encoder**: The neural network block responsible for mapping both text and image documents into the same embedding space.
+*   **Grouping Justification**: These two encoders form the core bi-encoder architecture of the retrieval system. They are placed in the upper row of the main encoder container to show the active, online path of the retrieval process.
+*   **Semantic Class Names**:
+    *   Main Encoder Container: `marvel-encoders-box`
+    *   Container Title: `marvel-title`
+    *   Encoder Wrapper: `encoder-wrapper`
+    *   Encoder Label: `encoder-label`
+    *   Neural Network Containers: `network-container`
+    *   Network Borders: `border-query-net` (Query), `border-doc-net` (Document)
+
+---
+
+### Group 4: Visual Adaptation Pipeline
+This group represents the offline training and plugin mechanism described in Section 3.2.2. To enable the image understanding capability of T5-ANCE, a visual module (from CLIP) is adapted via image-caption contrastive pretraining.
+
+*   **Functional Components**:
+    *   **Contrastive Training Module**: Represents the alignment task between image stacks and text stacks.
+    *   **Vision Module Plugin**: The trained visual encoder that extracts image features.
+    *   **Plugin Connector (Cable)**: Represents the physical/logical "plugging" of the visual module's output into the Document Encoder's input space.
+*   **Grouping Justification**: These components belong together because they represent the auxiliary "plugin" pipeline. The contrastive training feeds directly into the vision module, which then physically connects to the document encoder above it, visually demonstrating how the text retriever is augmented with visual capabilities.
+*   **Semantic Class Names**:
+    *   Contrastive Container: `contrastive-training-container`
+    *   Contrastive Title: `ct-title`
+    *   Contrastive Content Wrapper: `ct-content`
+    *   Image/Text Stacks: `image-stack`, `text-stack`
+    *   Individual Cards: `image-card`, `text-card`
+    *   Alignment Arrow: `align-wrapper` / `align-label`
+    *   Vision Module Box: `vision-module-box`
+    *   Avatar/Graphic Wrapper: `avatar-wrapper`
+    *   Physical Connector: `cable-connector`
+
+---
+
+### Group 5: Vector Space Alignment & Retrieval Output
+This group represents the final stage of the retrieval pipeline described in Section 3.2 and Section 3.3, where embeddings are compared and ranked.
+
+*   **Functional Components**:
+    *   **3D Vector Space Plot**: A coordinate system showing the spatial alignment of the query (target star), text documents (blue circles), and image documents (yellow circles) in a unified embedding space.
+    *   **KNN Search Transition**: Represents the nearest-neighbor search executed over the document collection.
+    *   **Multi-Modal Ranking List**: The final output of the system, showing a sorted list of relevant text and image documents.
+*   **Grouping Justification**: These components represent the mathematical and operational output of the encoders. Placing them at the bottom of the architecture completes the top-to-bottom data flow, showing how encoded representations are translated into a concrete search result.
+*   **Semantic Class Names**:
+    *   Bottom Row Container: `bottom-row`
+    *   KNN Search Wrapper: `knn-search-wrapper`
+    *   KNN Label: `knn-label`
+    *   Ranking List Wrapper: `ranking-list-wrapper`
+    *   Ranking Card: `ranking-card`
+    *   Ranking Pills (representing document modalities): `ranking-pill`, `pill-blue` (Text), `pill-yellow` (Image)
+    *   Ranking Label: `ranking-label`
+
+
+## step4_connections
+Based on the system architecture and training pipelines described in the paper, we can map the exact data flows, training relationships, and operational transitions that connect the functional components of MARVEL. 
+
+Below is the exhaustive mapping of every connection, detailing its source, target, type, label, and justification derived from the paper's text.
+
+---
+
+### 1. Multi-Modal Input Flow to Encoders
+*   **Source Component**: Multi-Modal Input Layer (`top-inputs` containing queries, image documents, and text documents)
+*   **Target Component**: MARVEL Encoders Container (`marvel-encoders-box`)
+*   **Connection Type**: Solid downward arrow
+*   **Label**: None
+*   **Justification**: Section 3.1 and Section 3.2 outline the universal multi-modal encoding process. Raw queries ($q$), text documents ($d_{\text{Text}}$), and image documents ($d_{\text{Image}}$) must be ingested from the input layer and passed directly into the core encoding networks to compute their respective vector representations ($\vec{q}$, $\vec{d}_{\text{Text}}$, and $\vec{d}_{\text{Image}}$).
+
+---
+
+### 2. Text Retrieval Pretraining Knowledge Transfer
+*   **Source Component**: MS MARCO Knowledge Base (`ms-marco-wrapper`)
+*   **Target Component**: Query Encoder (`encoder-wrapper` / `border-query-net`)
+*   **Connection Type**: Solid horizontal arrow
+*   **Label**: "Pretrain"
+*   **Justification**: Section 3.2.1 states that MARVEL starts from the T5-ANCE model, which is a dense retriever well-trained on the MS MARCO text dataset. This connection represents the initialization of the query encoder with robust, pre-existing text-matching knowledge before any multi-modal finetuning occurs.
+
+---
+
+### 3. Contrastive Alignment Flow
+*   **Source Component**: Image Stack (`image-stack` within `contrastive-training-container`)
+*   **Target Component**: Text Stack (`text-stack` within `contrastive-training-container`)
+*   **Connection Type**: Bidirectional horizontal arrow
+*   **Label**: "Align"
+*   **Justification**: Section 3.2.2 details the visual module adaptation pretraining stage. To bridge the modality gap, the system performs image-caption contrastive training, which requires a bidirectional alignment flow between paired image and text representations to pull matching pairs closer in the representation space.
+
+---
+
+### 4. Pretraining Output to Vision Module
+*   **Source Component**: Contrastive Training Block (`contrastive-training-container`)
+*   **Target Component**: Vision Module (`vision-module-box`)
+*   **Connection Type**: Solid horizontal arrow
+*   **Label**: None
+*   **Justification**: Section 3.2.2 explains that the contrastive training stage is specifically designed to adapt the visual module's output space to the language model's input space. The optimized parameters and representations resulting from this contrastive alignment flow directly into the active Vision Module.
+
+---
+
+### 5. The Visual Plugin Connector
+*   **Source Component**: Vision Module (`vision-module-box`)
+*   **Target Component**: Document Encoder (`encoder-wrapper` / `border-doc-net`)
+*   **Connection Type**: Solid vertical connector (represented as a physical-style "cable" or "plug" interface)
+*   **Label**: None
+*   **Justification**: Section 3.2.1 introduces the core paradigm of MARVEL: incorporating the visual module as a "plugin" to a well-trained text retriever. This vertical connection represents the physical-like coupling where the visual module's encoded image features are plugged directly into the Document Encoder as inputs, enabling the text retriever to process visual semantics.
+
+---
+
+### 6. Embedding Projection Flow
+*   **Source Component**: MARVEL Encoders Container (`marvel-encoders-box`)
+*   **Target Component**: 3D Vector Space Plot (Bottom Left Region)
+*   **Connection Type**: Solid downward arrow
+*   **Label**: None
+*   **Justification**: Section 3.2 describes how the universal encoder maps queries and multi-modal documents into a shared embedding space. This downward flow represents the transition from the neural network processing layer to the resulting vector space, where queries (represented as a target star) and documents (represented as coordinate points) are projected.
+
+---
+
+### 7. Nearest-Neighbor Retrieval Transition
+*   **Source Component**: 3D Vector Space Plot (Bottom Left Region)
+*   **Target Component**: Ranking List (`ranking-list-wrapper`)
+*   **Connection Type**: Solid horizontal arrow
+*   **Label**: "KNN Search"
+*   **Justification**: Section 3.2 states that once the queries and documents are mapped as embeddings in the shared space, the system calculates relevance scores using cosine similarity and conducts a K-Nearest Neighbor (KNN) search. This arrow represents the search operation that translates spatial vector proximity into a sorted, final ranking list of multi-modal documents.

@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Iterative Safety Framework</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #ECF0F1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .figure-container {
+    width: 100%;
+    max-width: 1200px;
+    aspect-ratio: 4/3;
+    background: #ECF0F1;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(44,62,80,0.15);
+    overflow: hidden;
+    position: relative;
+  }
+  svg { width: 100%; height: 100%; display: block; }
+
+  /* Node base classes */
+  .node-rect {
+    rx: 8; ry: 8;
+    filter: drop-shadow(0 2px 6px rgba(44,62,80,0.12));
+  }
+  .node-memory {
+    rx: 12; ry: 12;
+    filter: drop-shadow(0 3px 10px rgba(243,156,18,0.25));
+  }
+  .node-diamond {
+    filter: drop-shadow(0 2px 6px rgba(44,62,80,0.12));
+  }
+
+  /* Text styles */
+  .title-text {
+    font-size: 14px;
+    font-weight: 600;
+    fill: #2C3E50;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+  .sub-text {
+    font-size: 11px;
+    font-weight: 400;
+    fill: #7F8C8D;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+  .math-text {
+    font-size: 12px;
+    font-style: italic;
+    fill: #8E44AD;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+  .badge-text {
+    font-size: 10px;
+    font-weight: 700;
+    fill: #FFFFFF;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+
+  /* Path styles */
+  .path-active {
+    fill: none;
+    stroke: #3498DB;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .path-update {
+    fill: none;
+    stroke: #4A90D9;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .path-criteria {
+    fill: none;
+    stroke: #E67E22;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .path-optional {
+    fill: none;
+    stroke: #95A5A6;
+    stroke-width: 1;
+    stroke-dasharray: 5 5;
+    stroke-linecap: round;
+  }
+  .path-tool {
+    fill: none;
+    stroke: #27AE60;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .path-decision {
+    fill: none;
+    stroke: #E74C3C;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .path-aspirational {
+    fill: none;
+    stroke: #BDC3C7;
+    stroke-width: 1;
+    stroke-dasharray: 8 4;
+    stroke-linecap: round;
+  }
+  .path-iter {
+    fill: none;
+    stroke: #3498DB;
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  /* Animations */
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+  }
+  @keyframes flow {
+    to { stroke-dashoffset: -24; }
+  }
+  .pulse-anim {
+    animation: pulse 3s ease-in-out infinite;
+    transform-origin: 900px 200px;
+  }
+  .flow-anim {
+    stroke-dasharray: 8 4;
+    animation: flow 1s linear infinite;
+  }
+
+  /* Special fills */
+  .fill-llm { fill: url(#grad-llm); }
+  .fill-memory { fill: url(#grad-memory); }
+  .fill-input { fill: #FFFFFF; fill-opacity: 0.95; }
+  .fill-tool { fill: #FFFFFF; fill-opacity: 0.95; }
+  .fill-status { fill: #E74C3C; }
+  .fill-output { fill: #27AE60; fill-opacity: 0.15; }
+  .fill-target { fill: #9B59B6; fill-opacity: 0.08; }
+
+  /* Strokes */
+  .stroke-llm { stroke: #4A90D9; stroke-width: 1.5; }
+  .stroke-memory { stroke: #F39C12; stroke-width: 2; }
+  .stroke-input { stroke: #E67E22; stroke-width: 1; }
+  .stroke-input-opt { stroke: #E67E22; stroke-width: 1; stroke-dasharray: 5 5; }
+  .stroke-tool { stroke: #27AE60; stroke-width: 1.5; }
+  .stroke-status { stroke: #E74C3C; stroke-width: 2; }
+  .stroke-output { stroke: #27AE60; stroke-width: 1.5; }
+  .stroke-target { stroke: #9B59B6; stroke-width: 2; stroke-dasharray: 8 4; }
+
+  /* Category nodes */
+  .cat-node {
+    rx: 6; ry: 6;
+    filter: drop-shadow(0 1px 3px rgba(44,62,80,0.08));
+  }
+  .cat-text {
+    font-size: 10px;
+    font-weight: 500;
+    fill: #2C3E50;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+</style>
+</head>
+<body>
+<div class="figure-container">
+<svg viewBox="0 0 1200 900" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Iterative safety framework with dual LLMs and memory module">
+  <title>Iterative Safety Refinement Framework</title>
+  <desc>A cyclic architecture showing Analyzer and Executor LLMs with memory module m, inputs, toolbox, and safety status output converging toward Omega-star</desc>
+
+  <defs>
+    <!-- Gradients -->
+    <linearGradient id="grad-llm" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5BA3E8"/>
+      <stop offset="100%" stop-color="#4A90D9"/>
+    </linearGradient>
+    <linearGradient id="grad-memory" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F5B041"/>
+      <stop offset="100%" stop-color="#F39C12"/>
+    </linearGradient>
+
+    <!-- Arrow markers -->
+    <marker id="arr-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#3498DB"/>
+    </marker>
+    <marker id="arr-purple" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#7B68EE"/>
+    </marker>
+    <marker id="arr-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#27AE60"/>
+    </marker>
+    <marker id="arr-red" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#E74C3C"/>
+    </marker>
+    <marker id="arr-orange" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#E67E22"/>
+    </marker>
+    <marker id="arr-gray" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#95A5A6"/>
+    </marker>
+
+    <!-- Bidirectional arrows -->
+    <marker id="arr-green-start" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+      <polygon points="10 0, 0 3.5, 10 7" fill="#27AE60"/>
+    </marker>
+
+    <!-- Subtle shadow filter -->
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#2C3E50" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <!-- Background grid -->
+  <g opacity="0.3">
+    <pattern id="dotgrid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#D5DBDB"/>
+    </pattern>
+    <rect width="1200" height="900" fill="url(#dotgrid)"/>
+  </g>
+
+  <!-- Layer 1: Convergence/aspirational -->
+  <g id="convergence-layer">
+    <!-- Ω* node -->
+    <g class="pulse-anim">
+      <rect x="830" y="160" width="140" height="80" rx="16" ry="16" class="fill-target stroke-target node-memory"/>
+      <text x="900" y="190" class="math-text" style="font-size:16px">Ω*</text>
+      <text x="900" y="215" class="sub-text">Convergence Target</text>
+    </g>
+    <!-- Dashed path from memory to Ω* -->
+    <path d="M 670 400 Q 750 320 830 240" class="path-aspirational"/>
+  </g>
+
+  <!-- Layer 2: Input nodes -->
+  <g id="input-layer">
+    <!-- Safety categories branching from c -->
+    <g id="safety-categories">
+      <!-- Category nodes -->
+      <rect x="65" y="97" width="110" height="45" class="cat-node fill-input stroke-input"/>
+      <text x="120" y="120" class="cat-text">Info. Integrity</text>
+      <rect x="65" y="157" width="110" height="45" class="cat-node fill-input stroke-input"/>
+      <text x="120" y="180" class="cat-text">Info. Confidentiality</text>
+      <rect x="65" y="217" width="110" height="45" class="cat-node fill-input stroke-input"/>
+      <text x="120" y="240" class="cat-text">Info. Availability</text>
+      <!-- Connections to c -->
+      <line x1="175" y1="120" x2="200" y2="180" class="path-criteria"/>
+      <line x1="175" y1="180" x2="200" y2="180" class="path-criteria"/>
+      <line x1="175" y1="240" x2="200" y2="180" class="path-criteria"/>
+    </g>
+
+    <!-- Safety Criteria c -->
+    <rect x="135" y="145" width="130" height="70" class="node-rect fill-input stroke-input"/>
+    <text x="200" y="170" class="title-text">Safety Criteria</text>
+    <text x="200" y="190" class="math-text">c</text>
+
+    <!-- Guard Requests r_I (dashed, optional) -->
+    <rect x="300" y="90" width="120" height="60" class="node-rect fill-input stroke-input-opt"/>
+    <text x="360" y="115" class="title-text">Guard Requests</text>
+    <text x="360" y="135" class="math-text">r_I</text>
+
+    <!-- Agent Specs s -->
+    <rect x="60" y="290" width="120" height="60" class="node-rect fill-input stroke-input"/>
+    <text x="120" y="315" class="title-text">Agent Specs</text>
+    <text x="120" y="335" class="math-text">s</text>
+
+    <!-- Agent Action o -->
+    <rect x="60" y="390" width="120" height="60" class="node-rect fill-input stroke-input"/>
+    <text x="120" y="415" class="title-text">Agent Action</text>
+    <text x="120" y="435" class="math-text">o</text>
+
+    <!-- Environment Obs E (dashed, optional) -->
+    <rect x="60" y="490" width="120" height="60" class="node-rect fill-input stroke-input-opt"/>
+    <text x="120" y="515" class="title-text">Env. Observations</text>
+    <text x="120" y="535" class="math-text">E</text>
+
+    <!-- User Request i -->
+    <rect x="140" y="590" width="120" height="60" class="node-rect fill-input stroke-input"/>
+    <text x="200" y="615" class="title-text">User Request</text>
+    <text x="200" y="635" class="math-text">i</text>
+
+    <!-- Input convergence paths to analyzer region -->
+    <path d="M 265 215 Q 340 280 420 285" class="path-criteria" marker-end="url(#arr-orange)"/>
+    <path d="M 360 150 L 360 285" class="path-criteria" stroke-dasharray="5 5" marker-end="url(#arr-orange)"/>
+    <path d="M 180 320 Q 280 310 340 330" class="path-optional" marker-end="url(#arr-gray)"/>
+    <path d="M 180 420 Q 280 380 340 350" class="path-optional" marker-end="url(#arr-gray)"/>
+    <path d="M 180 520 Q 280 450 340 360" class="path-optional" marker-end="url(#arr-gray)"/>
+    <path d="M 200 590 Q 280 500 340 375" class="path-optional" marker-end="url(#arr-gray)"/>
+  </g>
+
+  <!-- Layer 3: Core iterative cycle -->
+  <g id="core-cycle">
+    <!-- Iteration emphasis circle -->
+    <circle cx="600" cy="380" r="200" fill="none" class="path-iter flow-anim" opacity="0.35"/>
+
+    <!-- Memory Module m -->
+    <g id="memory-module">
+      <rect x="530" y="400" width="140" height="100" class="node-memory fill-memory stroke-memory"/>
+      <text x="600" y="435" class="title-text" style="fill:#FFFFFF">Memory Module</text>
+      <text x="600" y="460" class="math-text" style="fill:#FFFFFF; font-size:14px">m(t)</text>
+      <text x="600" y="480" class="sub-text" style="fill:#F5E6CC; font-size:10px">Optimized subset</text>
+      <!-- t/t+1 badge -->
+      <circle cx="650" cy="415" r="14" fill="#E74C3C"/>
+      <text x="650" y="415" class="badge-text" id="iter-badge">t</text>
+    </g>
+
+    <!-- Analyzer LLM -->
+    <g id="analyzer">
+      <rect x="340" y="285" width="160" height="90" class="node-rect fill-llm stroke-llm"/>
+      <text x="420" y="315" class="title-text" style="fill:#FFFFFF">Analyzer LLM</text>
+      <text x="420" y="340" class="sub-text" style="fill:#D6EAF8; font-size:10px">Update Operator F</text>
+      <text x="420" y="358" class="sub-text" style="fill:#D6EAF8; font-size:9px">Retrieves & modifies checks</text>
+    </g>
+
+    <!-- Executor LLM -->
+    <g id="executor">
+      <rect x="700" y="285" width="160" height="90" class="node-rect fill-llm stroke-llm"/>
+      <text x="780" y="315" class="title-text" style="fill:#FFFFFF">Executor LLM</text>
+      <text x="780" y="340" class="sub-text" style="fill:#D6EAF8; font-size:10px">Update Operator F</text>
+      <text x="780" y="358" class="sub-text" style="fill:#D6EAF8; font-size:9px">Evaluates & decides</text>
+    </g>
+
+    <!-- Core flow paths -->
+    <!-- m(t) → Analyzer -->
+    <path d="M 550 420 Q 500 380 500 330" class="path-update" marker-end="url(#arr-blue)"/>
+    <!-- Analyzer → Executor (dashed, proposed checks) -->
+    <line x1="500" y1="330" x2="700" y2="330" class="path-active" stroke="#7B68EE" stroke-dasharray="6 4" marker-end="url(#arr-purple)"/>
+    <!-- Executor → m(t+1) -->
+    <path d="M 700 330 Q 650 380 650 420" class="path-update" marker-end="url(#arr-blue)"/>
+  </g>
+
+  <!-- Layer 4: Tool integration -->
+  <g id="tool-layer">
+    <!-- Toolbox T -->
+    <rect x="780" y="590" width="120" height="60" class="node-rect fill-tool stroke-tool"/>
+    <!-- Gear icon -->
+    <g transform="translate(840, 605)">
+      <circle cx="0" cy="10" r="8" fill="none" stroke="#27AE60" stroke-width="1.5"/>
+      <circle cx="0" cy="10" r="3" fill="#27AE60"/>
+      <path d="M -10 10 L -6 10 M 6 10 L 10 10 M 0 0 L 0 4 M 0 16 L 0 20" stroke="#27AE60" stroke-width="1.5"/>
+    </g>
+    <text x="840" y="635" class="title-text" style="font-size:12px">Toolbox T</text>
+
+    <!-- Bidirectional T ↔ Executor -->
+    <path d="M 840 590 L 840 420 L 780 375" class="path-tool" marker-end="url(#arr-green)" marker-start="url(#arr-green-start)"/>
+  </g>
+
+  <!-- Layer 5: Output/decision -->
+  <g id="output-layer">
+    <!-- Safety Status S (diamond) -->
+    <polygon points="780,540 830,580 780,620 730,580" class="node-diamond fill-status stroke-status"/>
+    <text x="780" y="575" class="title-text" style="fill:#FFFFFF; font-size:12px">Safety</text>
+    <text x="780" y="590" class="title-text" style="fill:#FFFFFF; font-size:12px">Status</text>
+    <text x="780" y="605" class="badge-text" style="font-size:11px">S</text>
+
+    <!-- Agent Action Output -->
+    <rect x="840" y="550" width="120" height="60" class="node-rect fill-output stroke-output"/>
+    <text x="900" y="575" class="title-text" style="font-size:12px">Agent Action</text>
+    <text x="900" y="595" class="sub-text" style="font-size:10px">Execute / Block</text>
+
+    <!-- Executor → S -->
+    <line x1="780" y1="375" x2="780" y2="540" class="path-decision" marker-end="url(#arr-red)"/>
+
+    <!-- S → Output (conditional: green for True) -->
+    <line x1="830" y1="580" x2="840" y2="580" class="path-tool" stroke-width="2" marker-end="url(#arr-green)"/>
+  </g>
+
+  <!-- Layer 6: Annotations -->
+  <g id="annotation-layer">
+    <!-- Iteration label -->
+    <text x="600" y="220" class="sub-text" style="font-size:12px; font-weight:500; fill:#3498DB">Iterative Refinement: t → t+1</text>
+    <!-- Lifelong annotation -->
+    <text x="600" y="680" class="sub-text" style="font-size:11px; font-style:italic; fill:#7F8C8D">Lifelong Self-Adaptation Paradigm</text>
+    <!-- Mathematical hint -->
+    <text x="900" y="280" class="math-text" style="font-size:11px">m(t+1) = F(F(m(t), inputs))</text>
+  </g>
+
+</svg>
+</div>
+
+<script>
+// Minimal animation: toggle iteration badge
+(function() {
+  const badge = document.getElementById('iter-badge');
+  let state = 0;
+  setInterval(() => {
+    state = 1 - state;
+    badge.textContent = state ? 't+1' : 't';
+  }, 2000);
+})();
+</script>
+
+</body>
+</html>

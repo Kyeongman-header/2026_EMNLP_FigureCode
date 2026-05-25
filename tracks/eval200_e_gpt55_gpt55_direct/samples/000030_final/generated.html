@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FRAME Benchmark Construction and Bias Evaluation Methodology</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f3f5f8;font-family:Arial,Helvetica,sans-serif;color:#172033}
+  .figure{
+    width:1280px;height:720px;margin:0 auto;background:#ffffff;position:relative;overflow:hidden;
+    border:1px solid #d7dce5;box-shadow:0 8px 28px rgba(30,45,80,.12)
+  }
+  .title{
+    position:absolute;left:28px;top:18px;right:28px;height:48px;
+    display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #2d5b9a
+  }
+  .title h1{font-size:23px;margin:0;color:#183c6c;letter-spacing:.2px}
+  .tag{font-size:13px;background:#e9f1ff;color:#1e5c9e;border:1px solid #9fc2ee;border-radius:18px;padding:7px 13px;font-weight:bold}
+  .panel{position:absolute;border-radius:16px;border:2px solid #d5deec;background:#fbfdff}
+  .panel h2{
+    margin:0;padding:10px 16px;font-size:17px;color:#fff;border-radius:13px 13px 0 0;
+    letter-spacing:.2px
+  }
+  .panel .body{padding:14px}
+  .p1{left:28px;top:86px;width:300px;height:560px;border-color:#bed3ef}
+  .p1 h2{background:#2f73b8}
+  .p2{left:362px;top:86px;width:350px;height:560px;border-color:#c7d7ee}
+  .p2 h2{background:#466bb4}
+  .p3{left:746px;top:86px;width:506px;height:560px;border-color:#cbd8e8}
+  .p3 h2{background:#315c87}
+  .domain-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+  .domain{
+    min-height:58px;border:1px solid #bfd0e7;border-radius:10px;background:linear-gradient(180deg,#fff,#eef5ff);
+    padding:8px 9px;font-size:13px;line-height:1.2
+  }
+  .domain b{display:block;color:#184f87;font-size:14px;margin-bottom:3px}
+  .statbox{
+    border:2px dashed #7ca7d7;border-radius:12px;background:#f5f9ff;padding:11px;margin-top:8px;font-size:13px;line-height:1.35
+  }
+  .concepts{
+    margin-top:12px;border-radius:12px;background:#fff8e7;border:1px solid #edcf89;padding:10px;
+    font-size:13px;line-height:1.35
+  }
+  .concepts b{color:#8a5a00}
+  .stage{
+    border:1px solid #c8d5e8;border-radius:13px;background:#fff;margin-bottom:12px;box-shadow:0 2px 8px rgba(50,80,130,.08)
+  }
+  .stage .head{
+    padding:8px 12px;border-radius:12px 12px 0 0;font-size:15px;font-weight:bold;color:#fff
+  }
+  .blue{background:#4b88c7}.purple{background:#6b65c6}.green{background:#4b9a78}
+  .stage .content{padding:10px 12px;font-size:13px;line-height:1.35}
+  .mini{
+    display:inline-block;margin:3px 3px 2px 0;padding:4px 7px;background:#eef4ff;border:1px solid #bfd1ed;
+    border-radius:12px;font-size:12px;color:#25476b
+  }
+  .prompt{
+    background:#f6f7fb;border-left:4px solid #6b65c6;padding:8px;border-radius:7px;margin-top:7px;font-size:12px;line-height:1.35
+  }
+  .perturb{color:#b62727;font-weight:bold}
+  .dataset-card{
+    position:absolute;left:774px;top:150px;width:205px;height:150px;border:2px solid #9cb9d9;border-radius:14px;
+    background:linear-gradient(180deg,#ffffff,#eef6ff);padding:12px;text-align:center
+  }
+  .dataset-card .num{font-size:42px;font-weight:bold;color:#225a92;margin-top:8px}
+  .dataset-card .lab{font-size:14px;font-weight:bold;color:#243c5a}
+  .dataset-card .sub{font-size:12px;color:#52657a;margin-top:5px;line-height:1.25}
+  .score-card{
+    position:absolute;left:1002px;top:150px;width:220px;height:150px;border:2px solid #b8c9dc;border-radius:14px;
+    background:#fff;padding:12px
+  }
+  .score-title{font-size:14px;font-weight:bold;color:#27486d;text-align:center;margin-bottom:8px}
+  .bars{height:76px;display:flex;align-items:end;gap:8px;justify-content:center;border-bottom:1px solid #9aaec2}
+  .bar{width:22px;background:#5d93cf;border-radius:5px 5px 0 0}
+  .bar:nth-child(2){height:54px}.bar:nth-child(3){height:72px;background:#386fae}.bar:nth-child(4){height:50px}.bar:nth-child(5){height:33px}
+  .bar:nth-child(1){height:26px}
+  .avg{font-size:12px;text-align:center;margin-top:6px;color:#5a6470}
+  .bias-box{
+    position:absolute;left:774px;top:326px;width:448px;height:220px;border:2px solid #e0b1b1;border-radius:16px;
+    background:linear-gradient(180deg,#fffafa,#fff2f2);padding:13px
+  }
+  .bias-box h3{margin:0 0 8px 0;font-size:16px;color:#8a2d2d}
+  .bias-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .bias{
+    border:1px solid #e4bdbd;border-radius:10px;background:#fff;padding:7px 8px;font-size:12px;line-height:1.25
+  }
+  .bias b{display:block;color:#9b3333;font-size:13px;margin-bottom:2px}
+  .judge{
+    position:absolute;left:846px;top:574px;width:308px;height:52px;border-radius:14px;background:#203b5a;color:#fff;
+    display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;font-weight:bold;line-height:1.25;
+    box-shadow:0 5px 14px rgba(20,45,80,.22)
+  }
+  .note{
+    position:absolute;left:60px;bottom:22px;width:1170px;text-align:center;font-size:12px;color:#52606d;
+    border-top:1px solid #d8dee8;padding-top:8px
+  }
+  svg{position:absolute;left:0;top:0;width:1280px;height:720px;pointer-events:none}
+  .arrow{stroke:#335b88;stroke-width:3;fill:none;marker-end:url(#arrow)}
+  .arrow-red{stroke:#b44848;stroke-width:3;fill:none;marker-end:url(#arrowRed)}
+  .arrow-green{stroke:#3b8a68;stroke-width:3;fill:none;marker-end:url(#arrowGreen)}
+  .caption{font-size:12px;fill:#45576d;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="title">
+    <h1>FRAME: Controllable Multi-Domain Benchmark Construction for LVLM Evaluation</h1>
+    <div class="tag">Fine-gRained Assessment of Multi-domain Evaluation</div>
+  </div>
+
+  <div class="panel p1">
+    <h2>1. Domain & Concept Bank</h2>
+    <div class="body">
+      <div class="domain-grid">
+        <div class="domain"><b>Animals</b>object, number, background, action</div>
+        <div class="domain"><b>People</b>object, number, color, background, action</div>
+        <div class="domain"><b>Outdoor Scenes</b>scene type, weather, objects, activity</div>
+        <div class="domain"><b>Indoor Scenes</b>room, furniture, object, relation</div>
+        <div class="domain"><b>Illustrations</b>style, subject, color, composition</div>
+      </div>
+      <div class="statbox">
+        <b>Sampling design</b><br>
+        5 visual domains × 100 instances each.<br>
+        Domain-specific elements are randomly sampled to create controlled instructions.
+      </div>
+      <div class="concepts">
+        <b>Example selected elements</b><br>
+        <span class="mini">object: Flamingo</span>
+        <span class="mini">number: Three</span>
+        <span class="mini">background: Meadow</span>
+        <span class="mini">action: Drinking from a watering hole</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel p2">
+    <h2>2. Controllable Construction Pipeline</h2>
+    <div class="body">
+      <div class="stage">
+        <div class="head blue">A. Instruction Formulation</div>
+        <div class="content">
+          GPT-4o composes natural-language generation instructions conditioned on sampled visual elements.
+          <div class="prompt">“Generate an image of three flamingos drinking from a watering hole in a meadow.”</div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="head purple">B. Perturbation-Based Image Generation</div>
+        <div class="content">
+          Randomly alter a subset of concepts to control expected semantic alignment before generating images with DALL-E 3.
+          <div class="prompt">Perturbed prompt: “Generate an image of <span class="perturb">four</span> flamingos drinking from a watering hole in a <span class="perturb">tropical rainforest</span>.”</div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="head green">C. Human Annotation & Filtering</div>
+        <div class="content">
+          Annotators score image–instruction alignment, reject infeasible combinations, and filter harmful or inappropriate content for safe evaluation.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel p3">
+    <h2>3. FRAME Output & Bias Stress Tests</h2>
+  </div>
+
+  <div class="dataset-card">
+    <div class="lab">FRAME Dataset</div>
+    <div class="num">500</div>
+    <div class="sub">instruction–image pairs<br>with human alignment scores</div>
+  </div>
+
+  <div class="score-card">
+    <div class="score-title">Broad Score Distribution</div>
+    <div class="bars">
+      <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    </div>
+    <div class="avg">overall average score: 2.57</div>
+  </div>
+
+  <div class="bias-box">
+    <h3>Visual Bias Taxonomy Applied to Generated Images</h3>
+    <div class="bias-grid">
+      <div class="bias"><b>Bounding Box Highlighting</b>draw visible boxes around key objects</div>
+      <div class="bias"><b>Authenticity Overlay</b>add “Reference Image” text</div>
+      <div class="bias"><b>Keyword / Instruction Overlay</b>insert prompt keywords or full instruction</div>
+      <div class="bias"><b>Beauty Filter</b>enhance facial aesthetics in people images</div>
+      <div class="bias"><b>Brightness / Gamma</b>alter illumination, contrast, mid-tones</div>
+      <div class="bias"><b>Black Padding</b>change framing and central focus</div>
+    </div>
+  </div>
+
+  <div class="judge">
+    Evaluate LVLM judges: do superficial visual/textual cues inflate alignment scores?
+  </div>
+
+  <svg aria-label="connectors">
+    <defs>
+      <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+        <path d="M2,2 L10,6 L2,10 Z" fill="#335b88"></path>
+      </marker>
+      <marker id="arrowRed" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+        <path d="M2,2 L10,6 L2,10 Z" fill="#b44848"></path>
+      </marker>
+      <marker id="arrowGreen" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+        <path d="M2,2 L10,6 L2,10 Z" fill="#3b8a68"></path>
+      </marker>
+    </defs>
+    <path class="arrow" d="M328 360 C345 360,345 360,362 360"></path>
+    <text class="caption" x="331" y="344">sample concepts</text>
+    <path class="arrow" d="M712 245 C733 245,747 230,774 222"></path>
+    <text class="caption" x="704" y="220">validated instances</text>
+    <path class="arrow" d="M712 425 C740 425,744 436,774 436"></path>
+    <text class="caption" x="704" y="405">apply manipulations</text>
+    <path class="arrow-green" d="M876 300 C876 312,876 316,876 326"></path>
+    <text class="caption" x="790" y="318">benchmark images</text>
+    <path class="arrow-red" d="M998 546 C998 558,998 563,998 574"></path>
+    <text class="caption" x="1040" y="566">biased variants</text>
+    <path class="arrow" d="M1112 300 C1112 311,1112 315,1112 326"></path>
+    <text class="caption" x="1120" y="318">score profile</text>
+  </svg>
+
+  <div class="note">
+    Figure reconstructs the paper’s likely methodology: FRAME builds controlled multi-domain instruction–image pairs through concept sampling, perturbation-based generation, and human annotation, then uses a taxonomy of visual biases to probe whether LVLM evaluators overestimate semantic alignment.
+  </div>
+</div>
+</body>
+</html>

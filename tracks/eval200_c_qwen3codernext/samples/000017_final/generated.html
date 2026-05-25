@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D-cMRF Framework - Figure 2</title>
+    <style>
+        :root {
+            --bg-color: #1E293B;
+            --text-color: #F8FAFC;
+            --accent-color: #2563EB;
+            --training-bg: linear-gradient(to right, #EFF6FF, #DBEAFE);
+            --inference-bg: linear-gradient(to right, #F5F3FF, #EDE9FE);
+            --border-color: #CBD5E1;
+            --low-entropy: #10B981;
+            --med-entropy: #F59E0B;
+            --high-entropy: #EF4444;
+            --arrow-color: #94A3B8;
+            --training-arrow: #3B82F6;
+            --inference-arrow: #10B981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-size: 14px;
+            line-height: 1.4;
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            color: var(--accent-color);
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #94A3B8;
+            font-size: 14px;
+        }
+
+        .framework {
+            display: flex;
+            gap: 32px;
+            margin-bottom: 32px;
+        }
+
+        .lane {
+            flex: 1;
+            background: var(--training-bg);
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            border: 1px solid var(--border-color);
+        }
+
+        .inference-lane {
+            background: var(--inference-bg);
+        }
+
+        .lane-header {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .diffusion-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .step {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            position: relative;
+        }
+
+        .step-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: #3B82F6;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .inference-step .step-badge {
+            background: #8B5CF6;
+        }
+
+        .token-sequence {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .token {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .entropy-bar {
+            width: 100%;
+            height: 4px;
+            border-radius: 2px;
+            margin-bottom: 4px;
+        }
+
+        .token-box {
+            width: 60px;
+            height: 60px;
+            border: 2px solid var(--border-color);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .token-box.masked {
+            background-color: #F1F5F9;
+        }
+
+        .token-box.mt {
+            border-color: var(--high-entropy);
+            background-color: #FEF2F2;
+        }
+
+        .token-box.ghost {
+            opacity: 0.3;
+            filter: grayscale(0.7);
+        }
+
+        .token-label {
+            font-size: 12px;
+            margin-top: 4px;
+            color: #64748B;
+        }
+
+        .mt-indicator {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--high-entropy);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            animation: pulse 2s infinite;
+        }
+
+        .modules {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .module {
+            background: #F8FAFC;
+            border-radius: 8px;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        .module-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .module-content {
+            font-size: 12px;
+            color: #475569;
+        }
+
+        .condition-y {
+            position: absolute;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .condition-y::before {
+            content: "Condition Y";
+            font-weight: 600;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .arrows {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            z-index: 1;
+        }
+
+        .arrow {
+            position: absolute;
+            height: 2px;
+            background: var(--arrow-color);
+            transform: translateY(-50%);
+        }
+
+        .training-arrow {
+            background: var(--training-arrow);
+        }
+
+        .inference-arrow {
+            background: var(--inference-arrow);
+        }
+
+        .energy-trace {
+            position: absolute;
+            bottom: 16px;
+            right: 16px;
+            width: 120px;
+            height: 40px;
+            background: #F1F5F9;
+            border-radius: 4px;
+            padding: 8px;
+        }
+
+        .energy-trace svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .legend {
+            display: flex;
+            gap: 24px;
+            margin-top: 32px;
+            padding: 16px;
+            background: #F1F5F9;
+            border-radius: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        .legend-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .sidebar {
+            width: 200px;
+            background: #F1F5F9;
+            border-left: 2px solid var(--border-color);
+            padding: 16px;
+            border-radius: 8px;
+            margin-left: 24px;
+        }
+
+        .sidebar h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .equations {
+            font-size: 12px;
+            color: #475569;
+            line-height: 1.6;
+        }
+
+        .equation {
+            margin-bottom: 8px;
+            padding: 8px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+
+        .equation-label {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .footer {
+            margin-top: 32px;
+            padding: 24px;
+            background: #1E293B;
+            border-radius: 8px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            text-align: center;
+        }
+
+        .footer-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .footer-icon {
+            font-size: 24px;
+        }
+
+        .footer-label {
+            font-size: 12px;
+            color: #94A3B8;
+        }
+
+        .paper-ref {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: #334155;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+        }
+
+        .stability-badge {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            background: var(--low-entropy);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .key-insight {
+            position: absolute;
+            top: -40px;
+            left: 0;
+            right: 0;
+            background: #F8FAFC;
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center;
+            font-size: 12px;
+            border: 1px dashed var(--border-color);
+        }
+
+        .diffusion-slider {
+            position: absolute;
+            top: -60px;
+            left: 0;
+            right: 0;
+            height: 8px;
+            background: linear-gradient(to right, #3B82F6, #EF4444);
+            border-radius: 4px;
+        }
+
+        .diffusion-slider::before {
+            content: "T";
+            position: absolute;
+            left: 0;
+            top: -20px;
+            font-size: 10px;
+            color: white;
+        }
+
+        .diffusion-slider::after {
+            content: "0";
+            position: absolute;
+            right: 0;
+            top: -20px;
+            font-size: 10px;
+            color: white;
+        }
+
+        .diffusion-slider::first-letter {
+            content: "";
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @media (max-width: 1024px) {
+            .framework {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                margin-left: 0;
+                margin-top: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>D-cMRF Framework</h1>
+            <p>Diffusion-based Conditional Markov Random Field with Entropy-based Noise Scheduling</p>
+        </div>
+
+        <div class="framework">
+            <div class="lane training-lane">
+                <div class="lane-header">
+                    <span>Training (Forward Process)</span>
+                    <span>ENS: Mask low-H tokens</span>
+                </div>
+                
+                <div class="diffusion-slider"></div>
+                
+                <div class="diffusion-steps">
+                    <div class="step">
+                        <div class="paper-ref">Source: D-cMRF (§3–4)</div>
+                        <div class="key-insight">Forward: Add noise → Mask low-H tokens (ENS)</div>
+                        <div class="step-badge">t = 0</div>
+                        
+                        <div class="condition-y">
+                            <div>Condition Y</div>
+                            <div style="font-size: 10px; color: #64748B;">Prompt / Context</div>
+                        </div>
+                        
+                        <div class="token-sequence">
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--low-entropy);"></div>
+                                <div class="token-box">
+                                    <span>The</span>
+                                </div>
+                                <div class="token-label">x₁</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--low-entropy);"></div>
+                                <div class="token-box">
+                                    <span>AI</span>
+                                </div>
+                                <div class="token-label">x₂</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--med-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₃</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--low-entropy);"></div>
+                                <div class="token-box">
+                                    <span>model</span>
+                                </div>
+                                <div class="token-label">x₄</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--med-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₅</div>
+                            </div>
+                        </div>
+                        
+                        <div class="modules">
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>⚙️</span>
+                                    <span>Entropy Calculator</span>
+                                </div>
+                                <div class="module-content">
+                                    Hi = −∑ pθ log pθ
+                                </div>
+                            </div>
+                            
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>🎯</span>
+                                    <span>Selector (ENS)</span>
+                                </div>
+                                <div class="module-content">
+                                    Low-entropy tokens selected for masking
+                                </div>
+                            </div>
+                            
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>🔄</span>
+                                    <span>MLM-based Denoiser</span>
+                                </div>
+                                <div class="module-content">
+                                    Pθ(X;Y) = exp(−Eθ(X;Y)) / Z<br>
+                                    Parameterized by BERT-style encoder
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="energy-trace">
+                            <svg viewBox="0 0 120 40">
+                                <defs>
+                                    <linearGradient id="energy-gradient-1" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#6366F1;stop-opacity:0.8" />
+                                        <stop offset="100%" style="stop-color:#6366F1;stop-opacity:0" />
+                                    </linearGradient>
+                                </defs>
+                                <path d="M10,30 L30,25 L50,20 L70,15 L90,10 L110,5" fill="none" stroke="#6366F1" stroke-width="2" />
+                                <circle cx="110" cy="5" r="3" fill="#6366F1" />
+                            </svg>
+                        </div>
+                        
+                        <div class="stability-badge">✅ Energy ↑ | Stable</div>
+                    </div>
+                    
+                    <div class="step">
+                        <div class="paper-ref">Source: D-cMRF (§3–4)</div>
+                        <div class="key-insight">Forward: Add noise → Mask low-H tokens (ENS)</div>
+                        <div class="step-badge">t = 5</div>
+                        
+                        <div class="condition-y">
+                            <div>Condition Y</div>
+                            <div style="font-size: 10px; color: #64748B;">Prompt / Context</div>
+                        </div>
+                        
+                        <div class="token-sequence">
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--low-entropy);"></div>
+                                <div class="token-box">
+                                    <span>The</span>
+                                </div>
+                                <div class="token-label">x₁</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--med-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₂</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--med-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₃</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--low-entropy);"></div>
+                                <div class="token-box">
+                                    <span>model</span>
+                                </div>
+                                <div class="token-label">x₄</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--med-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₅</div>
+                            </div>
+                        </div>
+                        
+                        <div class="modules">
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>⚙️</span>
+                                    <span>Entropy Calculator</span>
+                                </div>
+                                <div class="module-content">
+                                    Hi = −∑ pθ log pθ
+                                </div>
+                            </div>
+                            
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>🎯</span>
+                                    <span>Selector (ENS)</span>
+                                </div>
+                                <div class="module-content">
+                                    Low-entropy tokens selected for masking
+                                </div>
+                            </div>
+                            
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>🔄</span>
+                                    <span>MLM-based Denoiser</span>
+                                </div>
+                                <div class="module-content">
+                                    Pθ(X;Y) = exp(−Eθ(X;Y)) / Z<br>
+                                    Parameterized by BERT-style encoder
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="energy-trace">
+                            <svg viewBox="0 0 120 40">
+                                <defs>
+                                    <linearGradient id="energy-gradient-2" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#6366F1;stop-opacity:0.8" />
+                                        <stop offset="100%" style="stop-color:#6366F1;stop-opacity:0" />
+                                    </linearGradient>
+                                </defs>
+                                <path d="M10,30 L30,25 L50,20 L70,15 L90,10 L110,5" fill="none" stroke="#6366F1" stroke-width="2" />
+                                <circle cx="110" cy="5" r="3" fill="#6366F1" />
+                            </svg>
+                        </div>
+                        
+                        <div class="stability-badge">✅ Energy ↑ | Stable</div>
+                    </div>
+                    
+                    <div class="step">
+                        <div class="paper-ref">Source: D-cMRF (§3–4)</div>
+                        <div class="key-insight">Forward: Add noise → Mask low-H tokens (ENS)</div>
+                        <div class="step-badge">t = T</div>
+                        
+                        <div class="condition-y">
+                            <div>Condition Y</div>
+                            <div style="font-size: 10px; color: #64748B;">Prompt / Context</div>
+                        </div>
+                        
+                        <div class="token-sequence">
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--med-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₁</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--med-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₂</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--med-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₃</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--med-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₄</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--med-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₅</div>
+                            </div>
+                        </div>
+                        
+                        <div class="modules">
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>⚙️</span>
+                                    <span>Entropy Calculator</span>
+                                </div>
+                                <div class="module-content">
+                                    Hi = −∑ pθ log pθ
+                                </div>
+                            </div>
+                            
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>🎯</span>
+                                    <span>Selector (ENS)</span>
+                                </div>
+                                <div class="module-content">
+                                    Low-entropy tokens selected for masking
+                                </div>
+                            </div>
+                            
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>🔄</span>
+                                    <span>MLM-based Denoiser</span>
+                                </div>
+                                <div class="module-content">
+                                    Pθ(X;Y) = exp(−Eθ(X;Y)) / Z<br>
+                                    Parameterized by BERT-style encoder
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="energy-trace">
+                            <svg viewBox="0 0 120 40">
+                                <defs>
+                                    <linearGradient id="energy-gradient-3" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#6366F1;stop-opacity:0.8" />
+                                        <stop offset="100%" style="stop-color:#6366F1;stop-opacity:0" />
+                                    </linearGradient>
+                                </defs>
+                                <path d="M10,30 L30,25 L50,20 L70,15 L90,10 L110,5" fill="none" stroke="#6366F1" stroke-width="2" />
+                                <circle cx="110" cy="5" r="3" fill="#6366F1" />
+                            </svg>
+                        </div>
+                        
+                        <div class="stability-badge">✅ Energy ↑ | Stable</div>
+                    </div>
+                </div>
+                
+                <div class="module" style="margin-top: 24px; background: #FEF2F2;">
+                    <div class="module-title">
+                        <span>📉</span>
+                        <span>Diffusion Loss</span>
+                    </div>
+                    <div class="module-content">
+                        Cross Entropy Loss (not MSE)<br>
+                        CE = −∑ y log p
+                    </div>
+                </div>
+            </div>
+            
+            <div class="lane inference-lane">
+                <div class="lane-header">
+                    <span>Inference (Backward Process)</span>
+                    <span>EAGS: Sample high-H tokens</span>
+                </div>
+                
+                <div class="diffusion-slider" style="background: linear-gradient(to right, #8B5CF6, #10B981);"></div>
+                
+                <div class="diffusion-steps">
+                    <div class="step inference-step">
+                        <div class="paper-ref">Source: D-cMRF (§3–4)</div>
+                        <div class="key-insight">Backward: Sample high-H tokens (EAGS) → Denoise</div>
+                        <div class="step-badge">t = T</div>
+                        
+                        <div class="condition-y">
+                            <div>Condition Y</div>
+                            <div style="font-size: 10px; color: #64748B;">Prompt / Context</div>
+                        </div>
+                        
+                        <div class="token-sequence">
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--high-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₁</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--high-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₂</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--high-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₃</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--high-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₄</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--high-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₅</div>
+                            </div>
+                        </div>
+                        
+                        <div class="modules">
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>⚙️</span>
+                                    <span>Entropy Calculator</span>
+                                </div>
+                                <div class="module-content">
+                                    Hi = −∑ pθ log pθ
+                                </div>
+                            </div>
+                            
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>🎯</span>
+                                    <span>Selector (EAGS)</span>
+                                </div>
+                                <div class="module-content">
+                                    Mt = {i | Hi ≥ τt}<br>
+                                    τt = 1.2 − 0.1·t (adaptive)
+                                </div>
+                            </div>
+                            
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>🔄</span>
+                                    <span>MLM-based Denoiser</span>
+                                </div>
+                                <div class="module-content">
+                                    Pθ(X;Y) = exp(−Eθ(X;Y)) / Z<br>
+                                    Parameterized by BERT-style encoder
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="energy-trace">
+                            <svg viewBox="0 0 120 40">
+                                <defs>
+                                    <linearGradient id="energy-gradient-inv-1" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#10B981;stop-opacity:0.8" />
+                                        <stop offset="100%" style="stop-color:#10B981;stop-opacity:0" />
+                                    </linearGradient>
+                                </defs>
+                                <path d="M10,5 L30,10 L50,15 L70,20 L90,25 L110,30" fill="none" stroke="#10B981" stroke-width="2" />
+                                <circle cx="110" cy="30" r="3" fill="#10B981" />
+                            </svg>
+                        </div>
+                        
+                        <div class="stability-badge">❌ High Energy</div>
+                    </div>
+                    
+                    <div class="step inference-step">
+                        <div class="paper-ref">Source: D-cMRF (§3–4)</div>
+                        <div class="key-insight">Backward: Sample high-H tokens (EAGS) → Denoise</div>
+                        <div class="step-badge">t = T−5</div>
+                        
+                        <div class="condition-y">
+                            <div>Condition Y</div>
+                            <div style="font-size: 10px; color: #64748B;">Prompt / Context</div>
+                        </div>
+                        
+                        <div class="token-sequence">
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--med-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₁</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--med-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₂</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--med-entropy);"></div>
+                                <div class="token-box masked">
+                                    <span>[MASK]</span>
+                                </div>
+                                <div class="token-label">x₃</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--low-entropy);"></div>
+                                <div class="token-box">
+                                    <span>model</span>
+                                </div>
+                                <div class="token-label">x₄</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--low-entropy);"></div>
+                                <div class="token-box">
+                                    <span>text</span>
+                                </div>
+                                <div class="token-label">x₅</div>
+                            </div>
+                        </div>
+                        
+                        <div class="modules">
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>⚙️</span>
+                                    <span>Entropy Calculator</span>
+                                </div>
+                                <div class="module-content">
+                                    Hi = −∑ pθ log pθ
+                                </div>
+                            </div>
+                            
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>🎯</span>
+                                    <span>Selector (EAGS)</span>
+                                </div>
+                                <div class="module-content">
+                                    Mt = {i | Hi ≥ τt}<br>
+                                    τt = 1.2 − 0.1·t (adaptive)
+                                </div>
+                            </div>
+                            
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>🔄</span>
+                                    <span>MLM-based Denoiser</span>
+                                </div>
+                                <div class="module-content">
+                                    Pθ(X;Y) = exp(−Eθ(X;Y)) / Z<br>
+                                    Parameterized by BERT-style encoder
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="energy-trace">
+                            <svg viewBox="0 0 120 40">
+                                <defs>
+                                    <linearGradient id="energy-gradient-inv-2" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#10B981;stop-opacity:0.8" />
+                                        <stop offset="100%" style="stop-color:#10B981;stop-opacity:0" />
+                                    </linearGradient>
+                                </defs>
+                                <path d="M10,5 L30,10 L50,15 L70,20 L90,25 L110,30" fill="none" stroke="#10B981" stroke-width="2" />
+                                <circle cx="110" cy="30" r="3" fill="#10B981" />
+                            </svg>
+                        </div>
+                        
+                        <div class="stability-badge">✅ Energy ↓</div>
+                    </div>
+                    
+                    <div class="step inference-step">
+                        <div class="paper-ref">Source: D-cMRF (§3–4)</div>
+                        <div class="key-insight">Backward: Sample high-H tokens (EAGS) → Denoise</div>
+                        <div class="step-badge">t = 0</div>
+                        
+                        <div class="condition-y">
+                            <div>Condition Y</div>
+                            <div style="font-size: 10px; color: #64748B;">Prompt / Context</div>
+                        </div>
+                        
+                        <div class="token-sequence">
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--low-entropy);"></div>
+                                <div class="token-box">
+                                    <span>The</span>
+                                </div>
+                                <div class="token-label">x₁</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--low-entropy);"></div>
+                                <div class="token-box">
+                                    <span>AI</span>
+                                </div>
+                                <div class="token-label">x₂</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--low-entropy);"></div>
+                                <div class="token-box">
+                                    <span>model</span>
+                                </div>
+                                <div class="token-label">x₃</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--low-entropy);"></div>
+                                <div class="token-box">
+                                    <span>generates</span>
+                                </div>
+                                <div class="token-label">x₄</div>
+                            </div>
+                            <div class="token">
+                                <div class="entropy-bar" style="background: var(--low-entropy);"></div>
+                                <div class="token-box">
+                                    <span>text</span>
+                                </div>
+                                <div class="token-label">x₅</div>
+                            </div>
+                        </div>
+                        
+                        <div class="modules">
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>⚙️</span>
+                                    <span>Entropy Calculator</span>
+                                </div>
+                                <div class="module-content">
+                                    Hi = −∑ pθ log pθ
+                                </div>
+                            </div>
+                            
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>🎯</span>
+                                    <span>Selector (EAGS)</span>
+                                </div>
+                                <div class="module-content">
+                                    Mt = {i | Hi ≥ τt}<br>
+                                    τt = 1.2 − 0.1·t (adaptive)
+                                </div>
+                            </div>
+                            
+                            <div class="module">
+                                <div class="module-title">
+                                    <span>🔄</span>
+                                    <span>MLM-based Denoiser</span>
+                                </div>
+                                <div class="module-content">
+                                    Pθ(X;Y) = exp(−Eθ(X;Y)) / Z<br>
+                                    Parameterized by BERT-style encoder
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="energy-trace">
+                            <svg viewBox="0 0 120 40">
+                                <defs>
+                                    <linearGradient id="energy-gradient-inv-3" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#10B981;stop-opacity:0.8" />
+                                        <stop offset="100%" style="stop-color:#10B981;stop-opacity:0" />
+                                    </linearGradient>
+                                </defs>
+                                <path d="M10,5 L30,10 L50,15 L70,20 L90,25 L110,30" fill="none" stroke="#10B981" stroke-width="2" />
+                                <circle cx="110" cy="30" r="3" fill="#10B981" />
+                            </svg>
+                        </div>
+                        
+                        <div class="stability-badge">✅ Energy ↓ | ✅ Convergence | ✅ Coherence ↑</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-icon" style="background: white; border: 2px solid var(--border-color);"></div>
+                <span>Clean token</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="background: #F1F5F9; border: 2px solid var(--border-color);"></div>
+                <span>Masked token (low entropy)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="background: #FEF2F2; border: 2px solid var(--high-entropy);"></div>
+                <span>Masked token (high entropy, Mt)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="background: linear-gradient(to right, var(--low-entropy), var(--med-entropy), var(--high-entropy));"></div>
+                <span>Entropy bar (gradient)</span>
+            </div>
+        </div>
+        
+        <div class="sidebar">
+            <h3>📐 Key Equations</h3>
+            <div class="equations">
+                <div class="equation">
+                    <div class="equation-label">Eq. 1</div>
+                    Pθ(X;Y) = exp(−Eθ(X;Y)) / Z
+                </div>
+                <div class="equation">
+                    <div class="equation-label">Eq. 4</div>
+                    Hi = −∑ pθ log pθ
+                </div>
+                <div class="equation">
+                    <div class="equation-label">Eq. 5</div>
+                    Mt = {i | Hi ≥ τt}
+                </div>
+                <div class="equation">
+                    <div class="equation-label">Eq. 9</div>
+                    Eθ(X^(t−1)) ≤ Eθ(X^(t))
+                </div>
+            </div>
+            
+            <div class="module" style="margin-top: 16px;">
+                <div class="module-title">
+                    <span>📊</span>
+                    <span>Token Entropy Scale</span>
+                </div>
+                <div class="module-content">
+                    Low: 0–0.5 (green)<br>
+                    Med: 0.5–1.0 (yellow)<br>
+                    High: >1.0 (red)
+                </div>
+            </div>
+            
+            <div class="module" style="margin-top: 16px;">
+                <div class="module-title">
+                    <span>🔄</span>
+                    <span>D-cMRF Workflow</span>
+                </div>
+                <div class="module-content">
+                    1. X^(T) = all [MASK]<br>
+                    2. For t = T down to 1:<br>
+                    &nbsp;&nbsp;• Compute Hi<br>
+                    &nbsp;&nbsp;• Select Mt<br>
+                    &nbsp;&nbsp;• Sample X^(t−1)[Mt]<br>
+                    3. Output X^(0)
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <div class="footer-item">
+                <div class="footer-icon">📉</div>
+                <div class="footer-label">Progressive Energy Reduction</div>
+            </div>
+            <div class="footer-item">
+                <div class="footer-icon">🎯</div>
+                <div class="footer-label">Stable Convergence</div>
+            </div>
+            <div class="footer-item">
+                <div class="footer-icon">🔄</div>
+                <div class="footer-label">MLM Alignment</div>
+            </div>
+        </div>
+        
+        <div class="legend" style="margin-top: 24px; background: #F8FAFC;">
+            <div class="legend-item">
+                <span>✅ D-cMRF Advantage:</span>
+                <span>Overcomes MLM's one-pass limit & DDLM's degeneration</span>
+            </div>
+        </div>
+        
+        <div class="legend" style="margin-top: 16px; background: #F8FAFC;">
+            <div class="legend-item">
+                <span>📊 D-cMRF vs Baselines:</span>
+                <span>MLM: ❌ unstable | DDLM: ❌ degenerate | D-cMRF: ✅ stable & diverse</span>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

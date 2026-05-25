@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Architecture for LLM Context Merging Study</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 40px 20px;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    .architecture-diagram {
+      width: 1200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 40px;
+    }
+    .main-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 10px;
+    }
+    .section {
+      width: 100%;
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      padding: 20px;
+    }
+    .section-header {
+      font-size: 20px;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .node {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px 12px;
+      box-sizing: border-box;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      gap: 6px;
+    }
+    .node-question {
+      background: #f9f0ff;
+      border: 2px solid #9467bd;
+      color: #9467bd;
+    }
+    .node-retriever {
+      background: #e6f0fa;
+      border: 2px solid #1f77b4;
+      color: #1f77b4;
+    }
+    .node-generator {
+      background: #e6f5e6;
+      border: 2px solid #2ca02c;
+      color: #2ca02c;
+    }
+    .node-reader {
+      background: #fff3e6;
+      border: 2px solid #ff7f0e;
+      color: #ff7f0e;
+    }
+    .node-answer {
+      background: #fde6e6;
+      border: 2px solid #d62728;
+      color: #d62728;
+    }
+    .node-context {
+      background: #f0f0f0;
+      border: 2px solid #999;
+      color: #333;
+      border-radius: 20px;
+      font-weight: 400;
+    }
+    .node-decision {
+      width: 80px;
+      height: 80px;
+      transform: rotate(45deg);
+      background: #fff;
+      border: 2px solid #8c564b;
+      color: #8c564b;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .node-decision span {
+      transform: rotate(-45deg);
+      text-align: center;
+      line-height: 1.2;
+    }
+    .arrow-down {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .arrow-right {
+      width: 30px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .framework-card {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+    }
+    .framework-flow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 15px;
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .step-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+      padding: 15px;
+      border-radius: 8px;
+      background: #fafafa;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .step-header {
+      font-size: 16px;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 5px;
+    }
+    .dataset-block {
+      background: #fafafa;
+      border: 1px dashed #ccc;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 12px;
+      color: #333;
+      border-radius: 6px;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .subset-box {
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+    }
+    svg {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+<div class="architecture-diagram">
+  <div class="main-title">System Architecture for LLM Context Merging Study</div>
+
+  <!-- Section 1: Background Frameworks -->
+  <div class="section">
+    <div class="section-header">Background Frameworks</div>
+    <div style="display: flex; flex-direction: row; gap: 30px; justify-content: space-around;">
+      <!-- Retrieval-Augmented -->
+      <div class="framework-card">
+        <h3 style="font-size:16px; font-weight:700; color:#1f77b4;">Retrieval-Augmented</h3>
+        <div class="framework-flow">
+          <div class="node node-question" style="width:160px; height:50px;">
+            <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#9467bd" stroke-width="2"/><text x="8" y="12" text-anchor="middle" font-size="10" fill="#9467bd">?</text></svg>
+            Question q
+          </div>
+          <div class="arrow-down">
+            <svg width="20" height="20"><defs><marker id="arrow1" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#888"/></marker></defs><line x1="10" y1="0" x2="10" y2="18" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-retriever" style="width:160px; height:50px;">
+            <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="6" cy="6" r="4" fill="none" stroke="#1f77b4" stroke-width="2"/><line x1="9" y1="9" x2="14" y2="14" stroke="#1f77b4" stroke-width="2"/></svg>
+            Retriever γ
+          </div>
+          <div class="arrow-down">
+            <svg width="20" height="20"><line x1="10" y1="0" x2="10" y2="18" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-context" style="width:180px; height:40px;">D_k^γ (Retrieved)</div>
+          <div class="arrow-down">
+            <svg width="20" height="20"><line x1="10" y1="0" x2="10" y2="18" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-reader" style="width:160px; height:50px;">
+            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="1" width="12" height="14" fill="none" stroke="#ff7f0e" stroke-width="2"/><line x1="5" y1="5" x2="11" y2="5" stroke="#ff7f0e" stroke-width="1.5"/><line x1="5" y1="8" x2="11" y2="8" stroke="#ff7f0e" stroke-width="1.5"/></svg>
+            Reader φ (LLM)
+          </div>
+          <div class="arrow-down">
+            <svg width="20" height="20"><line x1="10" y1="0" x2="10" y2="18" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-answer" style="width:160px; height:50px;">
+            <svg width="16" height="16" viewBox="0 0 16 16"><polyline points="2,8 6,12 14,4" fill="none" stroke="#d62728" stroke-width="2"/></svg>
+            Answer a_φ
+          </div>
+        </div>
+      </div>
+
+      <!-- Generation-Augmented -->
+      <div class="framework-card">
+        <h3 style="font-size:16px; font-weight:700; color:#2ca02c;">Generation-Augmented</h3>
+        <div class="framework-flow">
+          <div class="node node-question" style="width:160px; height:50px;">
+            <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#9467bd" stroke-width="2"/><text x="8" y="12" text-anchor="middle" font-size="10" fill="#9467bd">?</text></svg>
+            Question q
+          </div>
+          <div class="arrow-down">
+            <svg width="20" height="20"><line x1="10" y1="0" x2="10" y2="18" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-generator" style="width:160px; height:50px;">
+            <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="#2ca02c" stroke-width="2"/><path d="M8,5 L8,3 M8,11 L8,13 M5,8 L3,8 M11,8 L13,8" stroke="#2ca02c" stroke-width="1.5"/></svg>
+            Generator ϱ
+          </div>
+          <div class="arrow-down">
+            <svg width="20" height="20"><line x1="10" y1="0" x2="10" y2="18" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-context" style="width:180px; height:40px;">D_k^ϱ (Generated)</div>
+          <div class="arrow-down">
+            <svg width="20" height="20"><line x1="10" y1="0" x2="10" y2="18" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-reader" style="width:160px; height:50px;">
+            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="1" width="12" height="14" fill="none" stroke="#ff7f0e" stroke-width="2"/><line x1="5" y1="5" x2="11" y2="5" stroke="#ff7f0e" stroke-width="1.5"/><line x1="5" y1="8" x2="11" y2="8" stroke="#ff7f0e" stroke-width="1.5"/></svg>
+            Reader φ (LLM)
+          </div>
+          <div class="arrow-down">
+            <svg width="20" height="20"><line x1="10" y1="0" x2="10" y2="18" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-answer" style="width:160px; height:50px;">
+            <svg width="16" height="16" viewBox="0 0 16 16"><polyline points="2,8 6,12 14,4" fill="none" stroke="#d62728" stroke-width="2"/></svg>
+            Answer a_φ
+          </div>
+        </div>
+      </div>
+
+      <!-- Hybrid -->
+      <div class="framework-card">
+        <h3 style="font-size:16px; font-weight:700; color:#ff7f0e;">Hybrid</h3>
+        <div class="framework-flow">
+          <div class="node node-question" style="width:160px; height:50px;">
+            <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#9467bd" stroke-width="2"/><text x="8" y="12" text-anchor="middle" font-size="10" fill="#9467bd">?</text></svg>
+            Question q
+          </div>
+          <div class="arrow-down">
+            <svg width="20" height="20"><line x1="10" y1="0" x2="10" y2="18" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="row">
+            <div class="node node-retriever" style="width:140px; height:50px;">
+              <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="6" cy="6" r="4" fill="none" stroke="#1f77b4" stroke-width="2"/><line x1="9" y1="9" x2="14" y2="14" stroke="#1f77b4" stroke-width="2"/></svg>
+              Retriever γ
+            </div>
+            <div class="node node-generator" style="width:140px; height:50px;">
+              <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="#2ca02c" stroke-width="2"/><path d="M8,5 L8,3 M8,11 L8,13 M5,8 L3,8 M11,8 L13,8" stroke="#2ca02c" stroke-width="1.5"/></svg>
+              Generator ϱ
+            </div>
+          </div>
+          <div class="arrow-down">
+            <svg width="20" height="20"><line x1="10" y1="0" x2="10" y2="18" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="row">
+            <div class="node node-context" style="width:140px; height:40px;">D_k^γ</div>
+            <div class="node node-context" style="width:140px; height:40px;">D_k^ϱ</div>
+          </div>
+          <div class="arrow-down">
+            <svg width="20" height="20"><line x1="10" y1="0" x2="10" y2="18" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-reader" style="width:160px; height:50px;">
+            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="1" width="12" height="14" fill="none" stroke="#ff7f0e" stroke-width="2"/><line x1="5" y1="5" x2="11" y2="5" stroke="#ff7f0e" stroke-width="1.5"/><line x1="5" y1="8" x2="11" y2="8" stroke="#ff7f0e" stroke-width="1.5"/></svg>
+            Reader φ (LLM)
+          </div>
+          <div class="arrow-down">
+            <svg width="20" height="20"><line x1="10" y1="0" x2="10" y2="18" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-answer" style="width:160px; height:50px;">
+            <svg width="16" height="16" viewBox="0 0 16 16"><polyline points="2,8 6,12 14,4" fill="none" stroke="#d62728" stroke-width="2"/></svg>
+            Answer a_φ
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 2: Answer Tracing Task -->
+  <div class="section">
+    <div class="section-header">Answer Tracing Task</div>
+    <div style="display: grid; grid-template-columns: 180px 1fr 200px; gap: 20px; align-items: center;">
+      <!-- Left: Question -->
+      <div class="col" style="align-items: center;">
+        <div class="node node-question" style="width:160px; height:50px;">
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#9467bd" stroke-width="2"/><text x="8" y="12" text-anchor="middle" font-size="10" fill="#9467bd">?</text></svg>
+          Question q
+        </div>
+        <div class="arrow-right">
+          <svg width="30" height="20"><line x1="0" y1="10" x2="28" y2="10" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+        </div>
+      </div>
+
+      <!-- Middle: Parallel paths and central reader -->
+      <div style="display: flex; flex-direction: column; gap: 20px; align-items: center;">
+        <!-- Top path: Retrieved -->
+        <div class="row" style="align-items: center; gap: 15px;">
+          <div class="node node-retriever" style="width:120px; height:45px; font-size:13px;">
+            <svg width="14" height="14" viewBox="0 0 16 16"><circle cx="6" cy="6" r="4" fill="none" stroke="#1f77b4" stroke-width="2"/><line x1="9" y1="9" x2="14" y2="14" stroke="#1f77b4" stroke-width="2"/></svg>
+            Retriever γ
+          </div>
+          <div class="arrow-right">
+            <svg width="20" height="20"><line x1="0" y1="10" x2="18" y2="10" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-context" style="width:130px; height:35px; font-size:13px;">d_1^γ</div>
+          <div class="arrow-right">
+            <svg width="20" height="20"><line x1="0" y1="10" x2="18" y2="10" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-reader" style="width:100px; height:45px; font-size:13px;">
+            <svg width="14" height="14" viewBox="0 0 16 16"><rect x="2" y="1" width="12" height="14" fill="none" stroke="#ff7f0e" stroke-width="2"/></svg>
+            Reader φ
+          </div>
+          <div class="arrow-right">
+            <svg width="20" height="20"><line x1="0" y1="10" x2="18" y2="10" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-answer" style="width:100px; height:45px; font-size:13px;">a_φ^γ</div>
+        </div>
+
+        <!-- Center: Combined Reader -->
+        <div style="display: flex; align-items: center; gap: 15px;">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 5px;">
+            <div class="node node-context" style="width:130px; height:35px; font-size:13px;">d_1^γ</div>
+            <div class="node node-context" style="width:130px; height:35px; font-size:13px;">d_1^ϱ</div>
+          </div>
+          <div class="arrow-right">
+            <svg width="20" height="20"><line x1="0" y1="10" x2="18" y2="10" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-reader" style="width:140px; height:60px; font-size:14px; border-width:3px;">
+            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="1" width="12" height="14" fill="none" stroke="#ff7f0e" stroke-width="2"/></svg>
+            Reader φ (LLM)
+          </div>
+          <div class="arrow-right">
+            <svg width="20" height="20"><line x1="0" y1="10" x2="18" y2="10" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-answer" style="width:100px; height:45px; font-size:13px;">a_φ</div>
+        </div>
+
+        <!-- Bottom path: Generated -->
+        <div class="row" style="align-items: center; gap: 15px;">
+          <div class="node node-generator" style="width:120px; height:45px; font-size:13px;">
+            <svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="#2ca02c" stroke-width="2"/><path d="M8,5 L8,3 M8,11 L8,13 M5,8 L3,8 M11,8 L13,8" stroke="#2ca02c" stroke-width="1.5"/></svg>
+            Generator ϱ
+          </div>
+          <div class="arrow-right">
+            <svg width="20" height="20"><line x1="0" y1="10" x2="18" y2="10" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-context" style="width:130px; height:35px; font-size:13px;">d_1^ϱ</div>
+          <div class="arrow-right">
+            <svg width="20" height="20"><line x1="0" y1="10" x2="18" y2="10" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-reader" style="width:100px; height:45px; font-size:13px;">
+            <svg width="14" height="14" viewBox="0 0 16 16"><rect x="2" y="1" width="12" height="14" fill="none" stroke="#ff7f0e" stroke-width="2"/></svg>
+            Reader φ
+          </div>
+          <div class="arrow-right">
+            <svg width="20" height="20"><line x1="0" y1="10" x2="18" y2="10" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+          </div>
+          <div class="node node-answer" style="width:100px; height:45px; font-size:13px;">a_φ^ϱ</div>
+        </div>
+      </div>
+
+      <!-- Right: Decision and Source -->
+      <div class="col" style="align-items: center; gap: 15px;">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 5px;">
+          <div style="font-size:12px; color:#666;">Compare</div>
+          <div class="node-decision">
+            <span>Match?</span>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 5px;">
+            <svg width="20" height="20"><line x1="0" y1="10" x2="18" y2="10" stroke="#888" stroke-width="2" stroke-dasharray="4,2" marker-end="url(#arrow1)"/></svg>
+            <span style="font-size:12px; color:#1f77b4; font-weight:600;">Yes → Retrieved</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 5px;">
+            <svg width="20" height="20"><line x1="0" y1="10" x2="18" y2="10" stroke="#888" stroke-width="2" stroke-dasharray="4,2" marker-end="url(#arrow1)"/></svg>
+            <span style="font-size:12px; color:#2ca02c; font-weight:600;">Yes → Generated</span>
+          </div>
+        </div>
+        <div style="font-size:12px; color:#666; margin-top:5px;">Source Determination</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: Context-Conflicting Dataset Construction -->
+  <div class="section">
+    <div class="section-header">Context-Conflicting Dataset Construction</div>
+    <div style="display: flex; flex-direction: row; gap: 20px; align-items: flex-start;">
+      <!-- Step 1 -->
+      <div class="step-container" style="border-top: 4px solid #1f77b4;">
+        <div class="step-header">Step 1: Context Preparation</div>
+        <div class="col" style="gap: 10px;">
+          <div class="node node-question" style="width:140px; height:45px; font-size:13px;">
+            <svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#9467bd" stroke-width="2"/><text x="8" y="12" text-anchor="middle" font-size="10" fill="#9467bd">?</text></svg>
+            Question q
+          </div>
+          <div class="row" style="gap: 10px;">
+            <div class="node node-retriever" style="width:120px; height:40px; font-size:12px;">
+              <svg width="12" height="12" viewBox="0 0 16 16"><circle cx="6" cy="6" r="4" fill="none" stroke="#1f77b4" stroke-width="2"/><line x1="9" y1="9" x2="14" y2="14" stroke="#1f77b4" stroke-width="2"/></svg>
+              Retriever γ
+            </div>
+            <div class="node node-generator" style="width:120px; height:40px; font-size:12px;">
+              <svg width="12" height="12" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="#2ca02c" stroke-width="2"/><path d="M8,5 L8,3 M8,11 L8,13 M5,8 L3,8 M11,8 L13,8" stroke="#2ca02c" stroke-width="1.5"/></svg>
+              Generator ϱ
+            </div>
+          </div>
+          <div class="row" style="gap: 10px;">
+            <div class="node node-context" style="width:120px; height:35px; font-size:12px;">d_1^γ</div>
+            <div class="node node-context" style="width:120px; height:35px; font-size:12px;">d_1^ϱ</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arrow-right" style="align-self: center;">
+        <svg width="30" height="20"><line x1="0" y1="10" x2="28" y2="10" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step-container" style="border-top: 4px solid #ff7f0e;">
+        <div class="step-header">Step 2: Sample Filtering</div>
+        <div class="col" style="gap: 10px;">
+          <div class="row" style="gap: 10px;">
+            <div class="col" style="gap: 5px;">
+              <div class="node node-context" style="width:100px; height:30px; font-size:11px;">d_1^γ</div>
+              <div class="arrow-down">
+                <svg width="15" height="15"><line x1="7" y1="0" x2="7" y2="13" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+              </div>
+              <div class="node node-reader" style="width:100px; height:35px; font-size:11px;">Reader φ</div>
+              <div class="arrow-down">
+                <svg width="15" height="15"><line x1="7" y1="0" x2="7" y2="13" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+              </div>
+              <div class="node node-answer" style="width:100px; height:30px; font-size:11px;">a_φ^γ</div>
+            </div>
+            <div class="col" style="gap: 5px;">
+              <div class="node node-context" style="width:100px; height:30px; font-size:11px;">d_1^ϱ</div>
+              <div class="arrow-down">
+                <svg width="15" height="15"><line x1="7" y1="0" x2="7" y2="13" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+              </div>
+              <div class="node node-reader" style="width:100px; height:35px; font-size:11px;">Reader φ</div>
+              <div class="arrow-down">
+                <svg width="15" height="15"><line x1="7" y1="0" x2="7" y2="13" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+              </div>
+              <div class="node node-answer" style="width:100px; height:30px; font-size:11px;">a_φ^ϱ</div>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="node-decision" style="width:60px; height:60px;">
+              <span style="font-size:10px;">Trace<br>ability</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 3px; font-size:11px;">
+              <span style="color:#2ca02c;">✓ Pass</span>
+              <span style="color:#d62728;">✗ Fail</span>
+            </div>
+          </div>
+          <div style="font-size:11px; color:#666; text-align:center;">Answer ∈ Context?</div>
+        </div>
+      </div>
+
+      <div class="arrow-right" style="align-self: center;">
+        <svg width="30" height="20"><line x1="0" y1="10" x2="28" y2="10" stroke="#888" stroke-width="2" marker-end="url(#arrow1)"/></svg>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step-container" style="border-top: 4px solid #2ca02c;">
+        <div class="step-header">Step 3: Building Dataset</div>
+        <div class="col" style="gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="node-decision" style="width:60px; height:60px;">
+              <span style="font-size:10px;">Exclu<br>sivity</span>
+            </div>
+            <div style="font-size:11px; color:#666;">Only one correct</div>
+          </div>
+          <div class="dataset-block">
+            Quintet: (q, d_1^γ, d_1^ϱ, a_φ^γ, a_φ^ϱ)
+          </div>
+          <div class="row" style="gap: 10px;">
+            <div class="subset-box" style="background:#e6f0fa; border:1px solid #1f77b4; color:#1f77b4;">AIG<br>(Answer in Generated)</div>
+            <div class="subset-box" style="background:#e6f5e6; border:1px solid #2ca02c; color:#2ca02c;">AIR<br>(Answer in Retrieved)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

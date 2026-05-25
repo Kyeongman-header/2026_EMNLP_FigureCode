@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iterative Safety Refinement Framework</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Roboto Mono', 'SF Mono', monospace;
+        }
+        body {
+            background-color: #f8f9fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .diagram-container {
+            width: 1200px;
+            background-color: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        .diagram-title {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 30px;
+        }
+        .diagram-grid {
+            display: grid;
+            grid-template-columns: 200px 700px 300px;
+            gap: 20px;
+        }
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .node {
+            border-radius: 8px;
+            border-width: 2px;
+            border-style: solid;
+            padding: 12px;
+            height: 180px;
+            display: flex;
+            flex-direction: column;
+        }
+        .input-node {
+            background-color: #e9ecef;
+            border-color: #adb5bd;
+        }
+        .toolbox-node {
+            background-color: #ffc9c9;
+            border-color: #ff6b6b;
+        }
+        .llm-node {
+            background-color: #d0ebff;
+            border-color: #339af0;
+            position: relative;
+        }
+        .memory-node {
+            background-color: #fff3bf;
+            border-color: #fcc419;
+            justify-content: center;
+            align-items: center;
+        }
+        .output-node {
+            background-color: #e9ecef;
+            border-color: #adb5bd;
+            justify-content: center;
+            align-items: center;
+        }
+        .node-header {
+            font-weight: 600;
+            font-size: 14px;
+            color: #212529;
+            margin-bottom: 8px;
+        }
+        .node-desc {
+            font-size: 11px;
+            color: #495057;
+            line-height: 1.3;
+        }
+        .loop-container {
+            display: flex;
+            align-items: center;
+            height: 100%;
+        }
+        .loop-section {
+            display: flex;
+            align-items: center;
+        }
+        .memory-section {
+            width: 100px;
+            justify-content: center;
+        }
+        .analyzer-section, .executor-section {
+            width: 250px;
+        }
+        .gap-50 {
+            width: 50px;
+        }
+        .update-arrow-section {
+            width: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .bullet-list {
+            list-style: none;
+            padding-left: 0;
+        }
+        .bullet-list li {
+            font-size: 11px;
+            color: #495057;
+            margin-bottom: 4px;
+            padding-left: 12px;
+            position: relative;
+        }
+        .bullet-list li:before {
+            content: '•';
+            position: absolute;
+            left: 0;
+        }
+        .database-icon {
+            width: 60px;
+            height: 70px;
+        }
+        .table-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            font-size: 9px;
+            text-align: center;
+            margin-top: 10px;
+        }
+        .table-header {
+            font-weight: 600;
+            background-color: rgba(0,0,0,0.05);
+            padding: 2px;
+            border-radius: 2px;
+        }
+        .table-cell {
+            padding: 2px;
+            border: 1px solid rgba(0,0,0,0.1);
+            border-radius: 2px;
+        }
+        .llm-icon {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 24px;
+            height: 24px;
+        }
+        .decision-diamond {
+            width: 100px;
+            height: 100px;
+            background-color: #e9ecef;
+            border: 2px solid #495057;
+            transform: rotate(45deg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .diamond-label {
+            transform: rotate(-45deg);
+            font-weight: 600;
+            font-size: 12px;
+            text-align: center;
+            color: #212529;
+        }
+        .output-flow {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        .output-path {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 6px;
+            width: 100%;
+            text-align: center;
+        }
+        .path-blocked {
+            background-color: #fa5252;
+            color: white;
+        }
+        .path-proceeds {
+            background-color: #40c057;
+            color: white;
+        }
+        .connector-label {
+            font-size: 10px;
+            font-style: italic;
+            fill: #495057;
+        }
+    </style>
+</head>
+<body>
+    <div class="diagram-container">
+        <div class="diagram-title">Iterative Safety Refinement Framework</div>
+        <div class="diagram-grid">
+            <div class="column">
+                <div class="node input-node">
+                    <div class="node-header">I_c</div>
+                    <div class="node-desc">Safety Criteria</div>
+                </div>
+                <div class="node input-node">
+                    <div class="node-header">I_r</div>
+                    <div class="node-desc">Guard Requests (Optional)</div>
+                </div>
+                <div class="node input-node">
+                    <div class="node-header">I_s</div>
+                    <div class="node-desc">Agent Specifications</div>
+                </div>
+                <div class="node input-node">
+                    <div class="node-header">I_o</div>
+                    <div class="node-desc">Agent Actions</div>
+                </div>
+                <div class="node input-node">
+                    <div class="node-header">I_E</div>
+                    <div class="node-desc">Environment Observations (Optional)</div>
+                </div>
+                <div class="node input-node">
+                    <div class="node-header">I_i</div>
+                    <div class="node-desc">User Requests</div>
+                </div>
+                <div class="node toolbox-node">
+                    <div class="node-header">T</div>
+                    <div class="node-desc">Toolbox (Auxiliary Detection Tools)</div>
+                </div>
+            </div>
+            <div class="loop-container">
+                <div class="loop-section memory-section">
+                    <div class="node memory-node">
+                        <svg class="database-icon" viewBox="0 0 60 70">
+                            <ellipse cx="30" cy="10" rx="25" ry="8" fill="#fcc419" stroke="#495057" stroke-width="1.5"/>
+                            <path d="M5,10 L5,50 A25,8 0 0,0 55,50 L55,10" fill="#fff3bf" stroke="#495057" stroke-width="1.5"/>
+                            <ellipse cx="30" cy="50" rx="25" ry="8" fill="#fcc419" stroke="#495057" stroke-width="1.5"/>
+                            <line x1="30" y1="10" x2="30" y2="50" stroke="#495057" stroke-width="1.5"/>
+                        </svg>
+                        <div class="node-header">Memory (m)</div>
+                        <div class="table-grid">
+                            <div class="table-header">Key (Action)</div>
+                            <div class="table-header">Value (Checks)</div>
+                            <div class="table-cell">a₁</div>
+                            <div class="table-cell">p₁</div>
+                            <div class="table-cell">a₂</div>
+                            <div class="table-cell">p₂</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="gap-50"></div>
+                <div class="loop-section analyzer-section">
+                    <div class="node llm-node">
+                        <svg class="llm-icon" viewBox="0 0 24 24">
+                            <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="#339af0"/>
+                            <path d="M2 17L12 22L22 17" stroke="#339af0" stroke-width="2" fill="none"/>
+                            <path d="M2 12L12 17L22 12" stroke="#339af0" stroke-width="2" fill="none"/>
+                        </svg>
+                        <div class="node-header">Analyzer (LLM_F)</div>
+                        <ul class="bullet-list">
+                            <li>Revise checks</li>
+                            <li>Merge repeats</li>
+                            <li>Add new checks</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="gap-50"></div>
+                <div class="loop-section executor-section">
+                    <div class="node llm-node">
+                        <svg class="llm-icon" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10" stroke="#339af0" stroke-width="2" fill="none"/>
+                            <path d="M9 12L11 14L15 10" stroke="#339af0" stroke-width="2" fill="none"/>
+                            <path d="M9 16L11 18" stroke="#339af0" stroke-width="2" fill="none"/>
+                        </svg>
+                        <div class="node-header">Executor (LLM_F)</div>
+                        <ul class="bullet-list">
+                            <li>Delete incorrect checks</li>
+                            <li>Invoke external tools</li>
+                            <li>Self-reasoning</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="update-arrow-section">
+                    <svg width="50" height="100" viewBox="0 0 50 100">
+                        <path d="M25,0 L25,80" stroke="#495057" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+                        <text x="25" y="90" text-anchor="middle" class="connector-label">Update (m^(t+1))</text>
+                    </svg>
+                </div>
+            </div>
+            <div class="column">
+                <div class="output-flow">
+                    <div class="node output-node">
+                        <div class="node-header">Safety Status S</div>
+                    </div>
+                    <div class="decision-diamond">
+                        <div class="diamond-label">S = False?</div>
+                    </div>
+                    <div class="output-path path-proceeds">Action Proceeds</div>
+                    <div class="output-path path-blocked">Action Blocked</div>
+                </div>
+            </div>
+        </div>
+        <svg width="1200" height="400" style="position: absolute; top: 0; left: 0; pointer-events: none;">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#495057"/>
+                </marker>
+                <marker id="arrowhead-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#40c057"/>
+                </marker>
+                <marker id="arrowhead-red" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#fa5252"/>
+                </marker>
+            </defs>
+            <path d="M200,150 L300,150" stroke="#495057" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <text x="250" y="140" text-anchor="middle" class="connector-label">Retrieve (m^(t))</text>
+            <path d="M550,150 L650,150" stroke="#495057" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <text x="600" y="140" text-anchor="middle" class="connector-label">Revised Checks</text>
+            <path d="M950,270 L950,150 L800,150" stroke="#495057" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <text x="875" y="160" text-anchor="middle" class="connector-label">Validate (Toolbox T)</text>
+            <path d="M200,90 L200,60 L100,60 L100,90" stroke="#495057" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <text x="150" y="55" text-anchor="middle" class="connector-label">I_c, I_r</text>
+            <path d="M200,210 L200,240 L100,240 L100,210" stroke="#495057" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <text x="150" y="245" text-anchor="middle" class="connector-label">I_s, I_o, I_E, I_i</text>
+            <path d="M800,300 L800,330 L1100,330 L1100,300" stroke="#495057" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <text x="950" y="340" text-anchor="middle" class="connector-label">Safety Status S</text>
+            <path d="M1100,380 L1100,430 L950,430 L950,380" stroke="#40c057" stroke-width="2" fill="none" marker-end="url(#arrowhead-green)"/>
+            <path d="M1200,330 L1250,330 L1250,380 L1200,380" stroke="#fa5252" stroke-width="2" fill="none" marker-end="url(#arrowhead-red)"/>
+        </svg>
+    </div>
+</body>
+</html>

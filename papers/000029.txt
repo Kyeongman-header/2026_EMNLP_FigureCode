@@ -1,0 +1,299 @@
+**2 Methodology**
+Taking as input a news article **d**, ULTRA first
+reads text chunks of the article **d** sequentially
+to generate a candidate argument set _{_ **a** _}_ (§2.1),
+upon which ULTRA drops less-pertinent candidates
+through self-refinement and returns _{_ **a** _[f]_ _}_ (§2.3). A
+LEAFER module, **LEA** rning **F** rom **ER** rors (§2.2), is
+introduced to tackle LLMs’ incapability of locating
+exact boundaries of argument spans, and yield _{_ **a** _[′]_ _}_ .
+ULTRA+ is a variant augmented with extractions by
+a document-level extractor to capture information
+that requires full-article discourse analysis (e.g.,
+extracting “why”-type arguments; §2.4). Figure 1
+depicts the overall framework of ULTRA+.
+Putting it all together, we produce two versions:
+ULTRA-base and ULTRA-long, which consume
+5-sentence and 15-sentence windows in layer-1,
+respectively. Instead of conducting costly prompt
+hacking (Ouyang et al., 2022), we adopt an existing
+instruction from NIv2 (Wang et al., 2022) and tailor
+it to our use case, named **aligned instruction** . We
+show designed task instructions _{_ **I** _}_ in Table A4.
+
+**2.1 Layer-1: Local Understanding**
+
+Given a document **d**, we first divide **d** to multiple
+_k_ -sentence passage windows with a step size
+of _⌊_ _[k]_ 2 _[⌋]_ [,] [denoted] [as] _[{][w]_ [1] _[, w]_ [2] _[,][ ·]_ _[·]_ _[·][, w][l][}]_ [.] We
+adopt a fixed-window-size approach instead of
+a fixed-sequence-length approach (Devlin et al.,
+2019; Sun et al., 2019; Pappagari et al., 2019),
+which might cut a sentence in the middle, to allow
+each local extractor to comprehend each passage
+window in its entirety. Instantiated with Flan-UL2,
+the **local extractor** takes as input the concatenation
+of a task instruction ( **I** ), a passage window ( _wi_ ),
+and a question written in natural language ( _qj_ ), e.g.,
+_What is the “date” for the “Tsunami” event?_ We
+prompt the local extractor in a zero-shot fashion [2]
+and explicitly instruct it to generate _N/A_ if the
+input passage does not contain any relevant answer.
+After deduplication, we end up with a candidate
+argument set **a** _j_ for each question _qj_ . [3]
+
+**2.2 LEAFER Module**
+LLMs are deemed to have a knack for extracting
+relevant information (Li et al., 2023; Han et al.,
+2023), but we notice that LLMs still suffer from
+pinpointing the exact boundary of an argument
+span. Specifically, as shown in Figure 1, local
+extractions ( _{_ **a** _}_ ) contain an apparently sensible
+answer “March and May” to the question “What
+is the ‘Date’ for the ‘Droughts’ event?”, which is
+_lexically_ _similar_ _but_ _semantically_ _different_ from
+the ground-truth answer “between March and May
+this year”. To this end, we introduce a new
+module, LEAFER, short for _**LEA**_ _rning_ _**F**_ _rom_ _**ER**_ _rors_,
+to alleviate this issue. The LEAFER module is
+a small-scale LM trained on errors produced by
+Flan-UL2. The trained LEAFER is employed to
+generate a **judgment**, which is to explicitly inform
+what is wrong and why it is wrong. The insightful
+judgment enables ULTRA to rectify boundaries of
+candidate arguments in _{_ **a** _}_ and produce _{_ **a** _[′]_ _}_ .
+To support the training of LEAFER, we construct
+a LEAFER Bank using the few-shot training set of
+50 annotated articles. Specifically, we prompt the
+same layer-1 local extractor to extract arguments
+for each (text chunk, question) input pair using
+the approach outlined in §2.1. For each input
+pair, we match the machine-extracted argument
+span with the corresponding ground-truth answer to
+produce a **judgment** automatically. Then, LEAFER
+is fine-tuned on this LEAFER Bank and trained
+to generate a judgment given an input pair and
+the machine-extracted answer. In this study, we
+instantiate the LEAFER module with Flan-T5-large.
+
+**2.3 Layer-2: Self-Refinement**
+While LEAFER addresses the semantic drift and
+imprecise boundary issues, ULTRA exhibits an
+_over-generation_ issue due to window-based local
+extractors. Seeing recent success leveraging an
+LLM as a judge (Zheng et al., 2023; Wang et al.,
+2023a), we propose a **self-refinement** module that
+allows ULTRA to reflect on candidate arguments
+( _{_ **a** _[′]_ _}_ ), and drop less pertinent candidates through
+pairwise ranking. There are usually two variations
+of LLM-as-a-judge: single-answer grading and
+pairwise comparison. As studied in Zheng et al.
+(2023) and observed in our preliminary study, we
+find that single answer grading cannot serve as an
+effective refinement judge since 1) absolute scores
+are extremely inflated and a considerably large
+portion of scores are close to 1 on a scale of 0 to 1;
+and 2) single answer grading fails to capture subtle
+differences between a specific pair. Therefore,
+in layer-2, we leverage **ranking** **by** **pairwise**
+**comparison** (Jamieson and Nowak, 2011; Lee and
+Vajjala, 2022; Jiang et al., 2023) to obtain the final
+argument set, _{_ **a** _[f]_ _}_, by first prompting Flan-UL2
+to pick a better answer between a candidate
+pair, then ranking all candidates by aggregating
+pairwise-comparison scores, and finally filtering
+out candidates at low positions. To support
+dynamic filtering, we decide on _|{_ **a** _[f]_ _}|_ as follows:
+
+**a** _[f]_ = 1 + log2( **a** _[′]_ ) (1)
+_|{_ _}|_ _⌊_ _|{_ _}|_ _⌋_
+
+The pairwise comparison produces a non-trivial
+score and catches nuanced differences, but is still
+trapped by the _positional_ _bias_ (Ko et al., 2020;
+Wang et al., 2023a; Liu et al., 2024) and _lack_ _of_
+_scalability_ due to the quadratic growth in pairwise
+comparisons. To mitigate these two issues, we
+resort to calibration and pruning, respectively.
+
+**Calibration.** In layer-2, positional bias refers to
+a model’s tendency to assign a higher score to an
+option at a particular position in a list, which has
+been shown to exist in ChatGPT/GPT-4 (Wang
+et al., 2023a). The issue is manifested as Flan-UL2
+biasing towards an earlier displayed candidate.
+Drawing on the _Contextual Calibration_ (Zhao et al.,
+2021), as demonstrated in eq. (2), we calibrate the
+raw probabilities of each option between a pair to
+reveal the truthful probabilities, i.e., P( **ai** **d** ).
+_|_
+
+P( **ai** **d** ) = softmax( **g** (P( **ai** **d** _,_ **I** ; _θ_ ) _,_ P( **ai** **I** ; _θ_ )))
+_|_ _|_ _|_
+(2)
+where P( **ai** ) denotes the probability of an
+_|·_
+argument **ai** being preferred given a certain input,
+and **d** and **I** denote the article and task instruction
+(see Table A4 for the instruction). Following Zhao
+et al. (2021), **g** ( **x** _,_ **y** ) is a calibration function
+that can be instantiated as additive, **g** ( **x** _,_ **y** ) =
+**x** _−_ **y**, or multiplicative functions, **g** ( **x** _,_ **y** ) = **y** **[x]** [.]
+
+Using our designed comparison instruction ( **I** ),
+we compute the prior probability P( **ai** **I** ; _θ_ ) by
+_|_
+leaving the _{article}_ field blank, while we fill in a
+concrete article when computing raw probability
+P( **ai** **d** _,_ **I** ; _θ_ ). With this calibration, we manage to
+_|_
+alleviate the _positional bias_ induced by the input
+template **I** and the innate bias of LLMs, _θ_ .
+**Pruning.** To tackle the scalability issue in which
+the number of comparisons grows quadratically, we
+prune the candidate set _{_ **a** _[′]_ _}_ upfront to shrink its
+size. Specifically, we design a strategy that aligns
+with the fundamental principles of news journalism,
+wherein journalists prioritize the presentation of
+crucial information at the outset of a news story,
+known as the “inverted pyramid” structure (Pottker,
+2003; Hamborg et al., 2019; Liu et al., 2022).
+That is, we consider up to 5 _earliest_ candidate
+arguments, where the earliness of an argument is
+determined by its first occurrence in a news article.
+Our pruning strategy empirically reduces the
+number of subsequent pairwise computations by
+half. We also find that pruning itself can improve
+precision, even without pairwise comparisons. This
+further illuminates the validity of our designed
+pruning strategy.
+
+**2.4 Ensembling: ULTRA+**
+
+The ensembling technique consistently improves
+performance for a wide array of NLP tasks (Wang
+et al., 2019; Ganaie et al., 2022; Pitis et al., 2023;
+Jiang et al., 2023). LLM-Blender attempts to
+ensemble various LLMs on output space (Jiang
+et al., 2023), which prohibitively demands many
+computational resources. Instead, we suggest a
+simpler and more efficient approach: merging
+outputs by both ULTRA and a document-level
+argument extractor, which reads the full article and
+a question when extracting arguments. This way,
+we manage to combine the benefits of both local
+( _high recall_ ) and document-level ( _high precision_ )
+extractions.
+
+Similar to Labrak et al. (2023); Han et al. (2023),
+we also observe marginal improvement on the
+dev set when providing in-context examples. To
+reduce inference-time overhead, we prompt the
+document-level extractor in a zero-shot manner.
+
+[Existing Figure Reconstruction CoT / Design Plan]
+## phase1_topology
+
+Module families: Input text units, extraction modules, boundary-correction module, ranking-based refinement module, and final argument-set output; the extractor family includes both local windowed extraction and an optional document-level extractor for ensembling. [Paper-grounded]
+
+Primary flow: Article passages are processed by local extractors to form candidate arguments, candidates are corrected by LEAFER, then refined by pairwise ranking/filtering into the final argument set; in the augmented variant, full-article extraction also feeds the final output stage. [Paper-grounded]
+
+Secondary flow: A parallel document-level branch provides complementary full-context arguments that merge only at the output stage, while LEAFER acts as an intermediate corrective path rather than a feedback loop. [Paper-grounded]
+
+Merge/split structure: The document first splits into multiple overlapping passage windows for repeated local extraction, those candidate streams converge into a shared candidate pool for correction and ranking, and a late merge combines refined local results with document-level outputs. [Design inference]
+
+Grouping principle: Units are grouped by processing granularity and function—window-based local understanding, error-driven span rectification, and global candidate adjudication—because each stage addresses a distinct failure mode named in the method. [Design inference]
+
+Emphasis point: The self-refinement stage deserves strongest emphasis because pairwise comparison, calibration, pruning, and dynamic filtering operationalize the final selection mechanism, while LEAFER is the key auxiliary novelty for boundary repair. [Design inference]
+
+## phase2_layout
+
+Canvas direction: The canvas reads bottom-to-top with a secondary left-to-right sweep, because the method starts from article/passage inputs, ascends through local extraction and correction, and only then expands horizontally across pairwise comparisons before terminating in the final argument set. [Design inference]
+
+Macro hierarchy: The outer canvas contains a left label rail plus a main processing field, and that field nests three vertical strata—input documents, extraction/correction pipeline, and refinement/output—with the refinement stratum spanning multiple local columns as a single grouped stage. [Design inference]
+
+Branch arrangement: Repeated local-processing branches are arranged as parallel columns for passage windows, compressed by an ellipsis to indicate an arbitrary family size, while the document-level extractor forms a separate right-side branch that bypasses correction/ranking and merges only at the output. [Paper-grounded]
+
+Alignment law: Each processing family is center-aligned within its column so that documents, extractors, candidate texts, and upward transitions share a common vertical axis; stage labels occupy a dedicated left column aligned by row to mark layer boundaries consistently. [Design inference]
+
+Spacing law: Major phases require visibly larger separation than within-phase steps; this is satisfied by a canvas width of 985px with column pattern 120/140/50/140/120/140/95/180px and row pattern 35/95/25/40/45/40/35/50/35/80px, where wider 95–180px terminal columns and 95px refinement height distinguish global aggregation from the tighter 25–50px internal transitions. [Implementation choice]
+
+Layout mechanism: A mixed layout is most appropriate: a global grid enforces cross-branch row/column correspondence for the layered architecture, while local flex/stack behavior centers composite items and overlays grouped refinement elements without breaking the shared stage alignment. [Implementation choice]
+
+## phase3_styling
+
+Size families: Major stage containers must dominate the hierarchy while preserving repeated-branch comparability, with large grouped regions at about 100–150px tall, standard processing units at 140×40–75px, and minor labels/indices compressed to 9–12px text or 14×14px markers; this is satisfied by a 95px refinement band, 150px final output panel, 140px-wide branch modules, 60×80px document tokens, 11–14px module text, 10px prompt text, and 9px ranking text. [Implementation choice]
+
+Color mapping: Color should separate semantic roles by pipeline function rather than by individual instance: neutral white/gray for source texts, cool blue for the main local-processing path, green for the document-level augmentation branch, warm yellow for pairwise judging/refinement, and orange for the final assembled output, with red reserved for corrected/error-sensitive span emphasis. [Design inference]
+
+Border system: Semantic type separation is reinforced by using stronger dashed 2px rounded borders for abstract processing/grouping modules, plain dark 1–1.5px solid outlines for document/text artifacts, and softer 8–12px corner radii to signal conceptual containers rather than hard data tables; this is realized with 2px dashed module borders, 2px dashed grouped-stage framing, 1.5px solid document outlines, and 8px/12px radii. [Implementation choice]
+
+Typography hierarchy: Titles should use the largest bold face to mark method-defining operations, module labels should be medium bold and centered for repeated reuse, and candidate text, side labels, and inline annotations should step down in size while keeping a single sans-serif family for consistency; this is implemented with an 18px bold stage title, 14px bold module labels, 11–12px bold layer/candidate labels, 10px prompt text, and 9px compact ranking annotations. [Implementation choice]
+
+Connector style: Directed flow should be encoded with uniform arrow geometry and color-based relation typing, where gray denotes raw input-to-extractor transfer, blue denotes the primary local extraction/correction/refinement path, green denotes the auxiliary document-level path, and orange denotes the decisive merge into the final output; the implementation uses 2px vertical arrows for routine flow, a thicker 3px horizontal orange merge arrow for terminal importance, and small 5–6px arrowheads. [Design inference]
+
+Highlight token: The focal contribution is emphasized by a compound token set combining a warm tinted background region, dashed enclosure, bold title, and compact numbered candidate badges so that comparison, ranking, and filtering read as a single highlighted decision stage; this is instantiated with a pale yellow fill (#fef8e0/#fce59c), dashed amber border (#dcb473/#cba052), circular 14px numbered badges in branch colors, and red accenting (#e74c3c) for rejected or boundary-corrected content. [Implementation choice]
+
+## phase4_structural_ir
+
+Groups:
+- g1: local-understanding stage | parent=ROOT | role=stage role | order=1; it must host repeated passage-based branches plus one separate document-level branch, and the implemented stage field satisfies this with a bottom band spanning the full 985px canvas width and branch columns of 140/140/140/180px separated by 50/120/95px gaps. [Paper-grounded]
+- g2: LEAFER correction stage | parent=ROOT | role=intermediate correction | order=2; it must sit directly above the local branches and preserve one-to-one correspondence with local candidates, implemented as a single row aligned to the three local branch centers with 45px stage height. [Paper-grounded]
+- g3: self-refinement stage | parent=ROOT | role=late ranking/filtering | order=3; it must aggregate corrected local candidates into one highlighted decision region before final output, implemented as a top band over local columns 2–6 with a 95px content row plus 35px title row. [Paper-grounded]
+- g4: output stage | parent=ROOT | role=final merged argument set | order=4; it must receive both refined local results and the document-level branch, implemented as a rightmost 180px column containing a 130×150 final document token. [Paper-grounded]
+
+Rendered subgroups:
+- sg1: local-branch family | parent=g1 | role=windowed extractor grouping | border=none | emphasis=blue; semantic multiplicity is collapsed to three displayed exemplars with an ellipsis gap between the second and third exemplar. [Design inference]
+- sg2: document-level branch | parent=g1 | role=auxiliary full-context extraction | border=none | emphasis=neutral; it is rendered as a single side branch distinct from the local family and bypasses LEAFER and pairwise ranking. [Paper-grounded]
+- sg3: pairwise-comparison block | parent=g3 | role=local ranking prompt grouping | border=dashed | emphasis=orange; it must enclose the comparison prompts and ranking summary as one highlighted module, implemented with a rounded dashed container spanning columns 2–6 and rows 1–2. [Design inference]
+
+Nodes:
+- n1: passage family | parent=sg1 | type=family | role=overlapping k-sentence windows; n2: local extractor family | parent=sg1 | type=family | role=window-level candidate generation; n3: raw candidate family a | parent=g2 | type=family | role=pre-correction local outputs; n4: corrected candidate family a′ | parent=g3 | type=family | role=post-LEAFER candidates entering ranking. [Paper-grounded]
+- n5: LEAFER family | parent=g2 | type=family | role=boundary-judgment-based rectification; n6: pairwise prompt family | parent=sg3 | type=family | role=candidate-vs-candidate judging; n7: ranking summary | parent=sg3 | type=module | role=aggregated ordering and filtering; n8: final argument set af | parent=g4 | type=data | role=merged final output. [Paper-grounded]
+- n9: full article | parent=sg2 | type=data | role=document-level input; n10: document extractor | parent=sg2 | type=model | role=full-article extraction; n11: document-level candidate exemplar | parent=sg2 | type=data | role=auxiliary high-precision output; n12: ellipsis marker | parent=g1 | type=transfer-marker | role=indicates omitted repeated local branches. [Design inference]
+
+Edges:
+- e1: n1 -> n2 | kind=fan-out; e2: n2 -> n3 | kind=primary-flow; e3: n3 -> n5 | kind=primary-flow; e4: n5 -> n4 | kind=primary-flow; e5: n4 -> n6 | kind=fan-out; e6: n6 -> n7 | kind=merge; e7: n7 -> n8 | kind=primary-flow. [Paper-grounded]
+- e8: n9 -> n10 | kind=primary-flow; e9: n10 -> n11 | kind=primary-flow; e10: n11 -> n8 | kind=carry-over; the auxiliary branch joins only at the final output rather than entering correction or ranking. [Paper-grounded]
+
+Containment:
+- g1 contains n1, n2, n12, sg2 in left-to-right order; sg1 contains displayed passage/extractor exemplar pairs 1, 2, and n; sg2 contains n9, n10, n11 in bottom-to-top order. [Design inference]
+- g2 contains n3, n5 in branch-aligned columns; g3 contains sg3 and n4, with sg3 containing three pairwise prompt exemplars followed by one ranking summary; g4 contains n8 only. [Implementation choice]
+
+Global layout:
+- Stages arranged bottom-to-top as local-understanding, LEAFER correction, self-refinement, and final output, with a secondary left-to-right sweep from local family to document branch to merged output. [Design inference]
+- g1 paired_with sg2 as none; sg1 paired_with itself as sequential rounds; n7 sits between g3 and g4 as transfer marker because ranking/filtering is the last local decision object before the final merged set. [Design inference]
+
+Internal arrangement:
+- g1 | top=extractor row | middle=upward connectors | bottom=input document row; the spatial requirement is branchwise vertical pipelines, satisfied by 50px extractor boxes above 80px document tokens with 35px connector rows between them. [Implementation choice]
+- g2 | left=branch-aligned LEAFER instances | right=empty toward document branch; g3 | top=stage title | middle=three comparison exemplars plus one narrow ranking block; the comparison family is arranged_as=single row and the ranking block is right-anchored within the highlighted region. [Implementation choice]
+
+Alignment rules:
+- local branch items aligned_by=shared vertical axis, and this is enforced by centering each passage, extractor, raw candidate, LEAFER, corrected candidate, and comparison prompt on the same three branch columns. [Design inference]
+- homologous local stages matched_by=same vertical order, while the document-level branch matched_by=same input/extractor/output heights but not by participation in LEAFER or ranking. [Paper-grounded]
+
+Rendered exemplars:
+- local passage-window family | semantic_count=l overlapping windows | shown_as=3 | pattern=single row with exemplar labels 1, 2, n and an ellipsis separator. [Paper-grounded]
+- pairwise comparison family | semantic_count=all candidate pairs after pruning | shown_as=3 | pattern=single row of prompt cards; candidate family | semantic_count=variable per question | shown_as=3 numbered exemplars reused across correction, comparison, and ranking. [Design inference]
+
+Label placement:
+- stage labels | attached_to=stage rows | position=left; module labels | attached_to=extractor and LEAFER families | position=inside-center; stage title | attached_to=pairwise-comparison block | position=top; final content label | attached_to=final argument set | position=inside-top-left. [Implementation choice]
+- candidate text labels | attached_to=raw/corrected/document-level exemplars | position=center; exemplar numbers | attached_to=candidate tokens | position=inline; omitted-family marker | attached_to=local branch family | position=inline. [Implementation choice]
+
+Connector families:
+- primary local connectors | color=blue | stroke=solid | typical_role=flow within the local extraction-correction-refinement path; source_anchor=bottom | target_anchor=top. [Design inference]
+- input connectors | color=black/other | stroke=solid | typical_role=passage/article to extractor transfer; source_anchor=top | target_anchor=bottom. [Implementation choice]
+- auxiliary branch connectors | color=other | stroke=solid | typical_role=document-level extraction path; source_anchor=bottom | target_anchor=top. [Design inference]
+- final merge connector | color=orange/other | stroke=solid | typical_role=ranking result into final argument set; source_anchor=right | target_anchor=left. [Implementation choice]
+
+Panel structure:
+- main panel | role=main panel | caption=none | caption_position=none; inter-panel object | role=inter-panel object | caption=ranking summary | caption_position=inside-center; output panel | role=subpanel | caption=final argument-set document | caption_position=inside-top-left. [Implementation choice]
+
+Abstraction policy:
+- Kept explicit: the four stage groups, the one-to-one local branch pipeline, the separate document-level bypass, the three displayed pairwise prompts, and the final merge; collapsed into families: arbitrary many passage windows, arbitrary many candidate pairs, and repeated LEAFER/local-extractor instances, while preserving the essential rendered patterns of 3-exemplar local branches, 3 prompt cards plus 1 ranking block, and a single right-side auxiliary branch. [Design inference]
+
+## phase5_js_compaction_strategy
+
+Repeated visual families should be generated from bounded inline JavaScript arrays rather than copied as static DOM. In this sample, the three pairwise scroll prompt cards share the same parchment SVG, prompt text, and candidate-badge template, so they are generated from a three-item comparison array keyed by grid column and displayed candidate pair. The local branch columns also form a bounded repeated family: passage documents, grey passage-to-extractor arrows, blue extractor-to-candidate arrows, lower/upper candidate text cells, and LEAFER arrow-plus-magnifier modules are generated from explicit arrays over columns 2, 4, and 6, with the document-level branch generated by a separate explicit one-item spec because it has green arrows and a different extractor label.
+
+The document/page icons are compacted with one helper that draws the folded-corner sheet and parameterizes only the top label, preserving Passage 1, Passage 2, Passage n, and Full Article while avoiding four repeated SVG blocks. Candidate number badges are compacted through a small helper that emits the same colored circular tokens reused in c

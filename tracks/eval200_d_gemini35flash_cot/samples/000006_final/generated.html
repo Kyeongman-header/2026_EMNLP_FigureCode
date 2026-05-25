@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AdaRewriter System Architecture</title>
+<style>
+  :root {
+    --primary-blue: #3498db;
+    --secondary-green: #2ecc71;
+    --tertiary-orange: #e67e22;
+    --background-color: #f8f9fa;
+    --border-color: #ced4da;
+    --text-color: #343a40;
+    --arrow-color: #6c757d;
+    --highlight-color: #f39c12;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background-color: #f0f2f5;
+  }
+
+  .ada-rewriter-container {
+    width: 1200px;
+    height: 800px;
+    margin: 40px auto;
+    background-color: var(--background-color);
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    display: flex;
+    flex-direction: column;
+    font-family: 'Segoe UI', 'Roboto', sans-serif;
+    color: var(--text-color);
+    overflow: hidden; /* Ensure no overflow from SVG arrows */
+  }
+
+  .diagram-title {
+    font-size: 28px;
+    font-weight: bold;
+    text-align: center;
+    padding: 20px 0;
+    color: var(--text-color);
+    flex-shrink: 0; /* Prevent title from shrinking */
+  }
+
+  .training-section,
+  .inference-section {
+    flex: 1; /* Each section takes half the remaining height */
+    padding: 20px;
+    display: grid;
+    grid-gap: 30px;
+    position: relative; /* For SVG positioning */
+  }
+
+  .training-section {
+    grid-template-columns: 1fr 1.2fr 1.2fr 0.8fr 1.2fr; /* Adjusted for more space for ranking/loss */
+    grid-template-rows: repeat(4, 1fr);
+    border-bottom: 1px dashed var(--border-color);
+  }
+
+  .inference-section {
+    grid-template-columns: 1fr 1.2fr 1.2fr 0.8fr 1.2fr; /* Similar column structure */
+    grid-template-rows: repeat(3, 1fr);
+  }
+
+  .section-title {
+    grid-column: 1 / -1; /* Span all columns */
+    text-align: center;
+    font-size: 20px;
+    font-weight: bold;
+    color: var(--text-color);
+    padding-bottom: 15px;
+    align-self: start;
+  }
+
+  .grid-item {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px; /* Reduced padding for more content space */
+    text-align: center;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-size: 14px;
+    box-sizing: border-box; /* Include padding and border in the element's total width and height */
+    align-self: center;
+    justify-self: center;
+    line-height: 1.3;
+  }
+
+  .icon {
+    font-size: 24px;
+    margin-bottom: 5px;
+  }
+
+  .llm-block,
+  .reward-model-block,
+  .retrieval-system-block {
+    background-color: var(--primary-blue);
+    color: white;
+    font-weight: 600;
+  }
+
+  .llm-block {
+    width: 180px;
+    height: 100px;
+  }
+
+  .reward-model-block {
+    width: 180px;
+    height: 100px;
+  }
+
+  .retrieval-system-block {
+    width: 100px;
+    height: 50px;
+    font-size: 12px;
+  }
+
+  .data-input-block,
+  .data-output-block {
+    background-color: var(--secondary-green);
+    color: white;
+    width: 120px;
+    height: 60px;
+    font-size: 13px;
+  }
+
+  .process-block {
+    background-color: var(--tertiary-orange);
+    color: white;
+    font-weight: 500;
+  }
+
+  .process-block.scoring-function {
+    width: 150px;
+    height: 80px;
+  }
+
+  .process-block.contrastive-loss {
+    width: 150px;
+    height: 80px;
+  }
+
+  .process-block.argmax-selection {
+    width: 100px;
+    height: 50px;
+    font-size: 12px;
+  }
+
+  .equation-display {
+    background-color: #ecf0f1;
+    color: var(--text-color);
+    border: 1px dashed var(--border-color);
+    padding: 8px;
+    font-size: 12px;
+    width: 160px;
+    height: auto; /* Adjust height based on content */
+  }
+
+  /* Specific grid positioning for training section */
+  .training-section .data-input-block:nth-of-type(1) { grid-column: 1; grid-row: 1; } /* {q,H} */
+  .training-section .data-input-block:nth-of-type(2) { grid-column: 1; grid-row: 2; } /* I */
+  .training-section .data-input-block:nth-of-type(3) { grid-column: 1; grid-row: 3; } /* D */
+
+  .training-section .llm-block { grid-column: 2; grid-row: 1 / span 2; }
+  .training-section .equation-display:nth-of-type(1) { grid-column: 2; grid-row: 3; } /* Eq 3 */
+  .training-section .data-output-block:nth-of-type(1) { grid-column: 2; grid-row: 4; } /* Candidates S(1)...S(n) */
+
+  .training-section .retrieval-system-block:nth-of-type(1) { grid-column: 3; grid-row: 1; } /* Dense */
+  .training-section .retrieval-system-block:nth-of-type(2) { grid-column: 3; grid-row: 2; } /* Sparse */
+  .training-section .process-block.scoring-function { grid-column: 3; grid-row: 3; } /* Scoring Function */
+  .training-section .equation-display:nth-of-type(2) { grid-column: 3; grid-row: 4; } /* Eq 4 */
+  .training-section .data-output-block:nth-of-type(2) { grid-column: 4; grid-row: 4; } /* Ranked Candidates */
+
+  .training-section .process-block.contrastive-loss { grid-column: 5; grid-row: 1; } /* Contrastive Loss */
+  .training-section .equation-display:nth-of-type(3) { grid-column: 5; grid-row: 2; } /* Eq 2 */
+  .training-section .reward-model-block:nth-of-type(1) { grid-column: 5; grid-row: 3; } /* Trained Reward Model */
+  .training-section .equation-display:nth-of-type(4) { grid-column: 5; grid-row: 4; } /* Eq 5 */
+
+
+  /* Specific grid positioning for inference section */
+  .inference-section .data-input-block:nth-of-type(1) { grid-column: 1; grid-row: 1; } /* Conversational Session */
+
+  .inference-section .llm-block:nth-of-type(1) { grid-column: 2; grid-row: 1; } /* LLM */
+  .inference-section .data-output-block:nth-of-type(1) { grid-column: 2; grid-row: 2; } /* Candidates S(1)...S(N) */
+
+  .inference-section .reward-model-block:nth-of-type(1) { grid-column: 3; grid-row: 1; } /* Trained Reward Model */
+  .inference-section .process-block.argmax-selection { grid-column: 3; grid-row: 2; } /* Argmax Selection */
+  .inference-section .equation-display:nth-of-type(1) { grid-column: 3; grid-row: 3; } /* Eq 6 */
+  .inference-section .data-output-block:nth-of-type(2) { grid-column: 4; grid-row: 3; } /* Selected Reformulation */
+
+  .inference-section .retrieval-system-block:nth-of-type(3) { grid-column: 5; grid-row: 1; } /* Retrieval System */
+  .inference-section .data-output-block:nth-of-type(3) { grid-column: 5; grid-row: 2; } /* Relevant Passages */
+
+
+  /* SVG Styling */
+  .arrows-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none; /* Allow clicks to pass through SVG */
+    overflow: visible; /* Ensure markers are visible */
+  }
+
+  .arrow-path {
+    stroke: var(--arrow-color);
+    stroke-width: 2px;
+    fill: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="ada-rewriter-container">
+  <h1 class="diagram-title">AdaRewriter System Architecture</h1>
+
+  <div class="training-section">
+    <h2 class="section-title">Reward Model Training</h2>
+
+    <!-- Grid Layout for Training Section -->
+    <!-- Column 1: Inputs to LLM -->
+    <div class="grid-item data-input-block" style="grid-column: 1; grid-row: 1;">
+      <span class="icon">💬</span>
+      <span>Conversational Session {q, H}</span>
+    </div>
+    <div class="grid-item data-input-block" style="grid-column: 1; grid-row: 2;">
+      <span class="icon">📝</span>
+      <span>Instructions I</span>
+    </div>
+    <div class="grid-item data-input-block" style="grid-column: 1; grid-row: 3;">
+      <span class="icon">📚</span>
+      <span>Few-shot Examples D</span>
+    </div>
+
+    <!-- Column 2: LLM and Candidate Generation -->
+    <div class="grid-item llm-block" style="grid-column: 2; grid-row: 1 / span 2;">
+      <span class="icon">🧠</span>
+      <span>Vanilla LLM</span>
+    </div>
+    <div class="grid-item equation-display" style="grid-column: 2; grid-row: 3;">
+      <span class="icon">Σ</span>
+      <span>Eq. (3): S(1)...S(n) = LLM(I, D, q, H)</span>
+    </div>
+    <div class="grid-item data-output-block" style="grid-column: 2; grid-row: 4;">
+      <span class="icon">📄📄📄</span>
+      <span>Candidate Reformulations S(1)...S(n)</span>
+    </div>
+
+    <!-- Column 3 & 4: Ranking Assessment -->
+    <div class="grid-item retrieval-system-block" style="grid-column: 3; grid-row: 1;">
+      <span class="icon">🔍</span>
+      <span>Dense Retrieval System</span>
+    </div>
+    <div class="grid-item retrieval-system-block" style="grid-column: 3; grid-row: 2;">
+      <span class="icon">🔍</span>
+      <span>Sparse Retrieval System</span>
+    </div>
+    <div class="grid-item process-block scoring-function" style="grid-column: 3; grid-row: 3;">
+      <span class="icon">📊</span>
+      <span>End-to-end Scoring Function M</span>
+    </div>
+    <div class="grid-item equation-display" style="grid-column: 3; grid-row: 4;">
+      <span class="icon">Σ</span>
+      <span>Eq. (4): M(S(i)) = rs + rd</span>
+    </div>
+    <div class="grid-item data-output-block" style="grid-column: 4; grid-row: 4;">
+      <span class="icon">⭐</span>
+      <span>Ranked Candidates (Scores)</span>
+    </div>
+
+    <!-- Column 5: Reward Model Training -->
+    <div class="grid-item process-block contrastive-loss" style="grid-column: 5; grid-row: 1;">
+      <span class="icon">📉</span>
+      <span>Contrastive Ranking Loss L</span>
+    </div>
+    <div class="grid-item equation-display" style="grid-column: 5; grid-row: 2;">
+      <span class="icon">Σ</span>
+      <span>Eq. (2): L = max(0, rj - ri + (j-i)λ)</span>
+    </div>
+    <div class="grid-item reward-model-block" style="grid-column: 5; grid-row: 3;">
+      <span class="icon">🛡️</span>
+      <span>Trained Reward Model gθ (BERT-sized)</span>
+    </div>
+    <div class="grid-item equation-display" style="grid-column: 5; grid-row: 4;">
+      <span class="icon">Σ</span>
+      <span>Eq. (5): r = gθ(S, q, H)</span>
+    </div>
+
+    <!-- SVG for arrows in Training Section -->
+    <svg class="arrows-svg training-arrows">
+      <defs>
+        <marker id="arrowhead" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L6,3 z" fill="var(--arrow-color)" />
+        </marker>
+      </defs>
+      <!-- LLM Inputs -->
+      <line x1="100" y1="70" x2="250" y2="100" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- {q,H} to LLM -->
+      <line x1="100" y1="160" x2="250" y2="100" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- I to LLM -->
+      <line x1="100" y1="250" x2="250" y2="100" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- D to LLM -->
+      <!-- LLM Output to Candidates -->
+      <line x1="340" y1="180" x2="340" y2="320" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- LLM to Candidates -->
+      <!-- Candidates to Scoring Function -->
+      <line x1="400" y1="350" x2="550" y2="280" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- Candidates to Scoring -->
+      <!-- Dense/Sparse to Scoring Function -->
+      <line x1="600" y1="75" x2="600" y2="240" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- Dense to Scoring -->
+      <line x1="600" y1="165" x2="600" y2="240" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- Sparse to Scoring -->
+      <!-- Scoring Function Output to Ranked Candidates -->
+      <line x1="680" y1="320" x2="780" y2="350" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- Scoring to Ranked -->
+      <!-- Ranked Candidates to Contrastive Loss -->
+      <line x1="840" y1="350" x2="950" y2="70" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- Ranked to Loss -->
+      <!-- Contrastive Loss to Reward Model -->
+      <line x1="1030" y1="110" x2="1030" y2="250" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- Loss to Reward Model -->
+      <!-- Feedback loop for Reward Model (S, q, H) -->
+      <line x1="400" y1="350" x2="950" y2="280" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- Candidates S to Reward Model -->
+      <line x1="100" y1="70" x2="950" y2="280" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- {q,H} to Reward Model -->
+    </svg>
+  </div>
+
+  <div class="inference-section">
+    <h2 class="section-title">Best-of-N Inference</h2>
+
+    <!-- Grid Layout for Inference Section -->
+    <!-- Column 1: Input to LLM -->
+    <div class="grid-item data-input-block" style="grid-column: 1; grid-row: 1;">
+      <span class="icon">💬</span>
+      <span>Conversational Session {q, H}</span>
+    </div>
+
+    <!-- Column 2: LLM and Candidate Generation -->
+    <div class="grid-item llm-block" style="grid-column: 2; grid-row: 1;">
+      <span class="icon">🧠</span>
+      <span>LLM</span>
+    </div>
+    <div class="grid-item data-output-block" style="grid-column: 2; grid-row: 2;">
+      <span class="icon">📄📄📄</span>
+      <span>Candidate Reformulations S(1)...S(N)</span>
+    </div>
+
+    <!-- Column 3 & 4: Reward Model Scoring & Selection -->
+    <div class="grid-item reward-model-block" style="grid-column: 3; grid-row: 1;">
+      <span class="icon">🛡️</span>
+      <span>Trained Reward Model gθ</span>
+    </div>
+    <div class="grid-item process-block argmax-selection" style="grid-column: 3; grid-row: 2;">
+      <span class="icon">✅</span>
+      <span>Argmax Selection</span>
+    </div>
+    <div class="grid-item equation-display" style="grid-column: 3; grid-row: 3;">
+      <span class="icon">Σ</span>
+      <span>Eq. (6): S(k) = argmax gθ(S(j), q, H)</span>
+    </div>
+    <div class="grid-item data-output-block" style="grid-column: 4; grid-row: 3;">
+      <span class="icon">✨</span>
+      <span>Selected Reformulation S(k)</span>
+    </div>
+
+    <!-- Column 5: Retrieval -->
+    <div class="grid-item retrieval-system-block" style="grid-column: 5; grid-row: 1;">
+      <span class="icon">🔎</span>
+      <span>Retrieval System</span>
+    </div>
+    <div class="grid-item data-output-block" style="grid-column: 5; grid-row: 2;">
+      <span class="icon">📜</span>
+      <span>Relevant Passages</span>
+    </div>
+
+    <!-- SVG for arrows in Inference Section -->
+    <svg class="arrows-svg inference-arrows">
+      <!-- LLM Input -->
+      <line x1="100" y1="70" x2="250" y2="70" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- {q,H} to LLM -->
+      <!-- LLM Output to Candidates -->
+      <line x1="340" y1="120" x2="340" y2="200" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- LLM to Candidates -->
+      <!-- Candidates to Reward Model -->
+      <line x1="400" y1="230" x2="550" y2="70" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- Candidates to Reward Model -->
+      <!-- {q,H} to Reward Model -->
+      <line x1="100" y1="70" x2="550" y2="70" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- {q,H} to Reward Model -->
+      <!-- Reward Model to Argmax -->
+      <line x1="640" y1="120" x2="640" y2="200" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- Reward Model to Argmax -->
+      <!-- Argmax to Selected Reformulation -->
+      <line x1="700" y1="230" x2="780" y2="260" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- Argmax to Selected -->
+      <!-- Selected Reformulation to Retrieval -->
+      <line x1="840" y1="260" x2="950" y2="70" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- Selected to Retrieval -->
+      <!-- Retrieval Output -->
+      <line x1="1030" y1="120" x2="1030" y2="200" class="arrow-path" marker-end="url(#arrowhead)"></line> <!-- Retrieval to Passages -->
+    </svg>
+  </div>
+</div>
+
+</body>
+</html>

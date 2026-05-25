@@ -1,0 +1,316 @@
+**3** **MLM & DDLM : D-cMRF**
+
+
+Pre-trained MLMs offer rich, context-aware representations through one-pass masked prediction,
+whereas DDLMs iteratively refine text via stepwise denoising to enhance control and diversity.
+Combining these approaches can overcome MLMs’
+one-pass limitations and DDLMs’ degeneration in
+conditional generation. However, their integration is challenging because DDLMs require iterative updates while MLMs predict all masked tokens simultaneously. To bridge this gap, we propose Diffusion-based Constrained Markov Random
+Fields (D-cMRF), a framework that integrates a
+discrete diffusion process into MLM sequence generation. By leveraging an entropy-based sampling
+strategy to selectively update high-uncertainty tokens at each step, D-cMRF achieves a principled
+
+
+
+8912
+
+
+reduction in sequence energy, leading to stable and
+coherent generation.
+
+**3.1** **MLM as cMRF**
+
+Inspired by the traditional approaches of Wang
+and Cho (2019) and Goyal et al. (2022), which
+model MLMs as Markov Random Fields (MRFs)
+and energy-based models (EBMs), respectively, we
+reinterpret MLM as a conditional MRF (cMRF)
+model and employ it as a denoising function at
+each diffusion step.
+Let _X_ = ( _x_ 1 _, x_ 2 _, . . ., xL_ ) be a sequence of discrete variables from a vocabulary _V_, with _Y_ representing observed conditions. The sequence probability follows an energy-based MRF formulation:
+
+_Pθ_ ( _X_ ; _Y_ ) = [exp(] _[−]_ _Z_ _[E]_ ( _Y, θ_ _[θ]_ [(] _[X]_ ) [;] _[ Y]_ [ ))] (1)
+
+
+where _Eθ_ ( _X_ ; _Y_ ) is the **energy function** parameterized using MLM-based embeddings, _θ_ denotes
+parameterization of MLM, and _Z_ ( _Y, θ_ ) is the **par-**
+**tition function** for ensuring proper normalization.
+Then the total sequence energy is defined as:
+
+
+
+Therefore, in this subsection, we describe how to
+update the energy and perform sampling under the
+DDLM framework using _Pθ_ ( _X_ ; _Y_ ). Specifically,
+we integrate _Pθ_ ( _X_ ; _Y_ ) into each diffusion step as
+a denoising function, employing an entropy-based
+denoising matrix _Q_ in Section 4.2. We first define
+the entropy of each token:
+
+
+   _Hi_ ( _X_ [(] _[t]_ [)] ) = _−_ _pθ_ ( _x_ _[′]_ _i_ [;] _[ X]_ [(] _[t]_ [)][) log] _[ p]_ _θ_ [(] _[x][′]_ _i_ [;] _[ X]_ [(] _[t]_ [)][)] (4)
+
+_x_ _[′]_ _∈V_
+
+where _pθ_ ( _x_ _[′]_ _i_ [;] _[ X]_ [(] _[t]_ [)][)] [is] [the] [softmax] [probability]
+of token _x_ _[′]_ _i_ [at] [position] _[i]_ [in] [sequence] _[X]_ [(] _[t]_ [)][,] [and] _[t]_
+denotes the diffusion timestep. We then select highentropy positions for updating:
+
+
+_Mt_ = _{i | Hi_ ( _X_ [(] _[t]_ [)] ) _≥_ _τt}_ (5)
+
+
+where _τt_ is a dynamically adjusted entropy
+threshold. This ensures that updates occur at positions where the model has the highest uncertainty.
+Subsequently, we sample the next-step sequence
+from _Pθ_ ( _X_ [(] _[t]_ [)] ; _Y_ ) at the suggested positions. We
+perform this selection process at every diffusion
+step, which corresponds to updating the energy,
+different from existing research (Wang and Cho,
+2019; Goyal et al., 2022).
+
+
+**3.3** **D-cMRF**
+
+By combining DDLM with cMRF, our approach enables a theoretically grounded generation process
+from the perspective of MLM. Moreover, from the
+diffusion standpoint, the training process naturally
+aligns with the MLM objective, as discussed in Section 3.1 and Section 3.2. Specifically, our D-cMRF
+guarantees energy reduction during generation, ensuring stable sequence reconstruction.
+
+
+**Step 1: Expected Energy at Diffusion Step** _t_ At
+diffusion step _t_, we compute the expected sequence
+energy as:
+
+
+     -     -     E _X_ ( _t_ ) _∼q_ _Eθ_ ( _X_ [(] _[t]_ [)] ; _Y_ ) = _q_ ( _X_ [(] _[t]_ [)] ) _Eθ_ ( _X_ [(] _[t]_ [)] ; _Y_ ) (6)
+
+_X_ [(] _[t]_ [)]
+
+where _q_ ( _·_ ) denotes the probability distribution
+from which _X_ [(] _[t]_ [)] is sampled. Since high-entropy
+tokens are selected for replacement, the total sequence energy can be decomposed as follows:
+
+
+
+_Eθ_ ( _X_ ; _Y_ ) =
+_−_
+
+
+
+
+- _L_
+
+log _ϕl_ ( _X_ ; _Y_ ) (2)
+
+_l_ =1
+
+
+
+where **log-potential function** log _ϕl_ ( _X_ ; _Y_ ) is :
+
+
+log _ϕl_ ( _X_ ; _Y_ ) = 1 _h_ ( _xl_ ) _[T]_ _fθ_ ( _X_ _xl_ ; _Y_ ) (3)
+_\{_ _}_
+
+
+where _l_ is a token position in the sequence,
+1 _h_ ( _xl_ ) is the one-hot encoding of token _xl_, and
+_fθ_ ( _X_ _xl_ ; _Y_ ) represents the MLM logit output
+_\{_ _}_
+conditioned on the sequence.
+
+**3.2** **DDLM with Entropy-based Denoising**
+
+Determining how to perform sampling with such
+a simple cMRF presents a separate challenge. In
+particular, one can use techniques such as Gibbs
+sampling as long as the energy space remains unchanged, but we cannot guarantee that this energy
+space is stable in general (Goyal et al., 2022). The
+necessity of generating sequences in cMRF based
+on energy update is in Appendix A. Hence, a natural research question arises: _“How should we sam-_
+_ple and update the energy?”_
+The training process of diffusion models (both
+forward and backward) conceptually represents the
+entire distribution as a product of local conditional
+distributions across time steps. Hence, diffusion
+models share a probabilistic graphical structure
+with MRF, enabling MLM to be integrated within
+the DDLM framework.
+
+
+
+
+ -  -  E _Eθ_ ( _X_ [(] _[t]_ [)] ; _Y_ ) =
+
+
+
+
+- - 
+E _Eθ_ ( _x_ [(] _i_ _[t]_ [)][;] _[ X]_ [(] _[t][−]_ [1)] _[, Y]_ [ )]
+_i∈Mt_
+
+
+
+
+ +
+
+
+
+8913
+
+
+
+
+- _t_ - - (7)
+
+_Eθ_ _x_ [(] _i_ _[t][−]_ [1)] ; _Y_ _._
+_i/∈Mt_
+
+
+Figure 2: Overview of the training (forward) and inference (backward) processes in Diffusion-EAGS. **Training**
+**(left):** Entropy-based Noise Scheduling (ENS) determines which tokens in the masked sequence, denoted by [ _M_ ],
+should be denoised at each timestep based on the position entropy _H_ ( _xi_ ). These tokens are then generated using the
+diffusion model with parameters _θ_, and the loss is computed using a cross-entropy (C.E.) diffusion loss. **Inference**
+**(right):** Starting from a fully masked sequence conditioned on _Y_, Entropy-Adaptive Gibbs Sampling (EAGS)
+iteratively refines the sequence by focusing on high-entropy tokens, denoted as _Mt_, based on a threshold _τt_, yielding
+stable and coherent text generation.
+
+
+
+**Step 2:** **Energy Reduction via Denoising** Since
+masked tokens are replaced with lower-energy candidates at each step, we expect a general trend of
+**energy reduction** . However, due to the stochastic
+nature of sampling, local fluctuations in energy may
+occur. Over multiple diffusion steps, the entropybased selection mechanism ensures a net decrease
+in sequence energy.
+
+
+    -    E _Eθ_ ( _x_ [(] _i_ _[t]_ [)][;] _[ X]_ [(] _[t][−]_ [1)] _[, Y]_ [ )] _≤_ _Eθ_ ( _x_ [(] _i_ _[t]_ [)][;] _[ X]_ [(] _[t]_ [)] _[, Y]_ [ )] (8)
+
+
+Applying this property across all updated tokens
+_i_ _Mt_, we obtain:
+_∈_
+
+_Eθ_ ( _X_ [(] _[t][−]_ [1)] ; _Y_ ) _Eθ_ ( _X_ [(] _[t]_ [)] ; _Y_ ) (9)
+_≤_
+
+**Step** **3:** **Convergence** **to** **Low-Energy** **States**
+Summing over all diffusion steps _T_ :
+
+
+_Eθ_ ( _X_ [(0)] ; _Y_ ) _Eθ_ ( _X_ [(] _[T]_ [ )] ; _Y_ ) (10)
+_≤_
+
+where _X_ [(] _[T]_ [)] is the fully masked sequence with
+maximum entropy, and _X_ [(0)] is the final reconstructed sequence. Since the token space is discrete
+and energy is derived from a sum of bounded logits,
+_Eθ_ ( _X_ ; _Y_ ) is **lower-bounded** by a finite minimum
+energy state. While stochastic sampling may introduce fluctuations, the diffusion process ensures
+**progressive energy minimization**, leading to an
+approximate low-energy state.
+
+
+**3.3.1** **D-cMRF Guarantees**
+
+So far, more detailed explanations of D-cMRF are
+in Appendix M. The proof establishes that our
+method satisfies the following properties:
+
+
+
+
+  - **Progressive Energy Reduction:** The energy
+function exhibits an overall decrease, leading to more stable sequence generation. This
+trend is supported by empirical results in Appendix D.
+
+  - **Stable Convergence:** Since the energy function is lower-bounded and the sequence length
+is finite, the generation process is expected to
+reach a structured, low-entropy state.
+These properties explain the improved performance
+of Diffusion-EAGS compared to traditional diffusion models, as shown in §Section 6. Notably,
+the ablation study in Table 5 demonstrates that removing EAGS leads to a significant drop in performance, highlighting its importance in guiding
+stable generation.
+
+
+**4** **Diffusion-EAGS**
+
+Our approach, Diffusion-EAGS, leverages two
+key components—Entropy-Adaptive Gibbs Sampling (EAGS) and Entropy-based Noise Scheduling (ENS)—rooted in the theory of Section 3. As
+shown in Figure 2, during training, ENS selectively
+masks tokens based on their certainty, while during generation, EAGS iteratively refines a fully
+masked sequence by updating high-uncertainty tokens. This stepwise refinement yields balanced
+improvements in text quality and diversity.
+
+
+**4.1** **Inference Process:** **Entropy-Adaptive**
+**Gibbs Sampling**
+
+As discussed in Section 3.2, MLM can be interpreted as cMRF, which is used as _pθ_ in the sam
+
+
+8914
+
+
+pling process of DDLM with _Mt_ . In particular,
+_Mt_ is not only associated with energy updates but
+also serves as a solution to the MLM’s difficulty in
+selecting the next tokens to denoise, as shown in
+Appendix C. Henceforth, we designate this strategy as _Entropy-Adaptive Gibbs Sampling (EAGS)_ .
+In EAGS, _Mt_ is constructed by ranking tokens
+in descending order of entropy, thereby prioritizing the least informative parts of the sequence.
+EAGS facilitates the creation of more structured sequences by leveraging the syntactic context that has
+already been established. The process of determining the denoising schedule is shown in Appendix C.
+Our approach for the T-step generation process
+can be formalized as follows:
+
+1. **Entropy Calculation** : Compute the entropy
+_Hi_ ( _X_ [(] _[t]_ [)] ) for each variable _xi_ .
+
+2. **Variable Selection** : Obtain _Mt_ for sampling
+
+3. **Sampling** : Sample _xi_ _[∗]_ from its conditional
+distribution _pθ_ ( _xi_ _[∗]_ _X_ [(] _[t]_ [)] _, Y_ ), where _i_ _[∗]_
+_|_ _∈_
+_Mt_ .
+
+4. **Update** : Update the conditional distributions
+and entropy for the affected variables.
+
+5. **Iteration** : Repeat Steps 1 through 4 until _t_ =
+_T_, where _T_ is the total number of timestep.
+
+
+The detailed algorithm of EAGS is in Appendix
+Algorithm 1.
+
+
+
+Here, _q_ 1 _,M_ denotes the transition probability from
+the vocab index corresponding to token 1 to the
+
+[MASK] token, and _qmn_ is defined as:
+
+
+
+Henceforth, we designate this strategy as
+_Entropy-based Noise Sampling (ENS)_ . ENS masks
+lower entropy tokens first, thereby learning to progressively generate sequences. This ensures that
+the forward process in diffusion training closely
+mirrors the generation process, thereby enhancing
+the effectiveness of EAGS in language generation.
+The detailed algorithm of ENS is in Appendix Algorithm 2.
+
+
+**4.3** **Diffusion Loss with Cross Entropy**
+
+
+Distinct from the prevailing methodologies in diffusion models (Ho et al., 2020a; Austin et al.,
+2023), we do not employ the PLM parameterization
+_p_ - _θ_ ( _z_ 0 _zt, t_ ), which preserves the original semantic
+_|_
+embedding spaces during the training phase as we
+empirically find that such method restricts the diversity of generated responses. We follow the traditional diffusion loss (Ho et al., 2020b), changing
+Mean Squared Error with Cross Entropy Loss.

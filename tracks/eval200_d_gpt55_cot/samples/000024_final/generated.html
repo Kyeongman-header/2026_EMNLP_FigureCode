@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shortcut Neuron Patching for Trustworthy Evaluation</title>
+<style>
+  :root{
+    --bg:#F8FAFC; --panel:#FFFFFF; --sub:#F1F5F9; --text:#0F172A; --muted:#64748B;
+    --blue:#2563EB; --purple:#7C3AED; --teal:#0F766E; --amber:#F59E0B; --orange:#F97316; --green:#16A34A;
+    --border:#CBD5E1;
+  }
+  html,body{margin:0;background:#E2E8F0;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);}
+  body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:18px;box-sizing:border-box;}
+  .figure{width:min(1440px,100%);aspect-ratio:1440/920;background:var(--bg);position:relative;overflow:hidden;border-radius:10px;box-shadow:0 18px 48px rgba(15,23,42,.18);}
+  svg{position:absolute;inset:0;width:100%;height:100%;}
+  .title{position:absolute;left:64px;top:34px;width:1312px;height:72px}
+  .title h1{margin:0;font-size:30px;line-height:38px;font-weight:800;letter-spacing:-.02em}
+  .title p{margin:8px 0 0;color:#475569;font-size:15px;line-height:20px;font-weight:500}
+  .panel{position:absolute;background:var(--panel);border:1.5px solid var(--border);border-radius:22px;box-shadow:0 12px 28px rgba(15,23,42,.08);box-sizing:border-box}
+  .subpanel{position:absolute;background:var(--sub);border:1.25px solid #D7DEE8;border-radius:18px;box-sizing:border-box}
+  .header{position:absolute;font-size:18px;line-height:24px;font-weight:750;letter-spacing:-.01em}
+  .badge{position:absolute;width:96px;height:24px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:750}
+  .card{position:absolute;border:1.25px solid var(--border);border-radius:14px;background:white;box-sizing:border-box;padding:12px 14px}
+  .mini{position:absolute;border:1.25px solid var(--border);border-radius:12px;background:white;box-sizing:border-box;padding:9px 10px}
+  .card-title{font-size:14px;line-height:18px;font-weight:700}
+  .small{font-size:12px;line-height:16px;font-weight:500;color:#475569}
+  .tiny{font-size:10.5px;line-height:14px;font-weight:500;color:#64748B}
+  .formula{font-size:13px;line-height:18px;font-weight:650;color:#334155}
+  .chip{position:absolute;height:28px;border-radius:999px;border:1px solid #CBD5E1;background:#F8FAFC;display:flex;align-items:center;padding:0 12px;box-sizing:border-box;font-size:12px;font-weight:650;color:#334155}
+  .model-base{background:#EFF6FF;border-color:#60A5FA;color:#1D4ED8}
+  .model-con{background:#FFF7ED;border-color:#FB923C;color:#C2410C}
+  .model-un{background:#ECFDF5;border-color:#34D399;color:#047857}
+  .model-patched{background:#F5F3FF;border-color:#A78BFA;color:#6D28D9}
+  .shortcut{background:#FEF3C7;border:2px solid #F59E0B;color:#92400E;box-shadow:0 0 0 4px rgba(245,158,11,.18),0 10px 24px rgba(245,158,11,.25)}
+  .row{height:24px;border-radius:8px;background:#F1F5F9;border:1px solid #E2E8F0;display:flex;align-items:center;padding:0 9px;box-sizing:border-box;font-size:11px;font-weight:550;color:#475569}
+  .layer{height:6px;border-radius:3px;background:currentColor;opacity:.55}
+  .layer-stack{position:absolute;left:20px;right:20px;top:28px;display:grid;gap:5px}
+  .arrow-label{position:absolute;background:rgba(255,255,255,.92);border:1px solid #E2E8F0;border-radius:5px;padding:2px 4px;font-size:12px;line-height:14px;font-weight:600;color:#334155;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="figure">
+  <svg viewBox="0 0 1440 920" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <defs>
+      <marker id="arrBlue" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#2563EB"/></marker>
+      <marker id="arrPurple" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#7C3AED"/></marker>
+      <marker id="arrOrange" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#F97316"/></marker>
+      <marker id="arrAmber" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#F59E0B"/></marker>
+      <marker id="arrTeal" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#0F766E"/></marker>
+      <marker id="arrGreen" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#16A34A"/></marker>
+      <linearGradient id="distGrad" x1="0" x2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
+    </defs>
+    <rect x="0" y="0" width="1440" height="920" fill="#F8FAFC"/>
+    <path d="M214 332 L214 372" stroke="#2563EB" stroke-width="2.25" fill="none" marker-end="url(#arrBlue)" stroke-linecap="round"/>
+    <path d="M214 454 C214 472 146 462 146 486 C146 496 180 500 214 500" stroke="#2563EB" stroke-width="2.25" fill="none" marker-end="url(#arrBlue)" stroke-linecap="round"/>
+    <path d="M214 454 C214 484 282 476 282 548 C282 588 246 602 214 602" stroke="#2563EB" stroke-width="2.25" fill="none" marker-end="url(#arrBlue)" stroke-linecap="round"/>
+    <path d="M336 541 C390 510 388 320 442 301" stroke="#2563EB" stroke-width="2.25" fill="none" marker-end="url(#arrBlue)" stroke-linecap="round"/>
+    <path d="M336 541 C372 548 402 552 442 551" stroke="#2563EB" stroke-width="2.25" fill="none" marker-end="url(#arrBlue)" stroke-linecap="round"/>
+    <path d="M632 301 L654 301" stroke="#F97316" stroke-width="2.5" fill="none" marker-end="url(#arrOrange)" stroke-linecap="round"/>
+    <path d="M632 379 L654 379" stroke="#34D399" stroke-width="2.5" fill="none" marker-end="url(#arrOrange)" stroke-linecap="round"/>
+    <path d="M766 301 L790 332" stroke="#7C3AED" stroke-width="2.25" fill="none" marker-end="url(#arrPurple)" stroke-dasharray="6 4" stroke-linecap="round"/>
+    <path d="M766 379 L790 352" stroke="#7C3AED" stroke-width="2.25" fill="none" marker-end="url(#arrPurple)" stroke-dasharray="6 4" stroke-linecap="round"/>
+    <path d="M859 381 L859 390" stroke="#7C3AED" stroke-width="2.25" fill="none" marker-end="url(#arrPurple)" stroke-linecap="round"/>
+    <path d="M790 404 L762 404" stroke="#7C3AED" stroke-width="2.25" fill="none" marker-end="url(#arrPurple)" stroke-dasharray="6 4" stroke-linecap="round"/>
+    <path d="M592 551 L622 533" stroke="#2563EB" stroke-width="2.25" fill="none" marker-end="url(#arrBlue)" stroke-linecap="round"/>
+    <path d="M776 533 L806 533" stroke="#F97316" stroke-width="2.5" fill="none" marker-end="url(#arrOrange)" stroke-linecap="round"/>
+    <path d="M867 556 C820 578 748 584 699 604" stroke="#F97316" stroke-width="2.5" fill="none" marker-end="url(#arrOrange)" stroke-linecap="round"/>
+    <path d="M592 551 C612 584 600 620 622 646" stroke="#2563EB" stroke-width="2.25" fill="none" marker-end="url(#arrBlue)" stroke-linecap="round"/>
+    <path d="M776 646 L806 646" stroke="#2563EB" stroke-width="2.25" fill="none" marker-end="url(#arrBlue)" stroke-linecap="round"/>
+    <path d="M867 668 L867 682" stroke="#7C3AED" stroke-width="2.25" fill="none" marker-end="url(#arrPurple)" stroke-dasharray="6 4" stroke-linecap="round"/>
+    <path d="M806 702 C770 650 790 520 762 438" stroke="#7C3AED" stroke-width="2.25" fill="none" marker-end="url(#arrPurple)" stroke-dasharray="6 4" stroke-linecap="round"/>
+    <path d="M867 668 C940 690 955 706 940 706 L516 706 C496 706 516 606 516 576" stroke="#0F766E" stroke-width="2.5" fill="none" marker-end="url(#arrTeal)" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M762 402 L1010 402" stroke="#F59E0B" stroke-width="2.5" fill="none" marker-end="url(#arrAmber)" stroke-linecap="round"/>
+    <path d="M1010 402 C1062 404 1102 430 1151 444" stroke="#F59E0B" stroke-width="2.5" fill="none" marker-end="url(#arrAmber)" stroke-linecap="round"/>
+    <path d="M1175 430 L1175 444" stroke="#F97316" stroke-width="2.5" fill="none" marker-end="url(#arrOrange)" stroke-linecap="round"/>
+    <path d="M1175 462 L1175 444" stroke="#F97316" stroke-width="2.5" fill="none" marker-end="url(#arrOrange)" stroke-linecap="round"/>
+    <path d="M1175 468 L1175 580" stroke="#F97316" stroke-width="2.5" fill="none" marker-end="url(#arrOrange)" stroke-linecap="round"/>
+    <path d="M1175 668 L1175 694" stroke="#16A34A" stroke-width="2.5" fill="none" marker-end="url(#arrGreen)" stroke-linecap="round"/>
+  </svg>
+
+  <div class="title">
+    <h1>Shortcut Neuron Patching for Trustworthy Evaluation</h1>
+    <p>Locate shortcut neurons with comparative distance and causal dynamic patching, then suppress shortcut reasoning during evaluation.</p>
+  </div>
+
+  <div class="panel" style="left:64px;top:150px;width:300px;height:620px"></div>
+  <div class="panel" style="left:394px;top:150px;width:586px;height:620px"></div>
+  <div class="panel" style="left:1010px;top:150px;width:330px;height:620px"></div>
+
+  <div class="header" style="left:88px;top:174px">Model &amp; Data Setup</div>
+  <div class="badge" style="left:88px;top:206px;background:#DBEAFE;color:#1D4ED8">Preparation</div>
+  <div class="header" style="left:418px;top:174px">Phase 1 — Locate Shortcut Neurons</div>
+  <div class="badge" style="left:418px;top:206px;background:#EDE9FE;color:#6D28D9">Locate phase</div>
+  <div class="header" style="left:1034px;top:174px">Phase 2 — Trustworthy Evaluation</div>
+  <div class="badge" style="left:1034px;top:206px;background:#FFEDD5;color:#C2410C">Inference phase</div>
+
+  <div class="card" style="left:92px;top:214px;width:244px;height:118px">
+    <div class="card-title" style="color:#1D4ED8">Contaminated Benchmark <i>D</i></div>
+    <div style="position:absolute;left:16px;top:44px;width:212px;display:grid;gap:8px">
+      <div class="row">If James has a routine...?</div>
+      <div class="row">GSM8K / math sample</div>
+      <div class="row">Answer is ...</div>
+    </div>
+  </div>
+
+  <div class="card model-base" style="left:92px;top:372px;width:244px;height:82px">
+    <div class="card-title">Vanilla/Base Model <i>M</i>₀</div>
+    <div class="tiny" style="margin-top:4px;color:#1D4ED8">shared transformer architecture</div>
+    <div class="layer-stack"><div class="layer"></div><div class="layer"></div><div class="layer"></div><div class="layer"></div></div>
+  </div>
+  <div class="card model-con" style="left:92px;top:500px;width:244px;height:82px">
+    <div class="card-title">Contaminated Model <i>M</i><sub>con</sub></div>
+    <div class="tiny" style="margin-top:4px;color:#C2410C">fine-tuned on contaminated data</div>
+    <div class="layer-stack"><div class="layer"></div><div class="layer"></div><div class="layer"></div><div class="layer"></div></div>
+    <div style="position:absolute;right:10px;top:8px;width:20px;height:20px;border-radius:50%;background:#FED7AA;color:#C2410C;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px">!</div>
+  </div>
+  <div class="card model-un" style="left:92px;top:602px;width:244px;height:82px">
+    <div class="card-title">Uncontaminated Model <i>M</i><sub>un</sub></div>
+    <div class="tiny" style="margin-top:4px;color:#047857">fine-tuned without benchmark leakage</div>
+    <div class="layer-stack"><div class="layer"></div><div class="layer"></div><div class="layer"></div><div class="layer"></div></div>
+  </div>
+
+  <div class="subpanel" style="left:418px;top:214px;width:538px;height:220px"></div>
+  <div class="subpanel" style="left:418px;top:462px;width:538px;height:278px"></div>
+  <div class="card-title" style="position:absolute;left:442px;top:234px;color:#6D28D9">3.2 Comparative Analysis</div>
+  <div class="small" style="position:absolute;left:442px;top:253px">Contrast last-token activations between model variants.</div>
+
+  <div class="mini model-con" style="left:442px;top:270px;width:190px;height:62px">
+    <div class="card-title" style="font-size:13px">Contaminated <i>M</i><sub>con</sub></div>
+    <div class="layer-stack" style="top:34px;left:16px;right:16px"><div class="layer"></div><div class="layer"></div><div class="layer"></div><div class="layer"></div></div>
+  </div>
+  <div class="mini model-un" style="left:442px;top:348px;width:190px;height:62px">
+    <div class="card-title" style="font-size:13px">Uncontaminated <i>M</i><sub>un</sub></div>
+    <div class="layer-stack" style="top:34px;left:16px;right:16px"><div class="layer"></div><div class="layer"></div><div class="layer"></div><div class="layer"></div></div>
+  </div>
+
+  <div class="mini" style="left:654px;top:278px;width:112px;height:46px;padding:8px 10px">
+    <div class="tiny">aᶩᵢ[x<sub>T</sub>|M<sub>con</sub>]</div>
+    <svg viewBox="0 0 92 24" style="position:absolute;left:10px;top:20px;width:92px;height:20px">
+      <rect x="2" y="10" width="6" height="12" fill="#FB923C" opacity=".55"/><rect x="13" y="5" width="6" height="17" fill="#FB923C" opacity=".7"/><rect x="24" y="1" width="6" height="21" fill="#FB923C" opacity=".9"/><rect x="35" y="7" width="6" height="15" fill="#FB923C" opacity=".75"/><rect x="46" y="3" width="6" height="19" fill="#FB923C"/><rect x="57" y="12" width="6" height="10" fill="#FB923C" opacity=".65"/>
+    </svg>
+  </div>
+  <div class="mini" style="left:654px;top:356px;width:112px;height:46px;padding:8px 10px">
+    <div class="tiny">aᶩᵢ[x<sub>T</sub>|M<sub>un</sub>]</div>
+    <svg viewBox="0 0 92 24" style="position:absolute;left:10px;top:20px;width:92px;height:20px">
+      <rect x="2" y="12" width="6" height="10" fill="#34D399" opacity=".55"/><rect x="13" y="8" width="6" height="14" fill="#34D399" opacity=".7"/><rect x="24" y="4" width="6" height="18" fill="#34D399" opacity=".9"/><rect x="35" y="10" width="6" height="12" fill="#34D399" opacity=".75"/><rect x="46" y="8" width="6" height="14" fill="#34D399"/><rect x="57" y="13" width="6" height="9" fill="#34D399" opacity=".65"/>
+    </svg>
+  </div>
+  <div class="mini" style="left:790px;top:303px;width:138px;height:78px">
+    <div class="card-title" style="font-size:12.5px">Calculate Average Distance</div>
+    <div class="formula" style="margin-top:8px">Sᵢˡ = RMS(a<sub>con</sub> − a<sub>un</sub>)</div>
+    <div style="height:5px;margin-top:8px;border-radius:999px;background:linear-gradient(90deg,#FB923C,#7C3AED)"></div>
+  </div>
+  <div class="mini" style="left:790px;top:390px;width:138px;height:28px;border-radius:999px;background:#F5F3FF;border-color:#C4B5FD;padding:5px 10px;text-align:center;color:#6D28D9;font-size:12px;font-weight:750">Comparative Score Sᵢˡ</div>
+
+  <div class="card shortcut" style="left:612px;top:366px;width:150px;height:72px;padding:9px 12px;text-align:center;z-index:5">
+    <svg viewBox="0 0 100 44" style="position:absolute;left:25px;top:6px;width:100px;height:44px">
+      <line x1="25" y1="23" x2="55" y2="9" stroke="#B45309" stroke-width="1.5"/>
+      <line x1="55" y1="9" x2="81" y2="29" stroke="#B45309" stroke-width="1.5"/>
+      <line x1="25" y1="23" x2="77" y2="11" stroke="#B45309" stroke-width="1.5"/>
+      <line x1="55" y1="9" x2="53" y2="39" stroke="#B45309" stroke-width="1.5"/>
+      <circle cx="25" cy="23" r="5" fill="#F59E0B"/><circle cx="55" cy="9" r="5" fill="#F59E0B"/><circle cx="81" cy="29" r="5" fill="#F59E0B"/><circle cx="77" cy="11" r="5" fill="#F59E0B"/><circle cx="53" cy="39" r="5" fill="#F59E0B"/>
+    </svg>
+    <div class="card-title" style="position:absolute;left:0;right:0;top:42px;font-size:13px;color:#92400E">Shortcut Neurons <i>N</i></div>
+    <div class="tiny" style="position:absolute;left:0;right:0;top:58px;color:#92400E">selected by S + C</div>
+  </div>
+
+  <div class="card-title" style="position:absolute;left:442px;top:482px;color:#0F766E">3.3 Causal Analysis</div>
+  <div class="small" style="position:absolute;left:442px;top:501px">Dynamic patching during generation estimates causal shortcut effect.</div>
+  <div class="mini" style="left:442px;top:526px;width:150px;height:50px">
+    <div class="card-title" style="font-size:13px">Current Prompt <i>X</i><sub>t</sub></div>
+    <div class="tiny">benchmark question</div>
+  </div>
+  <div class="mini model-base" style="left:622px;top:498px;width:154px;height:70px">
+    <div class="card-title" style="font-size:13px">Patching Model <i>M</i>₀</div>
+    <div class="tiny" style="color:#1D4ED8;margin-top:4px">source activations</div>
+    <div class="layer-stack" style="top:45px;left:14px;right:14px"><div class="layer"></div><div class="layer"></div></div>
+  </div>
+  <div class="mini" style="left:806px;top:510px;width:122px;height:46px">
+    <div class="card-title" style="font-size:12px">Cache Activations</div>
+    <div class="tiny">for neurons N</div>
+  </div>
+  <div class="mini model-patched" style="left:622px;top:604px;width:154px;height:84px">
+    <div class="card-title" style="font-size:13px">Patch <i>M</i><sub>con</sub> / <i>M</i><sub>un</sub></div>
+    <div class="tiny" style="color:#6D28D9;margin-top:4px">replace selected activations</div>
+    <div class="formula" style="margin-top:6px;font-size:12px">C<sub>N</sub>: drop M<sub>con</sub>, preserve M<sub>un</sub></div>
+  </div>
+  <div class="mini" style="left:806px;top:622px;width:122px;height:46px">
+    <div class="card-title" style="font-size:12px">Predict <i>x</i><sub>t</sub></div>
+    <div class="tiny">next token</div>
+  </div>
+  <div class="mini" style="left:806px;top:682px;width:122px;height:40px;background:#ECFDF5;border-color:#86EFAC">
+    <div class="card-title" style="font-size:12px;color:#047857">Causal Score C<sub>N</sub></div>
+  </div>
+
+  <div class="chip" style="left:1054px;top:220px;width:242px">Real-world Model</div>
+  <div class="chip" style="left:1054px;top:256px;width:242px">Paraphrase-contaminated Model</div>
+  <div class="chip" style="left:1054px;top:292px;width:242px">Reference Benchmark</div>
+
+  <div class="card model-base" style="left:1050px;top:354px;width:250px;height:76px">
+    <div class="card-title">Base Activations from <i>M</i>₀</div>
+    <div class="tiny" style="color:#1D4ED8;margin-top:5px">clean replacement values at shortcut neurons</div>
+  </div>
+  <div style="position:absolute;left:1151px;top:420px;width:48px;height:48px;border-radius:50%;background:#FFEDD5;border:2px solid #F97316;color:#C2410C;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;z-index:4">+</div>
+  <div class="card" style="left:1050px;top:462px;width:250px;height:76px;background:#FFF7ED;border-color:#FDBA74;color:#C2410C">
+    <div class="card-title">Model Under Test <i>M</i><sub>e</sub></div>
+    <div class="tiny" style="color:#C2410C;margin-top:5px">evaluated on benchmark prompts</div>
+  </div>
+  <div class="card model-patched" style="left:1050px;top:580px;width:250px;height:88px">
+    <div class="card-title">Patched Model</div>
+    <div class="small" style="color:#6D28D9;margin-top:5px">M<sub>e</sub> with shortcut-neuron activations replaced by M₀ activations</div>
+  </div>
+  <div class="card" style="left:1050px;top:694px;width:250px;height:54px;background:#F0FDF4;border-color:#86EFAC">
+    <div class="card-title" style="font-size:15px;color:#15803D">Trustworthy Accuracy</div>
+    <div class="tiny" style="color:#15803D">shortcut-suppressed score</div>
+    <div style="position:absolute;right:10px;top:17px;width:20px;height:20px;border-radius:50%;background:#DCFCE7;color:#15803D;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px">✓</div>
+  </div>
+
+  <div class="arrow-label" style="left:176px;top:346px">fine-tune source</div>
+  <div class="arrow-label" style="left:360px;top:404px">D prompts</div>
+  <div class="arrow-label" style="left:373px;top:562px">D prompts</div>
+  <div class="arrow-label" style="left:658px;top:253px">last-token activations</div>
+  <div class="arrow-label" style="left:779px;top:282px">RMS distance</div>
+  <div class="arrow-label" style="left:782px;top:560px">replace neurons</div>
+  <div class="arrow-label" style="left:791px;top:525px">cache</div>
+  <div class="arrow-label" style="left:557px;top:686px">append x<sub>t</sub> → X<sub>t+1</sub></div>
+  <div class="arrow-label" style="left:824px;top:381px">selected shortcut neurons N</div>
+  <div class="arrow-label" style="left:1115px;top:523px">activation replacement</div>
+  <div class="arrow-label" style="left:1190px;top:675px">evaluate</div>
+</div>
+</body>
+</html>

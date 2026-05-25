@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diffusion-EAGS System Architecture</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #eef1f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      font-smoothing: antialiased;
+    }
+    #architecture-diagram {
+      width: 1200px;
+      height: 800px;
+      background: #F5F7FA;
+      position: relative;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .banner {
+      width: 100%;
+      background: #1A237E;
+      color: #FFFFFF;
+      text-align: center;
+      padding: 12px 20px;
+      flex-shrink: 0;
+    }
+    .banner h1 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .banner p {
+      font-size: 13px;
+      font-weight: 400;
+      opacity: 0.9;
+    }
+    #main-container {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 400px 300px 400px;
+      gap: 20px;
+      padding: 20px;
+      position: relative;
+    }
+    .column {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .component {
+      border-radius: 8px;
+      padding: 12px 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      border: 1.5px solid;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.4;
+      position: relative;
+    }
+    .training .component {
+      background: #E3F2FD;
+      border-color: #64B5F6;
+      color: #0D47A1;
+    }
+    .inference .component {
+      background: #E8F5E9;
+      border-color: #81C784;
+      color: #1B5E20;
+    }
+    .shared .component {
+      background: #F3E5F5;
+      border-color: #CE93D8;
+      color: #4A148C;
+    }
+    .loss {
+      background: #FFEBEE !important;
+      border-color: #EF5350 !important;
+      color: #B71C1C !important;
+    }
+    .component h2, .component h3 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .component p {
+      font-size: 12px;
+      font-weight: 400;
+    }
+    .badge {
+      position: absolute;
+      background: #FFB74D;
+      color: #000;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 12px;
+      border: 1px solid #F57C00;
+      z-index: 5;
+    }
+    .threshold-pill {
+      background: #F9A825;
+      color: #000;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 12px;
+      border: 1px solid #F57F17;
+      display: inline-block;
+      position: absolute;
+      z-index: 5;
+    }
+    .step-loop {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .step {
+      background: #C8E6C9;
+      border: 1px solid #4CAF50;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #1B5E20;
+      text-align: center;
+      position: relative;
+    }
+    #arrow-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .energy-guarantee {
+      width: 100%;
+      background: #1A237E;
+      color: #FFFFFF;
+      text-align: center;
+      padding: 8px 20px;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    #diffusion-model {
+      align-self: center;
+      width: 280px;
+      margin-top: 180px;
+    }
+    #eags {
+      background: #F1F8E9;
+      border: 1.5px solid #81C784;
+      padding: 14px;
+    }
+  </style>
+</head>
+<body>
+<div id="architecture-diagram">
+  <div class="banner">
+    <h1>Diffusion-EAGS System Architecture</h1>
+    <p>D-cMRF Framework: Progressive Energy Reduction &amp; Stable Convergence</p>
+  </div>
+
+  <div id="main-container">
+    <!-- Left Column: Training -->
+    <div class="column training" id="training-col">
+      <div class="component" id="input-sequence" style="height:50px;">Input Sequence (X)</div>
+      <div class="component" id="ens" style="height:120px;">
+        <h3>Entropy-based Noise Scheduling (ENS)</h3>
+        <p>Entropy Calculation H(x_i)</p>
+        <p>Masking Low-Entropy Tokens</p>
+      </div>
+      <div class="component" id="masked-sequence" style="height:45px;">Masked Sequence [M]</div>
+      <div class="component" id="predicted-tokens" style="height:50px;">Predicted Tokens</div>
+      <div class="component loss" id="loss" style="height:55px;">Cross-Entropy Diffusion Loss</div>
+    </div>
+
+    <!-- Center Column: Shared Model -->
+    <div class="column shared" id="center-col">
+      <div class="component" id="diffusion-model" style="height:200px;">
+        <h2>Diffusion Model (θ)</h2>
+        <p>cMRF / MLM denoising function</p>
+      </div>
+    </div>
+
+    <!-- Right Column: Inference -->
+    <div class="column inference" id="inference-col" style="position:relative;">
+      <div class="component" id="initial-masked" style="height:50px;">Fully Masked Sequence X<sup>(T)</sup></div>
+      <span class="badge" style="top: 8px; right: -10px;">Y</span>
+      <div class="component" id="eags" style="height:340px;">
+        <h3>Entropy-Adaptive Gibbs Sampling (EAGS)</h3>
+        <div class="step-loop">
+          <div class="step entropy">Entropy Calculation H<sub>i</sub>(X<sup>(t)</sup>)</div>
+          <div class="step selection" style="position:relative;">
+            Variable Selection M<sub>t</sub> (entropy ≥ τ<sub>t</sub>)
+            <span class="threshold-pill" style="top:-12px; left:-30px;">τ<sub>t</sub></span>
+          </div>
+          <div class="step sampling">Sampling from p<sub>θ</sub>(x<sub>i</sub>* | X<sup>(t)</sup>, Y)</div>
+          <div class="step update">Update Sequence &amp; Recalculate Entropy</div>
+        </div>
+      </div>
+      <div class="component" id="final-sequence" style="height:50px;">Final Generated Sequence X<sup>(0)</sup></div>
+    </div>
+
+    <!-- SVG Arrow Canvas -->
+    <svg id="arrow-canvas" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M0,0 L10,5 L0,10 Z" fill="#546E7A"/>
+        </marker>
+        <marker id="arrowhead-dashed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M0,0 L10,5 L0,10 Z" fill="#78909C"/>
+        </marker>
+        <marker id="arrowhead-loss" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M0,0 L10,5 L0,10 Z" fill="#EF5350"/>
+        </marker>
+      </defs>
+
+      <!-- Training arrows -->
+      <path d="M230,125 L230,195" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+      <path d="M230,265 L230,300" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+      <path d="M400,310 L440,310" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+      <path d="M440,310 L400,340" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+      <path d="M230,390 L230,430" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+      <!-- Ground truth connection -->
+      <path d="M400,125 L400,430" stroke="#EF5350" stroke-width="1.5" stroke-dasharray="5,5" marker-end="url(#arrowhead-loss)" fill="none"/>
+
+      <!-- Inference arrows -->
+      <path d="M990,125 L990,200" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+      <path d="M990,540 L990,600" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+
+      <!-- EAGS to Diffusion Model bidirectional -->
+      <path d="M760,450 L740,450" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+      <path d="M740,470 L760,470" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+
+      <!-- EAGS internal loop -->
+      <path d="M880,550 L880,300 L900,300" stroke="#78909C" stroke-width="1.5" stroke-dasharray="5,5" marker-end="url(#arrowhead-dashed)" fill="none"/>
+
+      <!-- τ_t to Variable Selection -->
+      <path d="M870,380 L890,380" stroke="#F9A825" stroke-width="1.5" marker-end="url(#arrowhead)" fill="none"/>
+    </svg>
+  </div>
+
+  <div class="energy-guarantee">
+    D-cMRF Guarantees: Energy Reduction &amp; Stable Convergence
+  </div>
+</div>
+</body>
+</html>

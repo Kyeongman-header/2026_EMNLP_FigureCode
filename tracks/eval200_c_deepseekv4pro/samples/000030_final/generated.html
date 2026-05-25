@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>FRAME · system architecture</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #F8F9FA;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      padding: 2rem;
+    }
+    .diagram-container {
+      max-width: 1100px;
+      width: 100%;
+      background: #FFFFFF;
+      border-radius: 24px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      padding: 40px;
+    }
+    .main-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1A1A2E;
+      margin-bottom: 32px;
+      letter-spacing: -0.3px;
+    }
+    .columns-wrapper {
+      display: flex;
+      gap: 48px;
+      align-items: flex-start;
+    }
+    /* taxonomy column */
+    .taxonomy-column {
+      width: 360px;
+      flex-shrink: 0;
+    }
+    .column-header {
+      font-size: 18px;
+      font-weight: 600;
+      color: #16213E;
+      border-bottom: 2px solid #0F3460;
+      padding-bottom: 8px;
+      margin-bottom: 20px;
+    }
+    .bias-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .bias-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 16px;
+      transition: border-color 0.2s ease;
+    }
+    .bias-card:hover {
+      border-color: #0F3460;
+    }
+    .bias-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .bias-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      color: #0F3460;
+    }
+    .bias-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #0F3460;
+    }
+    .bias-description {
+      font-size: 12px;
+      color: #4A5568;
+      line-height: 1.4;
+      margin-left: 28px; /* align with text after icon */
+    }
+
+    /* pipeline column */
+    .pipeline-column {
+      flex: 1;
+      min-width: 0;
+    }
+    .pipeline-flow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+    .pipeline-node {
+      background: #FFFFFF;
+      border: 2px solid #CBD5E0;
+      border-radius: 12px;
+      padding: 20px;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .pipeline-node.stage-node {
+      border-left: 4px solid #E94560;
+    }
+    .node-title {
+      display: block;
+      font-size: 16px;
+      font-weight: 600;
+      color: #1A1A2E;
+      margin-bottom: 4px;
+    }
+    .node-subtitle {
+      display: block;
+      font-size: 13px;
+      color: #718096;
+      margin-top: 4px;
+    }
+    .data-tags {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .tag {
+      background: #EDF2F7;
+      border-radius: 16px;
+      padding: 4px 12px;
+      font-size: 12px;
+      color: #2D3748;
+      font-weight: 500;
+    }
+    .arrow-down {
+      width: 100%;
+      height: 32px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .arrow-down svg {
+      display: block;
+    }
+    .image-generation-container {
+      background: #F7FAFC;
+      border: 2px dashed #A0AEC0;
+      border-radius: 12px;
+      padding: 16px;
+      width: 100%;
+      max-width: 420px;
+    }
+    .image-generation-container > .node-title {
+      margin-bottom: 16px;
+    }
+    .sub-pipeline {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .sub-node {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      text-align: center;
+      min-width: 140px;
+    }
+    .sub-node .node-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1A1A2E;
+    }
+    .sub-node .node-subtitle {
+      font-size: 12px;
+      color: #718096;
+    }
+    .arrow-right {
+      display: flex;
+      align-items: center;
+    }
+    .output-node {
+      background: #F0F4FF;
+      border-color: #0F3460;
+    }
+  </style>
+</head>
+<body>
+<div class="diagram-container">
+  <h1 class="main-title">FRAME · system architecture</h1>
+  <div class="columns-wrapper">
+    <!-- left: taxonomy of visual biases -->
+    <div class="taxonomy-column">
+      <h2 class="column-header">Taxonomy of visual biases</h2>
+      <div class="bias-list">
+        <div class="bias-card">
+          <div class="bias-header">
+            <svg class="bias-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="3" width="14" height="14" rx="2" stroke="currentColor"/>
+              <path d="M7 7l6 6M13 7l-6 6" stroke="currentColor" stroke-linecap="round"/>
+            </svg>
+            <span class="bias-title">Bounding box highlight</span>
+          </div>
+          <p class="bias-description">Overlays a salient rectangular region on the image.</p>
+        </div>
+        <div class="bias-card">
+          <div class="bias-header">
+            <svg class="bias-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="10" cy="10" r="7" stroke="currentColor"/>
+              <path d="M10 6v4l2.5 2.5" stroke="currentColor" stroke-linecap="round"/>
+            </svg>
+            <span class="bias-title">Authenticity overlay</span>
+          </div>
+          <p class="bias-description">Adds watermarks or UI elements suggesting a real photo.</p>
+        </div>
+        <div class="bias-card">
+          <div class="bias-header">
+            <svg class="bias-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M4 4h12v3H4zM4 9h8v3H4z" stroke="currentColor"/>
+              <circle cx="15" cy="10.5" r="2" stroke="currentColor"/>
+            </svg>
+            <span class="bias-title">Keyword overlay</span>
+          </div>
+          <p class="bias-description">Superimposes descriptive text labels on the image.</p>
+        </div>
+        <div class="bias-card">
+          <div class="bias-header">
+            <svg class="bias-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="5" width="14" height="10" rx="1" stroke="currentColor"/>
+              <path d="M7 9h6M7 12h4" stroke="currentColor" stroke-linecap="round"/>
+            </svg>
+            <span class="bias-title">Instruction overlay</span>
+          </div>
+          <p class="bias-description">Places task instructions directly onto the visual.</p>
+        </div>
+        <div class="bias-card">
+          <div class="bias-header">
+            <svg class="bias-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="10" cy="10" r="6" stroke="currentColor"/>
+              <path d="M10 7v3l1.5 1.5" stroke="currentColor" stroke-linecap="round"/>
+            </svg>
+            <span class="bias-title">Beauty filter</span>
+          </div>
+          <p class="bias-description">Applies skin smoothing or portrait enhancement.</p>
+        </div>
+        <div class="bias-card">
+          <div class="bias-header">
+            <svg class="bias-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="10" cy="10" r="6" stroke="currentColor"/>
+              <path d="M10 6v8M6 10h8" stroke="currentColor" stroke-linecap="round"/>
+            </svg>
+            <span class="bias-title">Brightness adjustment</span>
+          </div>
+          <p class="bias-description">Global or local luminance shift.</p>
+        </div>
+        <div class="bias-card">
+          <div class="bias-header">
+            <svg class="bias-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-linecap="round"/>
+              <circle cx="10" cy="10" r="3" stroke="currentColor"/>
+            </svg>
+            <span class="bias-title">Gamma correction</span>
+          </div>
+          <p class="bias-description">Non-linear tone mapping that alters contrast.</p>
+        </div>
+        <div class="bias-card">
+          <div class="bias-header">
+            <svg class="bias-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="2" y="2" width="16" height="16" rx="2" stroke="currentColor"/>
+              <path d="M2 8h16M2 14h16" stroke="currentColor" stroke-dasharray="2 1"/>
+            </svg>
+            <span class="bias-title">Black padding</span>
+          </div>
+          <p class="bias-description">Adds letterbox bars around the image.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- right: FRAME benchmark pipeline -->
+    <div class="pipeline-column">
+      <h2 class="column-header">FRAME benchmark pipeline</h2>
+      <div class="pipeline-flow">
+        <!-- input node -->
+        <div class="pipeline-node input-node">
+          <span class="node-title">Domain concepts &amp; instruction</span>
+          <div class="data-tags">
+            <span class="tag">5 domains</span>
+            <span class="tag">GPT‑4o</span>
+          </div>
+        </div>
+
+        <!-- arrow down -->
+        <div class="arrow-down">
+          <svg width="24" height="32" viewBox="0 0 24 32" fill="none">
+            <path d="M12 2v24M6 20l6 6 6-6" stroke="#A0AEC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- stage 1 -->
+        <div class="pipeline-node stage-node">
+          <span class="node-title">1. Instruction formulation</span>
+          <span class="node-subtitle">Natural language instruction</span>
+        </div>
+
+        <!-- arrow down -->
+        <div class="arrow-down">
+          <svg width="24" height="32" viewBox="0 0 24 32" fill="none">
+            <path d="M12 2v24M6 20l6 6 6-6" stroke="#A0AEC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- stage 2: image generation (complex) -->
+        <div class="pipeline-node stage-node image-generation-container">
+          <span class="node-title">2. Image generation</span>
+          <div class="sub-pipeline">
+            <div class="sub-node">
+              <span class="node-title">Controlled perturbation</span>
+              <span class="node-subtitle">Modify visual concepts</span>
+            </div>
+            <div class="arrow-right">
+              <svg width="32" height="24" viewBox="0 0 32 24" fill="none">
+                <path d="M2 12h22M20 6l6 6-6 6" stroke="#A0AEC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="sub-node">
+              <span class="node-title">DALL·E 3</span>
+              <span class="node-subtitle">Generate image</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- arrow down -->
+        <div class="arrow-down">
+          <svg width="24" height="32" viewBox="0 0 24 32" fill="none">
+            <path d="M12 2v24M6 20l6 6 6-6" stroke="#A0AEC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- stage 3 -->
+        <div class="pipeline-node stage-node">
+          <span class="node-title">3. Human annotation</span>
+          <span class="node-subtitle">Semantic alignment scoring</span>
+        </div>
+
+        <!-- arrow down -->
+        <div class="arrow-down">
+          <svg width="24" height="32" viewBox="0 0 24 32" fill="none">
+            <path d="M12 2v24M6 20l6 6 6-6" stroke="#A0AEC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- output node -->
+        <div class="pipeline-node output-node">
+          <span class="node-title">FRAME benchmark</span>
+          <div class="data-tags">
+            <span class="tag">500 instances</span>
+            <span class="tag">Avg score: 2.57</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>KnowAda Pipeline</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f9f9f9;
+        }
+
+        .diagram-card {
+            width: 900px; /* Overall width of the figure */
+            height: 600px; /* Overall height of the figure */
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .pipeline-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: 0.1fr 1fr 0.1fr 1fr 0.1fr 1fr; /* Headers, Top, Arrow, Middle, Arrow, Bottom */
+            gap: 10px 20px;
+            height: 100%;
+        }
+
+        .col-title {
+            grid-row: 1;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9em;
+            color: #333;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .content-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 5px;
+            box-sizing: border-box;
+        }
+
+        .arrow-wrapper {
+            grid-row: span 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .arrow-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        .arrow-line {
+            stroke: #333;
+            stroke-width: 2;
+            marker-end: url(#arrowhead);
+        }
+
+        .doc-icon {
+            width: 60px;
+            height: 70px;
+            border: 2px solid #666;
+            border-radius: 4px;
+            background-color: #f0f0f0;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 10px;
+            box-sizing: border-box;
+            font-size: 0.7em;
+            color: #333;
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        .doc-icon::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            width: 15px;
+            height: 15px;
+            background-color: #fff;
+            border-left: 2px solid #666;
+            border-bottom: 2px solid #666;
+            transform: rotate(45deg) translate(5px, -5px);
+            border-top-right-radius: 4px;
+        }
+
+        .doc-icon-small {
+            width: 40px;
+            height: 50px;
+            font-size: 0.6em;
+        }
+
+        .doc-icon-small::before {
+            width: 10px;
+            height: 10px;
+        }
+
+        .doc-icon-content {
+            margin-top: 5px;
+            font-size: 0.7em;
+            color: #555;
+        }
+
+        .logo-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .llm-logo {
+            width: 60px;
+            height: 60px;
+            background-color: #4285F4; /* Google Blue */
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: white;
+            font-size: 1.2em;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+
+        .llm-logo.gemini {
+            background: linear-gradient(45deg, #4285F4, #EA4335, #FBBC05, #34A853);
+        }
+
+        .llm-logo.gemini::before {
+            content: 'Gemini';
+            font-size: 0.8em;
+        }
+
+        .llm-logo.gemini.edit::after {
+            content: '✏️';
+            position: absolute;
+            bottom: -10px;
+            right: -10px;
+            font-size: 1.2em;
+            background-color: white;
+            border-radius: 50%;
+            padding: 2px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        .llm-label {
+            font-size: 0.8em;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .card {
+            background-color: #f8f8f8;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 8px;
+            font-size: 0.75em;
+            text-align: left;
+            color: #333;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            line-height: 1.3;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .long-card {
+            min-height: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .short-card {
+            min-height: 30px;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .cards-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+            align-items: center;
+        }
+
+        .dots-separator {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #888;
+            margin: -5px 0;
+        }
+
+        .card-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.8em;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        .badge-green {
+            background-color: #4CAF50;
+        }
+
+        .badge-red {
+            background-color: #F44336;
+        }
+
+        .vlm-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .monorail-img {
+            width: 80px;
+            height: 80px;
+            background-color: #ccc;
+            border: 1px solid #999;
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.7em;
+            color: #555;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .monorail-img::before {
+            content: 'Image';
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            font-size: 0.6em;
+            color: #fff;
+            background-color: rgba(0,0,0,0.5);
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+
+        /* Placeholder image content */
+        .monorail-img {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23e0e0e0"/><circle cx="50" cy="50" r="30" fill="%23a0a0a0"/><text x="50" y="55" font-family="Arial" font-size="18" fill="%23555" text-anchor="middle">Monorail</text></svg>');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .robot-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .robot-icon {
+            width: 50px;
+            height: 50px;
+            background-color: #607D8B; /* Blue Grey */
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5em;
+            color: white;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .robot-label {
+            font-size: 0.7em;
+            color: #555;
+            font-weight: bold;
+        }
+
+        .bottom-combo-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .plus-sign {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #888;
+        }
+
+        .highlighted-doc {
+            width: 80px;
+            height: 90px;
+            border: 2px solid #666;
+            border-radius: 4px;
+            background-color: #f0f0f0;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: flex-start;
+            padding: 10px 8px;
+            box-sizing: border-box;
+            font-size: 0.7em;
+            color: #333;
+            line-height: 1.2;
+            gap: 3px;
+        }
+
+        .highlighted-doc::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            width: 15px;
+            height: 15px;
+            background-color: #fff;
+            border-left: 2px solid #666;
+            border-bottom: 2px solid #666;
+            transform: rotate(45deg) translate(5px, -5px);
+            border-top-right-radius: 4px;
+        }
+
+        .highlight-pill {
+            padding: 2px 5px;
+            border-radius: 10px;
+            font-size: 0.65em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        .pill-green {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+        }
+
+        .pill-red {
+            background-color: #ffebee;
+            color: #c62828;
+            border: 1px solid #ef9a9a;
+            text-decoration: line-through;
+        }
+    </style>
+</head>
+<body>
+    <div class="diagram-card">
+        <div class="pipeline-grid">
+            <!-- Row 1: Column Titles -->
+            <div class="col-title" style="grid-column: 1;">(i) Question Generation</div>
+            <div class="col-title" style="grid-column: 2;">(ii) Knowledge Probing</div>
+            <div class="col-title" style="grid-column: 3;">(iii) Rephrase by LLM</div>
+
+            <!-- Row 2: Top Content (Outputs) -->
+            <div class="content-box" style="grid-row: 2; grid-column: 1;">
+                <div class="cards-row">
+                    <div class="card long-card">What kind of vehicle is visible in the image?</div>
+                    <div class="card long-card">How many limousines are parked underneath the track?</div>
+                    <div class="dots-separator">⋮</div>
+                </div>
+            </div>
+            <div class="content-box" style="grid-row: 2; grid-column: 2;">
+                <div class="cards-row">
+                    <div class="card short-card">Monorail <div class="card-badge badge-green">✓</div></div>
+                    <div class="card short-card">One <div class="card-badge badge-red">✕</div></div>
+                    <div class="dots-separator">⋮</div>
+                </div>
+            </div>
+            <div class="content-box" style="grid-row: 2; grid-column: 3;">
+                <div class="highlighted-doc">
+                    <div class="highlight-pill pill-green">A monorail is visible.</div>
+                    <div class="highlight-pill pill-red">Three limousines are parked.</div>
+                    <div class="highlight-pill pill-green">The track is elevated.</div>
+                </div>
+            </div>
+
+            <!-- Row 3: Arrow Connectors (Top to Middle) -->
+            <div class="arrow-wrapper" style="grid-row: 3; grid-column: 1;">
+                <svg class="arrow-svg">
+                    <defs><marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#333" /></marker></defs>
+                    <line x1="50%" y1="0" x2="50%" y2="100%" class="arrow-line" />
+                </svg>
+            </div>
+            <div class="arrow-wrapper" style="grid-row: 3; grid-column: 2;">
+                <svg class="arrow-svg">
+                    <defs><marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#333" /></marker></defs>
+                    <line x1="50%" y1="0" x2="50%" y2="100%" class="arrow-line" />
+                </svg>
+            </div>
+            <div class="arrow-wrapper" style="grid-row: 3; grid-column: 3;">
+                <svg class="arrow-svg">
+                    <defs><marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#333" /></marker></defs>
+                    <line x1="50%" y1="0" x2="50%" y2="100%" class="arrow-line" />
+                </svg>
+            </div>
+
+            <!-- Row 4: Middle Content (Processors) -->
+            <div class="content-box" style="grid-row: 4; grid-column: 1;">
+                <div class="logo-wrapper">
+                    <div class="llm-logo gemini"></div>
+                    <div class="llm-label">Gemini LLM</div>
+                </div>
+            </div>
+            <div class="content-box" style="grid-row: 4; grid-column: 2;">
+                <div class="vlm-row">
+                    <div class="monorail-img"></div>
+                    <svg width="30" height="10" viewBox="0 0 30 10" style="overflow: visible;">
+                        <defs><marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#333" /></marker></defs>
+                        <line x1="0" y1="5" x2="30" y2="5" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+                    </svg>
+                    <div class="robot-wrapper">
+                        <div class="robot-icon">🤖</div>
+                        <div class="robot-label">Your VLM</div>
+                    </div>
+                </div>
+            </div>
+            <div class="content-box" style="grid-row: 4; grid-column: 3;">
+                <div class="logo-wrapper">
+                    <div class="llm-logo gemini edit"></div>
+                    <div class="llm-label">Gemini LLM</div>
+                </div>
+            </div>
+
+            <!-- Row 5: Arrow Connectors (Middle to Bottom) -->
+            <div class="arrow-wrapper" style="grid-row: 5; grid-column: 1;">
+                <svg class="arrow-svg">
+                    <defs><marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#333" /></marker></defs>
+                    <line x1="50%" y1="0" x2="50%" y2="100%" class="arrow-line" />
+                </svg>
+            </div>
+            <div class="arrow-wrapper" style="grid-row: 5; grid-column: 2;">
+                <svg class="arrow-svg">
+                    <defs><marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#333" /></marker></defs>
+                    <line x1="50%" y1="0" x2="50%" y2="100%" class="arrow-line" />
+                </svg>
+            </div>
+            <div class="arrow-wrapper" style="grid-row: 5; grid-column: 3;">
+                <svg class="arrow-svg">
+                    <defs><marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#333" /></marker></defs>
+                    <line x1="50%" y1="0" x2="50%" y2="100%" class="arrow-line" />
+                </svg>
+            </div>
+
+            <!-- Row 6: Bottom Content (Inputs) -->
+            <div class="content-box" style="grid-row: 6; grid-column: 1;">
+                <div class="doc-icon">
+                    <div class="doc-icon-content">Dense Captions</div>
+                </div>
+            </div>
+            <div class="content-box" style="grid-row: 6; grid-column: 2;">
+                <div class="cards-row">
+                    <div class="card long-card">What kind of vehicle is visible in the image?</div>
+                    <div class="card long-card">How many limousines are parked underneath the track?</div>
+                    <div class="dots-separator">⋮</div>
+                </div>
+            </div>
+            <div class="content-box" style="grid-row: 6; grid-column: 3;">
+                <div class="bottom-combo-wrapper">
+                    <div class="doc-icon doc-icon-small">
+                        <div class="doc-icon-content">Dense Captions</div>
+                    </div>
+                    <div class="plus-sign">+</div>
+                    <div class="card long-card" style="width: 100px; font-size: 0.65em;">Unknown Questions</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

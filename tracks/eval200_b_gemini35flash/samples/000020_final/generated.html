@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>DRAGIN Framework</title>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    background-color: #f9f9f9;
+  }
+
+  .container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: auto auto auto auto;
+    gap: 20px;
+    padding: 20px;
+    background-color: white;
+    border: 1px solid #ddd;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    position: relative;
+  }
+
+  .box {
+    border: 1px solid #ccc;
+    padding: 10px;
+    text-align: center;
+    background-color: #eef;
+    border-radius: 5px;
+    font-size: 0.9em;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .box.llm-input {
+    grid-column: 1 / span 3;
+    background-color: #dff;
+    border-color: #9cc;
+    font-weight: bold;
+  }
+
+  .box.llm-generating {
+    grid-column: 1 / span 3;
+    background-color: #fdd;
+    border-color: #c99;
+    font-weight: bold;
+  }
+
+  .box.rind {
+    background-color: #e0ffe0;
+    border-color: #9c9;
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .box.qfs {
+    background-color: #ffe0ff;
+    border-color: #c9c;
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .box.retrieval {
+    background-color: #ffffe0;
+    border-color: #cc9;
+    grid-column: 3;
+    grid-row: 3;
+  }
+
+  .box.retrieved-knowledge {
+    grid-column: 1 / span 3;
+    background-color: #e0f0ff;
+    border-color: #9cc;
+    font-size: 0.8em;
+    text-align: left;
+    padding: 5px 10px;
+  }
+
+  .box.llm-continual {
+    grid-column: 1 / span 3;
+    background-color: #fdd;
+    border-color: #c99;
+    font-weight: bold;
+  }
+
+  .label {
+    font-weight: bold;
+    margin-bottom: 5px;
+  }
+
+  .sub-label {
+    font-size: 0.8em;
+    margin-top: 5px;
+  }
+
+  .equation {
+    font-family: 'Times New Roman', serif;
+    font-style: italic;
+    margin: 5px 0;
+  }
+
+  .math-var {
+    font-style: italic;
+  }
+
+  .highlight {
+    font-weight: bold;
+    color: #0056b3;
+  }
+
+  .small-text {
+    font-size: 0.7em;
+  }
+
+  .svg-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .arrow {
+    stroke: #333;
+    stroke-width: 2;
+    fill: none;
+    marker-end: url(#arrowhead);
+  }
+
+  .arrow-dashed {
+    stroke: #333;
+    stroke-width: 1;
+    fill: none;
+    stroke-dasharray: 5 5;
+    marker-end: url(#arrowhead-small);
+  }
+
+  .arrow-label {
+    font-size: 0.7em;
+    fill: #555;
+    pointer-events: none;
+  }
+
+  .grid-item-1-1 { grid-area: 1 / 1; }
+  .grid-item-1-2 { grid-area: 1 / 2; }
+  .grid-item-1-3 { grid-area: 1 / 3; }
+  .grid-item-2-1 { grid-area: 2 / 1; }
+  .grid-item-2-2 { grid-area: 2 / 2; }
+  .grid-item-2-3 { grid-area: 2 / 3; }
+  .grid-item-3-1 { grid-area: 3 / 1; }
+  .grid-item-3-2 { grid-area: 3 / 2; }
+  .grid-item-3-3 { grid-area: 3 / 3; }
+  .grid-item-4-1 { grid-area: 4 / 1; }
+  .grid-item-4-2 { grid-area: 4 / 2; }
+  .grid-item-4-3 { grid-area: 4 / 3; }
+
+  .text-block {
+    text-align: left;
+    padding: 5px;
+    border: 1px solid #eee;
+    background-color: #fcfcfc;
+    margin-bottom: 5px;
+    border-radius: 3px;
+  }
+  .text-block .highlight {
+    background-color: yellow;
+    padding: 1px 2px;
+    border-radius: 2px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container" id="figure-container">
+  <div class="box llm-input grid-item-1-1" style="grid-column: 1 / span 3;">
+    <div class="label">LLM Input:</div>
+    <div class="text-block">Please give me a brief introduction to Einstein</div>
+  </div>
+
+  <div class="box llm-generating grid-item-2-1" style="grid-column: 1 / span 3;">
+    <div class="label">LLM Generating:</div>
+    <div class="text-block">
+      Einstein was born in the German Empire and moved to Switzerland in 1895. In 1903, he secured a job at the
+      <span class="highlight">University of Zurich,</span> where he began to establish himself as a leading physicist. During his time at the University of Zurich I...
+    </div>
+  </div>
+
+  <div class="box rind grid-item-3-1" id="rind-box">
+    <div class="label">RIND: Real-time Information Need Detection</div>
+    <div class="small-text">
+      <div class="equation"><span class="math-var">H<sub>i</sub></span> = - Σ<sub><span class="math-var">v∈V</span></sub> <span class="math-var">p<sub>i</sub></span>(<span class="math-var">v</span>) log <span class="math-var">p<sub>i</sub></span>(<span class="math-var">v</span>)</div>
+      <div class="equation"><span class="math-var">a</span><sub>max(<span class="math-var">i</span>)</sub> = max<sub><span class="math-var">j>i</span></sub> (<span class="math-var">A<sub>i,j</sub></span>)</div>
+      <div class="equation"><span class="math-var">s<sub>i</sub></span> = 0 if <span class="math-var">t<sub>i</sub></span> ∈ S, 1 otherwise</div>
+      <div class="equation"><span class="math-var">S<sub>RIND</sub></span>(<span class="math-var">t<sub>i</sub></span>) = <span class="math-var">H<sub>i</sub></span> ⋅ <span class="math-var">a</span><sub>max(<span class="math-var">i</span>)</sub> ⋅ <span class="math-var">s<sub>i</sub></span></div>
+      <div style="margin-top: 5px;">Trigger if <span class="math-var">S<sub>RIND</sub></span>(<span class="math-var">t<sub>i</sub></span>) > <span class="math-var">θ</span></div>
+    </div>
+  </div>
+
+  <div class="box qfs grid-item-3-2" id="qfs-box">
+    <div class="label">QFS: Query Formulation based on Self-attention</div>
+    <div class="small-text">
+      1. Extract attention scores <span class="math-var">A<sub>i</sub></span> = {<span class="math-var">a<sub>i,1</sub></span>, ..., <span class="math-var">a<sub>i,i-1</sub></span>} for <span class="math-var">t<sub>i</sub></span><br>
+      2. Sort <span class="math-var">A<sub>i</sub></span> descending, select top <span class="math-var">n</span> tokens<br>
+      3. Find words, arrange by original order<br>
+      4. Construct Query <span class="math-var">Q<sub>i</sub></span>
+    </div>
+    <div class="sub-label" style="margin-top: 10px;">Query: <span class="highlight">Einstein 1903 secured job</span></div>
+  </div>
+
+  <div class="box retrieval grid-item-3-3" id="retrieval-box">
+    <div class="label">Retrieval Module</div>
+    <div class="small-text">
+      Uses Query from QFS to retrieve documents from external knowledge bases (e.g., BM25).
+    </div>
+    <div class="sub-label" style="margin-top: 10px;">Retrieved External Knowledge</div>
+  </div>
+
+  <div class="box retrieved-knowledge grid-item-4-1" style="grid-column: 1 / span 3;">
+    <div class="text-block">
+      Einstein was born in the German Empire and moved to Switzerland in 1895. In <span class="highlight">1903</span>, he <span class="highlight">secured</span> a <span class="highlight">job</span> at the
+      <span class="highlight">Swiss Patent Office</span> in Bern. This position allowed him to have a stable income...
+    </div>
+  </div>
+
+  <div class="box llm-continual grid-item-5-1" style="grid-column: 1 / span 3;">
+    <div class="label">LLM Continual Generation based on External Knowledge</div>
+    <div class="text-block">
+      Einstein was born in the German Empire and moved to Switzerland in 1895. In <span class="highlight">1903</span>, he <span class="highlight">secured</span> a <span class="highlight">job</span> at the
+      <span class="highlight">Swiss Patent Office</span> in Bern. This position allowed him to have a stable income...
+    </div>
+  </div>
+
+  <svg class="svg-container">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+      </marker>
+      <marker id="arrowhead-small" markerWidth="6" markerHeight="4" refX="0" refY="2" orient="auto">
+        <polygon points="0 0, 6 2, 0 4" fill="#333" />
+      </marker>
+    </defs>
+
+    <!-- LLM Generating to RIND -->
+    <line class="arrow" x1="50%" y1="25%" x2="25%" y2="35%" />
+    <text class="arrow-label" x="37%" y="30%">Token Stream</text>
+
+    <!-- RIND to QFS -->
+    <line class="arrow" x1="25%" y1="45%" x2="50%" y2="45%" />
+    <text class="arrow-label" x="37%" y="44%">Trigger Retrieval</text>
+
+    <!-- QFS to Retrieval Module -->
+    <line class="arrow" x1="50%" y1="45%" x2="75%" y2="45%" />
+    <text class="arrow-label" x="62%" y="44%">Query</text>
+
+    <!-- Retrieval Module to Retrieved Knowledge -->
+    <line class="arrow" x1="75%" y1="55%" x2="50%" y2="65%" />
+    <text class="arrow-label" x="62%" y="60%">Documents</text>
+
+    <!-- Retrieved Knowledge to LLM Continual Generation -->
+    <line class="arrow" x1="50%" y1="75%" x2="50%" y2="85%" />
+    <text class="arrow-label" x="51%" y="80%">Augmented Context</text>
+
+    <!-- LLM Continual Generation back to LLM Generating (loop) -->
+    <path class="arrow" d="M 85% 95% V 98% H 15% V 22%" />
+    <text class="arrow-label" x="87%" y="96%">Continue Generation</text>
+
+    <!-- LLM Generating to LLM Continual Generation (truncated output) -->
+    <line class="arrow-dashed" x1="50%" y1="25%" x2="50%" y2="85%" />
+    <text class="arrow-label" x="45%" y="55%" transform="rotate(90 45 55)">Truncated Output</text>
+
+  </svg>
+</div>
+
+<script>
+  // This script is for dynamic positioning of SVG elements if needed,
+  // but for a static grid layout, CSS and relative SVG coordinates are preferred.
+  // The current SVG uses percentages, which is generally robust.
+  // If specific pixel coordinates were needed, this is where JS would calculate them.
+  // For this problem, no JS is allowed, so this is just a placeholder comment.
+</script>
+
+</body>
+</html>

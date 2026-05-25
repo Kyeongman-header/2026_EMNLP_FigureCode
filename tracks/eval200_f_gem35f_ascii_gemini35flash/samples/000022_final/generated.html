@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Error-Driven Data-Efficient Tuning Framework</title>
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-light: #eff6ff;
+      --student-color: #2563eb;
+      --student-light: #f0f6ff;
+      --error-color: #dc2626;
+      --error-light: #fff5f5;
+      --teacher-color: #7c3aed;
+      --teacher-light: #faf5ff;
+      --tuning-color: #0d9488;
+      --tuning-light: #f0fdfa;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .figure-container {
+      background-color: #ffffff;
+      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+      background-size: 16px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 30px;
+      width: 920px;
+      height: 860px;
+      box-sizing: border-box;
+      position: relative;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Header Styling */
+    .figure-header {
+      text-align: center;
+      margin-bottom: 25px;
+      border-bottom: 2px solid #f1f5f9;
+      padding-bottom: 15px;
+      height: 50px;
+      box-sizing: border-box;
+    }
+
+    .header-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: 0.75px;
+      text-transform: uppercase;
+    }
+
+    .header-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    /* Main Flow Layout */
+    .main-flow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 740px;
+      margin-left: 20px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Card Base Styles */
+    .card {
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+      border: 1px solid var(--border-color);
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    /* Validation Set Card */
+    .dataset-card {
+      width: 240px;
+      height: 45px;
+      margin-bottom: 25px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      color: #334155;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+    }
+
+    /* Student LMM Card */
+    .student-card {
+      width: 280px;
+      height: 50px;
+      margin-bottom: 45px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 14px;
+      color: #1e3a8a;
+      border: 2px solid var(--student-color);
+      background: var(--student-light);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+    }
+
+    /* Step Cards */
+    .step-card {
+      overflow: hidden;
+    }
+
+    .step-header {
+      padding: 8px 16px;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .step-body {
+      padding: 12px 16px;
+    }
+
+    .step-badge {
+      font-size: 9px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #ffffff;
+    }
+
+    /* Step 1: Error Collection */
+    .step-1 {
+      height: 75px;
+      margin-bottom: 30px;
+      border-left: 4px solid var(--error-color);
+    }
+    .step-1 .step-header {
+      background: linear-gradient(90deg, #fee2e2, #ffffff);
+      color: #991b1b;
+    }
+    .step-1 .step-badge {
+      background-color: var(--error-color);
+    }
+    .step-1-layout {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      height: 100%;
+    }
+    .step-1-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+    }
+    .step-1-divider {
+      width: 1px;
+      height: 20px;
+      background: #e2e8f0;
+    }
+
+    /* Step 2: Mistake ID & Skill Analysis */
+    .step-2 {
+      height: 180px;
+      margin-bottom: 45px;
+      border-left: 4px solid var(--teacher-color);
+    }
+    .step-2 .step-header {
+      background: linear-gradient(90deg, #f3e8ff, #ffffff);
+      color: #5b21b6;
+    }
+    .step-2 .step-badge {
+      background-color: var(--teacher-color);
+    }
+    .step-2-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .sub-panel {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      height: 110px;
+      box-sizing: border-box;
+    }
+    .sub-panel-title {
+      font-weight: 700;
+      font-size: 11px;
+      color: #475569;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      border-bottom: 1px dashed #cbd5e1;
+      padding-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .sub-panel-list {
+      margin: 0;
+      padding-left: 14px;
+      font-size: 11px;
+      color: #334155;
+      line-height: 1.4;
+    }
+    .sub-panel-list li {
+      margin-bottom: 3px;
+    }
+
+    /* Step 3: Targeted Tuning */
+    .step-3 {
+      height: 180px;
+      border-left: 4px solid var(--tuning-color);
+    }
+    .step-3 .step-header {
+      background: linear-gradient(90deg, #ccfbf1, #ffffff);
+      color: #115e59;
+    }
+    .step-3 .step-badge {
+      background-color: var(--tuning-color);
+    }
+    .step-3-flow {
+      display: grid;
+      grid-template-columns: 180px 35px 210px 35px 180px;
+      align-items: center;
+      height: 115px;
+    }
+    .s3-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      justify-content: center;
+      height: 100%;
+    }
+    .s3-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+    }
+    .s3-box.support-db {
+      background: #f8fafc;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .s3-box.precomputed-skills {
+      background: var(--tuning-light);
+      border-color: #99f6e4;
+      color: #0f766e;
+    }
+    .s3-box.matcher-box {
+      background: var(--tuning-light);
+      border: 1.5px solid var(--tuning-color);
+      color: #115e59;
+      padding: 10px 8px;
+    }
+    .matcher-title {
+      font-weight: 800;
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+    .matcher-desc {
+      font-size: 10px;
+      font-weight: 500;
+      color: #115e59;
+      line-height: 1.3;
+    }
+    .s3-box.targeted-db {
+      background: var(--tuning-color);
+      color: #ffffff;
+      border: none;
+      padding: 12px 8px;
+      box-shadow: 0 4px 6px -1px rgba(13, 148, 136, 0.2);
+    }
+    .targeted-title {
+      font-weight: 800;
+      font-size: 11px;
+      margin-bottom: 2px;
+    }
+    .targeted-desc {
+      font-size: 10px;
+      opacity: 0.9;
+      font-weight: 400;
+    }
+    .s3-arrow-down {
+      display: flex;
+      justify-content: center;
+      height: 12px;
+    }
+    .s3-arrow-down svg {
+      width: 12px;
+      height: 12px;
+      fill: #94a3b8;
+    }
+    .s3-connector {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .s3-connector svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* Floating Labels on Main Arrows */
+    .floating-label {
+      position: absolute;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 3px 10px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #475569;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      z-index: 3;
+      white-space: nowrap;
+    }
+    .floating-label.teal {
+      border-color: #99f6e4;
+      color: #0f766e;
+      background: var(--tuning-light);
+    }
+
+    /* Feedback Loop Label */
+    .loop-label {
+      position: absolute;
+      left: 845px;
+      top: 50%;
+      transform: translateY(-50%);
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--tuning-color);
+      background: #ffffff;
+      padding: 12px 6px;
+      border: 1.5px solid #99f6e4;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+      z-index: 3;
+      letter-spacing: 0.5px;
+    }
+    .loop-subtext {
+      font-size: 9px;
+      font-weight: 500;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    /* Icons */
+    .icon {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+    .icon-sm {
+      width: 12px;
+      height: 12px;
+      fill: currentColor;
+    }
+
+    /* Code styling */
+    code {
+      font-family: Consolas, "Andale Mono WT", "Andale Mono", "Lucida Console", "Lucida Sans Typewriter", "DejaVu Sans Mono", "Bitstream Vera Sans Mono", "Liberation Mono", "Nimbus Mono L", Monaco, "Courier New", Courier, monospace;
+      background-color: #fee2e2;
+      color: #991b1b;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="header-title">Error-Driven Data-Efficient Tuning Framework</div>
+      <div class="header-subtitle">Iterative Student-Teacher Loop for Targeted Capability Enhancement</div>
+    </div>
+
+    <!-- Main Flow Column -->
+    <div class="main-flow">
+      
+      <!-- Input: Validation Set -->
+      <div class="card dataset-card">
+        <svg class="icon" viewBox="0 0 24 24">
+          <path d="M12 2C6.48 2 2 4.02 2 6.5v11c0 2.48 4.48 4.5 10 4.5s10-2.02 10-4.5v-11C22 4.02 17.52 2 12 2zm0 2c4.42 0 8 1.5 8 2.5S16.42 9 12 9 4 7.5 4 6.5 7.58 4 12 4zm0 14c-4.42 0-8-1.5-8-2.5V11c1.35 1.1 4.3 1.8 8 1.8s6.65-.7 8-1.8v4.5c0 1-.58 2.5-8 2.5zm0-5c-4.42 0-8-1.5-8-2.5V7.5c1.35 1.1 4.3 1.8 8 1.8s6.65-.7 8-1.8V10c0 1-.58 2.5-8 2.5z"/>
+        </svg>
+        Validation Set D<sub>val</sub>
+      </div>
+
+      <!-- Student LMM -->
+      <div class="card student-card">
+        <svg class="icon" viewBox="0 0 24 24">
+          <path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L4.35 19.4c-.39.39-.39 1.02 0 1.41.39.39 1.02.39 1.41 0l1.9-1.9C9.12 19.58 10.5 20 12 20c4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 15c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/>
+        </svg>
+        STUDENT LMM (S<sub>M</sub>)
+      </div>
+
+      <!-- Step 1: Error Collection -->
+      <div class="card step-card step-1">
+        <div class="step-header">
+          <span class="step-badge red">Step 1</span>
+          <span>ERROR COLLECTION</span>
+        </div>
+        <div class="step-body">
+          <div class="step-1-layout">
+            <div class="step-1-item">
+              <span style="font-size: 14px;">🔍</span>
+              <span>Compares predictions against gold answers</span>
+            </div>
+            <div class="step-1-divider"></div>
+            <div class="step-1-item">
+              <span style="font-size: 14px;">📄</span>
+              <span>Extracts Error Samples <code>(q, wrong y, rationale r)</code></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Mistake ID & Skill Analysis -->
+      <div class="card step-card step-2">
+        <div class="step-header">
+          <span class="step-badge purple">Step 2</span>
+          <span>MISTAKE IDENTIFICATION &amp; SKILL ANALYSIS (TEACHER T<sub>M</sub>)</span>
+        </div>
+        <div class="step-body">
+          <div class="step-2-grid">
+            <!-- Mistake Identification -->
+            <div class="sub-panel">
+              <div class="sub-panel-title">
+                <span>🎯</span> Mistake Identification
+              </div>
+              <ul class="sub-panel-list">
+                <li>Incremental rationale input to Teacher T<sub>M</sub></li>
+                <li>Tracks answer-switch probability gap (&delta;, &lambda;)</li>
+                <li>Pinpoints exact erroneous step (r<sub>m</sub>)</li>
+              </ul>
+            </div>
+            <!-- Skill Analysis -->
+            <div class="sub-panel">
+              <div class="sub-panel-title">
+                <span>💡</span> Skill Analysis
+              </div>
+              <ul class="sub-panel-list">
+                <li>Prompts T<sub>M</sub> via In-Context Learning (ICL)</li>
+                <li>Infers missing skill (s) required to correct r<sub>m</sub></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Targeted Tuning -->
+      <div class="card step-card step-3">
+        <div class="step-header">
+          <span class="step-badge teal">Step 3</span>
+          <span>TARGETED TUNING</span>
+        </div>
+        <div class="step-body">
+          <div class="step-3-flow">
+            
+            <!-- Col 1: Supporting Dataset & Precomputed Skills -->
+            <div class="s3-col">
+              <div class="s3-box support-db">
+                <svg class="icon-sm" viewBox="0 0 24 24">
+                  <path d="M12 2C6.48 2 2 4.02 2 6.5v11c0 2.48 4.48 4.5 10 4.5s10-2.02 10-4.5v-11C22 4.02 17.52 2 12 2zm0 2c4.42 0 8 1.5 8 2.5S16.42 9 12 9 4 7.5 4 6.5 7.58 4 12 4zm0 14c-4.42 0-8-1.5-8-2.5V11c1.35 1.1 4.3 1.8 8 1.8s6.65-.7 8-1.8v4.5c0 1-.58 2.5-8 2.5zm0-5c-4.42 0-8-1.5-8-2.5V7.5c1.35 1.1 4.3 1.8 8 1.8s6.65-.7 8-1.8V10c0 1-.58 2.5-8 2.5z"/>
+                </svg>
+                Supporting Dataset
+              </div>
+              <div class="s3-arrow-down">
+                <svg viewBox="0 0 24 24"><path d="M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z"/></svg>
+              </div>
+              <div class="s3-box precomputed-skills">
+                Pre-computed Skills
+              </div>
+            </div>
+
+            <!-- Connector 1 -->
+            <div class="s3-connector">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </div>
+
+            <!-- Col 2: BM25 Matcher -->
+            <div class="s3-col">
+              <div class="s3-box matcher-box">
+                <div class="matcher-title">BM25 Similarity Match</div>
+                <div class="matcher-desc">Matches missing skill (s) with supporting skills</div>
+              </div>
+            </div>
+
+            <!-- Connector 2 -->
+            <div class="s3-connector">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </div>
+
+            <!-- Col 3: Targeted Dataset -->
+            <div class="s3-col">
+              <div class="s3-box targeted-db">
+                <div class="targeted-title">Targeted Dataset D<sub>train</sub></div>
+                <div class="targeted-desc">Top-<i>K</i> retrieved samples</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Floating Labels on Main Flow Arrows -->
+    <div class="floating-label" style="top: 232px; left: 390px; transform: translateX(-50%);">
+      Generates Rationales &amp; Answers
+    </div>
+
+    <div class="floating-label teal" style="top: 562px; left: 390px; transform: translateX(-50%);">
+      Missing Skills (s)
+    </div>
+
+    <!-- Feedback Loop Label -->
+    <div class="loop-label">
+      Fine-tunes S<sub>M</sub>
+      <div class="loop-subtext">(Iterate until max steps)</div>
+    </div>
+
+    <!-- SVG Overlay for Connecting Arrows -->
+    <svg class="overlay-svg" width="920" height="860" style="position: absolute; top: 0; left: 0; pointer-events: none; z-index: 1;">
+      <defs>
+        <marker id="arrow-gray" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94a3b8" />
+        </marker>
+        <marker id="arrow-teal" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#0d9488" />
+        </marker>
+      </defs>
+
+      <!-- Arrow 1: Validation Set -> Student LMM -->
+      <path d="M 390 145 V 168" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-gray)" />
+
+      <!-- Arrow 2: Student LMM -> Step 1 -->
+      <path d="M 390 220 V 263" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-gray)" />
+
+      <!-- Arrow 3: Step 1 -> Step 2 -->
+      <path d="M 390 340 V 368" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-gray)" />
+
+      <!-- Arrow 4: Step 2 -> Step 3 -->
+      <path d="M 390 550 V 593" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow-teal)" />
+
+      <!-- Feedback Loop Path: Step 3 -> Student LMM -->
+      <path d="M 760 685 H 830 V 195 H 534" fill="none" stroke="#0d9488" stroke-width="2.5" stroke-dasharray="5 4" marker-end="url(#arrow-teal)" />
+    </svg>
+
+  </div>
+
+</body>
+</html>

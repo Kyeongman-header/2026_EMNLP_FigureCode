@@ -1,0 +1,199 @@
+**3** **Feature-aware Sampling and Tuning**
+
+
+Our Feature-aware Sampling and Tuning (FaST)
+approach consists of two main stages: learning
+a highly parameter-efficient Feature-aware Reward Model (FaRM) from user-specific preference
+data, and training a generation model through a
+sampling-and-tuning procedure. An overview of
+FaST is shown in Fig. 1. The construction of our
+reward model is further decomposed into three
+steps: (a) discovering a set of interpretable features from the user-agnostic questionnaire, (b) scoring responses along these feature dimensions via
+prompted LLM-based feature functions, and (c)
+learning user-specific weights over the features
+using the user’s expressed preferences within the
+questionnaire, resulting in a personalized Featureaware Reward Model as a weighted average of
+feature functions. The subsequent sampling and
+tuning phase (d) proceeds by iteratively (i) sampling candidate responses, (ii) ranking them with
+FaRM, and (iii) fine-tuning the generation model
+on the ranked samples using, e.g., Supervised FineTuning (SFT) or Direct Preference Optimization
+(DPO) (Rafailov et al., 2023). The different steps
+of FaST are detailed in the following subsections.
+
+
+**3.1** **Feature Discovery**
+
+The first step for building our Feature-aware Reward Model is to identify a set of relevant features
+from the available questionnaire composed of contexts and their associated possible responses. While
+in certain cases one may assume the set of features
+to be already known, [3] this however does not hold
+true in general. One could hire an expert in the specific domain of the dataset and ask them to identify
+some salient dimensions to be used as features, but
+this process may be costly and cumbersome.
+Instead, we propose a simple method for discovering data-informed features by including the entire
+questionnaire into the prompt of an LLM (namely,
+GPT-4o in the context of our experiments) and requesting it to provide a set of _F_ global features
+that characterize the specificities of the different
+responses. Note that this strategy can be carried out
+in the context of PPALLI because of the small size
+
+3Existing reward models based on features or attributes (Jang et al., 2023; Go et al., 2024; Wang et al., 2024;
+Zhou et al., 2024; Kim et al., 2025b) make this assumption and
+do not provide a methodology to identify relevant features.
+
+
+
+9354
+
+
+**(b) Feature-wise**
+
+**(a) Feature discovery** **response scoring** **(c) Feature weight learning** **(d) Sampling & Tuning**
+
+
+Figure 1: Overview of the proposed FaST approach. The red-dashed box highlights the user-specific steps.
+
+
+
+of the questionnaire (fewer than 100 questions) and
+the long-context abilities of modern LLMs. The
+prompt we crafted (detailed in App. F, Table 21)
+was designed to be _generic_, so that it can be used
+for a questionnaire or a preference dataset from any
+domain or field of application (e.g., for role-play
+or question answering). Moreover, we emphasize
+that the features discovered by the prompted LLM
+are user-agnostic: the data provided in the prompt
+only contains the contexts and possible responses –
+no user-specific _chosen_ response label is used.
+
+
+**3.2** **Feature Function Definition**
+
+Once the relevant features of the dataset have been
+identified, we seek to annotate every response in
+the questionnaire with the value of each corresponding feature - which will further be used to learn
+the Feature-aware Reward Model from user preference data. For example, if one feature pertains
+to the humorous quality of a response, we wish
+to provide a score between 1 and 5 to express to
+what extent the response is funny (i.e., 1 means the
+response is completely serious and formal and 5
+means it uses a highly humorous or playful tone).
+For that purpose, we follow a methodology similar
+to the one adopted in the Compositional Preference
+Model (Go et al., 2024): we score a response with
+respect to a given feature by using a small [4] LLM
+with a feature-specific prompt. In the remainder,
+we will refer to such prompted LLM as a _feature_
+_function_ and denote it as _ϕf_ for a given feature _f_ .
+The feature-specific fields of the prompt used in
+the feature function correspond to the overall de
+
+4While a small size is not required per-se, the fact that the
+LLM-based scoring is required during generation model finetuning justifies some efficiency constraint on this operation.
+
+
+
+scription of the feature (e.g., “How much humor or
+playfulness is present in the explanation?”) along
+with a natural language interpretation of the minimum and maximum scores (e.g., “being completely
+serious and formal” and “using a highly humorous
+or playful tone”), which have all been automatically generated beforehand in the feature discovery
+step. In addition, the prompt also contains the context and the response to be scored. The prompt
+template is detailed in App. F, Table 22.
+While Go et al. (2024) obtain the feature-wise response score by extracting the numeric score from
+the text generated by the feature function, we argue
+that this method presents two drawbacks. First, this
+can be computationally inefficient if the feature
+function is verbose, as it requires to wait for the
+generation to complete before parsing the numeric
+score. Second, it does not account for the uncertainty that the LLM may have on the generated
+score. There may be cases where the LLM would
+have a relatively close probability for the tokens
+corresponding to two scores (e.g., 0.4 for score 3
+and 0.55 for score 4) and retaining only the score
+with the highest likelihood leads to overlooking
+this uncertainty. Instead, the feature functions we
+use in FaST are designed such that (1) the numeric
+score is the next expected token after the prompt,
+and (2) score uncertainty is accounted for. The first
+design choice enables efficient scoring by requiring only a single forward pass through the LLM,
+after which the score token can be directly decoded.
+To address uncertainty, we compute a probabilityweighted average over all score tokens – rather than
+relying solely on the most probable one – following
+a method similar to the one used for LLM-based
+evaluation in G-Eval (Liu et al., 2023).
+
+
+
+9355
+
+
+**3.3** **Feature-aware Reward Model**
+
+In this section, we detail how we obtain FaRM
+by learning a personalized vector quantifying the
+weight of each feature to represent the individual
+preference of the user. Based on the preferred responses chosen by the user for each context of
+the questionnaire, we frame the weight learning
+problem as conditional log-likelihood estimation.
+Formally, let = ( _qi, ri,_ 1 _, . . ., ri,K, ri_ [(] _[u]_ [)] ) _i_ =1
+_D_ [(] _[u]_ [)] _{_ _}_ _[D]_
+denote the preference dataset for user _u_ consisting
+of a set of _D_ tuples with a context _qi_, the associated
+_K_ possible responses _ri,_ 1 _, . . ., ri,K_, and the userchosen response _ri_ [(] _[u]_ [)] _ri,_ 1 _, . . ., ri,K_ . Further
+_∈{_ _}_
+denoting as _λ_ [(] _[u]_ [)] _∈_ R _[F]_ the feature weight vector
+to be learned for user _u_ with _F_ the number of discovered features, and _p_ ( _r_ _| q_ ; _λ_ [(] _[u]_ [)] ) the probability
+that user _u_ prefers response _r_ among the options
+_r_ 1 _, . . ., rK_ available for context _q_, we formulate
+the following optimization problem:
+
+
+
+form is inspired by multi-objective reward models (Jang et al., 2023; Wang et al., 2024) and specifically by the Compositional Preference Model (Go
+et al., 2024). Plugging Eq. 2 into the objective
+function (1) leads to a convex optimization problem (see App. A for a proof of its convexity) from
+which we learn the vector _λ_ [(] _[u]_ [)] via gradient descent.
+
+
+**3.4** **Generation Model Fine-tuning**
+
+After learning the Feature-aware Reward Model for
+the user of interest, we use it to fine-tune an LLM
+and enable personalized generation for this user.
+The fine-tuning method we adopt here is referred
+to as _sampling and tuning_, which can be seen as
+a generic framework regrouping several iterative
+fine-tuning approaches such as Rejection sampling
+Fine-tuning (RFT) (Dong et al., 2023; Touvron
+et al., 2023) and Online DPO (Guo et al., 2024).
+Given a base LLM we wish to fine-tune and a
+reward model (FaRM, in our case), sampling and
+tuning iterates over the following steps: (i) for each
+context in the preference training set, _S_ candidate
+responses are drawn from the LLM, (ii) candidate
+responses are scored and ranked using the reward
+model, and (iii) the LLM is updated by fine-tuning
+it based on the ranked candidate responses. Using
+SFT for the fine-tuning in step (iii) leads to RFT,
+and using DPO instead results in Online-DPO. In
+our implementation, we add to the list of candidate
+responses the response that obtained the highest
+reward in the previous iteration (or the user-chosen
+response from the initial preference dataset for the
+first iteration), in order to enforce a monotonous
+progression in the best reward obtained over successive iterations.
+We have adopted this fine-tuning approach instead of the commonly used Proximal Policy Optimization (PPO) (Schulman et al., 2017) for several
+reasons. First, RFT (and by extension, sampling
+and tuning) was shown in various works (Touvron
+et al., 2023; Xiong et al., 2025) to be competitive
+against PPO while being more stable and having
+much fewer hyperparameters to tune. Secondly,
+unlike PPO, sampling and tuning only requires a
+ranking of the candidate responses rather than the
+raw reward values – whose range may vary across
+users depending on the obtained _λ_ [(] _[u]_ [)], in turn affecting the stability of the fine-tuning algorithm.
+Finally, sampling and tuning is more parameterefficient than PPO – which requires the learning of
+value function networks – making the former more
+suitable for our very low-data regime.

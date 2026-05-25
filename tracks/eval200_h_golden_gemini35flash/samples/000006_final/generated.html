@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AdaRewriter Methodology</title>
+    <style>
+        :root {
+            --font-family: 'Arial', sans-serif;
+            --font-size-sm: 0.7em;
+            --font-size-md: 0.85em;
+            --font-size-lg: 1em;
+            --color-text: #333;
+            --color-border: #ccc;
+            --color-bg-light: #f9f9f9;
+            --color-bg-medium: #eee;
+            --color-bg-dark: #ddd;
+            --color-training-bg: #e0f2f7; /* Light blue */
+            --color-inference-bg: #fff3e0; /* Light orange */
+            --color-llm: #d0e0f0; /* Lighter blue */
+            --color-reward-model: #f0d0e0; /* Lighter pink */
+            --color-success: #4CAF50;
+            --color-failure: #F44336;
+            --color-arrow: #555;
+            --color-dialogue-user: #e0f7fa;
+            --color-dialogue-system: #f1f8e9;
+            --border-radius: 6px;
+            --padding-sm: 5px;
+            --padding-md: 10px;
+            --padding-lg: 15px;
+            --line-height: 1.4;
+        }
+
+        body {
+            font-family: var(--font-family);
+            font-size: var(--font-size-md);
+            color: var(--color-text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: var(--color-bg-light);
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 0.37fr 0.63fr; /* Left: 37%, Right: 63% */
+            width: 1200px; /* Fixed width for the entire figure */
+            height: 700px; /* Fixed height for the entire figure */
+            border: 1px solid var(--color-border);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            background-color: white;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+        }
+
+        .left-panel {
+            padding: var(--padding-lg);
+            display: flex;
+            flex-direction: column;
+            gap: var(--padding-md);
+            border-right: 1px solid var(--color-border);
+            position: relative;
+        }
+
+        .right-panel {
+            display: grid;
+            grid-template-rows: 0.5fr 0.5fr; /* Top: Training, Bottom: Inference */
+            position: relative;
+        }
+
+        .right-header {
+            grid-column: 1 / -1;
+            background-color: var(--color-bg-dark);
+            color: white;
+            font-weight: bold;
+            padding: var(--padding-md) var(--padding-lg);
+            text-align: center;
+            font-size: var(--font-size-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 50px; /* Fixed height for header */
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        .section {
+            padding: calc(var(--padding-lg) + 25px) var(--padding-lg) var(--padding-lg); /* Adjust padding for header */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .section.training {
+            background-color: var(--color-training-bg);
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .section.inference {
+            background-color: var(--color-inference-bg);
+        }
+
+        .section-title {
+            position: absolute;
+            top: var(--padding-md);
+            left: var(--padding-lg);
+            font-weight: bold;
+            font-size: var(--font-size-lg);
+            color: var(--color-text);
+        }
+
+        .dialogue-box {
+            background-color: var(--color-dialogue-user);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            padding: var(--padding-sm) var(--padding-md);
+            text-align: center;
+            font-size: var(--font-size-sm);
+            line-height: var(--line-height);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            width: 90%;
+            margin: 0 auto;
+        }
+
+        .dialogue-box.system {
+            background-color: var(--color-dialogue-system);
+        }
+
+        .dialogue-box.current-query {
+            background-color: #ffe0b2; /* Light orange for current query */
+            font-weight: bold;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .icon {
+            width: 16px;
+            height: 16px;
+            vertical-align: middle;
+            margin-right: 3px;
+        }
+
+        .badge-icon {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 0.8em;
+            border: 1px solid white;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        .badge-icon.fail {
+            background-color: var(--color-failure);
+        }
+
+        .badge-icon.success {
+            background-color: var(--color-success);
+        }
+
+        .bottom-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--padding-md);
+            margin-top: var(--padding-md);
+            flex-grow: 1;
+            align-items: start;
+        }
+
+        .bottom-left-column, .bottom-right-column {
+            display: flex;
+            flex-direction: column;
+            gap: var(--padding-sm);
+            align-items: center;
+        }
+
+        .llm-box, .reward-model-box {
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            padding: var(--padding-sm);
+            text-align: center;
+            font-size: var(--font-size-sm);
+            font-weight: bold;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            width: 80px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--color-llm);
+        }
+
+        .reward-model-box {
+            background-color: var(--color-reward-model);
+        }
+
+        .reform-text-box {
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            padding: var(--padding-sm);
+            text-align: center;
+            font-size: var(--font-size-sm);
+            line-height: var(--line-height);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            position: relative;
+            width: 100%;
+            box-sizing: border-box;
+            background-color: var(--color-bg-light);
+        }
+
+        .reform-text-box.orange-bg {
+            background-color: #ffe0b2;
+            font-weight: bold;
+        }
+
+        .flow-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--padding-md);
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .flow-node {
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            padding: var(--padding-sm);
+            text-align: center;
+            font-size: var(--font-size-sm);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 60px;
+            min-height: 40px;
+            box-sizing: border-box;
+        }
+
+        .flow-node.llm {
+            background-color: var(--color-llm);
+            font-weight: bold;
+        }
+
+        .flow-node.reward-model {
+            background-color: var(--color-reward-model);
+            font-weight: bold;
+        }
+
+        .flow-node.output {
+            background-color: #c8e6c9; /* Light green */
+            font-weight: bold;
+        }
+
+        .database-cylinder {
+            width: 30px;
+            height: 40px;
+            border: 1px solid var(--color-border);
+            border-radius: 50% / 10px;
+            background-color: #f0f0f0;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.6em;
+            margin-bottom: 5px;
+        }
+        .database-cylinder::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 20%;
+            border-radius: 50% / 100%;
+            background-color: #e0e0e0;
+            border-bottom: 1px solid var(--color-border);
+        }
+        .database-cylinder::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 20%;
+            border-radius: 50% / 100%;
+            background-color: #e0e0e0;
+            border-top: 1px solid var(--color-border);
+        }
+
+        .brace-container-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .s-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            position: relative;
+        }
+
+        .s-box {
+            border: 1px solid var(--color-border);
+            border-radius: 3px;
+            padding: 2px 5px;
+            font-size: 0.65em;
+            background-color: #f0f8ff;
+            text-align: center;
+            width: 40px;
+        }
+
+        .brace {
+            font-size: 3em;
+            line-height: 0.5;
+            font-family: serif;
+            color: var(--color-text);
+        }
+
+        .ranking-assessment-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            padding: var(--padding-sm);
+            background-color: #f0f0f0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            min-width: 100px;
+        }
+
+        .ranking-assessment-container .title {
+            font-size: 0.7em;
+            font-weight: bold;
+            margin-bottom: 3px;
+        }
+
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            height: 30px;
+            gap: 2px;
+            border-bottom: 1px solid var(--color-border);
+            padding-bottom: 2px;
+        }
+
+        .bar {
+            width: 8px;
+            background-color: #64b5f6;
+            border: 1px solid #2196f3;
+        }
+
+        .bar:nth-child(1) { height: 100%; }
+        .bar:nth-child(2) { height: 70%; }
+        .bar:nth-child(3) { height: 40%; }
+        .bar:nth-child(4) { height: 20%; }
+
+        .retrieval-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 0.6em;
+            margin-top: 5px;
+        }
+
+        .retrieval-container .label {
+            margin-bottom: 2px;
+        }
+
+        .retrieval-db-icon {
+            width: 25px;
+            height: 25px;
+            border: 1px solid var(--color-border);
+            border-radius: 50% / 10px;
+            background-color: #e0e0e0;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.5em;
+        }
+        .retrieval-db-icon::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 20%;
+            border-radius: 50% / 100%;
+            background-color: #d0d0d0;
+            border-bottom: 1px solid var(--color-border);
+        }
+        .retrieval-db-icon::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 20%;
+            border-radius: 50% / 100%;
+            background-color: #d0d0d0;
+            border-top: 1px solid var(--color-border);
+        }
+
+        .svg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .arrow {
+            stroke: var(--color-arrow);
+            stroke-width: 1.5;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .arrow-dashed {
+            stroke: var(--color-arrow);
+            stroke-width: 1;
+            fill: none;
+            stroke-dasharray: 3 2;
+            marker-end: url(#arrowhead-small);
+        }
+
+        .arrow-label {
+            font-size: 0.65em;
+            fill: var(--color-text);
+            text-anchor: middle;
+            dominant-baseline: central;
+        }
+
+        /* Specific positioning for elements within flow-container */
+        .flow-container > .flow-node,
+        .flow-container > .brace-container-wrapper,
+        .flow-container > .ranking-assessment-container {
+            flex-shrink: 0;
+            flex-grow: 0;
+        }
+        .flow-container > .flow-node:nth-child(1) { margin-right: 10px; }
+        .flow-container > .flow-node:nth-child(2) { margin-right: 10px; }
+        .flow-container > .brace-container-wrapper:nth-child(3) { margin-right: 10px; }
+        .flow-container > .ranking-assessment-container:nth-child(4) { margin-right: 10px; }
+        .flow-container > .brace-container-wrapper:nth-child(5) { margin-right: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="left-panel">
+            <div class="dialogue-box">
+                When was the United States Mint established?
+            </div>
+            <div class="dialogue-box system">
+                The United States Mint was established in 1792.
+            </div>
+            <div class="dialogue-box">
+                What is Fort Knox and the Mint's relation?
+            </div>
+            <div class="dialogue-box system">
+                Fort Knox is a U.S. Army post in Kentucky, home to the U.S. Bullion Depository, which stores a large portion of the country's gold reserves. The Mint produces the gold stored there.
+            </div>
+            <div class="dialogue-box">
+                Is it a building or fort?
+            </div>
+            <div class="dialogue-box system">
+                Fort Knox is a U.S. Army post, which includes various buildings and facilities, including the Bullion Depository.
+            </div>
+            <div class="dialogue-box current-query" id="current-query-box">
+                <svg class="icon" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/><path d="M0 0h24v24H0z" fill="none"/></svg>
+                Does it have a high school in its premises?
+                <div class="badge-icon fail">X</div>
+            </div>
+
+            <div class="bottom-layout">
+                <div class="bottom-left-column">
+                    <div class="llm-box" id="llm-left">LLM</div>
+                    <div class="reward-model-box" id="rm-left">Reward Model</div>
+                </div>
+                <div class="bottom-right-column">
+                    <div class="reform-text-box" id="llm-reform-fail">
+                        Does the United States Mint have a high school in its premises?
+                        <div class="badge-icon fail">X</div>
+                    </div>
+                    <div class="reform-text-box orange-bg" id="rm-reform-success">
+                        Does Fort Knox have a high school in its premises?
+                        <div class="badge-icon success">✓</div>
+                    </div>
+                </div>
+            </div>
+
+            <svg class="svg-overlay">
+                <defs>
+                    <marker id="arrowhead-small" markerWidth="5" markerHeight="3" refX="5" refY="1.5" orient="auto">
+                        <polygon points="0 0, 5 1.5, 0 3" fill="var(--color-arrow)" />
+                    </marker>
+                    <marker id="arrowhead" markerWidth="8" markerHeight="5" refX="8" refY="2.5" orient="auto">
+                        <polygon points="0 0, 8 2.5, 0 5" fill="var(--color-arrow)" />
+                    </marker>
+                </defs>
+
+                <!-- Left Panel Arrows -->
+                <!-- Dialogue flow -->
+                <line class="arrow-dashed" x1="50%" y1="10%" x2="50%" y2="15%"></line>
+                <line class="arrow-dashed" x1="50%" y1="25%" x2="50%" y2="30%"></line>
+                <line class="arrow-dashed" x1="50%" y1="40%" x2="50%" y2="45%"></line>
+                <line class="arrow-dashed" x1="50%" y1="55%" x2="50%" y2="60%"></line>
+                <line class="arrow-dashed" x1="50%" y1="70%" x2="50%" y2="75%"></line>
+
+                <!-- Current Query to LLM (Left) -->
+                <line class="arrow" x1="50%" y1="82%" x2="50%" y2="86%"></line>
+
+                <!-- LLM (Left) to RM (Left) -->
+                <line class="arrow" x1="50%" y1="90%" x2="50%" y2="94%"></line>
+
+                <!-- RM (Left) to RM Reformulation (Right) -->
+                <line class="arrow" x1="65%" y1="95.5%" x2="75%" y2="95.5%"></line>
+            </svg>
+        </div>
+
+        <div class="right-panel">
+            <div class="right-header">AdaRewriter</div>
+
+            <div class="section training">
+                <div class="section-title">Reward Model Training</div>
+                <div class="flow-container">
+                    <div class="flow-node">
+                        <div class="database-cylinder"></div>
+                        {q, H}
+                    </div>
+                    <div class="flow-node llm">LLM</div>
+                    <div class="brace-container-wrapper">
+                        <span class="brace">{</span>
+                        <div class="s-stack">
+                            <div class="s-box">S₁</div>
+                            <div class="s-box">S₂</div>
+                            <div class="s-box">...</div>
+                            <div class="s-box">Sₙ</div>
+                        </div>
+                        <span class="brace">}</span>
+                    </div>
+                    <div class="ranking-assessment-container">
+                        <div class="title">Ranking Assessment</div>
+                        <div class="bar-chart">
+                            <div class="bar" style="height: 80%;"></div>
+                            <div class="bar" style="height: 60%;"></div>
+                            <div class="bar" style="height: 40%;"></div>
+                            <div class="bar" style="height: 20%;"></div>
+                        </div>
+                        <div class="retrieval-container">
+                            <div class="label">Retrieval</div>
+                            <div class="retrieval-db-icon"></div>
+                        </div>
+                    </div>
+                    <div class="brace-container-wrapper">
+                        <span class="brace">{</span>
+                        <div class="s-stack">
+                            <div class="s-box">S₍₁₎</div>
+                            <div class="s-box">S₍₂₎</div>
+                            <div class="s-box">...</div>
+                            <div class="s-box">S₍ₙ₎</div>
+                        </div>
+                        <span class="brace">}</span>
+                    </div>
+                    <div class="flow-node reward-model">Reward Model</div>
+                </div>
+                <svg class="svg-overlay">
+                    <!-- Training Flow Arrows -->
+                    <line class="arrow" x1="10%" y1="50%" x2="20%" y2="50%"></line>
+                    <line class="arrow" x1="28%" y1="50%" x2="38%" y2="50%"></line>
+                    <line class="arrow" x1="46%" y1="50%" x2="56%" y2="50%"></line>
+                    <line class="arrow" x1="64%" y1="50%" x2="74%" y2="50%"></line>
+                    <line class="arrow" x1="82%" y1="50%" x2="92%" y2="50%"></line>
+                </svg>
+            </div>
+
+            <div class="section inference">
+                <div class="section-title">Best-of-N Inference</div>
+                <div class="flow-container">
+                    <div class="flow-node">
+                        <div class="database-cylinder"></div>
+                        {q, H}
+                    </div>
+                    <div class="flow-node llm">LLM</div>
+                    <div class="brace-container-wrapper">
+                        <span class="brace">{</span>
+                        <div class="s-stack">
+                            <div class="s-box">S₁</div>
+                            <div class="s-box">S₂</div>
+                            <div class="s-box">...</div>
+                            <div class="s-box">Sₙ</div>
+                        </div>
+                        <span class="brace">}</span>
+                    </div>
+                    <div class="flow-node reward-model">Reward Model</div>
+                    <div class="flow-node output">S</div>
+                </div>
+                <svg class="svg-overlay">
+                    <!-- Inference Flow Arrows -->
+                    <line class="arrow" x1="10%" y1="50%" x2="20%" y2="50%"></line>
+                    <line class="arrow" x1="28%" y1="50%" x2="38%" y2="50%"></line>
+                    <line class="arrow" x1="46%" y1="50%" x2="56%" y2="50%"></line>
+                    <line class="arrow" x1="64%" y1="50%" x2="74%" y2="50%"></line>
+                </svg>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

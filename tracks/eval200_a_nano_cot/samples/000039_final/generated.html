@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>g-SAE Selector Architecture</title>
+  <style>
+    /* Reset and Page setup */
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background-color: #f4f6f8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    /* Fixed-size canvas container for absolute pixel-perfect positioning */
+    .canvas {
+      position: relative;
+      width: 980px;
+      height: 720px;
+      background: #ffffff;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    /* Label Styling */
+    .label {
+      font-size: 16px;
+      font-weight: 500;
+      color: #000000;
+      line-height: 1.25;
+      user-select: none;
+    }
+
+    /* Math Box Styling */
+    .math-box {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Times New Roman", Times, Georgia, serif;
+      font-size: 21px;
+      color: #000000;
+      user-select: none;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+    }
+    
+    .math-box b, .math-box i {
+      font-family: "Times New Roman", Times, Georgia, serif;
+    }
+
+    /* Layer for SVG paths to ensure crisp render above/below elements */
+    .svg-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="canvas">
+    
+    <!-- SVG Connector & Drawing Layer -->
+    <svg class="svg-layer">
+      <!-- Arrow Definitions -->
+      <defs>
+        <marker id="arrow-black" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#000000" />
+        </marker>
+        <marker id="arrow-grey" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#9e9e9e" />
+        </marker>
+        <marker id="arrow-orange" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f58220" />
+        </marker>
+      </defs>
+
+      <!-- Connection Lines & Arrows -->
+      <!-- Top Junction: Main Vertical -->
+      <path d="M 490,61 L 490,123" fill="none" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black)" />
+      
+      <!-- Left branch (from top junction to Loss Box) -->
+      <path d="M 490,80 L 55,80 L 55,368" fill="none" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black)" />
+      
+      <!-- Right branch (from top junction to Attribution Gradient Box) -->
+      <path d="M 490,80 L 840,80 L 840,90" fill="none" stroke="#9e9e9e" stroke-width="2.5" marker-end="url(#arrow-grey)" />
+
+      <!-- Middle Flow Connectors -->
+      <!-- W_enc to z -->
+      <path d="M 490,185 L 490,248" fill="none" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black)" />
+      <!-- z to Selector -->
+      <path d="M 490,296 L 490,368" fill="none" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black)" />
+      <!-- Selector to W_dec -->
+      <path d="M 490,424 L 490,503" fill="none" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black)" />
+      <!-- W_dec to x_hat -->
+      <path d="M 490,565 L 490,623" fill="none" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black)" />
+
+      <!-- Right Flow Connectors -->
+      <!-- Attribution Gradient to W_dec^T -->
+      <path d="M 840,138 L 840,243" fill="none" stroke="#9e9e9e" stroke-width="2.5" marker-end="url(#arrow-grey)" />
+      <!-- W_dec^T to Attribution Vector -->
+      <path d="M 840,305 L 840,368" fill="none" stroke="#9e9e9e" stroke-width="2.5" marker-end="url(#arrow-grey)" />
+
+      <!-- Horizontal Dash Connections to Selector Box -->
+      <!-- Left: Bar Chart to Selector Box -->
+      <path d="M 235,397 L 281,397" fill="none" stroke="#f58220" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#arrow-orange)" />
+      <!-- Right: Attribution Vector to Selector Box -->
+      <path d="M 740,397 L 699,397" fill="none" stroke="#f58220" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#arrow-orange)" />
+
+      <!-- Loss to Bar Chart Connection -->
+      <path d="M 95,397 L 115,397" fill="none" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black)" />
+
+      <!-- Loss Bar Chart Elements -->
+      <g id="bar-chart">
+        <!-- Baseline -->
+        <line x1="115" y1="415" x2="240" y2="415" stroke="#000000" stroke-width="2" />
+        <!-- Bar 1 (grey) -->
+        <rect x="125" y="385" width="14" height="30" fill="#a5a5a5" stroke="#757575" stroke-width="1.5" rx="1" />
+        <!-- Bar 2 (grey) -->
+        <rect x="146" y="355" width="14" height="60" fill="#a5a5a5" stroke="#757575" stroke-width="1.5" rx="1" />
+        <!-- Bar 3 (grey) -->
+        <rect x="167" y="390" width="14" height="25" fill="#a5a5a5" stroke="#757575" stroke-width="1.5" rx="1" />
+        <!-- Bar 4 (highlight red) -->
+        <rect x="188" y="335" width="14" height="80" fill="#ffcccc" stroke="#e52d2d" stroke-width="2.5" rx="1" />
+        <!-- Bar 5 (grey) -->
+        <rect x="209" y="398" width="14" height="17" fill="#a5a5a5" stroke="#757575" stroke-width="1.5" rx="1" />
+      </g>
+    </svg>
+
+    <!-- ==================== HTML TEXT & BOX ELEMENTS ==================== -->
+
+    <!-- MIDDLE COLUMN -->
+    <!-- Residual Stream Activation Box (x) -->
+    <div class="math-box" style="left: 450px; top: 15px; width: 80px; height: 46px; border: 2px solid #000000; border-radius: 10px; background: #ffffff;">
+      <b><i>x</i></b>
+    </div>
+    <div class="label" style="position: absolute; left: 210px; top: 18px; width: 230px; text-align: right; line-height: 1.2;">
+      Residual stream<br>activation
+    </div>
+
+    <!-- Operator / W_enc Trapezoid -->
+    <div style="position: absolute; left: 420px; top: 125px; width: 140px; height: 60px; z-index: 6;">
+      <svg width="100%" height="100%" viewBox="0 0 140 60" preserveAspectRatio="none">
+        <polygon points="5,2 135,2 115,58 25,58" fill="#6ca0dc" stroke="#000000" stroke-width="2" />
+      </svg>
+      <div class="math-box" style="position: absolute; inset: 0; background: transparent; font-size: 22px;">
+        <b><i>W</i></b><sub><i>enc</i></sub>
+      </div>
+    </div>
+    <div class="label" style="position: absolute; left: 280px; top: 144px; width: 130px; text-align: right;">
+      Operator
+    </div>
+
+    <!-- Latent Pre-selection Box (z = W_enc x + b_enc) -->
+    <div class="math-box" style="left: 275px; top: 250px; width: 430px; height: 46px; border: 2px solid #000000; border-radius: 10px; background: #ffffff;">
+      <b><i>z</i></b> = <b><i>W</i></b><sub><i>enc</i></sub><b><i>x</i></b> + <b><i>b</i></b><sub><i>enc</i></sub>
+    </div>
+    <div class="label" style="position: absolute; left: 275px; top: 304px; width: 430px; text-align: center;">
+      Latent pre-selection
+    </div>
+
+    <!-- g-SAE Selector Box (Orange) -->
+    <div class="math-box" style="left: 285px; top: 370px; width: 410px; height: 54px; border: 3px solid #f39200; border-radius: 12px; background: #ffffff; font-size: 20px; z-index: 6;">
+      <b><i>y</i></b> = <i>TopK</i>(<b><i>z</i></b> + <i>&beta;</i>&nbsp;<b><i>z</i></b> &#8728; |<b><i>W</i></b><sub><i>dec</i></sub><sup><i>T</i></sup>&nabla;<sub><b><i>x</i></b></sub><i>L</i>(<b><i>x</i></b>)|)
+    </div>
+    <div class="label" style="position: absolute; left: 285px; top: 432px; width: 410px; text-align: center;">
+      g-SAE selector
+    </div>
+
+    <!-- W_dec Trapezoid -->
+    <div style="position: absolute; left: 420px; top: 505px; width: 140px; height: 60px; z-index: 6;">
+      <svg width="100%" height="100%" viewBox="0 0 140 60" preserveAspectRatio="none">
+        <polygon points="5,2 135,2 115,58 25,58" fill="#bcbcbc" stroke="#000000" stroke-width="2" />
+      </svg>
+      <div class="math-box" style="position: absolute; inset: 0; background: transparent; font-size: 22px;">
+        <b><i>W</i></b><sub><i>dec</i></sub>
+      </div>
+    </div>
+
+    <!-- Reconstruction Box (x_hat) -->
+    <div class="math-box" style="left: 450px; top: 625px; width: 80px; height: 46px; border: 2px solid #000000; border-radius: 10px; background: #ffffff; overflow: visible;">
+      <span style="position: relative; display: inline-block; top: 2px;">
+        <b><i>x</i></b><span style="position: absolute; top: -14px; left: 50%; transform: translateX(-50%) scaleX(1.4); font-family: 'Times New Roman', serif; font-size: 18px; font-weight: normal;">^</span>
+      </span>
+    </div>
+    <div class="label" style="position: absolute; left: 210px; top: 637px; width: 230px; text-align: right;">
+      Reconstruction
+    </div>
+
+
+    <!-- LEFT COLUMN -->
+    <!-- Loss Box (L(x)) -->
+    <div class="math-box" style="left: 15px; top: 370px; width: 80px; height: 54px; border: 2px solid #000000; border-radius: 10px; background: #ffffff;">
+      <i>L</i>(<b><i>x</i></b>)
+    </div>
+    <div class="label" style="position: absolute; left: 15px; top: 432px; width: 80px; text-align: center;">
+      Loss
+    </div>
+
+
+    <!-- RIGHT COLUMN -->
+    <!-- Attribution Gradient Box -->
+    <div class="math-box" style="left: 770px; top: 92px; width: 140px; height: 46px; border: 2px solid #9e9e9e; border-radius: 10px; background: #bcbcbc; color: #000000; font-size: 20px;">
+      &nabla;<sub><b><i>x</i></b></sub><i>L</i>(<b><i>x</i></b>)
+    </div>
+    <div class="label" style="position: absolute; left: 720px; top: 146px; width: 240px; text-align: center;">
+      Attribution gradient
+    </div>
+
+    <!-- W_dec^T Trapezoid -->
+    <div style="position: absolute; left: 770px; top: 245px; width: 140px; height: 60px; z-index: 6;">
+      <svg width="100%" height="100%" viewBox="0 0 140 60" preserveAspectRatio="none">
+        <polygon points="35,2 105,2 135,58 5,58" fill="#bcbcbc" stroke="#9e9e9e" stroke-width="2" />
+      </svg>
+      <div class="math-box" style="position: absolute; inset: 0; background: transparent; font-size: 22px;">
+        <b><i>W</i></b><sub><i>dec</i></sub><sup><i>T</i></sup>
+      </div>
+    </div>
+
+    <!-- Attribution Vector Box -->
+    <div class="math-box" style="left: 740px; top: 370px; width: 200px; height: 54px; border: 2px solid #bcbcbc; border-radius: 10px; background: #ffffff; font-size: 19px;">
+      <b><i>W</i></b><sub><i>dec</i></sub><sup><i>T</i></sup>&nabla;<sub><b><i>x</i></b></sub><i>L</i>(<b><i>x</i></b>)
+    </div>
+    <div class="label" style="position: absolute; left: 720px; top: 432px; width: 240px; text-align: center;">
+      Attribution vector
+    </div>
+
+  </div>
+
+</body>
+</html>

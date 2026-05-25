@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Latent Multi-Hop Reasoning Figure</title>
+<style>
+  :root{
+    --ink:#172033;
+    --muted:#526070;
+    --blue:#2563eb;
+    --blue2:#dbeafe;
+    --green:#0f766e;
+    --green2:#ccfbf1;
+    --purple:#7c3aed;
+    --purple2:#ede9fe;
+    --orange:#c2410c;
+    --orange2:#ffedd5;
+    --line:#334155;
+    --panel:#ffffff;
+    --bg:#f8fafc;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:#eef2f7;
+    color:var(--ink);
+    font-family:Arial, Helvetica, sans-serif;
+  }
+  .figure{
+    position:relative;
+    width:1200px;
+    height:1650px;
+    margin:0 auto;
+    background:
+      radial-gradient(circle at 20% 4%, rgba(37,99,235,.09), transparent 28%),
+      radial-gradient(circle at 84% 58%, rgba(124,58,237,.08), transparent 30%),
+      var(--bg);
+    overflow:visible;
+  }
+  .connectors{
+    position:absolute;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+  }
+  .box{
+    position:absolute;
+    z-index:2;
+    background:var(--panel);
+    border:2px solid #cbd5e1;
+    border-radius:18px;
+    box-shadow:0 10px 24px rgba(15,23,42,.10);
+    padding:18px 22px;
+    font-size:14px;
+    line-height:1.36;
+  }
+  .box.compact{padding:16px 22px}
+  .box.facts{left:60px; top:24px; width:1080px; height:128px; border-color:#93c5fd}
+  .box.prompt{left:60px; top:207px; width:1080px; height:180px; border-color:#93c5fd}
+  .box.llm{left:60px; top:433px; width:1080px; height:130px; border-color:#a7f3d0}
+  .box.rq1{left:120px; top:625px; width:960px; height:405px; border-color:#60a5fa}
+  .box.rq2{left:120px; top:1092px; width:960px; height:410px; border-color:#a78bfa}
+  .box.interp{left:60px; top:1540px; width:1080px; height:86px; border-color:#fdba74}
+  .title{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight:700;
+    font-size:18px;
+    margin-bottom:10px;
+    letter-spacing:.1px;
+  }
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-width:38px;
+    height:25px;
+    padding:0 10px;
+    border-radius:999px;
+    color:#fff;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:.2px;
+  }
+  .b-blue{background:var(--blue)}
+  .b-green{background:var(--green)}
+  .b-purple{background:var(--purple)}
+  .b-orange{background:var(--orange)}
+  .subtle{color:var(--muted)}
+  .formula{
+    font-family:"Times New Roman", Times, serif;
+    font-size:17px;
+    line-height:1.28;
+  }
+  .formula.small{font-size:16px}
+  .mono{
+    font-family:Consolas, Menlo, Monaco, "Courier New", monospace;
+    font-size:14px;
+  }
+  .row{
+    display:grid;
+    grid-template-columns:235px 1fr 300px;
+    column-gap:14px;
+    align-items:start;
+    margin:7px 0;
+  }
+  .row.two{
+    grid-template-columns:235px 1fr;
+  }
+  .lhs{font-weight:700; color:#1e3a8a}
+  .note{
+    color:#475569;
+    font-size:13px;
+  }
+  .pill{
+    display:inline-block;
+    padding:2px 7px;
+    border-radius:8px;
+    background:#f1f5f9;
+    border:1px solid #dbe3ed;
+    white-space:nowrap;
+  }
+  .pill.blue{background:var(--blue2); border-color:#bfdbfe}
+  .pill.green{background:var(--green2); border-color:#99f6e4}
+  .pill.purple{background:var(--purple2); border-color:#ddd6fe}
+  .pill.orange{background:var(--orange2); border-color:#fed7aa}
+  .mini-flow{
+    display:grid;
+    grid-template-columns:160px 74px 1fr;
+    align-items:center;
+    row-gap:8px;
+    margin:12px 0 14px;
+  }
+  .arrowword{
+    text-align:center;
+    font-weight:700;
+    color:#334155;
+  }
+  .section-label{
+    margin-top:10px;
+    font-weight:700;
+    color:#0f172a;
+  }
+  .evidence{
+    margin-top:6px;
+    padding:9px 12px;
+    border-radius:12px;
+    background:#f8fafc;
+    border:1px solid #e2e8f0;
+  }
+  .pipeline{
+    margin-top:14px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .node{
+    padding:8px 12px;
+    border-radius:12px;
+    border:1px solid #cbd5e1;
+    background:#f8fafc;
+    font-weight:600;
+  }
+  .node.green{background:#ecfdf5; border-color:#a7f3d0}
+  .node.blue{background:#eff6ff; border-color:#bfdbfe}
+  .node.purple{background:#f5f3ff; border-color:#ddd6fe}
+  .bigarrow{font-weight:800; color:#475569; font-size:22px}
+  .interp-line{
+    font-size:15px;
+    margin:5px 0;
+  }
+  .emph{font-weight:700}
+  sub{font-size:75%}
+  sup{font-size:75%}
+</style>
+</head>
+<body>
+<div class="figure" role="img" aria-label="Scientific flow diagram for probing latent multi-hop reasoning in LLMs with TWOHOPFACT, prompt construction, Transformer states, first-hop entity recall, second-hop utilization, and interpretation.">
+  <svg class="connectors" width="1200" height="1650" viewBox="0 0 1200 1650" aria-hidden="true">
+    <defs>
+      <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L12,6 L0,12 Z" fill="#334155"></path>
+      </marker>
+      <marker id="arrowBlue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L12,6 L0,12 Z" fill="#2563eb"></path>
+      </marker>
+      <marker id="arrowPurple" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L12,6 L0,12 Z" fill="#7c3aed"></path>
+      </marker>
+    </defs>
+
+    <line x1="600" y1="152" x2="600" y2="197" stroke="#334155" stroke-width="3" marker-end="url(#arrow)"></line>
+    <line x1="600" y1="387" x2="600" y2="423" stroke="#334155" stroke-width="3" marker-end="url(#arrow)"></line>
+
+    <path d="M600 563 L600 608 L600 615" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#arrow)"></path>
+    <path d="M600 608 L1110 608 L1110 1072 L750 1072 L750 1082" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#arrowPurple)"></path>
+
+    <line x1="600" y1="1030" x2="600" y2="1082" stroke="#2563eb" stroke-width="3" marker-end="url(#arrowBlue)"></line>
+    <rect x="624" y="1047" width="102" height="25" rx="12.5" fill="#dbeafe" stroke="#93c5fd"></rect>
+    <text x="675" y="1065" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#1e3a8a">shared x<tspan baseline-shift="sub" font-size="10">l</tspan></text>
+
+    <line x1="600" y1="1502" x2="600" y2="1530" stroke="#334155" stroke-width="3" marker-end="url(#arrow)"></line>
+  </svg>
+
+  <section class="box facts compact">
+    <div class="title"><span class="badge b-blue">Data</span> TWOHOPFACT: composed facts</div>
+    <div class="formula">
+      (<i>e</i><sub>1</sub>, <i>r</i><sub>1</sub>, <i>e</i><sub>2</sub>) &nbsp;+&nbsp;
+      (<i>e</i><sub>2</sub>, <i>r</i><sub>2</sub>, <i>e</i><sub>3</sub>)
+      &nbsp;&rArr;&nbsp;
+      <i>r</i><sub>2</sub>(<i>r</i><sub>1</sub>(<i>e</i><sub>1</sub>)) = <i>e</i><sub>3</sub>
+    </div>
+    <div style="margin-top:10px;font-size:15px">
+      <span class="emph">ex:</span>
+      <span class="pill blue">song</span>
+      <span class="bigarrow" style="font-size:18px">&mdash;<span style="font-size:13px">singer</span>&rarr;</span>
+      <span class="pill green">Stevie Wonder</span>
+      <span class="bigarrow" style="font-size:18px">&mdash;<span style="font-size:13px">mother</span>&rarr;</span>
+      <span class="pill orange">Lula</span>
+    </div>
+  </section>
+
+  <section class="box prompt">
+    <div class="title"><span class="badge b-blue">&tau;</span> Prompt construction &tau;(&middot;)</div>
+    <div class="row">
+      <div class="lhs formula">&tau;<sub>2H</sub> = &tau;(<i>r</i><sub>2</sub>(<i>r</i><sub>1</sub>(<i>e</i><sub>1</sub>)))</div>
+      <div>: “The <i>r</i><sub>2</sub> of [ <span class="pill blue">&mu;(<i>r</i><sub>1</sub>(<i>e</i><sub>1</sub>))</span> ] is”</div>
+      <div class="note">&mu; = descriptive mention of <i>e</i><sub>2</sub></div>
+    </div>
+    <div class="row">
+      <div class="lhs formula">&tau;<sub>1H</sub> = &tau;(<i>r</i><sub>2</sub>(<i>e</i><sub>2</sub>))</div>
+      <div>: “The <i>r</i><sub>2</sub> of <i>e</i><sub>2</sub> is”</div>
+      <div class="note">same target attribute <i>e</i><sub>3</sub></div>
+    </div>
+    <div class="row two" style="margin-top:12px">
+      <div class="lhs formula">&tau;<sub>2H</sub>&prime; variants</div>
+      <div>: replace <i>e</i><sub>1</sub> or <i>r</i><sub>1</sub> so &mu; no longer refers to <i>e</i><sub>2</sub></div>
+    </div>
+    <div class="row two" style="margin-top:4px">
+      <div></div>
+      <div>
+        <span class="pill orange">entity-sub: &mu;(<i>r</i><sub>1</sub>(<i>e</i><sub>1</sub>&prime;))</span>
+        &nbsp; | &nbsp;
+        <span class="pill orange">relation-sub: &mu;(<i>r</i><sub>1</sub>&prime;(<i>e</i><sub>1</sub>))</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="box llm compact">
+    <div class="title"><span class="badge b-green">LLM</span> Transformer LLM</div>
+    <div><span class="emph">input</span> &tau;<sub>2H</sub> / &tau;<sub>2H</sub>&prime; / &tau;<sub>1H</sub></div>
+    <div class="pipeline">
+      <span class="node green">hidden state <i>x</i><sub>l</sub><br><span class="note">at last token of &mu;(<i>r</i><sub>1</sub>(<i>e</i><sub>1</sub>))</span></span>
+      <span class="bigarrow">&rarr;</span>
+      <span class="node">later layers</span>
+      <span class="bigarrow">&rarr;</span>
+      <span class="node blue">output distribution <i>p</i><sub>&tau;</sub></span>
+    </div>
+  </section>
+
+  <section class="box rq1">
+    <div class="title"><span class="badge b-blue">RQ1</span> first hop / entity recall</div>
+    <div class="formula small">
+      ENTREC<sub>l</sub>(<i>e</i><sub>2</sub>, &tau;) =
+      log softmax(LN(<i>x</i><sub>l</sub>) <i>W</i><sub>U</sub>)[ first-token(<i>e</i><sub>2</sub>) ]
+    </div>
+
+    <div class="mini-flow">
+      <div class="pill orange formula">&tau;<sub>2H</sub>&prime;</div>
+      <div class="arrowword">&mdash;LLM&rarr;</div>
+      <div class="formula">ENTREC<sub>l</sub>(<i>e</i><sub>2</sub>, &tau;<sub>2H</sub>&prime;)</div>
+
+      <div class="pill blue formula">&tau;<sub>2H</sub></div>
+      <div class="arrowword">&mdash;LLM&rarr;</div>
+      <div class="formula">ENTREC<sub>l</sub>(<i>e</i><sub>2</sub>, &tau;<sub>2H</sub>)</div>
+    </div>
+
+    <div class="section-label">first-hop evidence per prompt:</div>
+    <div class="evidence formula">
+      ENTREC<sub>l</sub>(<i>e</i><sub>2</sub>, &tau;<sub>2H</sub>)
+      &nbsp;&gt;&nbsp;
+      ENTREC<sub>l</sub>(<i>e</i><sub>2</sub>, &tau;<sub>2H</sub>&prime;)
+    </div>
+
+    <div class="section-label">reported score: relative frequency over TWOHOPFACT</div>
+    <div class="evidence formula">
+      freq<sub>l</sub>[ ENTREC(&tau;<sub>2H</sub>) &gt; ENTREC(&tau;<sub>2H</sub>&prime;) ]
+    </div>
+  </section>
+
+  <section class="box rq2">
+    <div class="title"><span class="badge b-purple">RQ2</span> second hop / utilization</div>
+
+    <div class="mini-flow" style="grid-template-columns:180px 74px 1fr; margin-top:2px">
+      <div class="formula">one-hop output: &tau;<sub>1H</sub></div>
+      <div class="arrowword">&mdash;LLM&rarr;</div>
+      <div class="formula"><i>p</i><sub>&tau;1H</sub></div>
+
+      <div class="formula">two-hop output: &tau;<sub>2H</sub></div>
+      <div class="arrowword">&mdash;LLM&rarr;</div>
+      <div class="formula"><i>p</i><sub>&tau;2H</sub></div>
+    </div>
+
+    <div class="formula small" style="margin-top:4px">
+      CNSTSCORE(&tau;<sub>2H</sub>, &tau;<sub>1H</sub>) =
+      -0.5 H(<i>p</i><sub>&tau;2H</sub>, <i>p</i><sub>&tau;1H</sub>)
+      -0.5 H(<i>p</i><sub>&tau;1H</sub>, <i>p</i><sub>&tau;2H</sub>)
+    </div>
+    <div class="note" style="margin-top:5px">
+      higher = two-hop completion distribution more like one-hop distribution
+    </div>
+
+    <div class="section-label">causal probe at layer <i>l</i>:</div>
+    <div class="evidence formula">
+      x&#770;<sub>l</sub>(&alpha;) =
+      <i>x</i><sub>l</sub> + &alpha; &nabla;<sub><i>x</i><sub>l</sub></sub> ENTREC(<i>x</i><sub>l</sub>)
+    </div>
+    <div class="evidence formula" style="margin-top:7px">
+      recompute <i>p</i><sub>&tau;2H</sub> with x&#770;<sub>l</sub>(&alpha;)
+      &nbsp;&mdash;&rarr;&nbsp; CNSTSCORE(&alpha;)
+    </div>
+
+    <div class="section-label">second-hop evidence per prompt:</div>
+    <div class="evidence formula">
+      d&nbsp;CNSTSCORE(&alpha;) / d&alpha; |<sub>&alpha;=0</sub>
+      &nbsp;&gt;&nbsp; 0
+    </div>
+
+    <div class="section-label">reported score: relative frequency over TWOHOPFACT</div>
+    <div class="evidence formula">
+      freq<sub>l</sub>[ positive consistency gradient ]
+    </div>
+  </section>
+
+  <section class="box interp compact">
+    <div class="title" style="margin-bottom:6px"><span class="badge b-orange">Result</span> Interpretation</div>
+    <div class="interp-line">
+      <span class="emph">freq &gt; 0.5 in RQ1</span> &rArr; model often resolves
+      &mu;(<i>r</i><sub>1</sub>(<i>e</i><sub>1</sub>)) toward bridge entity <i>e</i><sub>2</sub>
+    </div>
+    <div class="interp-line">
+      <span class="emph">freq &gt; 0.5 in RQ2</span> &rArr; increasing bridge recall often improves use of
+      <i>e</i><sub>2</sub>&rsquo;s <i>r</i><sub>2</sub>-attribute
+    </div>
+  </section>
+</div>
+</body>
+</html>

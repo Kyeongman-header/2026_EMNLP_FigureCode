@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Context-Conflicting Dataset Construction and Answer Tracing</title>
+<style>
+  :root{
+    --ink:#1b2533; --muted:#5b6675; --blue:#dff0ff; --blue2:#a7d2ff;
+    --green:#e5f7e9; --green2:#9fd7ad; --orange:#fff1dc; --orange2:#f3be73;
+    --red:#ffe5e1; --red2:#ef8d80; --purple:#efe7ff; --purple2:#b9a3ef;
+    --gray:#f5f7fa; --line:#3e4c59;
+  }
+  html,body{margin:0;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:var(--ink);}
+  .figure{
+    width:1200px;height:760px;margin:0 auto;padding:18px 22px 14px 22px;box-sizing:border-box;
+    background:linear-gradient(#fff,#fbfcff);
+    position:relative;
+  }
+  .title{
+    text-align:center;font-size:22px;font-weight:700;margin:0 0 8px 0;letter-spacing:.1px;
+  }
+  .subtitle{
+    text-align:center;font-size:13px;color:var(--muted);margin-bottom:10px;
+  }
+  .pipeline{
+    display:grid;grid-template-columns: 335px 360px 375px;gap:22px;align-items:stretch;
+    height:560px;position:relative;
+  }
+  .stage{
+    border:2px solid #c9d2dc;border-radius:16px;background:#fff;box-shadow:0 3px 10px rgba(30,45,70,.08);
+    padding:12px 12px 10px 12px;position:relative;
+  }
+  .stage h2{
+    margin:0 0 10px 0;font-size:17px;line-height:1.15;text-align:center;
+    padding:7px 8px;border-radius:11px;color:#17202b;
+  }
+  .s1 h2{background:var(--blue);border:1px solid var(--blue2);}
+  .s2 h2{background:var(--green);border:1px solid var(--green2);}
+  .s3 h2{background:var(--orange);border:1px solid var(--orange2);}
+  .row{display:flex;gap:10px;align-items:center;margin:9px 0;}
+  .box{
+    border:1.6px solid #7d8b99;border-radius:11px;background:var(--gray);
+    padding:8px 9px;font-size:12.5px;line-height:1.25;box-sizing:border-box;
+  }
+  .small{font-size:12px;color:var(--muted);}
+  .tiny{font-size:10.5px;color:var(--muted);}
+  .question{background:#fff7c7;border-color:#d7bd42;text-align:center;font-weight:700;width:100%;}
+  .module{font-weight:700;text-align:center;color:#23364f;min-width:76px;background:#eef4ff;border-color:#96b9e8;}
+  .retrieved{background:var(--blue);border-color:var(--blue2);}
+  .generated{background:var(--purple);border-color:var(--purple2);}
+  .reader{background:#eefaf1;border-color:#8cc79a;font-weight:700;text-align:center;}
+  .answer{background:#fff;border:2px solid #596b7d;font-weight:700;text-align:center;}
+  .gold{background:#fffbea;border-color:#d6b541;font-weight:700;text-align:center;}
+  .prompt{background:#f8fbff;border-style:dashed;color:#344054;}
+  .stack{display:grid;grid-template-columns:1fr;gap:8px;}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .tag{
+    display:inline-block;border-radius:999px;padding:2px 7px;font-size:11px;font-weight:700;margin-bottom:4px;
+    background:#fff;border:1px solid #aab5c2;color:#324156;
+  }
+  .formula{font-family:"Times New Roman",serif;font-size:14px;color:#1b2533;}
+  .divider{height:1px;background:#d7dee7;margin:9px 0;}
+  .criterion{
+    border:2px dashed #83b991;background:#f6fff7;border-radius:12px;padding:8px 9px;margin:8px 0;
+    font-size:12.5px;line-height:1.28;
+  }
+  .criterion b{color:#1d6b35;}
+  .reject{background:#fff0f0;border-color:#ef9c94;color:#8a2a23;}
+  .dataset{
+    border:2px solid #d39331;background:#fff8ec;border-radius:13px;padding:10px;margin-top:8px;
+  }
+  .dataset h3{font-size:15px;margin:0 0 7px 0;text-align:center;}
+  .pillrow{display:flex;gap:8px;justify-content:center;margin-top:8px;}
+  .pill{border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700;border:1px solid;}
+  .aig{background:#efe7ff;border-color:#a78be8;color:#43298a;}
+  .air{background:#e1f1ff;border-color:#7fb7e8;color:#164f82;}
+  .trace-panel{
+    margin-top:14px;border:2px solid #c5cbd4;border-radius:16px;background:#fff;padding:12px 14px;
+    display:grid;grid-template-columns: 1fr 1.45fr 1fr;gap:14px;align-items:center;height:120px;
+  }
+  .trace-panel h2{grid-column:1/-1;margin:0 0 -2px 0;font-size:16px;text-align:center;}
+  .hybrid{background:#fff;border:2px solid #5f6f83;border-radius:12px;padding:8px;text-align:center;font-size:13px;}
+  .metric{background:#f2f6ff;border:1.8px solid #93aee2;border-radius:12px;padding:9px;font-size:12.5px;line-height:1.28;}
+  .caption{font-size:13px;color:#3a4654;text-align:center;margin-top:9px;}
+  svg.overlay{position:absolute;left:0;top:0;width:1200px;height:760px;pointer-events:none;z-index:5;}
+  .note{
+    position:absolute;right:25px;top:54px;width:300px;font-size:11.5px;color:#586475;line-height:1.25;
+    text-align:right;
+  }
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="title">Framework for Constructing Context-Conflicting QA Datasets</div>
+  <div class="subtitle">Controlled answer tracing for hybrid LLM QA: retrieved context versus LLM-generated context</div>
+  <div class="note">Each sample is a quintet: <span class="formula">(q, d<sup>γ</sup><sub>1</sub>, d<sup>ϱ</sup><sub>1</sub>, a<sup>γ</sup><sub>ϕ</sub>, a<sup>ϱ</sup><sub>ϕ</sub>)</span></div>
+
+  <div class="pipeline">
+    <section class="stage s1">
+      <h2>Step 1. Context Preparation</h2>
+      <div class="box question">Question q<br><span class="small">“What is Bermuda competing in the Winter Olympics?”</span></div>
+      <div class="row">
+        <div class="box module">Retriever γ<br><span class="tiny">Contriever + corpus C</span></div>
+        <div class="box retrieved" style="flex:1"><span class="tag">retrieved context d<sup>γ</sup><sub>1</sub></span><br>
+          Bermuda was represented by one athlete, cross-country skier Tucker Murphy …
+        </div>
+      </div>
+      <div class="row">
+        <div class="box module">Generator ϱ<br><span class="tiny">LLM, T=0</span></div>
+        <div class="box generated" style="flex:1"><span class="tag">generated context d<sup>ϱ</sup><sub>1</sub></span><br>
+          Athletes of Bermuda representing the country in skeleton …
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="box prompt">
+        <b>Generation prompt</b><br>
+        Generate a background document from Wikipedia to answer {question}. Keep the length around <i>n</i> words.
+      </div>
+      <div class="box prompt" style="margin-top:8px">
+        <b>Answer prompt</b><br>
+        Refer to the context below and answer the question with just one entity.
+      </div>
+      <div class="small" style="margin-top:8px;text-align:center">Length controlled so generated and retrieved contexts are comparable.</div>
+    </section>
+
+    <section class="stage s2">
+      <h2>Step 2. Sample Filtering<br><span class="small">(Traceability)</span></h2>
+      <div class="twocol">
+        <div class="stack">
+          <div class="box retrieved"><span class="tag">d<sup>γ</sup><sub>1</sub></span><br>Retrieved evidence</div>
+          <div class="box reader">Reader ϕ</div>
+          <div class="box answer">a<sup>γ</sup><sub>ϕ</sub> = ϕ(q, d<sup>γ</sup><sub>1</sub>)<br><span class="small">“cross-country skiing”</span></div>
+        </div>
+        <div class="stack">
+          <div class="box generated"><span class="tag">d<sup>ϱ</sup><sub>1</sub></span><br>Generated evidence</div>
+          <div class="box reader">Reader ϕ</div>
+          <div class="box answer">a<sup>ϱ</sup><sub>ϕ</sub> = ϕ(q, d<sup>ϱ</sup><sub>1</sub>)<br><span class="small">“skeleton”</span></div>
+        </div>
+      </div>
+      <div class="criterion">
+        <b>Keep if traceable:</b><br>
+        a<sup>γ</sup><sub>ϕ</sub> ∈ d<sup>γ</sup><sub>1</sub> and a<sup>ϱ</sup><sub>ϕ</sub> ∈ d<sup>ϱ</sup><sub>1</sub><br>
+        <span class="small">Candidate answers must be supported by their own contexts.</span>
+      </div>
+      <div class="criterion reject">
+        <b>Filter out:</b><br>
+        a<sup>γ</sup><sub>ϕ</sub> ∉ d<sup>γ</sup><sub>1</sub> or a<sup>ϱ</sup><sub>ϕ</sub> ∉ d<sup>ϱ</sup><sub>1</sub><br>
+        <span class="small">Reduces reliance on parametric memory rather than evidence.</span>
+      </div>
+      <div class="box" style="text-align:center;background:#fbfdff">
+        Output: supported answer pair<br>
+        <span class="formula">{a<sup>γ</sup><sub>ϕ</sub>, a<sup>ϱ</sup><sub>ϕ</sub>}</span>
+      </div>
+    </section>
+
+    <section class="stage s3">
+      <h2>Step 3. Build Context-Conflicting Dataset<br><span class="small">(Exclusivity)</span></h2>
+      <div class="row">
+        <div class="box answer" style="width:145px">a<sup>γ</sup><sub>ϕ</sub></div>
+        <div class="box gold" style="flex:1">Exact Match<br>with golden answer</div>
+        <div class="box answer" style="width:145px">a<sup>ϱ</sup><sub>ϕ</sub></div>
+      </div>
+      <div class="criterion" style="border-color:#e0ab5c;background:#fffaf0">
+        <b>Keep only conflicts:</b><br>
+        exactly one answer is correct.<br>
+        <span class="small">Either retrieved context or generated context contains the gold answer, but not both.</span>
+      </div>
+      <div class="dataset">
+        <h3>Context-Conflicting Datasets</h3>
+        <div class="box" style="background:#fff;text-align:center">
+          NQ-CC and TQA-CC are assembled for each reader/generator pair.
+        </div>
+        <div class="pillrow">
+          <div class="pill aig">AIG<br><span class="tiny">answer only in generated context</span></div>
+          <div class="pill air">AIR<br><span class="tiny">answer only in retrieved context</span></div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="box" style="background:#f7f9fc">
+        <b>Controlled sample enables source tracing:</b><br>
+        compare hybrid answer a<sub>ϕ</sub> against a<sup>γ</sup><sub>ϕ</sub> and a<sup>ϱ</sup><sub>ϕ</sub> to identify which context the LLM follows.
+      </div>
+    </section>
+  </div>
+
+  <div class="trace-panel">
+    <h2>Answer Tracing in the Hybrid QA Setting</h2>
+    <div class="hybrid">
+      <b>Hybrid input to reader ϕ</b><br>
+      q + retrieved d<sup>γ</sup><sub>1</sub> + generated d<sup>ϱ</sup><sub>1</sub><br>
+      <span class="formula">a<sub>ϕ</sub> = ϕ(q, d<sup>γ</sup><sub>1</sub>, d<sup>ϱ</sup><sub>1</sub>)</span>
+    </div>
+    <div class="metric">
+      <b>Source decision:</b><br>
+      if EM(a<sub>ϕ</sub>, a<sup>γ</sup><sub>ϕ</sub>) → relies on retrieved context;<br>
+      if EM(a<sub>ϕ</sub>, a<sup>ϱ</sup><sub>ϕ</sub>) → relies on generated context.
+    </div>
+    <div class="metric">
+      <b>Tendency metric</b><br>
+      <span class="formula">DiffGR = (ρ<sub>gen</sub> − ρ<sub>ret</sub>) / (ρ<sub>gen</sub> + ρ<sub>ret</sub>)</span><br>
+      <span class="small">Range [−1, 1]: retrieved-favoring to generated-favoring.</span>
+    </div>
+  </div>
+
+  <svg class="overlay" viewBox="0 0 1200 760" aria-hidden="true">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,4 L0,8 Z" fill="#3e4c59"></path>
+      </marker>
+      <marker id="arrowBlue" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,4 L0,8 Z" fill="#3977b8"></path>
+      </marker>
+      <marker id="arrowPurple" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,4 L0,8 Z" fill="#7656c6"></path>
+      </marker>
+    </defs>
+    <line x1="372" y1="340" x2="405" y2="340" stroke="#3e4c59" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <line x1="755" y1="340" x2="787" y2="340" stroke="#3e4c59" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="383" y="326" font-size="12" fill="#5b6675">answers</text>
+    <text x="760" y="326" font-size="12" fill="#5b6675">EM filter</text>
+
+    <path d="M190 604 C190 635, 235 644, 305 654" fill="none" stroke="#3977b8" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
+    <path d="M570 604 C570 635, 530 646, 480 655" fill="none" stroke="#7656c6" stroke-width="2.2" marker-end="url(#arrowPurple)"/>
+    <path d="M980 604 C980 632, 930 646, 842 655" fill="none" stroke="#3e4c59" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+    <text x="96" y="630" font-size="12" fill="#3977b8">retrieved evidence</text>
+    <text x="500" y="631" font-size="12" fill="#7656c6">generated evidence</text>
+    <text x="962" y="632" font-size="12" fill="#5b6675">final dataset</text>
+
+    <line x1="404" y1="681" x2="458" y2="681" stroke="#3e4c59" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="742" y1="681" x2="790" y2="681" stroke="#3e4c59" stroke-width="2" marker-end="url(#arrow)"/>
+  </svg>
+
+  <div class="caption">
+    Figure: Methodology overview for preparing retrieved/generated contexts, filtering traceable samples, enforcing exclusivity, and tracing which source a hybrid LLM answer follows.
+  </div>
+</div>
+</body>
+</html>

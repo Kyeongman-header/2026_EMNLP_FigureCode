@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EDITED Construction Pipeline</title>
+<style>
+  :root{--ink:#233044;--muted:#667085;--line:#9aa7b8;--blue:#2f6fed;--blue2:#eaf2ff;--red:#d45050;--red2:#fff0f0;--green:#2f9b68;--green2:#eaf8f1;--amber:#b7791f;--amber2:#fff7df;--violet:#7057c8;--violet2:#f1edff}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f6f8fb;font-family:Arial,Helvetica,sans-serif;color:var(--ink);display:flex;justify-content:center;align-items:center;min-height:100vh}
+  .figure{position:relative;width:1180px;height:760px;background:white;border:1px solid #d8dee8;border-radius:18px;box-shadow:0 12px 35px rgba(31,44,71,.12);overflow:hidden}
+  .title{position:absolute;left:32px;top:22px;font-weight:800;font-size:24px;letter-spacing:.1px}
+  .subtitle{position:absolute;right:32px;top:28px;color:var(--muted);font-size:14px}
+  .box{position:absolute;z-index:2;background:#fff;border:2px solid #d9e0ea;border-radius:14px;padding:14px 16px;box-shadow:0 5px 14px rgba(31,44,71,.07)}
+  .doc{border-width:2.5px}
+  .old{border-color:#f0b7b7;background:var(--red2)}
+  .new{border-color:#afd8c5;background:var(--green2)}
+  .proc{border-color:#c9d6e8;background:#fbfdff}
+  .llm{border-color:#b7c9ff;background:var(--blue2)}
+  .qa{border-color:#d6c9ff;background:var(--violet2)}
+  .filt{border-color:#f0d69a;background:var(--amber2)}
+  .final{border-color:#9bd1b8;background:#f4fff9}
+  .h{font-weight:800;font-size:16px;margin-bottom:8px}
+  .k{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:800;margin-bottom:4px}
+  .t{font-size:13px;line-height:1.32;color:#314056}
+  .small{font-size:12px;color:var(--muted);line-height:1.25}
+  .lines{margin-top:10px}
+  .line{height:7px;background:rgba(73,85,107,.18);border-radius:8px;margin:6px 0}
+  .line.short{width:72%}.line.mid{width:86%}
+  .pillrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .pill{font-size:11px;padding:4px 7px;border-radius:999px;background:white;border:1px solid #cfd8e6;color:#42526c;font-weight:700}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .mini{border-radius:10px;border:1px solid #ccd6e6;background:rgba(255,255,255,.75);padding:8px}
+  .tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:3px 7px;margin-bottom:5px}
+  .tag.red{background:#ffe0e0;color:#a33a3a}.tag.green{background:#dff5ea;color:#20724c}.tag.blue{background:#dce8ff;color:#2456bd}.tag.amber{background:#ffedbd;color:#8a5a0d}
+  .check{margin-top:8px;padding-left:0;list-style:none}
+  .check li{font-size:12px;line-height:1.35;margin:5px 0;color:#3e4b60}
+  .check li:before{content:"✓";color:var(--green);font-weight:900;margin-right:6px}
+  .reject{position:absolute;z-index:2;border:1.5px dashed #d1a0a0;border-radius:12px;background:#fff7f7;color:#8a3b3b;padding:10px 12px;font-size:12px;line-height:1.25;text-align:center}
+  svg{position:absolute;inset:0;z-index:1;pointer-events:none}
+  .arrow{fill:none;stroke:var(--line);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .arrow.blue{stroke:#6e91e8}.arrow.green{stroke:#66b991}.arrow.amber{stroke:#c89b3d}.arrow.red{stroke:#cf7777;stroke-dasharray:6 6}
+  .label{position:absolute;z-index:2;font-size:11px;color:#6b778c;background:white;border:1px solid #e1e6ef;border-radius:999px;padding:3px 8px}
+</style>
+</head>
+<body>
+<div class="figure" role="img" aria-label="Construction pipeline of the EDITED evaluation set">
+  <div class="title">Construction pipeline of EDITED</div>
+  <div class="subtitle">Example time step: EDITED06 from consecutive Wikipedia snapshots</div>
+
+  <svg viewBox="0 0 1180 760" aria-hidden="true">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="10" refX="8.5" refY="5" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#9aa7b8"></path>
+      </marker>
+      <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8.5" refY="5" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#6e91e8"></path>
+      </marker>
+      <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8.5" refY="5" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#66b991"></path>
+      </marker>
+      <marker id="arrowAmber" markerWidth="10" markerHeight="10" refX="8.5" refY="5" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#c89b3d"></path>
+      </marker>
+      <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="8.5" refY="5" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#cf7777"></path>
+      </marker>
+    </defs>
+
+    <path class="arrow" d="M280 185 C305 185 312 220 340 235" marker-end="url(#arrow)"></path>
+    <path class="arrow green" d="M280 410 C307 410 312 335 340 315" marker-end="url(#arrowGreen)"></path>
+    <path class="arrow" d="M550 268 C585 268 590 247 620 247" marker-end="url(#arrow)"></path>
+    <path class="arrow green" d="M550 455 C590 455 584 338 620 338" marker-end="url(#arrowGreen)"></path>
+    <path class="arrow blue" d="M745 380 L745 435" marker-end="url(#arrowBlue)"></path>
+    <path class="arrow blue" d="M870 490 C902 490 897 276 930 276" marker-end="url(#arrowBlue)"></path>
+    <path class="arrow amber" d="M1040 355 L1040 415" marker-end="url(#arrowAmber)"></path>
+    <path class="arrow green" d="M1040 565 L1040 610" marker-end="url(#arrowGreen)"></path>
+    <path class="arrow red" d="M870 520 C890 560 900 585 922 595" marker-end="url(#arrowRed)"></path>
+    <path class="arrow red" d="M1040 565 C970 580 905 585 870 590" marker-end="url(#arrowRed)"></path>
+  </svg>
+
+  <div class="box doc old" style="left:30px;top:110px;width:250px;height:160px">
+    <div class="k">Previous snapshot</div>
+    <div class="h">Wikipedia 05</div>
+    <div class="t"><b>Original part</b> of an article before revision.</div>
+    <div class="lines">
+      <div class="line mid"></div><div class="line"></div><div class="line short"></div>
+    </div>
+    <div class="pillrow">
+      <span class="pill">old entity</span><span class="pill">old date</span>
+    </div>
+  </div>
+
+  <div class="box doc new" style="left:30px;top:330px;width:250px;height:160px">
+    <div class="k">Current snapshot</div>
+    <div class="h">Wikipedia 06</div>
+    <div class="t"><b>Revised part</b> of the same article after update.</div>
+    <div class="lines">
+      <div class="line"></div><div class="line mid"></div><div class="line short"></div>
+    </div>
+    <div class="pillrow">
+      <span class="pill">updated entity</span><span class="pill">updated date</span>
+    </div>
+  </div>
+
+  <div class="box proc" style="left:340px;top:200px;width:210px;height:170px">
+    <div class="h">Extract edited spans</div>
+    <div class="t">Compare consecutive snapshots and keep article portions changed between months.</div>
+    <ul class="check">
+      <li>match original and revised parts</li>
+      <li>focus on non-identical content</li>
+      <li>form an edited context pair</li>
+    </ul>
+  </div>
+
+  <div class="box proc" style="left:340px;top:410px;width:210px;height:90px">
+    <div class="h">Named entities</div>
+    <div class="t">Extract candidate entities and dates used as short-form answer choices.</div>
+  </div>
+
+  <div class="label" style="left:381px;top:176px">difflib comparison</div>
+  <div class="label" style="left:386px;top:512px">spaCy NER</div>
+
+  <div class="box llm" style="left:620px;top:120px;width:250px;height:260px">
+    <div class="h">Prompt GPT-3.5</div>
+    <div class="t">Generate QA only when the revision expresses a factual update, not merely style or grammar.</div>
+    <div class="split">
+      <div class="mini">
+        <span class="tag red">outdated</span>
+        <div class="small">original context</div>
+      </div>
+      <div class="mini">
+        <span class="tag green">updated</span>
+        <div class="small">revised context</div>
+      </div>
+    </div>
+    <div class="pillrow">
+      <span class="pill">candidate answers</span>
+      <span class="pill">one-shot demo</span>
+      <span class="pill">answer must be entity/date</span>
+    </div>
+    <ul class="check">
+      <li>ask about the changed fact</li>
+      <li>return both old and new answers</li>
+    </ul>
+  </div>
+
+  <div class="box llm" style="left:620px;top:435px;width:250px;height:110px">
+    <div class="h">GPT-3.5 generation</div>
+    <div class="t">Produces a candidate EDITED instance grounded in the paired contexts.</div>
+    <div class="pillrow"><span class="pill">question</span><span class="pill">outdated A</span><span class="pill">updated A</span></div>
+  </div>
+
+  <div class="box qa" style="left:930px;top:185px;width:220px;height:170px">
+    <div class="h">Candidate QA triple</div>
+    <div class="mini">
+      <span class="tag blue">Q</span>
+      <div class="small">Question targeting the edited fact</div>
+    </div>
+    <div class="split">
+      <div class="mini">
+        <span class="tag red">OLD A</span>
+        <div class="small">answer before update</div>
+      </div>
+      <div class="mini">
+        <span class="tag green">NEW A</span>
+        <div class="small">answer after update</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box filt" style="left:930px;top:415px;width:220px;height:150px">
+    <div class="h">LLM filtering</div>
+    <div class="t">Verify correctness given context and question to remove hallucination and bias.</div>
+    <ul class="check">
+      <li>old answer supported by original part</li>
+      <li>new answer supported by revised part</li>
+      <li>answers are factual and different</li>
+    </ul>
+  </div>
+
+  <div class="reject" style="left:704px;top:575px;width:170px;height:58px">
+    Discard if stylistic only,<br>unsupported, or malformed
+  </div>
+
+  <div class="box final" style="left:930px;top:610px;width:220px;height:95px">
+    <div class="k">Accepted instance</div>
+    <div class="h">EDITED06</div>
+    <div class="t">Final question with an <b>OUTDATED</b> answer and an <b>UPDATED</b> answer.</div>
+  </div>
+</div>
+</body>
+</html>

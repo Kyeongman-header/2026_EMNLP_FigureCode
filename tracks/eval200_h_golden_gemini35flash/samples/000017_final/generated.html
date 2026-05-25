@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Diffusion-EAGS System Overview</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            background-color: #f9f9f9;
+        }
+
+        .figure-container {
+            width: 900px; /* Overall width of the figure */
+            height: 700px; /* Overall height of the figure */
+            display: grid;
+            grid-template-rows: auto auto 1fr auto; /* Top, Solution, Middle, Bottom */
+            grid-template-columns: 1fr 1fr; /* Left and Right halves */
+            gap: 20px;
+            padding: 20px;
+            box-sizing: border-box;
+            position: relative; /* For SVG positioning */
+        }
+
+        .box {
+            border: 1px solid #ccc;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            min-height: 60px;
+        }
+
+        .pink-header {
+            background-color: #ffe0e6;
+            border-color: #ffb3c6;
+            font-weight: bold;
+            color: #d6336c;
+            padding: 8px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        .blue-box {
+            background-color: #e0f2f7;
+            border-color: #a7d9ed;
+            color: #007bff;
+        }
+
+        .yellow-box {
+            background-color: #fff3cd;
+            border-color: #ffeeba;
+            color: #856404;
+        }
+
+        .feature-card {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            min-height: 40px;
+        }
+
+        .emoji {
+            font-size: 1.2em;
+        }
+
+        /* Specific Layouts */
+        .group-top-left {
+            grid-column: 1 / 2;
+            grid-row: 1 / 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding-top: 20px; /* Space for the brace */
+        }
+
+        .ar-limitations-header {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            text-align: center;
+        }
+
+        .ar-limitations-content {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 80%;
+            margin-top: 20px;
+        }
+
+        .solution-section {
+            grid-column: 2 / 3;
+            grid-row: 1 / 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .solution-title {
+            font-weight: bold;
+            color: #28a745;
+            font-size: 1.1em;
+        }
+
+        .non-ar-box {
+            width: 70%;
+        }
+
+        .group-mid-left {
+            grid-column: 1 / 2;
+            grid-row: 3 / 4; /* Adjusted row to align with mid-right */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            padding-top: 20px;
+        }
+
+        .group-mid-right {
+            grid-column: 2 / 3;
+            grid-row: 3 / 4; /* Adjusted row to align with mid-left */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            padding-top: 20px;
+        }
+
+        .mlm-header, .diffusion-header {
+            width: 80%;
+        }
+
+        .mlm-features, .diffusion-features {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 80%;
+        }
+
+        .bottom-section {
+            grid-column: 1 / 3;
+            grid-row: 4 / 5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            padding-top: 30px;
+        }
+
+        .plus-circle {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background-color: #6c757d;
+            color: white;
+            font-size: 2em;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            z-index: 10; /* Ensure it's above SVG lines */
+        }
+
+        .bottom-yellow-box {
+            width: 60%;
+            min-height: 80px;
+            font-size: 1em;
+        }
+
+        .svg-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .arrow {
+            stroke: #333;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .arrow-label {
+            font-size: 0.9em;
+            font-weight: bold;
+            fill: #28a745;
+            text-anchor: middle;
+        }
+
+        .brace-line {
+            stroke: #333;
+            stroke-width: 2;
+            fill: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <div class="group-top-left">
+            <div class="pink-header ar-limitations-header">AR Models Limitations</div>
+            <div class="ar-limitations-content">
+                <div class="box blue-box feature-card diversity">
+                    <span class="emoji">😔</span> Diversity
+                </div>
+                <div class="box blue-box feature-card controllability">
+                    <span class="emoji">😔</span> Controllability
+                </div>
+            </div>
+        </div>
+
+        <div class="solution-section">
+            <div class="solution-title">Solution!</div>
+            <div class="box yellow-box non-ar-box" id="non-ar-box">
+                Non-AR
+            </div>
+        </div>
+
+        <div class="group-mid-left">
+            <div class="pink-header mlm-header" id="mlm-header">MLM</div>
+            <div class="mlm-features">
+                <div class="box blue-box feature-card one-step" id="one-step-gen">
+                    <span class="emoji">😠</span> One-Step Generation
+                </div>
+                <div class="box yellow-box feature-card contextual" id="contextual-understanding">
+                    <span class="emoji">😊</span> Contextual Understanding
+                </div>
+            </div>
+        </div>
+
+        <div class="group-mid-right">
+            <div class="pink-header diffusion-header" id="diffusion-header">Diffusion</div>
+            <div class="diffusion-features">
+                <div class="box yellow-box feature-card multistep" id="multistep-control">
+                    <span class="emoji">😊</span> Multi-step Controllability
+                </div>
+                <div class="box blue-box feature-card downstream" id="downstream-degradation">
+                    <span class="emoji">😠</span> Downstream Degradation
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-section">
+            <div class="plus-circle" id="plus-circle">+</div>
+            <div class="box yellow-box bottom-yellow-box" id="diffusion-eags-output">
+                <span class="emoji">🥳</span> Diffusion-EAGS: Diversity-Quality Tradeoff & Fine-Grained Controllability
+            </div>
+        </div>
+
+        <svg class="svg-container">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+                </marker>
+            </defs>
+
+            <!-- Brace for AR Limitations -->
+            <path class="brace-line" d="M 180 160 V 170 H 170 V 180 H 180 V 190 H 170 V 200 H 180 V 210" />
+            <path class="brace-line" d="M 180 160 V 170 H 190 V 180 H 180 V 190 H 190 V 200 H 180 V 210" />
+            <path class="brace-line" d="M 180 160 V 170 H 170 V 180 H 180 V 190 H 170 V 200 H 180 V 210" />
+            <path class="brace-line" d="M 180 160 V 170 H 190 V 180 H 180 V 190 H 190 V 200 H 180 V 210" />
+
+            <!-- Brace to Non-AR -->
+            <path class="arrow" d="M 180 210 V 240 H 670 V 270" />
+            <text x="425" y="230" class="arrow-label">Solution!</text>
+
+            <!-- Non-AR to Branches (Trunk) -->
+            <path class="arrow" d="M 670 300 V 330" />
+            <path class="arrow" d="M 670 330 H 450" />
+            <path class="arrow" d="M 670 330 H 890" />
+
+            <!-- Non-AR to MLM Header -->
+            <path class="arrow" d="M 450 330 V 360" />
+
+            <!-- Non-AR to Diffusion Header -->
+            <path class="arrow" d="M 890 330 V 360" />
+
+            <!-- Contextual Understanding to Plus Circle -->
+            <path class="arrow" d="M 270 500 H 100 V 600 H 425" />
+
+            <!-- Multi-step Controllability to Plus Circle -->
+            <path class="arrow" d="M 680 500 H 850 V 600 H 525" />
+
+            <!-- Plus Circle to Diffusion-EAGS Output -->
+            <path class="arrow" d="M 475 575 V 620" />
+        </svg>
+    </div>
+
+    <script>
+        // Dynamically adjust brace path based on element positions
+        document.addEventListener('DOMContentLoaded', function() {
+            const diversityBox = document.querySelector('.diversity');
+            const controllabilityBox = document.querySelector('.controllability');
+            const nonArBox = document.getElementById('non-ar-box');
+            const mlmHeader = document.getElementById('mlm-header');
+            const diffusionHeader = document.getElementById('diffusion-header');
+            const contextualUnderstanding = document.getElementById('contextual-understanding');
+            const multistepControl = document.getElementById('multistep-control');
+            const plusCircle = document.getElementById('plus-circle');
+            const diffusionEagsOutput = document.getElementById('diffusion-eags-output');
+
+            const svg = document.querySelector('.svg-container');
+            const containerRect = document.querySelector('.figure-container').getBoundingClientRect();
+
+            const getCoords = (element) => {
+                const rect = element.getBoundingClientRect();
+                return {
+                    x: rect.left + rect.width / 2 - containerRect.left,
+                    y: rect.top + rect.height / 2 - containerRect.top,
+                    left: rect.left - containerRect.left,
+                    right: rect.right - containerRect.left,
+                    top: rect.top - containerRect.top,
+                    bottom: rect.bottom - containerRect.top,
+                    width: rect.width,
+                    height: rect.height
+                };
+            };
+
+            const divCoords = getCoords(diversityBox);
+            const conCoords = getCoords(controllabilityBox);
+            const nonArCoords = getCoords(nonArBox);
+            const mlmHeaderCoords = getCoords(mlmHeader);
+            const diffusionHeaderCoords = getCoords(diffusionHeader);
+            const contextualCoords = getCoords(contextualUnderstanding);
+            const multistepCoords = getCoords(multistepControl);
+            const plusCoords = getCoords(plusCircle);
+            const eagsOutputCoords = getCoords(diffusionEagsOutput);
+
+            // Brace for AR Limitations
+            const bracePath = svg.querySelector('.brace-line');
+            const braceX = divCoords.right + 20; // Right of the boxes
+            const braceY1 = divCoords.top;
+            const braceY2 = conCoords.bottom;
+            const braceMidY = (braceY1 + braceY2) / 2;
+
+            // Path for the brace
+            const bracePathD = `M ${braceX} ${braceY1} L ${braceX} ${braceY2}`;
+            // bracePath.setAttribute('d', bracePathD); // This is a simple line, not a true brace. For a true brace, more complex path needed.
+            // For simplicity, we'll use a straight line for now, or pre-defined path as in CSS.
+
+            // Arrow from Brace to Non-AR
+            const arrow1 = svg.children[1].nextElementSibling; // Assuming it's the first arrow path
+            const arrow1StartX = (divCoords.left + conCoords.right) / 2; // Center of the two boxes
+            const arrow1StartY = conCoords.bottom + 10; // Below the last box
+            const arrow1EndX = nonArCoords.x;
+            const arrow1EndY = nonArCoords.top;
+            arrow1.setAttribute('d', `M ${arrow1StartX} ${arrow1StartY} V ${arrow1StartY + 20} H ${arrow1EndX} V ${arrow1EndY}`);
+            
+            const arrow1Label = svg.querySelector('.arrow-label');
+            arrow1Label.setAttribute('x', arrow1EndX);
+            arrow1Label.setAttribute('y', arrow1StartY + 10);
+
+
+            // Non-AR to Branches (Trunk)
+            const arrow2 = arrow1.nextElementSibling;
+            const arrow2StartX = nonArCoords.x;
+            const arrow2StartY = nonArCoords.bottom;
+            const branchY = arrow2StartY + 40; // Y-coordinate for the horizontal branch line
+            arrow2.setAttribute('d', `M ${arrow2StartX} ${arrow2StartY} V ${branchY}`);
+
+            const arrow3 = arrow2.nextElementSibling; // Horizontal line left
+            arrow3.setAttribute('d', `M ${arrow2StartX} ${branchY} H ${mlmHeaderCoords.x}`);
+
+            const arrow4 = arrow3.nextElementSibling; // Horizontal line right
+            arrow4.setAttribute('d', `M ${arrow2StartX} ${branchY} H ${diffusionHeaderCoords.x}`);
+
+            // Non-AR to MLM Header
+            const arrow5 = arrow4.nextElementSibling;
+            arrow5.setAttribute('d', `M ${mlmHeaderCoords.x} ${branchY} V ${mlmHeaderCoords.top}`);
+
+            // Non-AR to Diffusion Header
+            const arrow6 = arrow5.nextElementSibling;
+            arrow6.setAttribute('d', `M ${diffusionHeaderCoords.x} ${branchY} V ${diffusionHeaderCoords.top}`);
+
+            // Contextual Understanding to Plus Circle
+            const arrow7 = arrow6.nextElementSibling;
+            const ctxStart = contextualCoords.right;
+            const ctxMidY = contextualCoords.y;
+            const plusLeft = plusCoords.left;
+            const plusMidY = plusCoords.y;
+            arrow7.setAttribute('d', `M ${ctxStart} ${ctxMidY} H ${ctxStart + 30} V ${plusMidY} H ${plusLeft}`);
+
+            // Multi-step Controllability to Plus Circle
+            const arrow8 = arrow7.nextElementSibling;
+            const multiStart = multistepCoords.left;
+            const multiMidY = multistepCoords.y;
+            const plusRight = plusCoords.right;
+            arrow8.setAttribute('d', `M ${multiStart} ${multiMidY} H ${multiStart - 30} V ${plusMidY} H ${plusRight}`);
+
+            // Plus Circle to Diffusion-EAGS Output
+            const arrow9 = arrow8.nextElementSibling;
+            arrow9.setAttribute('d', `M ${plusCoords.x} ${plusCoords.bottom} V ${eagsOutputCoords.top}`);
+        });
+    </script>
+</body>
+</html>

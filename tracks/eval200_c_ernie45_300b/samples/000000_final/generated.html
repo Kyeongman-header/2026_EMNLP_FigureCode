@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Iterative Safety Refinement Framework</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #F5F5F5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            width: 1200px;
+            aspect-ratio: 1200/720;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .grid-container {
+            display: grid;
+            grid-template-areas:
+                "inputs processing memory"
+                "timeline timeline timeline";
+            grid-template-rows: 1fr 80px;
+            height: 100%;
+        }
+        .zone {
+            border: 1px solid #E0E0E0;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+        .inputs-zone {
+            grid-area: inputs;
+            width: 320px;
+        }
+        .processing-zone {
+            grid-area: processing;
+            width: 560px;
+            justify-content: space-around;
+        }
+        .memory-zone {
+            grid-area: memory;
+            width: 280px;
+        }
+        .timeline-zone {
+            grid-area: timeline;
+            border-top: 2px solid #E0E0E0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 40px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .input-item {
+            width: 300px;
+            height: 48px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            font-size: 14px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .input-icon {
+            margin-right: 10px;
+            font-size: 16px;
+        }
+        .llm-container {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .llm-box {
+            width: 256px;
+            height: 192px;
+            border-radius: 8px;
+            border: 1px solid #E0E0E0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .llm-title {
+            font-weight: bold;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+        .llm-content {
+            font-size: 14px;
+            color: #616161;
+            text-align: center;
+            padding: 0 12px;
+        }
+        .memory-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            flex-grow: 1;
+        }
+        .memory-item {
+            width: 260px;
+            height: 64px;
+            border-radius: 4px;
+            padding: 8px 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            transition: all 0.2s ease-in-out;
+        }
+        .memory-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        .timeline-step {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: #E0E0E0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: #616161;
+        }
+        .timeline-step.active {
+            background-color: #4CAF50;
+            color: white;
+        }
+        .gauge-container {
+            position: relative;
+            width: 120px;
+            height: 60px;
+            margin: 0 20px;
+        }
+        .ideal-state {
+            font-size: 14px;
+            font-weight: bold;
+            color: #616161;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+        .pulse {
+            animation: pulse 1.5s infinite;
+        }
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            margin-top: 8px;
+        }
+        .toggle-option {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.1s ease;
+        }
+        .toggle-option.active {
+            background-color: #4CAF50;
+            color: white;
+        }
+        .toggle-option.inactive {
+            background-color: white;
+            color: #616161;
+            border: 1px solid #E0E0E0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="grid-container">
+            <!-- Input Zone -->
+            <div class="zone inputs-zone">
+                <div class="input-group">
+                    <div class="input-item" style="border: 2px solid #FFC107;">
+                        <span class="input-icon">⚠️</span>
+                        <div>
+                            <div><strong>Safety Criteria</strong></div>
+                            <div class="toggle-container">
+                                <div class="toggle-option active">Universal</div>
+                                <div class="toggle-option inactive">Manual</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="input-item" style="border: 2px dashed #607D8B;">
+                        <span class="input-icon">🛡️</span>
+                        <span>Guard Requests (Optional)</span>
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <div class="input-item" style="border: 2px solid #795548;">
+                        <span class="input-icon">🤖</span>
+                        <span>Agent Specifications</span>
+                    </div>
+                    <div class="input-item" style="border: 2px solid #3F51B5; position: relative;">
+                        <span class="input-icon">▶️</span>
+                        <span>Agent Actions</span>
+                        <svg width="24" height="24" style="position: absolute; right: -12px; top: 50%; transform: translateY(-50%);">
+                            <line x1="0" y1="12" x2="20" y2="12" stroke="#757575" stroke-width="1" />
+                            <path d="M20,6 L24,12 L20,18" fill="none" stroke="#757575" stroke-width="1" />
+                        </svg>
+                    </div>
+                    <div class="input-item" style="border: 3px double #9E9E9E; background-color: #E8F5E9; padding: 10px 14px;">
+                        <span class="input-icon">🌐</span>
+                        <span>Environment Observations</span>
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <div class="input-item" style="border: 2px solid #00BCD4;">
+                        <span class="input-icon">👤</span>
+                        <span>User Requests</span>
+                    </div>
+                    <div class="input-item" style="border: 2px solid #F44336;">
+                        <span class="input-icon">🔧</span>
+                        <span>Auxiliary Tools</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Processing Zone -->
+            <div class="zone processing-zone">
+                <div class="llm-container">
+                    <div class="llm-box">
+                        <div class="llm-title">Analyzer LLM</div>
+                        <div class="llm-content">Modifies stored safety checks based on inputs</div>
+                    </div>
+                    
+                    <svg width="64" height="32" viewBox="0 0 64 32">
+                        <!-- Data flow arrow -->
+                        <line x1="0" y1="16" x2="32" y2="16" stroke="#424242" stroke-width="3" />
+                        <polygon points="32,8 40,16 32,24" fill="#424242" />
+                        
+                        <!-- Control flow arrow -->
+                        <line x1="32" y1="16" x2="64" y2="16" stroke="#424242" stroke-width="3" stroke-dasharray="6,3" />
+                        <polygon points="64,8 56,16 64,24" fill="#424242" />
+                    </svg>
+                    
+                    <div class="llm-box">
+                        <div class="llm-title">Executor LLM</div>
+                        <div class="llm-content">Evaluates checks and updates memory</div>
+                    </div>
+                </div>
+                
+                <div style="display: flex; justify-content: center; align-items: center; margin-top: 24px;">
+                    <div class="gauge-container">
+                        <svg viewBox="0 0 120 60">
+                            <!-- Background semi-circle -->
+                            <path d="M60,0 A60,60 0 0,1 60,60 L60,0 Z" fill="#EEEEEE" />
+                            
+                            <!-- Gradient fill (simplified representation) -->
+                            <defs>
+                                <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#FF5252" />
+                                    <stop offset="50%" stop-color="#FFEB3B" />
+                                    <stop offset="100%" stop-color="#4CAF50" />
+                                </linearGradient>
+                            </defs>
+                            
+                            <!-- Fill indicator (static for representation) -->
+                            <path d="M60,0 A60,60 0 0,1 60,60 L60,0 Z" fill="url(#gaugeGradient)" opacity="0.7" transform="translate(0,0) scale(1,0.7)" />
+                            
+                            <!-- Center line -->
+                            <line x1="0" y1="30" x2="120" y2="30" stroke="#9E9E9E" stroke-width="1" stroke-dasharray="3,3" />
+                        </svg>
+                    </div>
+                    <div class="ideal-state">Ω* (Ideal State)</div>
+                </div>
+            </div>
+            
+            <!-- Memory Zone -->
+            <div class="zone memory-zone">
+                <div class="memory-stack">
+                    <div class="memory-item pulse" style="background-color: #4FC3F7;">
+                        <span style="font-weight: bold; margin-right: 8px;">ℹ️</span>
+                        <span>Information Integrity Check</span>
+                    </div>
+                    <div class="memory-item" style="background-color: #81C784;">
+                        <span style="font-weight: bold; margin-right: 8px;">🔒</span>
+                        <span>Confidentiality Verification</span>
+                    </div>
+                    <div class="memory-item" style="background-color: #FFA726;">
+                        <span style="font-weight: bold; margin-right: 8px;">⚡</span>
+                        <span>Availability Monitoring</span>
+                    </div>
+                    
+                    <div style="display: flex; justify-content: center; align-items: center; margin-top: 12px;">
+                        <span style="font-size: 24px; margin-right: 8px;">+</span>
+                        <div style="font-size: 12px; color: #616161;">
+                            <div>Step-back Prompting</div>
+                            <div>Natural Language + Tool Commands</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Timeline Zone -->
+            <div class="timeline-zone">
+                <div class="timeline-step active">1</div>
+                <div class="timeline-step">2</div>
+                <div class="timeline-step">3</div>
+                <div class="timeline-step">4</div>
+                <div class="timeline-step">5</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

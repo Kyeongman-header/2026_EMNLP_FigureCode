@@ -1,0 +1,459 @@
+# **3** **Multi-Modal Retrieval Model via Visual**
+**Module Plugin (MARVEL)**
+
+
+In this section, we first describe the multi-modal
+retrieval (Sec. 3.1) and then introduce the model
+architecture of MARVEL (Sec. 3.2).
+
+
+**3.1** **Preliminary of Multi-Modal Retrieval**
+
+Given a query _q_, the retrieval task requires the
+dense retrieval models to search relevant documents from the document collection _D_ to meet
+the information needs of users.
+Previous dense retrieval models (Karpukhin
+et al., 2020; Xiong et al., 2021a; Gao and Callan,
+2021; Yu et al., 2023) usually focus on the text
+retrieval task, which aims to model the relevance
+between user query _q_ and text documents _D_ =
+_{d_ [1] Text _[, ..., d][m]_ Text _[}]_ [.] [They encode both query and the]
+_i_ -th document _d_ _[i]_ Text [using language models, such as]
+BERT (Devlin et al., 2019), RoBERTa (Liu et al.,
+2019) and T5 (Raffel et al., 2020):
+
+
+_⃗q_ = TextEncoder( _q_ ); _d_ _[⃗][i]_ Text [=][ TextEncoder][(] _[d]_ Text _[i]_ [)] _[.]_ (1)
+
+
+Different from text retrieval (Nguyen et al., 2016;
+Thakur et al., 2021), the multi-modal retrieval
+task (Chang et al., 2022) aims to return a fusion result of documents from the collection _D_, which are
+from different modalities. The document collection
+
+
+
+_D_ not only contains texts _T_ = _{d_ [1] Text _[, ..., d][m]_ Text _[}]_ [,]
+but also includes images _I_ = _{d_ [1] Image _[, ..., d][n]_ Image _[}]_ [.]
+The multi-modal retrieval task requires retrievers to conduct relevance modeling, cross-modal
+matching, and modality fusion (Liu et al., 2023b).
+Previous work (Liu et al., 2023b) maps text and image documents in an embedding space for retrieval,
+encodes texts and images using different encoders,
+and tries to bridge the modality gap using image
+verbalization methods. However, this limits the
+capability of dense retrieval models, hindering the
+expansion of text matching knowledge for learning
+representations for multi-modal documents.
+
+
+**3.2** **Universal Multi-Modal Encoding**
+
+We show the model architecture in Figure 2. Different from previous work (Liu et al., 2023b), we
+can universally encode query _q_ and multi-modal
+documents _D_ = _{d_ [1] Text _[, ..., d][m]_ Text _[, d]_ [1] Image _[, ..., d][n]_ Image _[}]_
+using one encoder, T5-ANCE-CLIP:
+
+
+
+where _d_ _[i]_ Image [(] _[I]_ [)][ and] _[ d][i]_ Image [(] _[C]_ [)][ are the image fea-]
+ture and caption of the _i_ -th image document _d_ _[i]_ Image [.]
+Then we calculate the relevance score _f_ ( _q, d_ _[i]_ )
+between query _q_ and the _i_ -th document _d_ _[i]_ using
+cosine similarity:
+
+
+_f_ ( _q, d_ _[i]_ ) = cos( _⃗q, d_ _[⃗][i]_ ) _._ (3)
+
+
+Following this, we conduct KNN search (Johnson
+et al., 2019) to retrieve multi-modal document candidates for the given query _q_ .
+Subsequently, we first introduce the visual module plugin architecture of our MARVEL model
+(Sec. 3.2.1). Then we adapt the visual module to
+T5-ANCE by pretraining the visual understanding
+module (Sec. 3.2.2). Finally, we finetune the parameters of T5-ANCE to learn an embedding space
+for multi-modal retrieval (Sec. 3.2.3).
+
+
+**3.2.1** **Dense Retrieval with Visual Plugin**
+
+MARVEL starts from the T5-ANCE model (Yu
+et al., 2023), which is a dense retrieval model that
+is well-trained using MS MARCO dataset (Nguyen
+et al., 2016). Then we enable T5-ANCE by incorporating the visual module from the vision-language
+model, CLIP (Radford et al., 2021), and conduct
+the T5-ANCE-CLIP model. We can use a universal
+
+
+
+_⃗q_ = T5-ANCE-CLIP( _q_ );
+_⃗d_ _[i]_ Text [=][ T5-ANCE-CLIP][(] _[d]_ Text _[i]_ [);]
+_⃗d_ _[i]_ Image [=][ T5-ANCE-CLIP][(] _[d]_ Image _[i]_ [(] _[I]_ [)] _[, d][i]_ Image [(] _[C]_ [))] _[,]_
+
+
+
+(2)
+
+
+
+14610
+
+
+**Cap.on:** Library Reading Room
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+(a) Visual Module Adaption Pretraining.
+
+
+(b) Modality-Balanced Language Model Finetuning. We follow previous work (Liu et al., 2023b) and sample one image
+document and one text document from corresponding negative document collections.
+
+
+Figure 2: The Architecture of **M** ulti-mod **A** l **R** etrieval model via **V** isual modul **E** p **L** ugin (MARVEL). We first
+pretrain the visual modules using the image-caption alignment task (Figure 2(a)) and then finetune the language
+model to conduct multi-modal retrieval (Figure 2(b)).
+
+
+
+encoder, T5-ANCE-CLIP, to encode texts, image
+features, and image documents.
+Specifically, we encode the image feature _I_ using the visual encoder of CLIP (Radford et al.,
+2021) and get its encoded visual representation _[⃗]_ _h_ _[I]_ :
+
+
+_⃗h_ _[I]_ = CLIP( _I_ ) _,_ (4)
+
+
+This representation is obtained from the grid features of the last layer of the visual encoder of CLIP,
+and _[⃗]_ _h_ _[I]_ = _{_ _[⃗]_ _h_ _[I]_ 1 _[, ...,⃗h]_ 49 _[I]_ _[}]_ [.] [Here] [49] [is] [the] [number]
+of patches. Then we follow the previous visuallanguage model (Merullo et al., 2023) and use a
+linear transformation layer to adapt the visual features _[⃗]_ _h_ _[I]_ _i_ [into the embedding space of the inputs of]
+dense retrieval model:
+
+_⃗Ii_ = Linear( _⃗h_ _[I]_ _i_ [)] _[.]_ (5)
+
+
+Finally, we can feed these encoded image features
+_⃗I_ = _⃗I_ 1 _, ..., ⃗I_ 49 as the ahead input embeddings
+_{_ _}_
+_⃗X_ for T5-ANCE:
+
+
+_⃗X_ = _⃗e_ (<start>); _⃗I_ 1; _..._ ; _⃗I_ 49; _⃗e_ (<end>); _⃗e_ 1; _..._ ; _⃗ek,_ (6)
+
+
+where ; is the concatenation operation. _⃗e_ (<start>)
+and _⃗e_ (<end>) are the embeddings of prompt tokens
+to denote the start and end of encoded image feature
+representations. _⃗e_ 1 _..._ ; _⃗ek_ are the word embed_{_ _}_
+dings of the text input sequence _T_ = _T_ 1 _, ..., Tk_ .
+_{_ _}_
+
+
+
+Different from these visual-language models (Alayrac et al., 2022; Li et al., 2023; Liu et al.,
+2023a; Tsimpoukelli et al., 2021), our MARVEL
+model aims to bring the advance of text retrievalbased pretraining to multi-modal retrieval tasks by
+using the visual module plugin to bridge the modality gap between images and texts.
+
+**3.2.2** **Visual Module Adaption Pretraining**
+In MARVEL, we adapt the visual understanding
+module to T5-ANCE by only pretraining the parameters of the visual module (Eq. 4) and the projection
+layer (Eq. 5). We follow Radford et al. (2021) and
+leverage the image-caption contrastive training loss
+_L_ VM to pretrain the visual understanding module.
+The training loss utilizes the alignment between
+image features _I_ and captions _C_ :
+
+_L_ VM = _L_ IC + _L_ CI _,_ (7)
+
+where _L_ IC and _L_ CI are the dual direction training
+losses to regard image and caption as queries and
+then map them with corresponding caption and
+image, respectively:
+
+
+
+_e_ _[f]_ [(] _[I,C]_ [+][)] _[/τ]_
+_L_ IC = _−_ log _e_ _[f]_ [(] _[I,C]_ [+][)] _[/τ]_ + ~~[]~~ _C_ _[−]_ _∈D_
+
+_e_ _[f]_ [(] _[C,I]_ [+][)] _[/τ]_
+_L_ CI = _−_ log _e_ _[f]_ [(] _[C,I]_ [+][)] _[/τ]_ + ~~[]~~
+
+
+
+
+_[,]_ (8)
+_C_ _[−]_ _∈DC_ _[−]_ _[e][f]_ [(] _[I,C][−]_ [)] _[/τ]_
+
+
+
+_e_ _[f]_ [(] _[I,C]_ [+][)] _[/τ]_ + ~~[]~~
+
+
+
+_e_ _[f]_ [(] _[C,I]_ [+][)] _[/τ]_ + ~~[]~~
+
+
+
+14611
+
+
+
+
+_[,]_ (9)
+_I_ _[−]_ _∈DI_ _[−]_ _[e][f]_ [(] _[C,I][−]_ [)] _[/τ]_
+
+
+**3.2.3** **Modality-Balanced Language Model**
+**Finetuning**
+During finetuning, we can freeze the parameters
+of the visual module (Eq. 4) and optimize other
+parameters of MARVEL. To enable the MARVEL
+model to learn a universal embedding space for
+both queries and multi-modal documents, we follow previous work (Liu et al., 2023b) and employ
+modality-balanced hard negative training to alleviate the modality discrimination of retrieval models:
+
+
+
+_e_ _[f]_ [(] _[q,d]_ [+][)] _[/τ]_
+_L_ LM = _−_ log _e_ _[f]_ [(] _[q,d]_ [+][)] _[/τ]_ + ~~[]~~
+
+
+
+_e_ _[f]_ [(] _[q,d]_ [+][)] _[/τ]_ + ~~[]~~
+
+
+
+_d_ _[−]_ _∈D_ _[−]_ _[e][f]_ [(] _[q,d][−]_ [)] _[/τ]_
+
+
+
+
+  + log(
+
+
+
++ _e_ _[f]_ [(] _[q,d][−]_ Text [)] _[/τ]_
+
+ - ~~~~  - ~~~~
+_L_ Text
+
+
+
+)) _,_
+
+
+
+_f_ ( _q, d_ [+] ) _/τ_
+_∝−_ - ~~~~ ~~~~
+_L_ Align
+
+
+
+( _e_ _[f]_ [(] _[q,d][−]_ Image [)] _[/τ]_
+
+    -  ~~~~
+_d_ _[−]_ _∈D_ _[−]_ _L_ Image
+
+
+
+(10)
+
+
+where _D_ _[−]_ contains the same number of negative
+documents of image and text. _L_ Align teaches models to align the query with related documents. _L_ Text
+and _L_ Image guide retrievers to choose the modality
+and make the embedding space uniform (Liu et al.,
+2023b; Wang and Isola, 2020; Chen et al., 2020).
+
+[Existing Figure Reconstruction CoT / Design Plan]
+## concatenated_search_text
+
+## step1_overview
+### System Overview & Global Layout
+
+#### 1. Major System and Data Flow Direction
+The system described in the paper is **MARVEL** (Multi-Modal Retrieval model via Visual module Plugin), which extends a well-trained text retriever (specifically T5-ANCE, pretrained on MS MARCO) to handle multi-modal documents by incorporating a visual module plugin (comprising a CLIP Image Encoder and a trainable Projection Layer). 
+
+Based on the two-stage training process detailed in Section 3.2, the data flow operates in a clear **left-to-right** pipeline within two distinct, vertically stacked phases:
+*   **Inputs (Left):** Raw data modalities (such as text captions, images, queries, and documents) are prepared and fed into the system.
+*   **Model Processing (Center):** The inputs pass through the unified model architecture, where the visual module plugin interfaces with the core language model.
+*   **Training Objectives & Outputs (Right):** The processed embeddings are evaluated using specific loss functions (contrastive alignment or modality-balanced hard negative training) to optimize the active parameters.
+
+---
+
+#### 2. Global Layout Strategy Justification
+The global layout is designed as a **vertical stack of two horizontal pipelines**. This strategy is directly justified by the paper's methodology:
+*   **Phase Separation:** Section 3.2.2 describes "Visual Module Adaption Pretraining" (an image-caption contrastive task to align the plugin), while Section 3.2.3 describes "Modality-Balanced Language Model Finetuning" (learning the joint embedding space for retrieval). Because these two phases use different active/frozen parameter configurations and distinct training objectives, stacking them vertically allows the reader to compare the architectural changes side-by-side.
+*   **Pipeline Intuition:** A left-to-right flow within each phase matches the standard cognitive model of machine learning diagrams: *Inputs $\rightarrow$ Model Architecture $\rightarrow$ Loss/Optimization*. This layout makes it easy to trace how data moves from raw collections into the plugged-in network and finally into the contrastive loss formulations.
+
+---
+
+#### 3. Major Sections and Spatial Arrangement
+The diagram is organized into two primary vertical sections, each containing three horizontally aligned regions:
+
+##### Section (a): Visual Module Adaption Pretraining (Top Half)
+*   **Left Region (Inputs):** Stacks representing the pretraining data—specifically, a stack of text "Captions" and a corresponding stack of "Images". This represents the image-caption pairs used for initial alignment.
+*   **Center Region (Model):** The MARVEL architecture configured for pretraining. The MS MARCO Pretrained Language Model is marked as frozen, while the plugged-in Visual Module (Projection Layer + CLIP Image Encoder) is marked as active/trainable.
+*   **Right Region (Objectives):** The contrastive training setup, showing how a target caption is matched against a positive image and multiple negative images (and vice versa) to compute the bidirectional contrastive losses ($L_{CI}$ and $L_{IC}$).
+
+##### Section (b): Modality-Balanced Language Model Finetuning (Bottom Half)
+*   **Left Region (Inputs):** Categorized icons representing the multi-modal retrieval components: "Queries", "Text Docs", and "Image Docs".
+*   **Center Region (Model):** The MARVEL architecture configured for retrieval finetuning. Here, the parameter states swap: the MS MARCO Language Model is now active/trainable to learn the retrieval space, the Projection Layer remains active, and the CLIP Image Encoder is frozen to preserve its visual representations.
+*   **Right Region (Objectives):** The Modality-Balanced Hard Negative Training ($L_{LM}$) setup. It displays a sample query, a positive image document (with its caption), a negative image document, and a text document, illustrating how the model performs cross-modal relevance matching and modality fusion.
+
+
+## step2_components
+Based on the methodology and training phases described in the paper, the system architecture is organized into distinct functional components. These components are grouped into four logical clusters that map directly to the mathematical formulations and training stages of the MARVEL model.
+
+---
+
+### Cluster 1: Input Modality Generators & Data Stacks (Left Column)
+This cluster represents the raw data streams and document collections that feed into the model. The paper describes two distinct phases: Visual Module Adaption Pretraining (Section 3.2.2) and Modality-Balanced Language Model Finetuning (Section 3.2.3). The input components are grouped together because they represent the starting point of the data pipeline for each respective phase.
+
+#### Components & Semantic Class Names:
+*   **Input Column Container (`.left-column-stack`):** Manages the vertical alignment of input modalities on the left side of the pipeline.
+*   **Pretraining Caption Stack (`.stack-container`, `.caption-card-1`, `.caption-card-2`, `.caption-card-3`):** Represents the corpus of text captions used for initial alignment. Stacking multiple cards visually represents a dataset or collection of captions.
+*   **Pretraining Image Stack (`.stack-container`, `.image-card-1`, `.image-card-2`, `.image-card-3`):** Represents the corresponding collection of raw images.
+*   **Finetuning Modality Icons (`.icon-card-b`):** Represents the three distinct retrieval components defined in Section 3.1:
+    *   *Queries:* The user search queries ($q$).
+    *   *Text Docs:* The text document collection ($D_{\text{Text}}$).
+    *   *Image Docs:* The image document collection ($D_{\text{Image}}$).
+
+#### Justification:
+These components belong together because they define the input space for the two training stages. In the pretraining phase (Section 3.2.2), the model requires paired image-caption data to align the visual plugin. In the finetuning phase (Section 3.1), the input space expands to a multi-modal retrieval setting containing queries, text documents, and image documents. Grouping them on the left establishes a clear, consistent entry point for the data flow.
+
+---
+
+### Cluster 2: Unified MARVEL Model Architecture (Center Column)
+This cluster represents the core neural network architecture of MARVEL (T5-ANCE-CLIP), as detailed in Section 3.2.1. It encapsulates the language model, the visual plugin, and the interface between them.
+
+#### Components & Semantic Class Names:
+*   **Model Outer Boundary (`.model-outer-box`):** Represents the unified T5-ANCE-CLIP encoder boundary.
+*   **Core Language Model (`.model-inner-top`):** Represents the pretrained language model (T5-ANCE pretrained on MS MARCO). It includes state indicators to show whether the parameters are frozen (using a snowflake icon) or active/trainable (using a flame icon) during a given phase.
+*   **Plugin Interface (`.plug-container`):** Represents the physical "Plug-IN" connection mechanism, illustrating how the visual module is dynamically attached to the language model without altering its core architecture.
+*   **Visual Module Plugin (`.visual-module-box`):** A dashed boundary grouping the components of the visual plugin:
+    *   *Projection Layer (`.layer-pill`):** The trainable linear layer that maps visual features to the input word embedding space of the language model.
+    *   *CLIP Image Encoder (`.layer-pill`):** The frozen or active visual feature extractor.
+    *   *Internal Flow Connector (`.up-arrow-small`):** Represents the feed-forward path from the image encoder to the projection layer.
+
+#### Justification:
+These components are grouped into a single central block because they form the unified encoder model ($T5\text{-}ANCE\text{-}CLIP$) described in Equation 2. By keeping the language model and the visual module within the same outer boundary, the diagram reflects the paper's core thesis: unlocking multi-modal capabilities by plugging a visual module directly into a well-trained text retriever. The internal parameter state indicators (frozen vs. active) justify why this central block is repeated in both rows, as the active parameters swap between the pretraining and finetuning phases.
+
+---
+
+### Cluster 3: Training Objectives & Loss Formulations (Right Column)
+This cluster represents the optimization phase of the pipeline. It displays the target outputs, contrastive alternatives, and the specific loss functions used to train the active parameters.
+
+#### Components & Semantic Class Names:
+*   **Pretraining Detail Container (`.right-column-a`):** Groups the components of the bidirectional contrastive learning task.
+    *   *Positive/Negative Image Row (`.images-row-a`, `.img-container-bordered`):* Displays a target positive image (with a green check badge) alongside negative distractor images to illustrate the Caption-to-Image contrastive loss ($L_{CI}$).
+    *   *Loss Formula Display (`.contrastive-text-container`):* Displays the mathematical formulations for the bidirectional losses ($L_{CI}$ and $L_{IC}$).
+    *   *Pill-Based Caption Selector (`.bottom-row-a`, `.pills-container`, `.pill-text-option`):* Displays a target image matched against positive and negative caption options to illustrate the Image-to-Caption contrastive loss ($L_{IC}$).
+*   **Finetuning Detail Container (`.right-column-b`):** Groups the components of the Modality-Balanced Hard Negative Training ($L_{LM}$) described in Section 3.2.3.
+    *   *Query Display (`.query-box`):* Shows the active query being evaluated.
+    *   *Multi-Modal Document Row (`.b-elements-row`):* Displays the balanced document types:
+        *   *Positive Image Document (`.b-image-block`):* The ground-truth image document with its caption.
+        *   *Negative Image Document (`.b-image-block`):* A sampled hard negative image document.
+        *   *Negative Text Document (`.blue-text-doc-box`):* A sampled hard negative text document.
+
+#### Justification:
+These components belong together because they represent the training objectives ($L_{CI}$, $L_{IC}$, and $L_{LM}$) that guide the optimization of MARVEL. Grouping them on the right side of the diagram completes the standard machine learning pipeline flow (Inputs $\rightarrow$ Model $\rightarrow$ Loss). It clearly illustrates how the model's outputs are evaluated against positive and negative samples to compute the gradients for the active parameters.
+
+---
+
+### Cluster 4: Global Layout & Flow Connectors (Structural)
+This cluster consists of the structural elements that organize the workspace and establish the directional flow of data.
+
+#### Components & Semantic Class Names:
+*   **Global Workspace (`.main-container`):** The master container that establishes the overall width, padding, and background, ensuring the entire system architecture is presented as a cohesive, self-contained figure.
+*   **Phase Rows (`.section-row`):** Divides the workspace into two distinct horizontal pipelines, corresponding to Phase (a) and Phase (b).
+*   **Pipeline Connectors (`.arrow-connector`):** Horizontal vector arrows placed between the columns to establish the left-to-right data flow.
+
+#### Justification:
+These structural components are essential for establishing the reading order and logical hierarchy of the diagram. The vertical stack of `.section-row` elements allows the reader to compare the pretraining and finetuning phases side-by-side, while the `.arrow-connector` elements guide the eye through the sequential processing steps of each phase.
+
+
+## step4_connections
+## Step 4: Connection & Relationship Mapping
+
+The data flows and structural relationships within the MARVEL architecture are mapped below. Each connection is defined by its source, target, type, label, and textual justification from the paper.
+
+---
+
+### Phase (a): Visual Module Adaption Pretraining (Top Pipeline)
+
+#### 1. Pretraining Inputs to Model Encoder
+*   **Source Component:** Pretraining Input Stack (`.left-column-stack` containing `.caption-card-1` and `.image-card-1`)
+*   **Target Component:** Unified Model Encoder (`.model-outer-box`)
+*   **Connection Type:** Solid arrow (direct data flow)
+*   **Label on Connection:** None
+*   **Justification:** Section 3.2.2 describes the "Visual Module Adaption Pretraining" phase, which utilizes paired image-caption data. The raw captions and images are fed directly into the unified T5-ANCE-CLIP encoder to initiate the alignment process, justifying a direct data flow from the input stacks to the model.
+
+#### 2. Model Encoder to Pretraining Objectives
+*   **Source Component:** Unified Model Encoder (`.model-outer-box`)
+*   **Target Component:** Pretraining Objectives & Alignment Column (`.right-column-a`)
+*   **Connection Type:** Solid arrow (direct data flow)
+*   **Label on Connection:** None
+*   **Justification:** Section 3.2.2 states that the output embeddings generated by the T5-ANCE-CLIP model are used to compute the bidirectional contrastive losses—specifically the Caption-to-Image loss ($L_{CI}$) and the Image-to-Caption loss ($L_{IC}$). This requires the encoded representations to flow directly from the model into the contrastive training evaluation step.
+
+#### 3. Internal Visual Module Feature Flow (Pretraining)
+*   **Source Component:** CLIP Image Encoder (`.layer-pill` inside `.visual-module-box`)
+*   **Target Component:** Projection Layer (`.layer-pill` inside `.visual-module-box`)
+*   **Connection Type:** Solid arrow (`.up-arrow-small` representing feed-forward flow)
+*   **Label on Connection:** None
+*   **Justification:** Section 2 and Section 3.2.1 explain that the visual module extracts image features using the CLIP image encoder and then passes these features to a projection/transformation layer. This layer maps the visual features to the input word embedding space of the language model, establishing an internal bottom-up feed-forward connection.
+
+#### 4. Visual Module to Language Model Interface (Pretraining)
+*   **Source Component:** Visual Module Plugin (`.visual-module-box`)
+*   **Target Component:** Core Language Model (`.model-inner-top`)
+*   **Connection Type:** Plug connection (`.plug-container` with a physical plug icon)
+*   **Label on Connection:** "Plug-IN"
+*   **Justification:** Section 3.2.1 details incorporating the visual module as a plugin to the pretrained language model. The projected visual features are prepended to the text embeddings as prompt tokens, which is represented by a physical "Plug-IN" interface connecting the visual module to the language model.
+
+---
+
+### Phase (b): Modality-Balanced Language Model Finetuning (Bottom Pipeline)
+
+#### 5. Finetuning Inputs to Model Encoder
+*   **Source Component:** Finetuning Modality Icons (`.left-column-stack` containing `.icon-card-b` for Queries, Text Docs, and Image Docs)
+*   **Target Component:** Unified Model Encoder (`.model-outer-box`)
+*   **Connection Type:** Solid arrow (direct data flow)
+*   **Label on Connection:** None
+*   **Justification:** Section 3.1 and Section 3.2.3 describe the retrieval phase where the model must universally encode queries ($q$), text documents ($D_{\text{Text}}$), and image documents ($D_{\text{Image}}$) using the single T5-ANCE-CLIP encoder. This necessitates a direct data flow from these three distinct input modalities into the model.
+
+#### 6. Model Encoder to Finetuning Objectives
+*   **Source Component:** Unified Model Encoder (`.model-outer-box`)
+*   **Target Component:** Finetuning Objectives Column (`.right-column-b`)
+*   **Connection Type:** Solid arrow (direct data flow)
+*   **Label on Connection:** None
+*   **Justification:** Section 3.2.3 details the Modality-Balanced Hard Negative Training process. The embeddings produced by the encoder are passed to the loss function to compute the language model retrieval loss ($L_{LM}$) using a target query, positive documents, and sampled hard negatives, justifying the flow from the model to the training objective.
+
+#### 7. Internal Visual Module Feature Flow (Finetuning)

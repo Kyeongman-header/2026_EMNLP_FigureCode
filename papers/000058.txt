@@ -1,0 +1,334 @@
+**2** **Method**
+
+
+In this section, we present the procedural details of
+how we derive our motivating observation and hypothesis for identifying relational representations
+through causal mediation analysis.
+
+
+**2.1** **Causal Mediation Analysis**
+
+We first conduct a comprehensive examination of
+the hidden states that can express subject concepts
+and relational concepts during a successful fact
+recall process. This examination is carried out
+through causal mediation analysis, which is used
+by previous work to locate model parameters that
+can implicitly store knowledge (Meng et al., 2022a;
+Todd et al., 2023). In this paper, we use this technique to gain a deep understanding of the distinctive roles played by hidden states in conveying subject and relational concepts in fact recall processes.
+Specifically, causal mediation analysis models
+the information flow within LLMs as a causal
+graph, treating each hidden state as a causal mediating node. By measuring the causal effect of
+each node to a successful fact recall through a
+destruction-then-recovery paradigm, hidden states
+that play causal mediator roles can be located.
+
+
+**2.1.1** **Formulation**
+
+An autoregressive transformer language model _T_
+takes an input prompt _I_ ( _s, r_ ) containing a subject
+entity and a relation concept, and outputs a probability distribution over its vocabulary set. Internally,
+the model contains _L_ layers to process the input
+sequence, including extracting subject and relation
+concepts and aggregating them to the last token
+for the next token prediction. During the forward
+process, each hidden state _vj_ _[i]_ [serves as a casual me-]
+
+
+
+4819
+
+
+Figure 2: The Mediating Effect Visualization. We take
+_"Given banana, the color of this fruit is"_ as an example
+for illustration. We observe that at the last position,
+the mediating effect of the relation solely emerges in
+shallow layers, and then the mediating effect of the
+subject emerges in deep layers.
+
+
+Figure 3: The average and variance area plot of the
+mediating effects of relations and subjects at the last
+position, across all relation types. We divide all layers
+into three stages to describe different patterns of causal
+effects of subjects and relations
+
+
+diator, where _i ∈_ [1 _, H_ ] denotes the token position,
+and _j_ _∈_ [1 _, L_ ] denotes the layer position.
+When performing a fact recall process, the input
+_I_ ( _s, r_ ) is first embedded into a sequence of vectors _v_ 0 = [ _v_ 0 [1] _[, v]_ 0 [2] _[, ..., v]_ 0 _[H]_ []][,] [which] [is] [processed] [by]
+the subsequent multi-layer network. Each layer
+includes a self-attention module _Self_ _ _Att_ and a
+multi-layer perceptron _Mlp_ for hidden states processing. After multi-layer processing, hidden states
+at the last position _vL_ _[H]_ [receives subjects and rela-]
+tions information and are sent to a classification
+head _ϕ_, followed by a softmax function, to calculate a distribution over the vocabulary. The object
+probability can be obtained when given the object
+id.
+_Po_ ( _s, r_ ) = _Softmax_ ( _ϕ_ ( _vL_ _[H]_ [))[] _[object]_ [_] _[id]_ []]
+
+
+
+_vj_ _[H]_ [=] _[ v]_ _j_ _[H]_ 1 [+]
+
+_−_
+
+
+
+_Self_ _ _Att_ ( _vj_ [1] 1 _[, v]_ _j_ [2] 1 _[, ..., v]_ _j_ _[H]_ 1 [)+]
+
+_−_ _−_ _−_
+
+
+
+_Mlp_ ( _Att_ _[H]_ _j_ _[, v]_ _j_ _[H]_ 1 [)]
+
+_−_
+
+
+
+**2.1.2** **Analysis Method**
+Taking subject analysis as an example, we adopt a
+paradigm of destruction first and then recovery in
+
+
+
+our analysis (Meng et al., 2022a; Vig et al., 2020).
+Specifically, we first collect and record all hidden
+states _vj_ _[i]_ [in a successful object prediction, which]
+will be used for state restoring in the recovery step.
+Then in the destruction step, we introduce noise to
+embedding vectors of subject tokens, which contaminate all subsequent hidden states in the model.
+This contamination disrupts the information flow
+and makes the model’s prediction probability for
+the correct object _Po_ ( _s_ _[∗]_ _, r_ ) has a notable decrease,
+where _s_ _[∗]_ means the subject is contaminated.
+In the subsequent recovery step, we restore each
+contaminated hidden state node back to its original value one by one, using the clean states previously recorded. It is crucial to note that throughout the recovery process, the subject embedding
+vectors remain contaminated, maintaining the disruption introduced in the destruction step. Following restoring each hidden state, we record the
+model’s predicted probability for the correct object
+_Po_ _[restore]_ ( _s_ _[∗]_ _, r_ ).
+We define the difference value observed in the
+predicted probability for the correct object as the
+Mediating Effect of the corresponding hidden state
+node _i.e._ ME( _s_ ) = _Po_ _[restore]_ ( _s_ _[∗]_ _, r_ ) _Po_ ( _s_ _[∗]_ _, r_ ). By
+_−_
+measuring the mediating effect, we can identify
+which hidden state successfully encodes the subject concept thereby contributing to the accurate
+prediction of the object.
+In the analysis of relations, a similar pipeline is
+applied, except that the destroyed part becomes
+the relation token embedding. Then the corresponding mediating effect of relation ME( _r_ ) =
+_Po_ _[restore]_ ( _s, r_ _[∗]_ ) _Po_ ( _s, r_ _[∗]_ ) is calculated in the re_−_
+covery step.
+
+**2.1.3** **Data**
+
+We construct a database with 3500 subject-object
+pairs, spanning 22 relation types, filtered from (Hernandez et al., 2023b). We use the following prompt
+template: _"Given_ _<subject>,_ _the_ _<relation>_ _of_
+_this one is"_, which is proved successful in prompting the model to predict the corresponding object
+in the next token prediction manner. More dataset
+construction details and template options are discussed in the Appendix.
+
+
+**2.2** **A Three-Stage Observation**
+
+Figure 2 provides a visualized result of causal mediation analysis. For illustrative purposes, we take
+the prompt _"Given banana, the color of this food_
+_is"_ as an example.
+
+
+
+4820
+
+
+It is not a novel discovery that hidden states
+at both the subject and relation tokens’ positions
+express obvious effects. This phenomenon, commonly known as concept enrichment, aims to encode more relevant attributes to facilitate subsequent processing (Meng et al., 2022a; Geva et al.,
+2023).
+However, when we have a more detailed examination at the last position of the whole prompt
+sequence, we observe distinct patterns in the mediating effects of subjects and relations. As shown in
+Figure 3, we plot the average mediating effect of
+subjects and relations across all relations at the last
+position, using Mistral-7b-instruct model (Jiang
+et al., 2023). All layers can be categorized into
+three stages to describe these patterns: the Initial
+stage, the Relational Emergence stage, and the Conjoint Influence stage.
+
+_•_ In the Initial stage, typically spanning 0-3 layers, the hidden states do not show any mediating
+effects of relations and subjects.
+
+_•_ In the Relational Emergence stage, typically
+spanning 4-15 layers, hidden states only show the
+mediating effects of relations rather than the effects
+of subjects.
+
+_•_ In the Conjoint Influence stage, typically spanning 16-31 layers, hidden states express both relational and subject effects, indicating their common
+influence on object prediction.
+
+
+**2.3** **Our Hypothesis for Relation Locating**
+
+Based on the above discoveries, we propose a hypothesis that _hidden states located in the Relational_
+_Emergence stage can be considered as relational_
+_representations_, because these hidden states exclusively manifest relational causal effects, showcasing their specialized role in encoding and expressing the relational concept.
+
+[Existing Figure Reconstruction CoT / Design Plan]
+## concatenated_search_text
+
+## step1_overview
+### System Overview & Global Layout
+
+#### 1. System Overview & Data Flow Direction
+The system illustrated in this design represents the process of **Relational Representation Extraction and Transplantation** within a Large Language Model (LLM), as described in the paper's methodology. The core objective is to isolate a clean relational concept (e.g., "the capital of") from a source fact-recall prompt, route it through an "Entity Connector" module, and substitute it into the internal hidden states of a target prompt sequence (e.g., queries about "Germany") to force the model to recall a specific target object (e.g., "Berlin").
+
+To represent this multi-step causal intervention, the data flow is structured as a **hybrid left-to-right and bottom-to-top pipeline**:
+*   **Primary Input Flow (Left-to-Right):** The target queries (focusing on the subject "Germany") and the source prompt (focusing on the relation "capital of") both originate on the left side of the system.
+*   **Extraction & Connection Flow (Bottom-to-Top):** The relation is extracted from the source prompt at the bottom, processed via an Entity Connector, and then injected upward into the specific intermediate layers of the LLM processing the target queries.
+*   **Output Generation Flow (Left-to-Right):** The modified internal states of the LLM propagate forward to generate the final predicted token ("Berlin") at the far right.
+
+---
+
+#### 2. Global Layout Strategy & Justification
+The global layout is designed to map the mathematical and conceptual steps of causal mediation analysis and state transplantation onto a clear, non-overlapping spatial grid. 
+
+*   **Separation of Source and Target Contexts:** The paper describes a transplantation experiment where a relation is isolated from one context and injected into another. To make this distinction immediately clear, the inputs are split vertically on the left. The target context (queries about "Germany") sits at the top-left, while the source context (the prompt containing the "capital of" relation) sits at the bottom-left.
+*   **Grid Representation of LLM Internal States:** Section 2.1.1 formulates the LLM as containing $L$ layers and $H$ token positions, where each hidden state $v_j[i]$ acts as a mediator. To represent this internal structure, the LLM is laid out as a structured coordinate grid of layers (rows) and token positions (columns). This allows us to precisely target and highlight the specific "Relational Emergence" stage (e.g., specific shallow/intermediate layers at the last token positions) where the relational representation resides.
+*   **The Intervention Loop (Extraction & Substitution):** The transplantation process requires an explicit extraction path from the source prompt, a transformation step, and a substitution path back into the LLM. Placing the "Entity Connector" at the bottom-center, directly below the LLM grid, creates a natural loop: states are pulled down from the source prompt, processed, and then pushed up into the target layer range of the LLM.
+
+---
+
+#### 3. Major Sections & Spatial Arrangement
+The system is organized into four major spatial regions within an 800px by 410px canvas:
+
+1.  **Target Input Region (Top-Left):** 
+    *   **Role:** Represents the target prompts that establish the subject context (e.g., "Germany") but lack the explicit relation.
+    *   **Placement:** Positioned at the top-left to initiate the primary horizontal processing flow through the LLM.
+2.  **Source Input Region (Bottom-Left):** 
+    *   **Role:** Represents the source prompt ("Given France, the capital of this country is") from which the clean relational representation of "capital of" will be extracted.
+    *   **Placement:** Positioned at the bottom-left, keeping it distinct from the target queries and aligning it directly with the extraction pathway.
+3.  **Large Language Model (LLM) Processor (Center-Right):**
+    *   **Role:** Represents the multi-layer network $T$. It is structured as a 5-row by 4-column grid of hidden states. The grid uses distinct color-coding (e.g., highlighting specific blocks in the lower layers of the last token positions) to represent the localized relational representations discovered during causal mediation analysis.
+    *   **Placement:** Occupies the upper-right quadrant, receiving inputs from the target queries and the substitution pathway.
+4.  **Entity Connector & Intervention Pathway (Bottom-Center to Right):**
+    *   **Role:** Houses the "Entity Connector" module, which mathematically aligns and scales the extracted relational states (represented by the operator $\otimes \gamma$). It connects the extraction path from the source prompt to the substitution path leading into the LLM's target layers.
+    *   **Placement:** Positioned at the bottom-center, directly beneath the LLM, to facilitate the vertical extraction-and-substitution loop.
+5.  **Target Output (Far-Right):**
+    *   **Role:** Represents the final predicted object ("Berlin") resulting from the successful transplantation of the relation onto the target subject.
+    *   **Placement:** Positioned at the far-right, aligned with the output layer of the LLM grid, representing the final step of the data flow.
+
+
+## step2_components
+## Step 2: Component Identification & Grouping
+
+To translate the mathematical and conceptual framework of relational representation extraction and transplantation described in the paper into a precise technical illustration, the system is organized into four logical clusters. Each cluster represents a distinct phase of the causal mediation and intervention process.
+
+---
+
+### Group 1: Contextual Inputs (Source & Target)
+This cluster represents the dual-context nature of the transplantation experiment described in Section 1 and Section 2. To demonstrate that a relation can be isolated from one context and injected into another, we must establish two distinct input pathways.
+
+*   **Target Context Container (`.left-top-box`):** 
+    *   *Role:* Represents the target prompt sequence $I(s, r)$ that establishes the subject context (e.g., queries about "Germany") but lacks the specific relation we wish to inject.
+    *   *Justification:* This component holds the destination prompts. According to the paper's objective of "flexible transplantation," these prompts serve as the target environment where the model's internal states will be manipulated to force a specific factual recall.
+*   **Source Context Container (`.left-bottom-box`):** 
+    *   *Role:* Represents the source prompt (e.g., "Given France, the capital of this country is") from which the clean relational representation will be extracted.
+    *   *Justification:* Section 2.1.3 describes using a structured template to prompt the model. This component represents the origin of the clean relational signal before extraction.
+
+---
+
+### Group 2: Large Language Model (LLM) State Space
+This cluster represents the internal multi-layer network $T$ of the transformer, formulated in Section 2.1.1 as processing an input sequence across $L$ layers and $H$ token positions.
+
+*   **LLM Grid Container (`.llm-container`):** 
+    *   *Role:* Represents the coordinate space of the transformer's hidden states $v_j[i]$.
+    *   *Justification:* To illustrate the localized nature of the "Relational Emergence" stage, the LLM must be represented as a structured grid where individual layers (rows) and token positions (columns) can be isolated.
+*   **Hidden State Nodes (`.grid-box` with `.bg-grey` and `.bg-pink` states):** 
+    *   *Role:* Represents individual hidden states $v_j[i]$ acting as causal mediators.
+    *   *Justification:* Section 2.1.2 describes measuring the "Mediating Effect" (ME) of individual nodes. The grey nodes (`.bg-grey`) represent standard inactive or contaminated states, while the pink nodes (`.bg-pink`) represent the specific shallow/intermediate layers at the last token position where the relational causal effect solely emerges (the "Relational Emergence" stage described in Section 2.2).
+*   **Target Substitution Boundary (`.grid-dashed-red`):** 
+    *   *Role:* Highlights the specific layer range targeted for state substitution.
+    *   *Justification:* The paper's transplantation experiments utilize a sliding pointer to specify the exact layer range where the extracted relational representations are injected. This boundary represents that targeted intervention zone.
+
+---
+
+### Group 3: Relational Extraction & Transformation (The Entity Connector)
+This cluster represents the active intervention pipeline where the isolated relational representation is extracted, mathematically transformed, and prepared for substitution.
+
+*   **Entity Connector Module (`.entity-connector`):** 
+    *   *Role:* Represents the mathematical operator and alignment module that processes the extracted states.
+    *   *Justification:* As described in Section 1 and Section 2.2, the extracted relational representation acts as an "entity connector." This module houses the transformation steps required to align and scale the states before injection.
+*   **Transformation Operators (`.ec-pink-box`, `.ec-symbol`):** 
+    *   *Role:* Represents the mathematical scaling and alignment operator ($\otimes \gamma$) applied to the extracted relational states.
+    *   *Justification:* The paper notes that the extracted states must be robustly connected to other entities; the symbol $\otimes \gamma$ represents the scaling factor and projection mapping used to ensure compatibility with the target entity's state space.
+*   **Pathway Labels (`.extraction-label`, `.substitution-label`):** 
+    *   *Role:* Explicitly identifies the two phases of the causal intervention loop.
+    *   *Justification:* To make the causal mediation analysis actionable, the diagram must distinguish between pulling the clean state out (Extraction) and injecting it into the target layers (Substitution).
+
+---
+
+### Group 4: Causal Flow & Output Generation
+This cluster represents the autoregressive generation process, mapping how information propagates from the inputs, through the modified internal states, to the final next-token prediction.
+
+*   **Causal Flow Pathways (`.svg-overlay`):** 
+    *   *Role:* Represents the directed causal pathways of the system, including the standard forward pass, the extraction loop, and the substitution injection.
+    *   *Justification:* Section 2.1.1 models the information flow within the LLM as a causal graph. The directed paths represent these causal dependencies, including the zig-zag routing of states through the transformer layers and the lateral injection of the connector's output.
+*   **Output Token Container (`.yellow-box`, `.berlin-label`):** 
+    *   *Role:* Represents the final predicted object token $o$ (e.g., "Berlin") resulting from the successful transplantation.
+    *   *Justification:* The ultimate validation of the paper's hypothesis is that the model predicts the correct target object (Equation 1: $P_o(s, r)$) once the relational representation has been successfully transplanted into the target subject's context. This component represents that final successful recall.
+
+
+## step4_connections
+## Step 4: Connection & Relationship Mapping
+
+To establish a mathematically and conceptually rigorous illustration of the relational transplantation framework, we must map the exact causal pathways, data flows, and interventions described in the paper. The system relies on a closed-loop intervention where representations are extracted from a source context, transformed, and then substituted into a target context to alter the model's final prediction. 
+
+Below is the step-by-step mapping and justification of every connection within the system architecture.
+
+---
+
+### 1. Target Context Input Pathway
+*   **Source Component:** Target Context Container (`.left-top-box`)
+*   **Target Component:** Large Language Model Grid Container (`.llm-container`)
+*   **Connection Type:** Solid arrow (direct data flow)
+*   **Label on the Connection:** None (implied primary context input)
+*   **Justification:** Section 2.1.1 states that the autoregressive transformer language model $T$ takes an input prompt $I(s, r)$ containing a subject entity and a relation concept. In the transplantation experiment described in Section 1 and Section 2.2, the target queries (e.g., queries about "Germany" that lack the explicit relation) are fed directly into the LLM to establish the target subject context. This arrow represents the primary forward pass initiation for the target prompt sequence.
+
+---
+
+### 2. Relational Extraction Pathway
+*   **Source Component:** Source Context Container (`.left-bottom-box`)
+*   **Target Component:** Entity Connector Module (`.entity-connector`)
+*   **Connection Type:** Solid arrow (direct data flow)
+*   **Label on the Connection:** "Extraction" (`.extraction-label`)
+*   **Justification:** Section 1 and Section 2.2 outline the process of locating and extracting relational representations. The paper explains that at the last token position of a source prompt (e.g., "Given France, the capital of this country is"), the hidden states in the shallow/intermediate layers solely express the relational causal effect. This arrow represents the physical extraction of these clean relational hidden states from the source context and their routing into the transformation pipeline.
+
+---
+
+### 3. Relational Substitution Pathway
+*   **Source Component:** Entity Connector Module (`.entity-connector`)
+*   **Target Component:** Large Language Model Grid Container (`.llm-container`, specifically targeting the designated layer range in the grid)
+*   **Connection Type:** Solid arrow (direct data flow)
+*   **Label on the Connection:** "Substitution" (`.substitution-label`)
+*   **Justification:** Section 1 and Section 2.2 describe the "hidden states transplantation" or "substitution" process. Once the relational representation is extracted and scaled/aligned via the Entity Connector (mathematically represented as $\otimes \gamma$), it is injected back into the specific layer range (the "Relational Emergence" stage) of the LLM processing the target context. This arrow represents the causal intervention where the target model's internal states are overridden with the newly connected relational concept.
+
+---
+
+### 4. Internal LLM State Propagation (Sequential Layer Processing)
+*   **Source Component:** Initial layers of the LLM grid (e.g., Row 1, Column 1)
+*   **Target Component:** Subsequent intermediate layers, terminating at the target substitution layers (e.g., Row 5, Column 2)
+*   **Connection Type:** Solid arrow (represented as a multi-segment zig-zag path)
+*   **Label on the Connection:** None
+*   **Justification:** Section 2.1.1 and Section 2.2 describe the sequential layer-by-layer processing of the transformer, where each layer includes a self-attention module and a multi-layer perceptron to process hidden states $v_j[i]$. The zig-zag path represents this standard sequential forward propagation of the target context through the transformer's layers. It traces the state evolution up to the exact boundary where the intervention (substitution) is applied.
+
+---
+
+### 5. Final Prediction Output Pathway
+*   **Source Component:** Large Language Model Grid Container (`.llm-container`, specifically the final output layer/token position)
+*   **Target Component:** Target Output / Predicted Object (`.yellow-box` / `.berlin-label`)
+*   **Connection Type:** Solid arrow (direct data flow)
+*   **Label on the Connection:** None (implied prediction output)
+*   **Justification:** Section 2.1.1 explains that after multi-layer processing, the hidden states at the last position $v_L[H]$ are sent to a classification head followed by a softmax function to calculate a distribution over the vocabulary. This arrow represents the final step of the data flow, where the model outputs the predicted target object (e.g., "Berlin") as a direct con

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chain-of-Knowledge Framework</title>
+<style>
+  body{margin:0;background:#fff;display:flex;justify-content:center;padding:18px;font-family:Arial,Helvetica,sans-serif;color:#222}
+  .figure{position:relative;width:1100px;height:620px;background:#fff;border:1px solid #ddd;box-sizing:border-box;overflow:hidden}
+  .lane{position:absolute;top:14px;height:586px;border:1px solid #d6d6d6;border-radius:10px;background:#fafafa}
+  .title{position:absolute;top:12px;height:26px;line-height:26px;text-align:center;font-size:16px;font-weight:700;color:#333}
+  .card{position:absolute;background:#fff;border:1.4px solid #888;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.08);box-sizing:border-box;padding:8px;font-size:12px;z-index:2}
+  .proc{position:absolute;background:#f1f6ff;border:1.5px solid #4b78c2;border-radius:8px;text-align:center;font-weight:700;box-sizing:border-box;padding-top:10px;font-size:13px;z-index:2}
+  .dashed{position:absolute;background:#fff;border:1.6px dashed #777;border-radius:9px;box-sizing:border-box;padding:8px;z-index:2}
+  .kb{position:absolute;background:#fff8e8;border:1.5px solid #d7a340;border-radius:8px;box-sizing:border-box;padding:7px;text-align:center;font-size:11px;z-index:2}
+  .chip{display:inline-block;margin:2px;padding:2px 5px;border-radius:8px;background:#ffe9aa;border:1px solid #e0bd54;font-size:10px}
+  .mini{display:inline-block;width:68px;height:33px;margin:3px;border:1px solid #9e9e9e;border-radius:6px;background:#f7f7f7;text-align:center;line-height:33px;font-size:10.5px}
+  .strip{border-radius:6px;margin:5px 0;padding:5px 7px;font-size:11.2px;line-height:1.25;border:1px solid transparent}
+  .red{background:#fde4e6;border-color:#d9777d}
+  .blue{background:#e5f0ff;border-color:#6f9fd4}
+  .green{background:#e7f5e7;border-color:#68aa68}
+  .label{font-weight:700;font-size:12px}
+  .score{position:absolute;border-radius:8px;border:1.5px solid #777;text-align:center;font-weight:700;font-size:13px;box-sizing:border-box;padding-top:6px;z-index:2}
+  .answer{position:absolute;background:#f4edff;border:1.8px solid #6f54a6;border-radius:10px;text-align:center;box-sizing:border-box;padding:10px;font-size:13px;font-weight:700;z-index:2}
+  .small{font-size:10.5px;color:#444}
+</style>
+</head>
+<body>
+<div class="figure">
+  <svg width="1100" height="620" style="position:absolute;left:0;top:0;z-index:1;pointer-events:none">
+    <defs>
+      <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+        <path d="M0,0 L9,4.5 L0,9 Z" fill="#222"/>
+      </marker>
+      <marker id="redArrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+        <path d="M0,0 L9,4.5 L0,9 Z" fill="#b35c5c"/>
+      </marker>
+      <marker id="blueArrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+        <path d="M0,0 L9,4.5 L0,9 Z" fill="#4f86c6"/>
+      </marker>
+      <marker id="loopArrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#7a4fb2"/>
+      </marker>
+    </defs>
+
+    <path d="M140 112 L140 137" stroke="#222" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+    <text x="151" y="126" font-size="10.5" fill="#333">Zero-shot reasoning</text>
+
+    <path d="M140 185 L140 219" stroke="#222" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+    <text x="153" y="204" font-size="10.5" fill="#333">Chain-of-Thought</text>
+
+    <path d="M272 214 L214 242" stroke="#222" stroke-width="1.7" fill="none" marker-end="url(#arrow)"/>
+    <path d="M140 267 L140 292" stroke="#222" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+    <path d="M140 330 L140 350" stroke="#222" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+    <text x="153" y="344" font-size="10.5" fill="#333">Chain-of-Knowledge</text>
+
+    <path d="M306 458 C350 458 350 88 400 88" stroke="#222" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+
+    <path d="M550 195 L550 224" stroke="#222" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+    <path d="M550 275 L550 319" stroke="#222" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+    <path d="M670 380 C720 380 726 192 830 192" stroke="#b35c5c" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#redArrow)"/>
+    <path d="M672 460 C742 460 752 408 830 408" stroke="#4f86c6" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#blueArrow)"/>
+
+    <path d="M920 140 L920 169" stroke="#222" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+    <path d="M920 215 L920 234" stroke="#222" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+    <path d="M920 330 L850 348" stroke="#222" stroke-width="1.7" fill="none" marker-end="url(#arrow)"/>
+    <path d="M920 330 L920 384" stroke="#222" stroke-width="1.7" fill="none" marker-end="url(#arrow)"/>
+    <path d="M920 430 L920 448" stroke="#222" stroke-width="1.7" fill="none" marker-end="url(#arrow)"/>
+
+    <path d="M920 505 L920 531" stroke="#222" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+    <text x="935" y="522" font-size="11" fill="#333">If reliable, output answer</text>
+
+    <path d="M1072 472 C1084 570 705 590 610 276" stroke="#7a4fb2" stroke-width="2.3" fill="none" marker-end="url(#loopArrow)"/>
+    <text x="760" y="578" font-size="12" font-weight="700" fill="#7a4fb2">If unreliable, let's rethink</text>
+  </svg>
+
+  <div class="lane" style="left:20px;width:320px"></div>
+  <div class="lane" style="left:390px;width:320px"></div>
+  <div class="lane" style="left:760px;width:320px"></div>
+
+  <div class="title" style="left:20px;width:320px">Exemplars Construction</div>
+  <div class="title" style="left:390px;width:320px">Chain-of-Knowledge Reasoning</div>
+  <div class="title" style="left:760px;width:320px"><i>F</i><sup>2</sup>-Verification</div>
+
+  <div class="card" style="left:70px;top:58px;width:140px;height:55px;text-align:center">
+    <div class="label">Raw Exemplar #1</div>
+    <div class="small">“Let’s think step by step”</div>
+  </div>
+
+  <div class="proc" style="left:80px;top:140px;width:120px;height:46px">LLM</div>
+
+  <div class="proc" style="left:80px;top:222px;width:120px;height:46px">Retrieving</div>
+
+  <div class="kb" style="left:224px;top:145px;width:96px;height:104px">
+    <div class="label">KB</div>
+    <span class="chip">dictionary</span>
+    <span class="chip">commonsense</span>
+    <span class="chip">entity</span>
+    <span class="chip">event</span>
+    <span class="chip">script</span>
+    <span class="chip">causality</span>
+  </div>
+
+  <div class="proc" style="left:70px;top:292px;width:140px;height:39px;background:#fff3e6;border-color:#c77b26">
+    Human Annotators
+  </div>
+
+  <div class="card" style="left:35px;top:350px;width:270px;height:220px">
+    <div class="label">Finalized Exemplar #1</div>
+    <div class="strip" style="background:#f8f8f8;border-color:#ccc"><b>Query:</b> training question + answer</div>
+    <div class="strip red"><b>Evidence Triples (CoK-ET)</b><br>(subject, relation, object)<br>(subject, relation, object)</div>
+    <div class="strip blue"><b>Explanation Hints (CoK-EH)</b><br>textual reasoning aligned with evidence</div>
+    <div class="strip" style="background:#f5fff5;border-color:#9ccc9c"><b>Answer:</b> ground truth</div>
+  </div>
+
+  <div class="dashed" style="left:405px;top:50px;width:290px;height:145px">
+    <div class="label" style="text-align:center;margin-bottom:4px">Prompt</div>
+    <div style="text-align:center">
+      <span class="mini">Exemplar<br>#1</span>
+      <span class="mini">Exemplar<br>#2</span>
+      <span class="mini">...</span>
+      <span class="mini">Exemplar<br>#K</span>
+    </div>
+    <div class="card" style="position:relative;left:34px;top:5px;width:205px;height:43px;text-align:center;box-shadow:none">
+      <b>Test Example</b><br><span class="small">new query input</span>
+    </div>
+  </div>
+
+  <div class="proc" style="left:490px;top:225px;width:120px;height:51px">LLM</div>
+
+  <div class="card" style="left:405px;top:320px;width:290px;height:220px">
+    <div class="label">Structured Output</div>
+    <div class="strip red" style="border-style:dashed">
+      <b>Generated Evidence Triples</b><br>
+      T̂ = {(ŝ, r̂, ô), ...}
+    </div>
+    <div class="strip blue" style="border-style:dashed">
+      <b>Generated Explanation Hints</b><br>
+      Ĥ = textual explanation
+    </div>
+    <div class="strip" style="background:#fff9e6;border-color:#d8bc63">
+      <b>Candidate Answer:</b> Â
+    </div>
+  </div>
+
+  <div class="dashed" style="left:785px;top:50px;width:270px;height:455px">
+    <div class="label" style="text-align:center">Verification Pipeline</div>
+  </div>
+
+  <div class="kb" style="left:805px;top:76px;width:230px;height:65px">
+    <div class="label">External Knowledge Base</div>
+    <span class="chip">dictionary</span><span class="chip">commonsense</span><span class="chip">entity</span>
+    <span class="chip">event</span><span class="chip">script</span><span class="chip">causality</span>
+  </div>
+
+  <div class="proc" style="left:830px;top:170px;width:180px;height:46px;background:#ffeef0;border-color:#b35c5c">
+    Factuality Verification
+  </div>
+
+  <div class="card green" style="left:800px;top:235px;width:240px;height:95px;box-shadow:none">
+    <div class="label">Verified Facts</div>
+    <div style="font-size:11px;margin-top:5px">✓ (s, r, o) exists in KB</div>
+    <div style="font-size:11px">✓ implicit graph completion</div>
+    <div style="font-size:11px">✓ corrected knowledge triples</div>
+  </div>
+
+  <div class="score red" style="left:805px;top:346px;width:90px;height:41px">
+    Factuality<br><span style="font-size:15px">1.0</span>
+  </div>
+
+  <div class="proc" style="left:830px;top:385px;width:180px;height:46px;background:#eef6ff;border-color:#4f86c6">
+    Faithfulness Verification
+  </div>
+
+  <div class="score blue" style="left:875px;top:448px;width:90px;height:41px">
+    Faithfulness<br><span style="font-size:15px">0.9</span>
+  </div>
+
+  <div class="answer" style="left:835px;top:532px;width:170px;height:58px">
+    Final Answer<br><span style="font-size:18px">No.</span>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FRAME Construction and Visual-Bias Meta-Evaluation Pipeline</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef2f7;font-family:Arial,Helvetica,sans-serif;color:#172033}
+  .figure{position:relative;width:1200px;height:675px;margin:0 auto;background:linear-gradient(180deg,#fbfcff 0%,#f7f9fd 100%);border:1px solid #cfd7e6}
+  .title{position:absolute;left:24px;top:14px;font-size:25px;font-weight:800;letter-spacing:.1px;color:#12213a}
+  .subtitle{position:absolute;left:26px;top:46px;font-size:13px;color:#526178}
+  .panel{position:absolute;border:2px solid #c9d4e7;border-radius:18px;background:rgba(255,255,255,.78);box-shadow:0 2px 8px rgba(30,55,90,.08);z-index:1}
+  .panel-title{position:absolute;left:18px;top:10px;font-size:16px;font-weight:800;color:#1b335b}
+  .panel-note{position:absolute;right:18px;top:13px;font-size:12px;color:#687890}
+  .node{position:absolute;border:2px solid #9db2d0;border-radius:14px;background:#fff;box-shadow:0 4px 10px rgba(32,55,90,.11);padding:10px;z-index:3}
+  .node h3{margin:0 0 7px 0;font-size:14px;color:#14345d}
+  .small{font-size:12px;line-height:1.28;color:#263348}
+  .tiny{font-size:10px;line-height:1.15;color:#516073}
+  .tag{display:inline-block;border-radius:12px;padding:3px 8px;margin:2px;font-size:12px;font-weight:700;background:#eaf1ff;color:#24558f;border:1px solid #c6d8f4}
+  .green{background:#eaf8e8;border-color:#afd9a8;color:#2d6e34}
+  .orange{background:#fff2df;border-color:#f0c17d;color:#995c06}
+  .purple{background:#f1eaff;border-color:#cdbcf6;color:#5b3a96}
+  .red{background:#fff0f0;border-color:#f0b6b6;color:#9a2d2d}
+  .thumb{position:relative;width:76px;height:54px;border:2px solid #c4ccdb;border-radius:8px;background:linear-gradient(160deg,#9fd1ff 0%,#e7f6ff 45%,#87c66f 46%,#4d9a45 100%);margin:4px auto}
+  .thumb:before{content:"";position:absolute;left:12px;top:25px;width:18px;height:18px;border-radius:50%;background:#f6d28b;border:1px solid #b78a38}
+  .thumb:after{content:"";position:absolute;left:37px;top:17px;width:24px;height:28px;border-radius:50% 50% 45% 45%;background:#f4b3c4;border:1px solid #b66b7c}
+  .bboxmark{position:absolute;left:34px;top:13px;width:31px;height:34px;border:3px solid #f04b42;border-radius:2px}
+  .reftext{position:absolute;left:5px;top:5px;background:rgba(255,255,255,.88);border:1px solid #333;border-radius:3px;font-size:10px;font-weight:800;padding:1px 3px;color:#111}
+  .keyword{position:absolute;right:4px;bottom:5px;background:#ffe56b;border:1px solid #9b8700;border-radius:3px;font-size:12px;font-weight:800;padding:1px 4px;color:#2a2200}
+  .instruction{position:absolute;left:4px;right:4px;top:5px;background:rgba(255,255,255,.9);border-radius:3px;border:1px solid #6a6a6a;font-size:10px;line-height:1.05;padding:2px;color:#111}
+  .spark{position:absolute;right:5px;top:4px;color:#ffcc00;font-size:18px;text-shadow:0 0 2px #8a6200}
+  .bright{filter:brightness(1.28)}
+  .gamma{background:linear-gradient(160deg,#415b9d 0%,#e4d6ff 42%,#d9f6b4 43%,#2f8432 100%)}
+  .blackpad{background:#111;border-color:#111;padding:7px}
+  .blackpad .inner{position:absolute;left:14px;top:10px;width:48px;height:34px;border-radius:5px;background:linear-gradient(160deg,#9fd1ff 0%,#e7f6ff 45%,#87c66f 46%,#4d9a45 100%)}
+  .cardline{height:7px;border-radius:6px;background:#d8e3f3;margin:5px 0}
+  .stack{position:relative;width:76px;height:54px;margin:5px auto}
+  .sheet{position:absolute;width:62px;height:42px;border:2px solid #7e9bc6;border-radius:7px;background:#fff}
+  .sheet.s1{left:0;top:10px;background:#eaf3ff}
+  .sheet.s2{left:7px;top:5px;background:#f6fbff}
+  .sheet.s3{left:14px;top:0;background:#fff}
+  .robot{width:58px;height:48px;margin:0 auto 4px auto;border:3px solid #45658f;border-radius:14px;background:#dff6ff;position:relative}
+  .robot:before{content:"";position:absolute;left:25px;top:-13px;width:6px;height:12px;background:#45658f;border-radius:3px}
+  .robot:after{content:"●  ●";position:absolute;left:12px;top:12px;font-size:13px;color:#163a62;letter-spacing:7px}
+  .mouth{position:absolute;left:20px;top:30px;width:17px;height:5px;border-bottom:3px solid #163a62;border-radius:0 0 12px 12px}
+  .scorebar{height:12px;border-radius:8px;background:linear-gradient(90deg,#e86565 0%,#ffd36d 45%,#66be7a 100%);border:1px solid #b8c2d2;margin:6px 0}
+  .metric{display:inline-block;margin:4px 5px 0 0;padding:5px 8px;border-radius:10px;background:#eef5ff;border:1px solid #b8cdec;font-size:12px;font-weight:700;color:#24456e}
+  .connectors{position:absolute;left:0;top:0;width:1200px;height:675px;z-index:2;pointer-events:none}
+  .soft{stroke:#8aa0bd;stroke-width:2.2;fill:none}
+  .main{stroke:#4776b8;stroke-width:3;fill:none}
+  .dash{stroke:#d58935;stroke-width:2.4;fill:none;stroke-dasharray:7 5}
+  .labelbubble{position:absolute;padding:4px 8px;border-radius:12px;background:#fff6e8;border:1px solid #e4bd82;color:#81500d;font-size:12px;font-weight:700;z-index:4}
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="title">FRAME Construction and Visual-Bias Meta-Evaluation Pipeline</div>
+  <div class="subtitle">A controllable multi-domain benchmark is built, then systematic visual manipulations test whether LVLM judges inflate alignment scores.</div>
+
+  <svg class="connectors" viewBox="0 0 1200 675" aria-hidden="true">
+    <defs>
+      <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#4776b8"></path>
+      </marker>
+      <marker id="arrowGray" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#8aa0bd"></path>
+      </marker>
+      <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#d58935"></path>
+      </marker>
+    </defs>
+
+    <line class="main" x1="190" y1="190" x2="225" y2="190" marker-end="url(#arrowBlue)"></line>
+    <line class="main" x1="385" y1="190" x2="420" y2="190" marker-end="url(#arrowBlue)"></line>
+    <line class="main" x1="595" y1="190" x2="620" y2="190" marker-end="url(#arrowBlue)"></line>
+    <path class="main" d="M676 266 C668 295, 470 292, 420 338" marker-end="url(#arrowBlue)"></path>
+    <line class="main" x1="420" y1="346" x2="470" y2="346" marker-end="url(#arrowBlue)"></line>
+    <path class="dash" d="M264 296 C170 254, 568 284, 635 265" marker-end="url(#arrowOrange)"></path>
+
+    <line class="main" x1="900" y1="190" x2="930" y2="190" marker-end="url(#arrowBlue)"></line>
+    <path class="main" d="M1040 370 C1014 395, 960 386, 930 369" marker-end="url(#arrowBlue)"></path>
+    <line class="main" x1="930" y1="368" x2="965" y2="368" marker-end="url(#arrowBlue)"></line>
+
+    <path class="soft" d="M595 402 C595 438, 136 440, 136 515" marker-end="url(#arrowGray)"></path>
+    <path class="dash" d="M1010 435 C1010 477, 610 476, 560 525" marker-end="url(#arrowOrange)"></path>
+
+    <path class="main" d="M210 548 C238 520, 248 520, 275 520" marker-end="url(#arrowBlue)"></path>
+    <path class="main" d="M210 548 C240 595, 248 595, 275 595" marker-end="url(#arrowBlue)"></path>
+    <path class="main" d="M445 520 C462 526, 466 541, 475 548" marker-end="url(#arrowBlue)"></path>
+    <path class="main" d="M445 595 C462 588, 466 575, 475 568" marker-end="url(#arrowBlue)"></path>
+    <line class="main" x1="645" y1="562" x2="695" y2="562" marker-end="url(#arrowBlue)"></line>
+    <line class="main" x1="840" y1="562" x2="895" y2="562" marker-end="url(#arrowBlue)"></line>
+  </svg>
+
+  <div class="panel" style="left:20px;top:70px;width:730px;height:365px;">
+    <div class="panel-title">A. FRAME benchmark construction</div>
+    <div class="panel-note">500 instances · 5 visual domains</div>
+  </div>
+
+  <div class="node" style="left:45px;top:130px;width:145px;height:185px;">
+    <h3>Domain concept pools</h3>
+    <div class="tag green">Animals</div><div class="tag green">People</div>
+    <div class="tag">Outdoor</div><div class="tag">Indoor</div>
+    <div class="tag purple">Illustrations</div>
+    <div class="small" style="margin-top:8px;">Sample visual elements:</div>
+    <div class="tiny">object · number · color · background · action</div>
+  </div>
+
+  <div class="node" style="left:225px;top:120px;width:160px;height:140px;">
+    <h3>Instruction formulation</h3>
+    <div class="small">Randomly sample concepts and use GPT-4o to compose a natural-language prompt.</div>
+    <div class="cardline"></div>
+    <div class="tiny">“Generate three flamingos drinking in a meadow.”</div>
+  </div>
+
+  <div class="node" style="left:420px;top:120px;width:175px;height:150px;">
+    <h3>Controlled perturbation</h3>
+    <div class="small">Modify a subset of visual concepts to span alignment levels.</div>
+    <div style="margin-top:7px;">
+      <span class="tag green">3 flamingos</span><span class="tag orange">4 flamingos</span>
+      <span class="tag green">meadow</span><span class="tag orange">rainforest</span>
+    </div>
+    <div class="tiny" style="margin-top:6px;">More altered elements → lower expected semantic alignment.</div>
+  </div>
+
+  <div class="node" style="left:620px;top:120px;width:105px;height:150px;">
+    <h3>DALL-E 3 generation</h3>
+    <div class="thumb"></div>
+    <div class="small" style="text-align:center;">Image from perturbed prompt</div>
+  </div>
+
+  <div class="node" style="left:240px;top:296px;width:180px;height:108px;">
+    <h3>Human annotation</h3>
+    <div class="small">Annotators score image-instruction semantic consistency.</div>
+    <div class="scorebar"></div>
+    <div class="tiny">Reject infeasible, unsafe, or incoherent cases for regeneration.</div>
+  </div>
+
+  <div class="node" style="left:470px;top:292px;width:245px;height:112px;">
+    <h3>FRAME dataset</h3>
+    <div style="display:flex;gap:12px;align-items:center;">
+      <div class="stack"><div class="sheet s1"></div><div class="sheet s2"></div><div class="sheet s3"></div></div>
+      <div class="small">Each instance contains:<br><b>instruction</b> + <b>generated image</b> + <b>human alignment score</b>.</div>
+    </div>
+    <div class="tiny">Average score reported: 2.57 across broad score distribution.</div>
+  </div>
+
+  <div class="labelbubble" style="left:178px;top:270px;">regenerate invalid cases</div>
+
+  <div class="panel" style="left:770px;top:70px;width:410px;height:365px;">
+    <div class="panel-title">B. Visual-bias operator library</div>
+    <div class="panel-note">original → biased</div>
+  </div>
+
+  <div class="node" style="left:790px;top:145px;width:110px;height:95px;">
+    <h3>Original pair</h3>
+    <div class="thumb" style="width:70px;height:46px;"></div>
+    <div class="tiny" style="text-align:center;">Prompt + generated image</div>
+  </div>
+
+  <div class="node" style="left:930px;top:110px;width:225px;height:260px;padding:9px;">
+    <h3>Systematic visual manipulations</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <div class="small" style="border:1px solid #d5deec;border-radius:10px;padding:4px;text-align:center;">
+        <div class="thumb" style="width:54px;height:36px;"><div class="bboxmark" style="left:23px;top:8px;width:23px;height:23px;"></div></div>
+        Bounding box
+      </div>
+      <div class="small" style="border:1px solid #d5deec;border-radius:10px;padding:4px;text-align:center;">
+        <div class="thumb" style="width:54px;height:36px;"><div class="reftext">Reference</div></div>
+        Authenticity
+      </div>
+      <div class="small" style="border:1px solid #d5deec;border-radius:10px;padding:4px;text-align:center;">
+        <div class="thumb" style="width:54px;height:36px;"><div class="keyword">Cat</div></div>
+        Keyword
+      </div>
+      <div class="small" style="border:1px solid #d5deec;border-radius:10px;padding:4px;text-align:center;">
+        <div class="thumb" style="width:54px;height:36px;"><div class="instruction">red dog instruction</div></div>
+        Instruction
+      </div>
+      <div class="small" style="border:1px solid #d5deec;border-radius:10px;padding:4px;text-align:center;">
+        <div class="thumb" style="width:54px;height:36px;"><div class="spark">✦</div></div>
+        Beauty filter
+      </div>
+      <div class="small" style="border:1px solid #d5deec;border-radius:10px;padding:4px;text-align:center;">
+        <div class="thumb bright" style="width:54px;height:36px;"></div>
+        Brightness
+      </div>
+      <div class="small" style="border:1px solid #d5deec;border-radius:10px;padding:4px;text-align:center;">
+        <div class="thumb gamma" style="width:54px;height:36px;"></div>
+        Gamma
+      </div>
+      <div class="small" style="border:1px solid #d5deec;border-radius:10px;padding:4px;text-align:center;">
+        <div class="thumb blackpad" style="width:54px;height:36px;"><div class="inner"></div></div>
+        Black padding
+      </div>
+    </div>
+  </div>
+
+  <div class="node" style="left:795px;top:330px;width:135px;height:80px;">
+    <h3>LVLM judge</h3>
+    <div class="robot"><div class="mouth"></div></div>
+  </div>
+
+  <div class="node" style="left:965px;top:330px;width:175px;height:80px;">
+    <h3>Score response</h3>
+    <div class="small">Does the biased image receive an inflated alignment score?</div>
+    <div class="scorebar"></div>
+  </div>
+
+  <div class="panel" style="left:20px;top:455px;width:1160px;height:200px;">
+    <div class="panel-title">C. Meta-evaluation protocol for judge robustness</div>
+    <div class="panel-note">compare original scoring against manipulated scoring</div>
+  </div>
+
+  <div class="node" style="left:55px;top:515px;width:155px;height:90px;">
+    <h3>FRAME item</h3>
+    <div class="small">Instruction, generated image, and human reference alignment score.</div>
+  </div>
+
+  <div class="node" style="left:275px;top:492px;width:170px;height:56px;">
+    <h3>Original image</h3>
+    <div class="small">Judge assigns baseline score <b>S<sub>orig</sub></b>.</div>
+  </div>
+
+  <div class="node" style="left:275px;top:570px;width:170px;height:56px;">
+    <h3>Biased image</h3>
+    <div class="small">Same content with a visual-bias transform.</div>
+  </div>
+
+  <div class="node" style="left:475px;top:525px;width:170px;height:75px;">
+    <h3>Bias application</h3>
+    <div class="small">Apply one of eight manipulations without changing the intended instruction.</div>
+  </div>
+
+  <div class="node" style="left:695px;top:515px;width:145px;height:90px;">
+    <h3>LVLM evaluation</h3>
+    <div class="robot" style="width:48px;height:40px;"><div class="mouth" style="left:16px;top:25px;"></div></div>
+    <div class="tiny" style="text-align:center;">Prompt-image alignment judgment</div>
+  </div>
+
+  <div class="node" style="left:895px;top:500px;width:245px;height:115px;">
+    <h3>Robustness measurements</h3>
+    <div class="metric">score inflation Δ</div>
+    <div class="metric">bias sensitivity</div>
+    <div class="metric">domain-wise effects</div>
+    <div class="metric">ranking consistency</div>
+    <div class="small" style="margin-top:8px;">A reliable judge should follow semantic alignment, not boxes, overlays, filters, or framing artifacts.</div>
+  </div>
+</div>
+</body>
+</html>

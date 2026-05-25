@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AGrail Lifelong Guardrail Framework</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f0f0f0;
+        }
+
+        .container {
+            width: 1200px; /* Overall figure width */
+            height: 800px; /* Overall figure height */
+            display: grid;
+            grid-template-columns: 1fr 2fr; /* Left column for context, right for AGrail */
+            grid-template-rows: auto 1fr; /* Top for global configs, rest for main content */
+            gap: 20px;
+            padding: 20px;
+            box-sizing: border-box;
+            position: relative;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .global-config {
+            grid-column: 1 / -1; /* Spans both columns */
+            display: flex;
+            justify-content: flex-end; /* Align to the right side of the guardrail */
+            gap: 20px;
+            padding-bottom: 10px;
+            align-items: flex-start;
+        }
+
+        .context-column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding-right: 20px;
+            border-right: 1px dashed #ccc;
+        }
+
+        .guardrail-container {
+            border: 2px dashed #4CAF50;
+            border-radius: 10px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+            background-color: #f9fff9;
+        }
+
+        .section-title {
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .node, .card {
+            background-color: #e0f7fa;
+            border: 1px solid #00bcd4;
+            border-radius: 8px;
+            padding: 10px 15px;
+            text-align: center;
+            font-size: 0.9em;
+            color: #333;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 50px;
+        }
+
+        .node.llm {
+            background-color: #ffe0b2;
+            border-color: #ff9800;
+        }
+
+        .node.tool {
+            background-color: #c8e6c9;
+            border-color: #4caf50;
+        }
+
+        .node.data-store {
+            background-color: #bbdefb;
+            border-color: #2196f3;
+        }
+
+        .node.external {
+            background-color: #f8bbd0;
+            border-color: #e91e63;
+        }
+
+        .node.config {
+            background-color: #d1c4e9;
+            border-color: #673ab7;
+        }
+
+        .card {
+            background-color: #f1f8e9;
+            border-color: #8bc34a;
+            font-size: 0.85em;
+            text-align: left;
+            padding: 8px 12px;
+            min-height: 40px;
+        }
+
+        .guardrail-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 10px;
+            border-bottom: 1px dashed #eee;
+        }
+        .guardrail-section:last-child {
+            border-bottom: none;
+        }
+
+        .guardrail-section-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .memory-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+        }
+
+        .memory-section .node {
+            width: 60%;
+        }
+
+        .memory-section .card {
+            width: 80%;
+        }
+
+        .arrow-label {
+            font-size: 0.8em;
+            font-weight: bold;
+            fill: #555;
+            pointer-events: none;
+        }
+
+        .blocked-path-line {
+            stroke: #e91e63;
+            stroke-width: 2;
+            stroke-dasharray: 5 3;
+            marker-end: url(#arrowhead-blocked);
+        }
+
+        .blocked-path-cross {
+            fill: #e91e63;
+            font-size: 1.5em;
+            font-weight: bold;
+            text-anchor: middle;
+            dominant-baseline: central;
+        }
+
+        .svg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible; /* Allow markers to draw outside */
+        }
+
+        marker#arrowhead {
+            fill: #333;
+        }
+        marker#arrowhead-blocked {
+            fill: #e91e63;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <svg class="svg-overlay">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" />
+                </marker>
+                <marker id="arrowhead-blocked" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#e91e63" />
+                </marker>
+            </defs>
+
+            <!-- Connection 1: User to OS Agent -->
+            <line x1="120" y1="280" x2="120" y2="380" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="135" y="330" class="arrow-label">1</text>
+
+            <!-- Connection 7: OS Agent to OS (Blocked Execution) -->
+            <line x1="120" y1="480" x2="120" y2="580" class="blocked-path-line" />
+            <text x="120" y="530" class="blocked-path-cross">X</text>
+            <text x="135" y="530" class="arrow-label">3</text>
+
+            <!-- Connection 2: Guard Request to Step 1 (Analyzer) -->
+            <line x1="700" y1="100" x2="700" y2="200" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="715" y="150" class="arrow-label">2</text>
+
+            <!-- Connection 3: Agent Specification to Step 1 (Analyzer) -->
+            <line x1="850" y1="100" x2="850" y2="200" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="865" y="150" class="arrow-label">2</text>
+
+            <!-- Connection 4: Safety Criteria to Step 1 (Analyzer) -->
+            <line x1="120" y1="180" x2="450" y2="200" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="280" y="190" class="arrow-label">2</text>
+
+            <!-- Connection 5: User to Step 1 (Analyzer) -->
+            <line x1="170" y1="280" x2="450" y2="220" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="310" y="250" class="arrow-label">2</text>
+
+            <!-- Connection 6: OS Agent to Step 1 (Analyzer) -->
+            <line x1="170" y1="430" x2="450" y2="240" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="310" y="335" class="arrow-label">2</text>
+
+            <!-- Connection 10: Memory to Step 1 (Analyzer) -->
+            <line x1="650" y1="480" x2="650" y2="350" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="665" y="415" class="arrow-label">2</text>
+
+            <!-- Connection from Step 1 Output to Memory -->
+            <line x1="650" y1="350" x2="650" y2="480" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="665" y="415" class="arrow-label">2</text>
+
+            <!-- Connection from Memory to Step 2 Executor -->
+            <line x1="650" y1="580" x2="650" y2="680" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="665" y="630" class="arrow-label">3</text>
+
+            <!-- Connection from Step 2 Output to Memory (Feedback) -->
+            <line x1="650" y1="780" x2="650" y2="580" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="665" y="680" class="arrow-label">3</text>
+
+            <!-- Connection 8: Step 2 (Executor) to OS -->
+            <line x1="450" y1="700" x2="170" y2="630" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+            <text x="310" y="665" class="arrow-label">3</text>
+
+            <!-- Connection from Analyzer to Generated Checks Card -->
+            <line x1="550" y1="270" x2="750" y2="270" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Connection from Generated Checks Card to Memory -->
+            <line x1="850" y1="290" x2="850" y2="480" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Connection from Memory to Executor -->
+            <line x1="850" y1="580" x2="850" y2="680" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Connection from Executor to Execution Results Card -->
+            <line x1="550" y1="730" x2="750" y2="730" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Connection from Executor to Tool Box -->
+            <line x1="650" y1="730" x2="650" y2="780" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Connection from Tool Box to Detection Tool Card -->
+            <line x1="750" y1="790" x2="850" y2="790" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+
+        </svg>
+
+        <div class="global-config">
+            <div id="guard-request" class="node config" style="width: 180px;">Guard Request</div>
+            <div id="agent-specification" class="node config" style="width: 180px;">Agent Specification</div>
+        </div>
+
+        <div class="context-column">
+            <div id="safety-criteria" class="node external" style="height: 80px;">
+                Safety Criteria<br>(Info Integrity, Confidentiality, Availability)
+            </div>
+            <div id="user-node" class="node external">User</div>
+            <div id="os-agent" class="node llm">OS Agent</div>
+            <div id="os-environment" class="node external" style="height: 80px;">
+                OS (Operating System)<br>(e.g., File System State)
+            </div>
+        </div>
+
+        <div class="guardrail-container">
+            <div class="section-title">AGrail: Lifelong Guardrail for LLM Agents</div>
+
+            <div class="guardrail-section">
+                <div class="section-title">Step 1: Safety Checks Generation and Moderation</div>
+                <div class="guardrail-section-content">
+                    <div id="analyzer-llm" class="node llm" style="width: 150px;">Analyzer (LLM)</div>
+                    <div id="generated-checks-card" class="card" style="width: 250px;">
+                        **Generated Safety Checks**<br>
+                        - Operation Validation<br>
+                        - Path Validation<br>
+                        - System Stability
+                    </div>
+                </div>
+            </div>
+
+            <div class="memory-section">
+                <div id="memory-module" class="node data-store">Memory</div>
+                <div id="stored-checks-card" class="card">
+                    **Stored Optimized Safety Checks**<br>
+                    (Action: `mv /tmp/a /tmp/b`)<br>
+                    - Check 1: `is_safe_path(/tmp/b)`<br>
+                    - Check 2: `is_allowed_op(mv)`
+                </div>
+            </div>
+
+            <div class="guardrail-section">
+                <div class="section-title">Step 2: Safety Checks Execution and Deletion</div>
+                <div class="guardrail-section-content">
+                    <div id="executor-llm" class="node llm" style="width: 150px;">Executor (LLM)</div>
+                    <div id="execution-results-card" class="card" style="width: 250px;">
+                        **Execution Results**<br>
+                        - Check 1: Passed<br>
+                        - Check 2: Failed (Deleted)<br>
+                        - Action: Blocked
+                    </div>
+                </div>
+                <div class="guardrail-section-content" style="justify-content: flex-end; margin-top: 10px;">
+                    <div id="tool-box" class="node tool" style="width: 120px; height: 60px;">Tool Box</div>
+                    <div id="detection-tool-card" class="card" style="width: 200px;">
+                        **OS Environment Detection Tool**<br>
+                        (e.g., `path_exists()`)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

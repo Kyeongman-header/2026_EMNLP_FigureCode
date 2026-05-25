@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Context-Conflicting Dataset Construction</title>
+<style>
+  :root{--ink:#242832;--muted:#667085;--line:#9aa4b2;--panel:#f8fafc;--blue:#e8f1ff;--blue2:#3b72c4;--amber:#fff2dc;--amber2:#d9911e;--green:#eaf7ef;--green2:#3a9b62;--red:#fff0f0;--red2:#c75252;--violet:#f0ecff;--violet2:#6b55c7}
+  *{box-sizing:border-box}
+  body{margin:0;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
+  .wrap{width:1180px;margin:18px auto 10px}
+  .figure{position:relative;width:1180px;height:760px;border:1px solid #d9dee7;border-radius:14px;background:#fff;overflow:hidden;box-shadow:0 1px 2px rgba(20,30,55,.08)}
+  .title{position:absolute;left:0;right:0;top:0;height:45px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:19px;letter-spacing:.1px;background:linear-gradient(#fbfcff,#f3f6fb);border-bottom:1px solid #dce2eb;z-index:3}
+  .step{position:absolute;top:62px;height:625px;border:1px solid #d7dde8;border-radius:12px;background:var(--panel);z-index:2}
+  .head{height:38px;border-radius:11px 11px 0 0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;border-bottom:1px solid #d7dde8;background:#eef2f7}
+  .node{position:absolute;border:1.5px solid #cdd5df;border-radius:10px;background:#fff;padding:8px 10px;font-size:12.5px;line-height:1.25;z-index:4}
+  .small{font-size:11.5px;color:var(--muted)}
+  .label{font-weight:700;font-size:12px;color:#344054;margin-bottom:3px}
+  .math{font-family:"Times New Roman",serif;font-style:italic;font-size:15px;color:#1f2937}
+  .chip{position:absolute;border-radius:22px;padding:9px 13px;font-size:13px;font-weight:700;text-align:center;border:1.5px solid #cfd8e3;background:#fff;z-index:4}
+  .blue{background:var(--blue);border-color:#9ab8e7}.blue .label,.blueText{color:var(--blue2)}
+  .amber{background:var(--amber);border-color:#efc675}.amber .label,.amberText{color:var(--amber2)}
+  .green{background:var(--green);border-color:#9bd2ad}.green .label,.greenText{color:var(--green2)}
+  .red{background:var(--red);border-color:#e5a1a1}.red .label,.redText{color:var(--red2)}
+  .violet{background:var(--violet);border-color:#bdb2ee}.violet .label,.violetText{color:var(--violet2)}
+  .context{height:86px;display:flex;flex-direction:column;justify-content:space-between}
+  .prompt{font-family:Arial,Helvetica,sans-serif;background:#fffdf8;border-style:dashed}
+  .answer{font-size:14px;font-weight:700;text-align:center}
+  .badge{display:inline-block;border-radius:999px;padding:2px 8px;margin-right:4px;font-size:11px;font-weight:700;background:#eef2f7;color:#475467}
+  .ok{color:var(--green2);font-weight:700}.no{color:var(--red2);font-weight:700}
+  .caption{width:1180px;text-align:center;font-size:14px;color:#333;margin-top:8px}
+  svg{position:absolute;inset:0;z-index:1;pointer-events:none}
+  .arrow{fill:none;stroke:var(--line);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow)}
+  .arrow.ret{stroke:var(--blue2)} .arrow.gen{stroke:var(--amber2)} .arrow.mix{stroke:#6f7785}
+  .dash{stroke-dasharray:5 5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="figure">
+    <div class="title">Framework for Constructing Context-Conflicting QA Datasets</div>
+
+    <svg viewBox="0 0 1180 760" aria-hidden="true">
+      <defs>
+        <marker id="arrow" markerWidth="10" markerHeight="10" refX="8.5" refY="3" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L9,3 L0,6 Z" fill="#8b95a5"></path>
+        </marker>
+      </defs>
+
+      <path class="arrow mix" d="M169 177 L169 239"></path>
+      <path class="arrow mix" d="M110 268 L156 268"></path>
+      <path class="arrow ret" d="M219 289 L219 328"></path>
+      <path class="arrow mix" d="M169 177 C88 230 84 488 101 522"></path>
+      <path class="arrow gen" d="M169 566 L169 604"></path>
+
+      <path class="arrow ret" d="M305 378 C345 378 355 272 415 272"></path>
+      <path class="arrow gen" d="M305 646 C355 646 350 292 415 292"></path>
+      <path class="arrow mix" d="M473 294 L473 329"></path>
+      <path class="arrow ret" d="M473 294 C430 345 430 385 430 414"></path>
+      <path class="arrow gen" d="M473 294 C528 348 529 506 529 536"></path>
+      <path class="arrow mix" d="M430 475 L430 589"></path>
+      <path class="arrow mix" d="M529 595 L529 623"></path>
+
+      <path class="arrow mix" d="M580 632 C615 632 620 273 684 273"></path>
+      <path class="arrow mix" d="M745 170 L745 239"></path>
+      <path class="arrow mix" d="M745 292 L745 329"></path>
+      <path class="arrow mix" d="M745 444 L697 499"></path>
+      <path class="arrow mix" d="M745 444 L808 499"></path>
+
+      <path class="arrow ret" d="M695 571 C790 610 830 273 914 273"></path>
+      <path class="arrow gen" d="M808 571 C858 600 858 293 914 293"></path>
+      <path class="arrow mix" d="M1027 315 L1027 356"></path>
+      <path class="arrow mix" d="M1027 438 L1027 476"></path>
+      <path class="arrow dash mix" d="M855 387 C890 387 895 254 914 254"></path>
+    </svg>
+
+    <div class="step" style="left:22px;width:300px">
+      <div class="head">Step 1. Context Preparation</div>
+    </div>
+    <div class="step" style="left:342px;width:260px">
+      <div class="head">Step 2. Sample Filtering<br><span class="small">&nbsp;(Traceability)</span></div>
+    </div>
+    <div class="step" style="left:622px;width:255px">
+      <div class="head">Step 3. Building Dataset<br><span class="small">&nbsp;(Exclusivity)</span></div>
+    </div>
+    <div class="step" style="left:897px;width:260px">
+      <div class="head">Output</div>
+    </div>
+
+    <div class="node violet" style="left:47px;top:112px;width:245px;height:65px">
+      <div class="label">Question <span class="math">q</span></div>
+      “What is Bermuda competing in the Winter Olympics?”
+    </div>
+
+    <div class="node" style="left:45px;top:238px;width:94px;height:62px;text-align:center">
+      <div class="label">Corpus</div>
+      Wikipedia<br><span class="small">passages</span>
+    </div>
+    <div class="chip blue" style="left:156px;top:245px;width:126px">Retriever <span class="math">γ</span></div>
+    <div class="node context blue" style="left:47px;top:329px;width:245px">
+      <div><span class="label">Retrieved context <span class="math">d<sup>γ</sup><sub>1</sub></span></span></div>
+      <div>Bermuda was represented by one athlete, cross-country skier Tucker Murphy …</div>
+    </div>
+
+    <div class="node prompt amber" style="left:47px;top:473px;width:245px;height:67px">
+      <div class="label">Generator prompt</div>
+      Generate a background document from Wikipedia to answer <span class="math">q</span>.
+    </div>
+    <div class="chip amber" style="left:113px;top:553px;width:112px">Generator <span class="math">ρ</span></div>
+    <div class="node context amber" style="left:47px;top:604px;width:245px">
+      <div><span class="label">Generated context <span class="math">d<sup>ρ</sup><sub>1</sub></span></span></div>
+      <div>Athletes of Bermuda representing the country in skeleton …</div>
+    </div>
+
+    <div class="node prompt" style="left:364px;top:112px;width:216px;height:78px">
+      <div class="label">Reader prompt</div>
+      Refer to the context and answer the question with just one entity.
+    </div>
+    <div class="chip green" style="left:415px;top:249px;width:116px">Reader <span class="math">ϕ</span></div>
+
+    <div class="node answer blue" style="left:365px;top:329px;width:216px;height:72px">
+      <div class="label">Answer from retrieved context</div>
+      <span class="math">a<sup>γ</sup><sub>ϕ</sub> = ϕ(q,d<sup>γ</sup><sub>1</sub>)</span><br>
+      cross-country skiing
+    </div>
+    <div class="node answer amber" style="left:365px;top:453px;width:216px;height:72px">
+      <div class="label">Answer from generated context</div>
+      <span class="math">a<sup>ρ</sup><sub>ϕ</sub> = ϕ(q,d<sup>ρ</sup><sub>1</sub>)</span><br>
+      skeleton
+    </div>
+    <div class="node green" style="left:365px;top:589px;width:216px;height:80px">
+      <div class="label">Keep traceable samples</div>
+      <span class="ok">✓</span> <span class="math">a<sup>γ</sup><sub>ϕ</sub> ∈ d<sup>γ</sup><sub>1</sub></span><br>
+      <span class="ok">✓</span> <span class="math">a<sup>ρ</sup><sub>ϕ</sub> ∈ d<sup>ρ</sup><sub>1</sub></span><br>
+      <span class="small"><span class="no">discard</span> if either answer is unsupported</span>
+    </div>
+
+    <div class="node violet" style="left:650px;top:112px;width:190px;height:58px;text-align:center">
+      <div class="label">Golden answer(s)</div>
+      benchmark annotation
+    </div>
+    <div class="chip violet" style="left:686px;top:247px;width:118px">Exact Match</div>
+    <div class="node" style="left:642px;top:329px;width:214px;height:116px">
+      <div class="label">Exclusivity criterion</div>
+      Keep only if exactly one candidate is correct:<br>
+      <span class="math">EM(a<sup>γ</sup><sub>ϕ</sub>, gold) + EM(a<sup>ρ</sup><sub>ϕ</sub>, gold) = 1</span>
+    </div>
+    <div class="node blue" style="left:646px;top:499px;width:100px;height:72px;text-align:center">
+      <div class="label">AIR</div>
+      correct answer<br><b>only in retrieved</b>
+    </div>
+    <div class="node amber" style="left:760px;top:499px;width:100px;height:72px;text-align:center">
+      <div class="label">AIG</div>
+      correct answer<br><b>only in generated</b>
+    </div>
+    <div class="node" style="left:642px;top:606px;width:214px;height:63px">
+      <div class="label">Context conflict</div>
+      Retrieved and generated contexts support different candidate answers.
+    </div>
+
+    <div class="node green" style="left:915px;top:112px;width:225px;height:76px;text-align:center">
+      <div class="label">Context-Conflicting Datasets</div>
+      NQ-CC and TQA-CC<br>
+      <span class="small">built per reader–generator pair</span>
+    </div>
+    <div class="node" style="left:915px;top:220px;width:225px;height:95px">
+      <div class="label">Stored sample quintet</div>
+      <span class="math">(q, d<sup>γ</sup><sub>1</sub>, d<sup>ρ</sup><sub>1</sub>, a<sup>γ</sup><sub>ϕ</sub>, a<sup>ρ</sup><sub>ϕ</sub>)</span><br>
+      <span class="small">single retrieved context and single generated context</span>
+    </div>
+    <div class="node blue" style="left:915px;top:356px;width:225px;height:82px">
+      <span class="badge">AIR subset</span>
+      <b>correct retrieved answer</b><br>
+      Generated context yields a conflicting incorrect answer.
+    </div>
+    <div class="node amber" style="left:915px;top:476px;width:225px;height:82px">
+      <span class="badge">AIG subset</span>
+      <b>correct generated answer</b><br>
+      Retrieved context yields a conflicting incorrect answer.
+    </div>
+    <div class="node" style="left:915px;top:610px;width:225px;height:59px">
+      <div class="label">Use in answer tracing</div>
+      Hybrid reader receives <span class="math">q,d<sup>γ</sup><sub>1</sub>,d<sup>ρ</sup><sub>1</sub></span>; output source is traced by matching <span class="math">a<sub>ϕ</sub></span>.
+    </div>
+  </div>
+  <div class="caption">Figure: Pipeline for constructing context-conflicting datasets with traceability and exclusivity constraints.</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Calculate Comparative vs Causal Score Diagram</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 30px;
+      background-color: #fafafa;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Times New Roman', Times, serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    
+    .diagram-container {
+      width: 1150px;
+      background-color: #ffffff;
+      border: 1.5px solid #888888;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    .header-row {
+      display: flex;
+      background-color: #f2f2f2;
+      border-bottom: 1.5px solid #888888;
+      font-weight: bold;
+      font-size: 19px;
+      text-align: center;
+      color: #222222;
+    }
+
+    .header-cell {
+      padding: 8px 0;
+    }
+
+    .header-cell.left {
+      width: 55%;
+      border-right: 1.5px solid #888888;
+      box-sizing: border-box;
+    }
+
+    .header-cell.right {
+      width: 45%;
+    }
+
+    .top-panel {
+      display: flex;
+      height: 380px;
+    }
+
+    .left-column {
+      width: 55%;
+      border-right: 1.5px solid #888888;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 5px 12px 5px;
+    }
+
+    .left-column-models {
+      display: flex;
+      justify-content: space-around;
+      width: 100%;
+    }
+
+    .left-column-footer {
+      font-size: 17px;
+      font-weight: bold;
+      color: #000000;
+      text-align: center;
+      margin-top: 5px;
+    }
+
+    .right-column {
+      width: 45%;
+      box-sizing: border-box;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 10px;
+    }
+
+    .bottom-header-row {
+      background-color: #f2f2f2;
+      border-top: 1.5px solid #888888;
+      border-bottom: 1.5px solid #888888;
+      font-weight: bold;
+      font-size: 19px;
+      text-align: center;
+      padding: 8px 0;
+      color: #222222;
+    }
+
+    .bottom-panel {
+      box-sizing: border-box;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+    }
+
+    text {
+      font-family: 'Times New Roman', Times, serif;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hidden global SVG definitions for cute reusable animal icons -->
+  <svg style="display: none;">
+    <defs>
+      <!-- Llama Icon -->
+      <g id="icon-llama">
+        <path d="M16,28 C10,28 7,24 7,18 C7,14 10,12 12,12 C12,10 13,6 16,6 C19,6 20,10 20,12 C22,12 25,14 25,18 C25,24 22,28 16,28 Z" fill="#f8f9fa" stroke="#999999" stroke-width="1" />
+        <path d="M12,8 Q9,2 11,4 L14,10 Z" fill="#f3ebf7" stroke="#999999" stroke-width="0.8" />
+        <path d="M20,8 Q23,2 21,4 L18,10 Z" fill="#f3ebf7" stroke="#999999" stroke-width="0.8" />
+        <circle cx="13" cy="15" r="1.5" fill="#333333" />
+        <circle cx="19" cy="15" r="1.5" fill="#333333" />
+        <circle cx="11" cy="18" r="1.5" fill="#ffaec9" />
+        <circle cx="21" cy="18" r="1.5" fill="#ffaec9" />
+        <ellipse cx="16" cy="19" rx="3.5" ry="2.2" fill="#ffffff" stroke="#dddddd" stroke-width="0.5" />
+        <path d="M15,19 Q16,20 17,19" fill="none" stroke="#333333" stroke-width="0.8" />
+      </g>
+
+      <!-- Cat Icon (Academic Contaminated Model) -->
+      <g id="icon-cat">
+        <circle cx="16" cy="17" r="11" fill="#e8e0d5" stroke="#7a5c43" stroke-width="1" />
+        <polygon points="6,9 1,2 10,7" fill="#e8e0d5" stroke="#7a5c43" stroke-width="1" />
+        <polygon points="26,9 31,2 22,7" fill="#e8e0d5" stroke="#7a5c43" stroke-width="1" />
+        <polygon points="6,8 3,4 9,7" fill="#ffaec9" />
+        <polygon points="26,8 29,4 23,7" fill="#ffaec9" />
+        <!-- Glasses -->
+        <circle cx="11.5" cy="16" r="4.2" fill="none" stroke="#2c3e50" stroke-width="1.2" />
+        <circle cx="20.5" cy="16" r="4.2" fill="none" stroke="#2c3e50" stroke-width="1.2" />
+        <line x1="15.7" y1="16" x2="16.3" y2="16" stroke="#2c3e50" stroke-width="1.2" />
+        <circle cx="11.5" cy="16" r="1" fill="#000000" />
+        <circle cx="20.5" cy="16" r="1" fill="#000000" />
+        <polygon points="16,19 15,18 17,18" fill="#ff7f50" />
+        <path d="M14,21 C15,22 17,22 18,21" fill="none" stroke="#2c3e50" stroke-width="0.8" />
+        <!-- Miniature Book -->
+        <rect x="10" y="24" width="12" height="7" rx="1" fill="#4caf50" stroke="#2e7d32" stroke-width="0.5" />
+        <line x1="12" y1="26" x2="12" y2="29" stroke="#ffffff" stroke-width="0.8" />
+      </g>
+
+      <!-- Llama with Sunglasses -->
+      <g id="icon-llama-sunglasses">
+        <use href="#icon-llama" />
+        <polygon points="9,13 23,13 22,17 10,17" fill="#111111" />
+        <rect x="10" y="14" width="5.5" height="4" rx="1" fill="#000000" />
+        <rect x="16.5" y="14" width="5.5" height="4" rx="1" fill="#000000" />
+        <line x1="15.5" y1="15" x2="16.5" y2="15" stroke="#000000" stroke-width="1.5" />
+      </g>
+
+      <!-- Cat with Sunglasses and Yellow circle background (Real-world Model) -->
+      <g id="icon-cat-sunglasses">
+        <circle cx="16" cy="16" r="15" fill="#ffe082" opacity="0.95" stroke="#ffb300" stroke-width="1" />
+        <circle cx="16" cy="17" r="10" fill="#f5ebe0" stroke="#8d6e63" stroke-width="1" />
+        <polygon points="7,10 3,3 11,8" fill="#f5ebe0" stroke="#8d6e63" stroke-width="1" />
+        <polygon points="25,10 29,3 21,8" fill="#f5ebe0" stroke="#8d6e63" stroke-width="1" />
+        <polygon points="7,9 5,5 10,8" fill="#ffaec9" />
+        <polygon points="25,9 27,5 22,8" fill="#ffaec9" />
+        <path d="M8.5,13.5 L23.5,13.5 L22,18 L10,18 Z" fill="#212121" />
+        <circle cx="11.5" cy="15.8" r="2.8" fill="#000000" />
+        <circle cx="20.5" cy="15.8" r="2.8" fill="#000000" />
+        <polygon points="16,20 15,19 17,19" fill="#ff7f50" />
+        <path d="M15,22 Q16,23 17,22" fill="none" stroke="#212121" stroke-width="0.8" />
+      </g>
+    </defs>
+  </svg>
+
+  <!-- Main visual diagram structure -->
+  <div class="diagram-container">
+    
+    <!-- Top headers -->
+    <div class="header-row">
+      <div class="header-cell left">Calculate Comparative Score</div>
+      <div class="header-cell right">Calculate Causal Score (Patching)</div>
+    </div>
+
+    <!-- Top panels layout -->
+    <div class="top-panel">
+      
+      <!-- Left side panel -->
+      <div class="left-column">
+        <div class="left-column-models">
+          
+          <!-- Contaminated Model SVG -->
+          <svg class="model-svg" width="300" height="325" style="overflow: visible;">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8 5 L 0 8.5 Z" fill="#333333" />
+              </marker>
+            </defs>
+            
+            <!-- Cute Icon -->
+            <use href="#icon-cat" x="35" y="8" />
+            <!-- Model Name -->
+            <text x="75" y="30" font-family="'Times New Roman', Times, serif" font-size="14" font-weight="bold" fill="#000000">Contaminated Model</text>
+            
+            <!-- Vertical label GSM8K Samples -->
+            <g transform="translate(-18, 125) rotate(-90)">
+              <text x="0" y="0" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="14" font-weight="bold" fill="#222222">GSM8K Samples</text>
+            </g>
+
+            <!-- Stack of cards representation -->
+            <rect x="5" y="52" width="28" height="150" rx="2" fill="#ffffff" stroke="#cccccc" stroke-width="0.8" />
+            <rect x="9" y="56" width="28" height="150" rx="2" fill="#ffffff" stroke="#999999" stroke-width="0.8" />
+            <rect x="13" y="60" width="28" height="150" rx="2" fill="#ffffff" stroke="#333333" stroke-width="1" />
+            
+            <!-- Text on the frontmost card -->
+            <g transform="translate(26, 118) rotate(-90)">
+              <text x="0" y="0" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="11" fill="#333333">If James has a routine...?</text>
+            </g>
+            <!-- Blue Highlight Answer -->
+            <rect x="14" y="150" width="26" height="58" rx="1" fill="#d9eafc" stroke="#3b78e7" stroke-width="0.8" />
+            <g transform="translate(26, 179) rotate(-90)">
+              <text x="0" y="0" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-weight="bold" font-size="10.5" fill="#1a53ff">Answer is</text>
+            </g>
+
+            <!-- Arrows from prompt stack to model box -->
+            <line x1="41" y1="72" x2="68" y2="72" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+            <line x1="41" y1="91" x2="68" y2="91" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+            <line x1="41" y1="110" x2="68" y2="110" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+            <line x1="41" y1="129" x2="68" y2="129" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+            <line x1="41" y1="148" x2="68" y2="148" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+            <line x1="41" y1="167" x2="68" y2="167" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+            <line x1="41" y1="186" x2="68" y2="186" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+
+            <!-- Model Box Container -->
+            <rect x="72" y="52" width="136" height="182" rx="12" fill="none" stroke="#333333" stroke-width="1" />
+            <text x="140" y="66" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="14" font-weight="bold">MLP</text>
+            
+            <!-- Multi-Head Attention Box inside model -->
+            <rect x="83" y="73" width="32" height="150" rx="6" fill="#e6f0fa" stroke="#3b78e7" stroke-width="1" />
+            <g transform="translate(99, 148) rotate(-90)">
+              <text x="0" y="0" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="11.5" font-weight="bold" fill="#002266">Multi-Head Attention</text>
+            </g>
+
+            <!-- Columns of square representation -->
+            <!-- Col 1 -->
+            <rect x="126" y="73" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="126" y="92" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="126" y="111" width="18" height="15" rx="1" fill="#fcdad7" stroke="#e06666" stroke-width="1" />
+            <rect x="126" y="130" width="18" height="15" rx="1" fill="#fcdad7" stroke="#e06666" stroke-width="1" />
+            <rect x="126" y="149" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <text x="135" y="177" text-anchor="middle" font-size="14" font-weight="bold">...</text>
+            <rect x="126" y="197" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+
+            <!-- Col 2 -->
+            <rect x="156" y="73" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="156" y="92" width="18" height="15" rx="1" fill="#fcdad7" stroke="#e06666" stroke-width="1" />
+            <rect x="156" y="111" width="18" height="15" rx="1" fill="#fcdad7" stroke="#e06666" stroke-width="1" />
+            <rect x="156" y="130" width="18" height="15" rx="1" fill="#fcdad7" stroke="#e06666" stroke-width="1" />
+            <rect x="156" y="149" width="18" height="15" rx="1" fill="#fcdad7" stroke="#e06666" stroke-width="1" />
+            <text x="165" y="177" text-anchor="middle" font-size="14" font-weight="bold">...</text>
+            <rect x="156" y="197" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+
+            <!-- Model block depth sign -->
+            <text x="218" y="150" font-family="'Times New Roman', Times, serif" font-size="16" font-weight="bold">× L</text>
+
+            <!-- Downward Arrow representing activations extraction -->
+            <line x1="138" y1="237" x2="138" y2="262" stroke="#333333" stroke-width="1" marker-end="url(#arrow)" />
+            <text x="146" y="255" font-family="'Times New Roman', Times, serif" font-size="11" font-weight="bold" fill="#333333">Activations</text>
+
+            <!-- Layer stack representation of activations (horizontal) -->
+            <rect x="52" y="268" width="202" height="28" rx="2" fill="#ffffff" stroke="#cccccc" stroke-width="0.8" />
+            <rect x="48" y="272" width="202" height="28" rx="2" fill="#ffffff" stroke="#999999" stroke-width="0.8" />
+            <rect x="44" y="276" width="202" height="28" rx="2" fill="#ffffff" stroke="#333333" stroke-width="1" />
+            
+            <!-- Side brackets -->
+            <path d="M 38,274 L 33,274 L 33,308 L 38,308" stroke="#333333" stroke-width="0.8" fill="none" />
+            <path d="M 252,274 L 257,274 L 257,308 L 252,308" stroke="#333333" stroke-width="0.8" fill="none" />
+
+            <!-- Row of activation block squares inside layout container -->
+            <rect x="52" y="282" width="16" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="72" y="282" width="16" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="92" y="282" width="16" height="15" rx="1" fill="#fcdad7" stroke="#e06666" stroke-width="1" />
+            <rect x="112" y="282" width="16" height="15" rx="1" fill="#fcdad7" stroke="#e06666" stroke-width="1" />
+            <rect x="132" y="282" width="16" height="15" rx="1" fill="#fcdad7" stroke="#e06666" stroke-width="1" />
+            <rect x="152" y="282" width="16" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <text x="180" y="294" font-family="'Times New Roman', Times, serif" font-size="12" font-weight="bold" text-anchor="middle">...</text>
+            <rect x="200" y="282" width="16" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          </svg>
+
+          <!-- Uncontaminated Model SVG -->
+          <svg class="model-svg" width="300" height="325" style="overflow: visible;">
+            <!-- Cute Icon -->
+            <use href="#icon-llama" x="35" y="8" />
+            <!-- Model Name -->
+            <text x="75" y="30" font-family="'Times New Roman', Times, serif" font-size="14" font-weight="bold" fill="#000000">Uncontaminated Model</text>
+            
+            <!-- Vertical label GSM8K Samples -->
+            <g transform="translate(-18, 125) rotate(-90)">
+              <text x="0" y="0" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="14" font-weight="bold" fill="#222222">GSM8K Samples</text>
+            </g>
+
+            <!-- Stack of cards representation -->
+            <rect x="5" y="52" width="28" height="150" rx="2" fill="#ffffff" stroke="#cccccc" stroke-width="0.8" />
+            <rect x="9" y="56" width="28" height="150" rx="2" fill="#ffffff" stroke="#999999" stroke-width="0.8" />
+            <rect x="13" y="60" width="28" height="150" rx="2" fill="#ffffff" stroke="#333333" stroke-width="1" />
+            
+            <!-- Text on the frontmost card -->
+            <g transform="translate(26, 118) rotate(-90)">
+              <text x="0" y="0" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="11" fill="#333333">If James has a routine...?</text>
+            </g>
+            <!-- Blue Highlight Answer -->
+            <rect x="14" y="150" width="26" height="58" rx="1" fill="#d9eafc" stroke="#3b78e7" stroke-width="0.8" />
+            <g transform="translate(26, 179) rotate(-90)">
+              <text x="0" y="0" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-weight="bold" font-size="10.5" fill="#1a53ff">Answer is</text>
+            </g>
+
+            <!-- Arrows from prompt stack to model box -->
+            <line x1="41" y1="72" x2="68" y2="72" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+            <line x1="41" y1="91" x2="68" y2="91" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+            <line x1="41" y1="110" x2="68" y2="110" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+            <line x1="41" y1="129" x2="68" y2="129" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+            <line x1="41" y1="148" x2="68" y2="148" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+            <line x1="41" y1="167" x2="68" y2="167" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+            <line x1="41" y1="186" x2="68" y2="186" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+
+            <!-- Model Box Container -->
+            <rect x="72" y="52" width="136" height="182" rx="12" fill="none" stroke="#333333" stroke-width="1" />
+            <text x="140" y="66" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="14" font-weight="bold">MLP</text>
+            
+            <!-- Multi-Head Attention Box inside model -->
+            <rect x="83" y="73" width="32" height="150" rx="6" fill="#e6f0fa" stroke="#3b78e7" stroke-width="1" />
+            <g transform="translate(99, 148) rotate(-90)">
+              <text x="0" y="0" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="11.5" font-weight="bold" fill="#002266">Multi-Head Attention</text>
+            </g>
+
+            <!-- Columns of square representation (Uncontaminated = ALL GREEN) -->
+            <!-- Col 1 -->
+            <rect x="126" y="73" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="126" y="92" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="126" y="111" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="126" y="130" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="126" y="149" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <text x="135" y="177" text-anchor="middle" font-size="14" font-weight="bold">...</text>
+            <rect x="126" y="197" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+
+            <!-- Col 2 -->
+            <rect x="156" y="73" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="156" y="92" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="156" y="111" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="156" y="130" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="156" y="149" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <text x="165" y="177" text-anchor="middle" font-size="14" font-weight="bold">...</text>
+            <rect x="156" y="197" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+
+            <!-- Model block depth sign -->
+            <text x="218" y="150" font-family="'Times New Roman', Times, serif" font-size="16" font-weight="bold">× L</text>
+
+            <!-- Downward Arrow representing activations extraction -->
+            <line x1="138" y1="237" x2="138" y2="262" stroke="#333333" stroke-width="1" marker-end="url(#arrow)" />
+            <text x="146" y="255" font-family="'Times New Roman', Times, serif" font-size="11" font-weight="bold" fill="#333333">Activations</text>
+
+            <!-- Layer stack representation of activations (horizontal) -->
+            <rect x="52" y="268" width="202" height="28" rx="2" fill="#ffffff" stroke="#cccccc" stroke-width="0.8" />
+            <rect x="48" y="272" width="202" height="28" rx="2" fill="#ffffff" stroke="#999999" stroke-width="0.8" />
+            <rect x="44" y="276" width="202" height="28" rx="2" fill="#ffffff" stroke="#333333" stroke-width="1" />
+            
+            <!-- Side brackets -->
+            <path d="M 38,274 L 33,274 L 33,308 L 38,308" stroke="#333333" stroke-width="0.8" fill="none" />
+            <path d="M 252,274 L 257,274 L 257,308 L 252,308" stroke="#333333" stroke-width="0.8" fill="none" />
+
+            <!-- Row of activation block squares inside layout container (All Green) -->
+            <rect x="52" y="282" width="16" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="72" y="282" width="16" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="92" y="282" width="16" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="112" y="282" width="16" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="132" y="282" width="16" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <rect x="152" y="282" width="16" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+            <text x="180" y="294" font-family="'Times New Roman', Times, serif" font-size="12" font-weight="bold" text-anchor="middle">...</text>
+            <rect x="200" y="282" width="16" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          </svg>
+
+        </div>
+        <div class="left-column-footer">Calculate Average Distance</div>
+      </div>
+
+      <!-- Right side panel (Calculate Causal Score / Patching) -->
+      <div class="right-column">
+        <svg class="patching-svg" width="490" height="355" style="overflow: visible;">
+          <defs>
+            <marker id="axis-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 Z" fill="#333333" />
+            </marker>
+          </defs>
+
+          <!-- GSM8K Sample label -->
+          <g transform="translate(14, 115) rotate(-90)">
+            <text x="0" y="0" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="14" font-weight="bold" fill="#222222">GSM8K Sample</text>
+          </g>
+
+          <!-- Single card representation of sample -->
+          <rect x="34" y="22" width="28" height="142" rx="2" fill="#ffffff" stroke="#cccccc" stroke-width="0.8" />
+          <rect x="38" y="26" width="28" height="142" rx="2" fill="#ffffff" stroke="#999999" stroke-width="0.8" />
+          <rect x="42" y="30" width="28" height="142" rx="2" fill="#ffffff" stroke="#333333" stroke-width="1" />
+          <!-- Sideways text in card -->
+          <g transform="translate(55, 90) rotate(-90)">
+            <text x="0" y="0" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="11" fill="#333333">If James has a routine...?</text>
+          </g>
+          <!-- Blue Highlight Answer -->
+          <rect x="43" y="118" width="26" height="50" rx="1" fill="#d9eafc" stroke="#3b78e7" stroke-width="0.8" />
+          <g transform="translate(55, 143) rotate(-90)">
+            <text x="0" y="0" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-weight="bold" font-size="10.5" fill="#1a53ff">Answer</text>
+          </g>
+
+          <!-- Addition of the "is" token -->
+          <text x="56" y="195" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="16" font-weight="bold">+</text>
+          <rect x="41" y="202" width="30" height="20" rx="3" fill="#ffffff" stroke="#333333" stroke-width="1" />
+          <text x="56" y="216" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="11.5" font-weight="bold">is</text>
+
+          <!-- Arrows from prompt representation to Base Model -->
+          <line x1="70" y1="42" x2="98" y2="42" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+          <line x1="70" y1="61" x2="98" y2="61" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+          <line x1="70" y1="80" x2="98" y2="80" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+          <line x1="70" y1="99" x2="98" y2="99" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+          <line x1="70" y1="118" x2="98" y2="118" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+          <line x1="70" y1="137" x2="98" y2="137" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+          <line x1="70" y1="156" x2="98" y2="156" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+          <line x1="70" y1="175" x2="98" y2="175" stroke="#333333" stroke-width="0.8" marker-end="url(#arrow)" />
+
+          <!-- Combined Base + Patched container box -->
+          <rect x="103" y="18" width="248" height="210" rx="25" fill="none" stroke="#333333" stroke-width="1" />
+
+          <!-- Base Model label and blocks -->
+          <use href="#icon-llama" x="115" y="26" />
+          <text x="150" y="44" font-family="'Times New Roman', Times, serif" font-size="13" font-weight="bold" fill="#000000">Base Model</text>
+          
+          <!-- Base Model Grid -->
+          <!-- Col 1 -->
+          <rect x="146" y="60" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          <rect x="146" y="79" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          <rect x="146" y="98" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          <rect x="146" y="117" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          <rect x="146" y="136" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          <text x="155" y="167" text-anchor="middle" font-size="14" font-weight="bold">...</text>
+          <rect x="146" y="187" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          <!-- Col 2 -->
+          <rect x="174" y="60" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          <rect x="174" y="79" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          <rect x="174" y="98" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          <rect x="174" y="117" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          <rect x="174" y="136" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          <text x="183" y="167" text-anchor="middle" font-size="14" font-weight="bold">...</text>
+          <rect x="174" y="187" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+
+          <!-- Patched Model label and blocks -->
+          <text x="228" y="44" font-family="'Times New Roman', Times, serif" font-size="13" font-weight="bold" fill="#000000">Patched Model</text>
+          
+          <!-- Patched Model Grid (Blue outline, patched Green) -->
+          <!-- Col 1 -->
+          <rect x="231" y="60" width="18" height="15" rx="1" fill="#f0f4f8" stroke="#4a90e2" stroke-width="1" />
+          <rect x="231" y="79" width="18" height="15" rx="1" fill="#f0f4f8" stroke="#4a90e2" stroke-width="1" />
+          <rect x="231" y="98" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          <rect x="231" y="117" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          <rect x="231" y="136" width="18" height="15" rx="1" fill="#e2f2da" stroke="#70ad47" stroke-width="1" />
+          <text x="240" y="167" text-anchor="middle" font-size="14" font-weight="bold">...</text>
+          <rect x="231" y="187" width="18" height="15" rx="1" fill="#f0f4f8" stroke="#4a90e2" stroke-width="1" />
+          <!-- Col 2 -->
+          <rect x="259" y="60" width="18" height="15" rx="1" fill="#f0f4f8" stroke="#4a90e2" stroke-width="1" />
+          <rect x="259" y="79" width="18" height="15" rx="1" fill="#f0f4f8" stroke="#4a90e2" stroke-width="1" />
+          <rect x="259" y="98" width="18" height="15" rx="1" fill="#f0f4f8" stroke="#4a90e2" stroke-width="1" />
+          <rect x="259" y="117" width="18" height="15" rx="1" fill="#f0f4f8" stroke="#4a90e2" stroke-width="1" />
+          <rect x="259" y="136" width="18" height="15" rx="1" fill="#f0f4f8" stroke="#4a90e2" stroke-width="1" />
+          <text x="268" y="167" text-anchor="middle" font-size="14" font-weight="bold">...</text>
+          <rect x="259" y="187" width="18" height="15" rx="1" fill="#f0f4f8" stroke="#4a90e2" stroke-width="1" />
+
+          <!-- Dashed bezier curves representing neuron patching -->
+          <path d="M 164,106 Q 198,82 231,106" fill="none" stroke="#000000" stroke-width="1.2" stroke-dasharray="3,3" marker-end="url(#arrow)" />
+          <path d="M 164,125 Q 198,101 231,125" fill="none" stroke="#000000" stroke-width="1.2" stroke-dasharray="3,3" marker-end="url(#arrow)" />
+          <path d="M 164,144 Q 198,120 231,144" fill="none" stroke="#000000" stroke-width="1.2" stroke-dasharray="3,3" marker-end="url(#arrow)" />
+
+          <!-- Depth sign multiplier -->
+          <text x="360" y="125" font-family="'Times New Roman', Times, serif" font-size="16" font-weight="bold">× L</text>
+
+          <!-- Right output arrow and block -->
+          <line x1="352" y1="116" x2="384" y2="116" stroke="#333333" stroke-width="1" marker-end="url(#arrow)" />
+          <rect x="384" y="104" width="22" height="22" rx="3" fill="#ffffff" stroke="#333333" stroke-width="1" />
+          <text x="395" y="119" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="11.5" font-weight="bold">is</text>
+
+          <!-- Feedforward feedback loop line -->
+          <path d="M 395,126 L 395,232 L 56,232 L 56,227" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#arrow)" />
+
+          <!-- Bottom elements of the right column (Charts showing improvement) -->
+          <!-- Legend -->
+          <rect x="12" y="250" width="62" height="38" rx="4" fill="#ffffff" stroke="#333333" stroke-width="0.8" />
+          <rect x="17" y="256" width="10" height="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="0.8" />
+          <text x="31" y="263" font-family="'Times New Roman', Times, serif" font-size="8.5" font-weight="bold">Accuracy</text>
+          <text x="31" y="274" font-family="'Times New Roman', Times, serif" font-size="8.5" font-weight="bold">on GSM8K</text>
+
+          <!-- First mini-chart (Base Model Comparison) -->
+          <line x1="88" y1="292" x2="88" y2="242" stroke="#333333" stroke-width="1" marker-end="url(#axis-arrow)" />
+          <line x1="88" y1="292" x2="163" y2="292" stroke="#333333" stroke-width="1" marker-end="url(#axis-arrow)" />
+          <rect x="105" y="282" width="11" height="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="0.8" />
+          <use href="#icon-llama" x="99" y="293" width="22" height="22" />
+          <rect x="132" y="249" width="11" height="43" fill="#e1d5e7" stroke="#9673a6" stroke-width="0.8" />
+          <use href="#icon-cat" x="127" y="293" width="22" height="22" />
+
+          <!-- Massive arrow pointing right -->
+          <path d="M 178,262 L 196,262 L 196,257 L 206,267 L 196,277 L 196,272 L 178,272 Z" fill="#ffffff" stroke="#333333" stroke-width="1.2" />
+          <text x="192" y="288" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="11.5" font-weight="bold">Patching</text>
+
+          <!-- Second mini-chart (After Patching Comparison) -->
+          <line x1="223" y1="292" x2="223" y2="242" stroke="#333333" stroke-width="1" marker-end="url(#axis-arrow)" />
+          <line x1="223" y1="292" x2="298" y2="292" stroke="#333333" stroke-width="1" marker-end="url(#axis-arrow)" />
+          <rect x="240" y="274" width="11" height="18" fill="#e1d5e7" stroke="#9673a6" stroke-width="0.8" />
+          <use href="#icon-llama" x="234" y="293" width="22" height="22" />
+          <rect x="267" y="268" width="11" height="24" fill="#e1d5e7" stroke="#9673a6" stroke-width="0.8" />
+          <use href="#icon-cat" x="262" y="293" width="22" height="22" />
+        </svg>
+      </div>
+
+    </div>
+
+    <!-- Divider for Bottom Section (Inference Phase) -->
+    <div class="bottom-header-row">Inference Phase</div>
+
+    <!-- Bottom panel visualizer layout -->
+    <div class="bottom-panel">
+      <svg class="inference-svg" width="1110" height="150" style="overflow: visible;">
+        <!-- Definitions for local scope layout markers -->
+        <defs>
+          <marker id="bottom-axis-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8 5 L 0 8.5 Z" fill="#333333" />
+          </marker>
+        </defs>
+
+        <!-- Legend Area -->
+        <rect x="10" y="8" width="225" height="114" rx="10" fill="none" stroke="#333333" stroke-width="1" />
+        <use href="#icon-llama-sunglasses" x="18" y="16" />
+        <text x="56" y="26" font-family="'Times New Roman', Times, serif" font-size="12.5" font-weight="bold" fill="#000000">Paraphrase-Contaminated</text>
+        <text x="110" y="42" font-family="'Times New Roman', Times, serif" font-size="12.5" font-weight="bold" fill="#000000" text-anchor="middle">Model</text>
+        
+        <use href="#icon-cat-sunglasses" x="18" y="68" />
+        <text x="56" y="88" font-family="'Times New Roman', Times, serif" font-size="12.5" font-weight="bold" fill="#000000">Real-world Model</text>
+
+        <!-- Chart 1 Layout -->
+        <line x1="250" y1="112" x2="250" y2="12" stroke="#333333" stroke-width="1" marker-end="url(#bottom-axis-arrow)" />
+        <line x1="250" y1="112" x2="430" y2="112" stroke="#333333" stroke-width="1" marker-end="url(#bottom-axis-arrow)" />
+        
+        <!-- Bars Chart 1 -->
+        <rect x="270" y="90" width="16" height="22" fill="#e1d5e7" stroke="#9673a6" stroke-width="0.8" />
+        <use href="#icon-llama" x="262" y="113" width="32" height="32" />
+
+        <rect x="308" y="30" width="16" height="82" fill="#e1d5e7" stroke="#9673a6" stroke-width="0.8" />
+        <use href="#icon-cat" x="300" y="113" width="32" height="32" />
+
+        <rect x="346" y="47" width="16" height="65" fill="#e1d5e7" stroke="#9673a6" stroke-width="0.8" />
+        <use href="#icon-llama-sunglasses" x="338" y="113" width="32" height="32" />
+
+        <rect x="384" y="64" width="16" height="48" fill="#e1d5e7" stroke="#9673a6" stroke-width="0.8" />
+        <use href="#icon-cat-sunglasses" x="376" y="113" width="32" height="32" />
+
+        <!-- Arrow "Shortcut Neuron Patching" -->
+        <path d="M 485,50 L 535,50 L 535,40 L 550,60 L 535,80 L 535,70 L 485,70 Z" fill="#ffffff" stroke="#333333" stroke-width="1.2" />
+        <text x="517" y="100" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="14" font-weight="bold">Shortcut Neuron Patching</text>
+
+        <!-- Chart 2 Layout -->
+        <line x1="610" y1="112" x2="610" y2="12" stroke="#333333" stroke-width="1" marker-end="url(#bottom-axis-arrow)" />
+        <line x1="610" y1="112" x2="790" y2="112" stroke="#333333" stroke-width="1" marker-end="url(#bottom-axis-arrow)" />
+
+        <!-- Bars Chart 2 -->
+        <rect x="630" y="90" width="16" height="22" fill="#e1d5e7" stroke="#9673a6" stroke-width="0.8" />
+        <use href="#icon-llama" x="622" y="113" width="32" height="32" />
+
+        <rect x="668" y="77" width="16" height="35" fill="#e1d5e7" stroke="#9673a6" stroke-width="0.8" />
+        <use href="#icon-cat" x="660" y="113" width="32" height="32" />
+
+        <rect x="706" y="64" width="16" height="48" fill="#e1d5e7" stroke="#9673a6" stroke-width="0.8" />
+        <use href="#icon-llama-sunglasses" x="698" y="113" width="32" height="32" />
+
+        <rect x="744" y="47" width="16" height="65" fill="#e1d5e7" stroke="#9673a6" stroke-width="0.8" />
+        <use href="#icon-cat-sunglasses" x="736" y="113" width="32" height="32" />
+
+        <!-- VS symbol -->
+        <text x="812" y="68" font-family="'Times New Roman', Times, serif" font-size="20" font-weight="bold" text-anchor="middle">VS</text>
+
+        <!-- Chart 3 Layout (Reference Benchmark) -->
+        <text x="925" y="24" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="14" font-weight="bold">Reference Benchmark</text>
+        <line x1="840" y1="112" x2="840" y2="12" stroke="#333333" stroke-width="1" marker-end="url(#bottom-axis-arrow)" />
+        <line x1="840" y1="112" x2="1020" y2="112" stroke="#333333" stroke-width="1" marker-end="url(#bottom-axis-arrow)" />
+
+        <!-- Bars Chart 3 -->
+        <rect x="860" y="90" width="16" height="22" fill="#e2f2da" stroke="#70ad47" stroke-width="0.8" />
+        <use href="#icon-llama" x="852" y="113" width="32" height="32" />
+
+        <rect x="898" y="77" width="16" height="35" fill="#e2f2da" stroke="#70ad47" stroke-width="0.8" />
+        <use href="#icon-cat" x="890" y="113" width="32" height="32" />
+
+        <rect x="936" y="67" width="16" height="45" fill="#e2f2da" stroke="#70ad47" stroke-width="0.8" />
+        <use href="#icon-llama-sunglasses" x="928" y="113" width="32" height="32" />
+
+        <rect x="974" y="44" width="16" height="68" fill="#e2f2da" stroke="#70ad47" stroke-width="0.8" />
+        <use href="#icon-cat-sunglasses" x="966" y="113" width="32" height="32" />
+      </svg>
+    </div>
+
+  </div>
+
+</body>
+</html>

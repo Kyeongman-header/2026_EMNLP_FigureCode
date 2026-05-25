@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dataset Construction and Step-by-Step Linguistic Reasoning Framework</title>
+  <style>
+    :root {
+      --primary-blue: #0d5392;
+      --primary-teal: #006f71;
+      --primary-purple: #463d7e;
+      --card-blue: #1169c2;
+      --card-teal: #008e90;
+      --card-orange: #d97706;
+      --card-purple: #5135a5;
+      --bg-light: #f8fafc;
+      --border-color: #cbd5e1;
+      --text-dark: #1e293b;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #fafbfc;
+      color: var(--text-dark);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .canvas {
+      width: 1350px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.02);
+      padding: 30px;
+      position: relative;
+    }
+
+    /* Main Title */
+    .main-title {
+      text-align: center;
+      font-size: 26px;
+      font-weight: 800;
+      color: #000000;
+      margin-bottom: 30px;
+      letter-spacing: -0.5px;
+    }
+
+    /* Main Grid Layout */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 310px 45px 635px 300px;
+      gap: 0;
+      align-items: start;
+    }
+
+    /* Column Containers */
+    .column {
+      background: #ffffff;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .column-header {
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      padding: 12px 10px;
+      letter-spacing: -0.2px;
+    }
+
+    /* Column Specific Styles */
+    .col-left {
+      border: 1.5px solid var(--primary-blue);
+    }
+    .col-left .column-header {
+      background-color: var(--primary-blue);
+    }
+
+    .col-middle {
+      background: transparent;
+    }
+    .col-middle-top {
+      border: 1.5px solid var(--primary-teal);
+      border-radius: 12px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .col-middle-top .column-header {
+      background-color: var(--primary-teal);
+    }
+
+    .col-right {
+      border: 1.5px solid var(--primary-purple);
+    }
+    .col-right .column-header {
+      background-color: var(--primary-purple);
+    }
+
+    /* Column 1 Content */
+    .col-left-content {
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sub-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .btn-outline {
+      border: 1px solid #7fb2eb;
+      background-color: #f3f8fe;
+      color: #1e293b;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-align: center;
+      padding: 6px 4px;
+      border-radius: 6px;
+    }
+
+    .stats-box {
+      background-color: #eef5fc;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #1e293b;
+    }
+    .stat-row strong {
+      font-weight: 700;
+    }
+    .stat-icon {
+      color: var(--primary-blue);
+      flex-shrink: 0;
+    }
+
+    .section-divider {
+      border-top: 1px solid #e2e8f0;
+      margin: 4px 0;
+    }
+
+    .schematic-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      text-align: center;
+    }
+
+    .schematic-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 4px;
+    }
+
+    .schematic-header {
+      font-size: 9.5px;
+      color: #64748b;
+      font-weight: 600;
+      text-align: center;
+      padding-bottom: 4px;
+    }
+
+    .schematic-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+    }
+
+    .schematic-cell {
+      font-size: 10.5px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      text-align: center;
+    }
+    .cell-foreign {
+      background-color: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      width: 90px;
+      font-weight: 500;
+    }
+    .cell-arrow {
+      color: #64748b;
+      font-weight: bold;
+      font-size: 12px;
+    }
+    .cell-translation {
+      background-color: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      width: 115px;
+      font-weight: 500;
+      color: #065f46;
+    }
+
+    .ellipsis-container {
+      display: flex;
+      justify-content: space-around;
+      color: #94a3b8;
+      font-weight: bold;
+      font-size: 12px;
+      margin: -2px 0;
+    }
+
+    .sentence-pairs-label {
+      font-size: 10px;
+      color: #475569;
+      text-align: center;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .badges-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .badge {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 4px 6px;
+      border-radius: 6px;
+      flex: 1;
+      justify-content: center;
+    }
+    .badge-genuine {
+      border: 1px solid #10b981;
+      color: #047857;
+      background-color: #f0fdf4;
+    }
+    .badge-self {
+      border: 1px solid #f97316;
+      color: #c2410c;
+      background-color: #fff7ed;
+    }
+    .badge-reasoning {
+      border: 1px solid #8b5cf6;
+      color: #6d28d9;
+      background-color: #f5f3ff;
+    }
+
+    .col-left-footer {
+      background-color: #f1f5f9;
+      border-top: 1px solid #e2e8f0;
+      padding: 8px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: #334155;
+      line-height: 1.3;
+    }
+    .col-left-footer strong {
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    /* Transition Arrow 1 (Col 1 to Col 2) */
+    .transition-container-1 {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-top: 80px;
+      position: relative;
+      z-index: 10;
+    }
+    .decompose-text {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e3a8a;
+      text-align: center;
+      width: 90px;
+      margin-top: 6px;
+      line-height: 1.2;
+      transform: translateX(-22px);
+    }
+    .arrow-svg-1 {
+      transform: translateX(-22px);
+    }
+
+    /* Column 2 Content */
+    .col-middle-content {
+      padding: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+    }
+
+    /* Puzzle Visual Representation */
+    .puzzle-source-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px;
+      width: 120px;
+      background-color: #ffffff;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .puzzle-box-title {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #475569;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+    
+    /* Table Mockup */
+    .table-mockup {
+      width: 100%;
+      border: 1.5px solid #64748b;
+      border-collapse: collapse;
+      margin-bottom: 4px;
+    }
+    .table-mockup td {
+      border: 1px solid #94a3b8;
+      height: 9px;
+    }
+
+    .puzzle-box-footer {
+      font-size: 8.5px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    /* Funnel & Splitter Container */
+    .funnel-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Target Puzzles Stack */
+    .puzzle-target-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 145px;
+      flex-shrink: 0;
+    }
+    .target-puzzle-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .target-puzzle-box {
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      padding: 3px;
+      width: 65px;
+      background-color: #ffffff;
+    }
+    .target-puzzle-text {
+      font-size: 9px;
+      font-weight: 600;
+      color: #334155;
+      line-height: 1.1;
+    }
+    .target-puzzle-text span {
+      display: block;
+      color: #64748b;
+      font-weight: 500;
+      font-size: 8px;
+    }
+
+    .vertical-dots-mini {
+      text-align: center;
+      font-size: 10px;
+      line-height: 1;
+      color: #94a3b8;
+      margin-left: 28px;
+    }
+
+    /* Dashed Box */
+    .handcrafted-box {
+      border: 1.5px dashed #0d9488;
+      background-color: #f0fdfa;
+      border-radius: 8px;
+      padding: 8px;
+      width: 125px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .handcrafted-title {
+      font-size: 9px;
+      font-weight: 700;
+      color: #0f766e;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+    .handcrafted-body {
+      font-size: 9px;
+      font-weight: 600;
+      color: #115e59;
+      line-height: 1.2;
+    }
+
+    /* Middle Row Badges (Target, Check, Sparkle) */
+    .middle-badges-row {
+      display: flex;
+      justify-content: space-between;
+      background-color: #f0fdfa;
+      border-top: 1.5px solid #b2f5ea;
+      padding: 8px 12px;
+      gap: 10px;
+    }
+    .middle-badge-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #004d40;
+    }
+
+    /* Flow Section Line Connector */
+    .flow-connector-wrapper {
+      width: 100%;
+      height: 32px;
+      position: relative;
+    }
+    .flow-connector-svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 4 Cards Row */
+    .cards-outer-container {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .step-card {
+      width: 142px;
+      background-color: #ffffff;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+      z-index: 2;
+    }
+
+    .step-card-header {
+      padding: 6px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .step-number-badge {
+      background-color: #ffffff;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .step-card-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    /* Card Custom Colors */
+    .card-blue { border-color: var(--card-blue); }
+    .card-blue .step-card-header { background-color: var(--card-blue); }
+    .card-blue .step-number-badge { color: var(--card-blue); }
+
+    .card-teal { border-color: var(--card-teal); }
+    .card-teal .step-card-header { background-color: var(--card-teal); }
+    .card-teal .step-number-badge { color: var(--card-teal); }
+
+    .card-orange { border-color: var(--card-orange); }
+    .card-orange .step-card-header { background-color: var(--card-orange); }
+    .card-orange .step-number-badge { color: var(--card-orange); }
+
+    .card-purple { border-color: var(--card-purple); }
+    .card-purple .step-card-header { background-color: var(--card-purple); }
+    .card-purple .step-number-badge { color: var(--card-purple); }
+
+    .step-card-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-grow: 1;
+      gap: 8px;
+    }
+
+    .step-card-bullets {
+      list-style-type: none;
+      padding-left: 0;
+      margin: 0;
+    }
+    .step-card-bullets li {
+      position: relative;
+      padding-left: 8px;
+      font-size: 10.5px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: #1e293b;
+      margin-bottom: 5px;
+    }
+    .step-card-bullets li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: #64748b;
+    }
+
+    .card-dashed-alert {
+      border: 1px dashed #ea580c;
+      background-color: #fffaf8;
+      border-radius: 4px;
+      padding: 4px;
+      font-size: 8px;
+      font-weight: 600;
+      color: #c2410c;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .card-footer-badge {
+      border: 1px solid;
+      border-radius: 6px;
+      padding: 4px;
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      background-color: #ffffff;
+      margin-top: auto;
+    }
+    .card-blue .card-footer-badge { border-color: var(--card-blue); color: var(--card-blue); background-color: #f0f7ff; }
+    .card-teal .card-footer-badge { border-color: var(--card-teal); color: var(--card-teal); background-color: #f0fdfa; }
+    .card-orange .card-footer-badge { border-color: var(--card-orange); color: var(--card-orange); background-color: #fff7ed; }
+    .card-purple .card-footer-badge { border-color: var(--card-purple); color: var(--card-purple); background-color: #faf5ff; }
+
+    /* Inline Card Arrows */
+    .card-flow-arrow {
+      align-self: center;
+      z-index: 5;
+    }
+
+    /* Scale Box Below Cards */
+    .scale-box-container {
+      margin-top: 15px;
+      border: 1.5px dashed #475569;
+      border-radius: 10px;
+      padding: 8px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background-color: #f8fafc;
+    }
+    .scale-text {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #1e293b;
+      line-height: 1.3;
+    }
+
+    /* Transition Arrow 2 (Col 2 to Col 3) */
+    .transition-container-2 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-left: 6px;
+      z-index: 10;
+    }
+
+    /* Column 3 Content (LLM Reasoning) */
+    .col-right-content {
+      padding: 15px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Chat Elements */
+    .chat-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      width: 100%;
+    }
+    .chat-row.user-row {
+      justify-content: flex-end;
+    }
+
+    .avatar-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1.5px solid #cbd5e1;
+    }
+    .avatar-bot {
+      background-color: #e0e7ff;
+      border-color: #4f46e5;
+      color: #4338ca;
+    }
+    .avatar-user {
+      background-color: #e2e8f0;
+      border-color: #0284c7;
+      color: #0369a1;
+    }
+
+    .chat-bubble {
+      padding: 7px 10px;
+      border-radius: 12px;
+      font-size: 10.5px;
+      font-weight: 500;
+      line-height: 1.25;
+      max-width: 190px;
+      position: relative;
+    }
+    .bubble-bot {
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #0f172a;
+      border-bottom-left-radius: 2px;
+    }
+    .bubble-user {
+      background-color: #ffffff;
+      border: 1px solid #0284c7;
+      color: #0f172a;
+      border-bottom-right-radius: 2px;
+    }
+
+    .vertical-dots-chat {
+      text-align: center;
+      font-size: 16px;
+      font-weight: bold;
+      color: #64748b;
+      margin: 2px 0;
+      line-height: 1;
+    }
+
+    .divider-dotted {
+      border-top: 1.5px dotted #cbd5e1;
+      margin: 2px 0;
+    }
+
+    /* LLM Feature Rows */
+    .feature-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .feature-icon-wrapper {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid #4f46e5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #4f46e5;
+      background-color: #f5f3ff;
+    }
+    .feature-text {
+      font-size: 11px;
+      font-weight: 600;
+      color: #1e293b;
+      line-height: 1.25;
+    }
+
+    /* Footer Box styles */
+    .footer-capsule {
+      margin-top: 25px;
+      border: 1.5px solid var(--primary-blue);
+      border-radius: 12px;
+      background-color: #ffffff;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      box-shadow: 0 4px 10px rgba(13, 83, 146, 0.05);
+    }
+    
+    .footer-db-icon {
+      color: var(--primary-blue);
+      display: flex;
+      align-items: center;
+    }
+
+    .footer-text {
+      font-size: 18px;
+      color: #000000;
+      font-weight: 500;
+    }
+    .footer-text strong {
+      font-weight: 800;
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="canvas">
+    <!-- Header Title -->
+    <h1 class="main-title">Dataset Construction and Step-by-Step Linguistic Reasoning Framework</h1>
+
+    <!-- Grid Container -->
+    <div class="dashboard-grid">
+      
+      <!-- COLUMN 1: Original Data Source -->
+      <div class="column col-left">
+        <div class="column-header">Original Data Source</div>
+        <div class="col-left-content">
+          <div class="sub-title">Rosetta Stone puzzles from<br>IOL + regional variants</div>
+          
+          <div class="btn-outline">UK Linguistic Olympiad</div>
+          <div class="btn-outline">NACLO</div>
+          <div class="btn-outline">Asia-Pacific Linguistic Olympiad</div>
+          
+          <div class="stats-box">
+            <div class="stat-row">
+              <svg class="stat-icon" width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+              </svg>
+              <span><strong>40</strong> original puzzles</span>
+            </div>
+            <div class="stat-row">
+              <svg class="stat-icon" width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.53c-.26-.81-1-1.4-1.9-1.4h-1v-3c0-.55-.45-1-1-1h-6v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.4z"/>
+              </svg>
+              <span><strong>40</strong> low-resource languages</span>
+            </div>
+            <div class="stat-row">
+              <svg class="stat-icon" width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+              </svg>
+              <span><strong>20</strong> language families</span>
+            </div>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <div class="schematic-title">Typical puzzle schematic</div>
+
+          <table class="schematic-table">
+            <tr>
+              <th class="schematic-header" style="text-align: left; width: 90px;">Foreign sentence</th>
+              <th class="schematic-header" style="width: 20px;"></th>
+              <th class="schematic-header" style="text-align: right; width: 115px;">Mother tongue translation</th>
+            </tr>
+          </table>
+
+          <div class="schematic-row">
+            <span class="schematic-cell cell-foreign">ša niri tama</span>
+            <span class="cell-arrow">&harr;</span>
+            <span class="schematic-cell cell-translation">the child sees the dog</span>
+          </div>
+          <div class="schematic-row">
+            <span class="schematic-cell cell-foreign">niri ša tama</span>
+            <span class="cell-arrow">&harr;</span>
+            <span class="schematic-cell cell-translation">the dog sees the child</span>
+          </div>
+          <div class="schematic-row">
+            <span class="schematic-cell cell-foreign">ša tama niri</span>
+            <span class="cell-arrow">&harr;</span>
+            <span class="schematic-cell cell-translation">the child sees the dog</span>
+          </div>
+
+          <div class="ellipsis-container">
+            <span>&bull;<br>&bull;</span>
+            <span>&bull;<br>&bull;</span>
+          </div>
+          <div class="sentence-pairs-label">10–15 sentence pairs</div>
+
+          <div class="badges-row">
+            <div class="badge badge-genuine">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+              Genuine
+            </div>
+            <div class="badge badge-self">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+              </svg>
+              Self-contained
+            </div>
+            <div class="badge badge-reasoning">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <path d="M9.663 17h4.673M12 3v1m6.364.364l-.707.707M21 12h-1M4 12H3m3.364-7.636l-.707-.707M12 20v1m-4.243-4.243l-.707.707M15.657 8a3 3 0 1 0-7.314 0c0 1.5.75 2.5 1.657 3.5H14c.9-.9 1.657-2 1.657-3.5z"/>
+              </svg>
+              Reasoning
+            </div>
+          </div>
+        </div>
+
+        <div class="col-left-footer">
+          Original dataset: <strong>525</strong> training sentences,<br><strong>335</strong> testing sentences
+        </div>
+      </div>
+
+      <!-- TRANSITION 1 -->
+      <div class="transition-container-1">
+        <svg class="arrow-svg-1" width="35" height="24" viewBox="0 0 35 24" fill="none">
+          <path d="M1 12H31M31 12L21 2M31 12L21 22" stroke="#0d5392" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="decompose-text">decompose each original puzzle into 4–5 smaller puzzles</div>
+      </div>
+
+      <!-- COLUMN 2: Constructed Step-by-Step Puzzles -->
+      <div class="column col-middle">
+        
+        <!-- Top Box -->
+        <div class="col-middle-top">
+          <div class="column-header">Constructed Step-by-Step Puzzles</div>
+          <div class="col-middle-content">
+            
+            <!-- Puzzle source box -->
+            <div class="puzzle-source-box">
+              <div class="puzzle-box-title">One complex Rosetta Stone puzzle</div>
+              <table class="table-mockup">
+                <tr><td></td><td></td><td></td></tr>
+                <tr><td></td><td></td><td></td></tr>
+                <tr><td></td><td></td><td></td></tr>
+                <tr><td></td><td></td><td></td></tr>
+                <tr><td></td><td></td><td></td></tr>
+              </table>
+              <div class="puzzle-box-footer">(10–15 sentence pairs)</div>
+            </div>
+
+            <!-- Funnel Graphic -->
+            <div class="funnel-container">
+              <svg width="72" height="110" viewBox="0 0 72 110" fill="none">
+                <path d="M6 5L48 30V80L6 105Z" fill="#e0f2fe" stroke="#007079" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M3 55H56" stroke="#007079" stroke-width="4" stroke-linecap="round"/>
+                <path d="M56 49L67 55L56 61V49Z" fill="#007079"/>
+                <path d="M48 30C58 20 62 15 62 15" stroke="#007079" stroke-width="1.5" stroke-dasharray="3 3"/>
+                <path d="M48 55H62" stroke="#007079" stroke-width="1.5" stroke-dasharray="3 3"/>
+                <path d="M48 80C58 90 62 95 62 95" stroke="#007079" stroke-width="1.5" stroke-dasharray="3 3"/>
+              </svg>
+            </div>
+
+            <!-- Puzzle target stack -->
+            <div class="puzzle-target-stack">
+              <!-- Row 1 -->
+              <div class="target-puzzle-row">
+                <div class="target-puzzle-box">
+                  <table class="table-mockup" style="margin: 0;">
+                    <tr><td></td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td></td></tr>
+                  </table>
+                </div>
+                <div class="target-puzzle-text">Puzzle 1<span>(rule A)</span></div>
+              </div>
+              
+              <!-- Row 2 -->
+              <div class="target-puzzle-row">
+                <div class="target-puzzle-box">
+                  <table class="table-mockup" style="margin: 0;">
+                    <tr><td></td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td></td></tr>
+                  </table>
+                </div>
+                <div class="target-puzzle-text">Puzzle 2<span>(rule B)</span></div>
+              </div>
+
+              <!-- Dots -->
+              <div class="vertical-dots-mini">&bull;<br>&bull;</div>
+
+              <!-- Row 3 -->
+              <div class="target-puzzle-row">
+                <div class="target-puzzle-box">
+                  <table class="table-mockup" style="margin: 0;">
+                    <tr><td></td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td></td></tr>
+                  </table>
+                </div>
+                <div class="target-puzzle-text">Puzzle 4–5<span>(rule D/E)</span></div>
+              </div>
+            </div>
+
+            <!-- Dashed Training Sentences -->
+            <div class="handcrafted-box">
+              <div class="handcrafted-title">Handcrafted new training sentences</div>
+              <div class="handcrafted-body">~5–6 sentences per rule</div>
+            </div>
+
+          </div>
+
+          <!-- Teal Badges Section -->
+          <div class="middle-badges-row">
+            <div class="middle-badge-item">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+              </svg>
+              One rule at a time
+            </div>
+            <div class="middle-badge-item">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+              </svg>
+              Only one possible solution
+            </div>
+            <div class="middle-badge-item">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M12 3v1M12 20v1M4 12H3M21 12h-1M18.364 5.636l-.707.707M6.343 17.657l-.707.707M18.364 18.364l-.707-.707M6.343 6.343l-.707-.707"/>
+              </svg>
+              Disambiguated / novel sentences
+            </div>
+          </div>
+        </div>
+
+        <!-- Connection Branch Line -->
+        <div class="flow-connector-wrapper">
+          <svg class="flow-connector-svg" viewBox="0 0 635 32" preserveAspectRatio="none">
+            <path d="M317.5 0V16H25V32M317.5 16H115V32M317.5 16H422.5V32M317.5 16H610V32" stroke="#007079" stroke-width="2" fill="none"/>
+          </svg>
+        </div>
+
+        <!-- 4 Cards Row -->
+        <div class="cards-outer-container">
+          
+          <!-- Card 1 -->
+          <div class="step-card card-blue">
+            <div class="step-card-header">
+              <div class="step-number-badge">1</div>
+              <div class="step-card-title">1. Lexical semantics + word order</div>
+            </div>
+            <div class="step-card-body">
+              <ul class="step-card-bullets">
+                <li>Build vocabulary</li>
+                <li>Basic syntax / SVO</li>
+                <li>Simple sentences; minimal variation in tense/person</li>
+              </ul>
+              <div class="card-footer-badge">40 puzzles</div>
+            </div>
+          </div>
+
+          <!-- Blue Arrow -->
+          <svg class="card-flow-arrow" width="14" height="24" viewBox="0 0 14 24" fill="none">
+            <path d="M1 22L11 12L1 2" stroke="#1169c2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+
+          <!-- Card 2 -->
+          <div class="step-card card-teal">
+            <div class="step-card-header">
+              <div class="step-number-badge">2</div>
+              <div class="step-card-title">2. Phonology</div>
+            </div>
+            <div class="step-card-body">
+              <ul class="step-card-bullets">
+                <li>Vowel harmony</li>
+                <li>Tone changes</li>
+                <li>Allomorphy</li>
+                <li>Base &harr; derived forms</li>
+              </ul>
+              <div class="card-footer-badge">9 puzzles</div>
+            </div>
+          </div>
+
+          <!-- Teal Arrow -->
+          <svg class="card-flow-arrow" width="14" height="24" viewBox="0 0 14 24" fill="none">
+            <path d="M1 22L11 12L1 2" stroke="#008e90" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+
+          <!-- Card 3 -->
+          <div class="step-card card-orange">
+            <div class="step-card-header">
+              <div class="step-number-badge">3</div>
+              <div class="step-card-title">3. Morpho-syntax</div>
+            </div>
+            <div class="step-card-body">
+              <ul class="step-card-bullets">
+                <li>Person</li>
+                <li>Number</li>
+                <li>Gender</li>
+                <li>Agreement</li>
+                <li>Tense</li>
+              </ul>
+              <div class="card-dashed-alert">Each puzzle focuses on one rule or closely related rules</div>
+              <div class="card-footer-badge">93 puzzles</div>
+            </div>
+          </div>
+
+          <!-- Orange Arrow -->
+          <svg class="card-flow-arrow" width="14" height="24" viewBox="0 0 14 24" fill="none">
+            <path d="M1 22L11 12L1 2" stroke="#d97706" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+
+          <!-- Card 4 -->
+          <div class="step-card card-purple">
+            <div class="step-card-header">
+              <div class="step-number-badge">4</div>
+              <div class="step-card-title">4. Syntax</div>
+            </div>
+            <div class="step-card-body">
+              <ul class="step-card-bullets">
+                <li>Negation</li>
+                <li>Questions</li>
+                <li>Clauses</li>
+                <li>Combine previous knowledge</li>
+              </ul>
+              <div class="card-footer-badge">26 puzzles</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Scale Box -->
+        <div class="scale-box-container">
+          <svg width="28" height="24" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v18M6 21h12M3 7l3-2 3 2M6 5v8M15 9l3-2 3 2M18 7v6M3 13h6s-1 3-3 3-3-3-3-3zm12 2h6s-1 3-3 3-3-3-3-3z"/>
+          </svg>
+          <div class="scale-text">Equivalent linguistic difficulty to original puzzles,<br>but reduced complexity and less rule interference.</div>
+        </div>
+
+      </div>
+
+      <!-- TRANSITION 2 -->
+      <div class="transition-container-2">
+        <svg width="24" height="28" viewBox="0 0 24 28" fill="none">
+          <path d="M2 14H20M20 14L10 4M20 14L10 24" stroke="#463d7e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- COLUMN 3: Multi-round LLM Reasoning -->
+      <div class="column col-right">
+        <div class="column-header">Multi-round LLM reasoning</div>
+        <div class="col-right-content">
+          
+          <!-- Chat mockup space -->
+          <div class="chat-container">
+            
+            <!-- Bot Bubble 1 -->
+            <div class="chat-row">
+              <div class="avatar-circle avatar-bot">
+                <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 2a5 5 0 0 1 5 5v2h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1V7a5 5 0 0 1 5-5zm0 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm3-6a3 3 0 0 0-6 0v2h6V7z"/>
+                </svg>
+              </div>
+              <div class="chat-bubble bubble-bot">Here is a puzzle with example sentence pairs.</div>
+            </div>
+
+            <!-- User Bubble 1 -->
+            <div class="chat-row user-row">
+              <div class="chat-bubble bubble-user">What is the rule?</div>
+              <div class="avatar-circle avatar-user">
+                <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Bot Bubble 2 -->
+            <div class="chat-row">
+              <div class="avatar-circle avatar-bot">
+                <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 2a5 5 0 0 1 5 5v2h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1V7a5 5 0 0 1 5-5zm0 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm3-6a3 3 0 0 0-6 0v2h6V7z"/>
+                </svg>
+              </div>
+              <div class="chat-bubble bubble-bot">The rule is vowel harmony.</div>
+            </div>
+
+            <!-- User Bubble 2 -->
+            <div class="chat-row user-row">
+              <div class="chat-bubble bubble-user">Great. Next puzzle, please.</div>
+              <div class="avatar-circle avatar-user">
+                <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                </svg>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="vertical-dots-chat">&bull;<br>&bull;<br>&bull;</div>
+
+          <div class="divider-dotted"></div>
+
+          <!-- Feature Row 1 -->
+          <div class="feature-row">
+            <div class="feature-icon-wrapper">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+            </div>
+            <div class="feature-text">LLM learns linguistic rules incrementally across rounds</div>
+          </div>
+
+          <!-- Feature Row 2 -->
+          <div class="feature-row">
+            <div class="feature-icon-wrapper">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </div>
+            <div class="feature-text">Enables detailed analysis of strengths / weaknesses on unseen low-resource languages</div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Capsule Banner -->
+    <div class="footer-capsule">
+      <div class="footer-db-icon">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2C6.48 2 2 4.02 2 6.5s4.48 4.5 10 4.5 10-2.02 10-4.5S17.52 2 12 2zm0 18c-5.52 0-10-2.02-10-4.5V18c0 2.48 4.48 4.5 10 4.5s10-2.02 10-4.5v-2.5c0 2.48-4.48 4.5-10 4.5zm0-6c-5.52 0-10-2.02-10-4.5v2.5c0 2.48 4.48 4.5 10 4.5s10-2.02 10-4.5v-2.5c0 2.48-4.48 4.5-10 4.5zm0-6c-5.52 0-10-2.02-10-4.5v2.5c0 2.48 4.48 4.5 10 4.5s10-2.02 10-4.5V8c0-2.48-4.48-4.5-10-4.5z"/>
+        </svg>
+      </div>
+      <div class="footer-text">
+        Constructed dataset: <strong>168 puzzles</strong> &nbsp;|&nbsp; <strong>1058 training sentences</strong> &nbsp;|&nbsp; <strong>379 test sentences</strong>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

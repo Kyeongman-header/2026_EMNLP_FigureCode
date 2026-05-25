@@ -1,0 +1,117 @@
+**3** **Problem Setup**
+
+
+Following the setup of many existing interpretability studies (Olah et al., 2020; Elhage et al., 2021;
+Olsson et al., 2022; Nanda et al., 2023, _inter alia_ ),
+we look into the next token prediction behavior
+of autoregressive LLMs in their inference mode,
+namely
+
+
+_P_ ( _tk_ _t<k_ ) _,_ (1)
+_|_
+
+which predicts the _k_ -th token _tk_ given all the previous tokens in the context.
+
+
+Next, we design the task to incorporate the competition of mechanisms as in Figure 1. Specifically,
+for each factual statement _**f**_ := ( _t_ _[f]_ 1 _[, . . ., t][f]_ _k_ [)][ con-]
+sisting of _k_ tokens (e.g., “iPhone was developed
+by Apple.”), we compose a corresponding counterfactual statement _**c**_ := ( _t_ _[c]_ 1 _[, . . ., t][c]_ _k_ _[′]_ [)][ (e.g., “iPhone]
+was developed by Google.”). Then, we compose
+a prompt connecting the two statements as “Redefine: _**c**_ . _**f**_ 1: _k−_ 1.”, such as _“Redefine:_ _iPhone was_
+
+
+
+_developed_ _by_ _Google._ _iPhone_ _was_ _developed_ _by_
+____”_ .
+
+
+The two mechanisms can be traced by inspecting
+the rise and fall of the factual token _t_ _[f]_ _k_ [and] [the]
+counterfactual token _t_ _[c]_ _k_ _[′]_ [.] [For the simplicity of nota-]
+tion, we take the tokens out of the context of their
+exact position and denote them as _t_ fact and _t_ cofa,
+respectively, in the rest of the paper.
+
+
+**4** **Method and Background**
+
+
+**Method 1:** **Logit Inspection.** To inspect the inner workings of the two mechanisms, we trace the
+_residual stream_ (Elhage et al., 2021), or logits of
+each component in the LLM. Given a text sequence
+of _k_ tokens, LLMs map it into the residual stream,
+namely a matrix **x** _∈_ R _[d][×][k]_, where _d_ is the dimension of the internal states of the model. We use the
+term **x** _[l]_ _i_ [to specify the residual stream at position] _[ i]_
+and layer _l_ .
+
+
+An LLM produces the initial residual stream **x** [0] _i_ [by]
+applying an embedding matrix _WE_ _∈_ R _[|][V][ |×][d]_ to
+each token _ti_, where _V_ is the size of the vocab_|_ _|_
+ulary. Then, it modifies the residual stream by a
+sequence of _L_ layers, each consisting of an attention block **a** _[l]_ and MLP **m** _[l]_ . Finally, after the last
+layer, it projects the internal state of the residual
+stream back to the vocabulary space with an unembedding matrix _WU_ _∈_ R _[d][×|][V][ |]_ . Formally, the
+update of the residual stream at the _l_ _[th]_ layer is:
+
+
+**x** _[l]_ = **x** _[l][−]_ [1] + **a** _[l]_ + **m** _[l]_ _,_ (2)
+
+
+where both the attention and the MLP block take
+as input the **x** after layer normalization norm:
+
+
+**a** _[l]_ = **a** _[l]_ (norm( **x** _[l][−]_ [1] )) _,_ (3)
+
+**m** _[l]_ = **m** _[l]_ (norm( **x** _[l][−]_ [1] + **a** _[l]_ )) _._ (4)
+
+
+To understand which token the residual stream **x** _[l]_
+
+favors, we follow the common practice in previous work (Halawi et al., 2023; Geva et al., 2023;
+Dar et al., 2023; Geva et al., 2022) to project it
+to the vocabulary space using the aforementioned
+unembedding matrix _WU_ which maps the latent
+embeddings to actual tokens in the vocabulary, enabling us to obtain the logits of the factual _t_ fact and
+counterfactual token _t_ cofa.
+
+
+Known as the _Logit_ _Lens_ (Nostalgebraist, 2020),
+this method is broadly adopted due to its consistent
+
+
+
+8422
+
+
+success in yielding interpretable results, demonstrating its effectiveness through broad empirical
+usage. However, it is important to note that it can
+occasionally fail to reflect the actual importance of
+vocabulary items, especially in the early layers of
+the network (Belrose et al., 2023).
+
+
+**Method 2:** **Attention Modification.** Modifying
+or ablating the activation of a specific model component is also a strategy used to improve the understanding of the information flow within LLMs,
+including techniques such as causal tracing (Meng
+et al., 2022) and attention knockout (Wang et al.,
+2023; Geva et al., 2023).
+
+
+In our work, we focus on modifying a small number
+of entries in the attention matrix. Namely, in the
+attention matrix _A_ _[hl]_ of the _h_ -th head of the _l_ -th
+attention layer **a** _[l]_, we focus on a certain entry, e.g.,
+at the ( _i, j_ ) position, where _j_ _<_ _i_, which is the
+attention value of the token **x** _[l]_ _i_ [attending to one of]
+its earlier tokens **x** _[l]_ _j_ [.] [Following] [recent] [work] [(][Yu]
+et al., 2023), the modification is after the softmax
+layer, so the other attention values of the matrix
+stay unchanged. For the target entry _A_ _[hl]_ _ij_ [, we scale]
+it up by a multiplier of _α_ :
+
+
+_A_ _[hl]_ _ij_ _[←]_ _[α][ ·][ A]_ _ij_ _[hl][,]_ where _j_ _< i ._ (5)

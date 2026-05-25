@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AIUTA System Architecture</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f9f9f9;
+        }
+
+        .figure-container {
+            width: 1200px; /* Overall figure width */
+            height: 750px; /* Overall figure height */
+            display: grid;
+            grid-template-columns: 0.35fr 0.65fr; /* Left (Embodied) and Right (AIUTA) panes */
+            gap: 20px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .left-pane, .right-pane {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 15px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .left-pane {
+            gap: 20px;
+            justify-content: space-between;
+        }
+
+        .right-pane {
+            background-color: #e0f2f7; /* Light blue for AIUTA container */
+            border: 2px solid #007bff;
+            border-radius: 10px;
+            padding: 20px;
+            gap: 15px;
+            position: relative;
+        }
+
+        .node-box {
+            background-color: #fff;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            padding: 8px 12px;
+            text-align: center;
+            font-size: 0.85em;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 30px;
+        }
+
+        .human-block {
+            background-color: #d4edda;
+            border: 2px solid #28a745;
+            border-radius: 10px;
+            padding: 15px 20px;
+            font-weight: bold;
+            font-size: 1em;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        .robot-agent-card {
+            background-color: #f8d7da;
+            border: 2px solid #dc3545;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.95em;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            position: absolute;
+            top: 200px; /* Adjusted position */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 5;
+        }
+
+        .agent-tools {
+            display: flex;
+            justify-content: space-around;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        .tool-item {
+            background-color: #fff;
+            border: 1px solid #dc3545;
+            border-radius: 5px;
+            padding: 5px 8px;
+            font-size: 0.8em;
+            flex-grow: 1;
+        }
+
+        .snowflake-badge {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background-color: #007bff;
+            color: white;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7em;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .observation-box {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            height: 120px;
+            background-color: #f0f0f0;
+            border: 1px solid #aaa;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8em;
+            color: #555;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .room-visual {
+            width: 100%;
+            height: 80%;
+            background: linear-gradient(to bottom, #c0e0ff, #80b0e0);
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .room-visual::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 30%;
+            background-color: #a0a0a0;
+            border-top: 1px solid #888;
+        }
+
+        .room-visual::after {
+            content: '3D Environment';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.9em;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .observation-label {
+            padding: 5px;
+            font-weight: bold;
+            color: #333;
+            background-color: #e0e0e0;
+            width: 100%;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .badge {
+            background-color: #007bff;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7em;
+            font-weight: bold;
+            position: absolute;
+            z-index: 20;
+        }
+
+        .side-flow-text {
+            font-size: 0.75em;
+            font-weight: bold;
+            color: #333;
+            position: absolute;
+            z-index: 15;
+            white-space: nowrap;
+        }
+
+        .target-facts-box {
+            background-color: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 8px;
+            padding: 10px 15px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9em;
+            width: 90%;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .self-questioner-box {
+            background-color: #e9ecef;
+            border: 1px solid #6c757d;
+            border-radius: 8px;
+            padding: 15px;
+            width: 95%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            margin-top: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .self-questioner-box h4 {
+            margin: 0 0 10px 0;
+            font-size: 0.9em;
+            color: #333;
+            text-align: center;
+        }
+
+        .vlm-llm-loop {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            position: relative;
+            padding: 10px 0;
+        }
+
+        .vlm-llm-loop .node-box {
+            width: 100px;
+            height: 40px;
+        }
+
+        .bullet-list {
+            list-style: none;
+            padding: 0;
+            margin: 10px 0 0 0;
+            font-size: 0.75em;
+            text-align: left;
+            color: #555;
+        }
+
+        .bullet-list li {
+            margin-bottom: 3px;
+            position: relative;
+            padding-left: 15px;
+        }
+
+        .bullet-list li::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: #6c757d;
+        }
+
+        .interaction-trigger-box {
+            background-color: #d1ecf1;
+            border: 1px solid #17a2b8;
+            border-radius: 8px;
+            padding: 15px;
+            width: 95%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            margin-top: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .interaction-trigger-box h4 {
+            margin: 0 0 10px 0;
+            font-size: 0.9em;
+            color: #333;
+            text-align: center;
+        }
+
+        .llm-trigger-node {
+            background-color: #fff;
+            border: 1px solid #17a2b8;
+            border-radius: 5px;
+            padding: 8px 12px;
+            text-align: center;
+            font-size: 0.85em;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            width: 120px;
+            margin: 0 auto;
+        }
+
+        .branches {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 10px;
+            font-size: 0.75em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .branch-line {
+            text-align: center;
+            width: 45%;
+        }
+
+        .s-refined {
+            background-color: #fff;
+            border: 1px solid #6c757d;
+            border-radius: 5px;
+            padding: 5px 8px;
+            font-size: 0.75em;
+            text-align: center;
+            width: fit-content;
+            margin: 0 auto;
+        }
+
+        .svg-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Specific positioning for badges and side texts */
+        .badge-1 { top: 100px; left: 150px; }
+        .badge-2 { top: 280px; left: 400px; }
+        .badge-3 { top: 350px; left: 150px; }
+        .badge-4 { top: 500px; left: 600px; }
+        .badge-5 { top: 600px; left: 400px; }
+        .badge-6 { top: 680px; left: 400px; }
+        .badge-7 { top: 600px; left: 800px; }
+        .badge-8 { top: 200px; left: 800px; }
+
+        .text-initial-facts { top: 100px; left: 200px; }
+        .text-observation { top: 350px; left: 200px; }
+        .text-s-refined { top: 500px; left: 700px; }
+        .text-response { top: 600px; left: 450px; }
+        .text-question { top: 600px; left: 700px; }
+        .text-updates { top: 200px; left: 700px; }
+        .text-action { top: 680px; left: 450px; }
+
+        .initial-facts-group {
+            position: absolute;
+            top: 100px;
+            left: 200px;
+            font-size: 0.8em;
+            font-weight: bold;
+            color: #333;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <div class="left-pane">
+            <div class="human-block" style="width: 150px;">Human User</div>
+
+            <div class="robot-agent-card">
+                Robot Agent
+                <div class="snowflake-badge">0-shot</div>
+                <div class="agent-tools">
+                    <div class="tool-item">Object Detector</div>
+                    <div class="tool-item">Navigation Policy &pi;</div>
+                </div>
+            </div>
+
+            <div class="observation-box">
+                <div class="room-visual"></div>
+                <div class="observation-label">Observation O<sub>t</sub></div>
+            </div>
+        </div>
+
+        <div class="right-pane">
+            <div class="target-facts-box" style="position: absolute; top: 20px; left: 50%; transform: translateX(-50%); width: 80%;">
+                Target Object Facts F<sub>t</sub>
+            </div>
+
+            <div class="self-questioner-box" style="position: absolute; top: 150px; left: 50%; transform: translateX(-50%);">
+                <h4>Self-Questioner</h4>
+                <div class="vlm-llm-loop">
+                    <div class="node-box">VLM</div>
+                    <div class="node-box">LLM</div>
+                </div>
+                <ul class="bullet-list">
+                    <li>VLM perception uncertainty estimation</li>
+                    <li>Entropy-based VQA verification</li>
+                    <li>Attribute extraction & refinement</li>
+                </ul>
+            </div>
+
+            <div class="interaction-trigger-box" style="position: absolute; top: 450px; left: 50%; transform: translateX(-50%);">
+                <h4>Interaction Trigger</h4>
+                <div class="s-refined">S<sub>refined</sub></div>
+                <div class="llm-trigger-node">LLM</div>
+                <div class="branches">
+                    <div class="branch-line">1. Question generator</div>
+                    <div class="branch-line">2. Alignment score s</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Badges -->
+        <div class="badge badge-1" style="top: 100px; left: 150px;">1</div>
+        <div class="badge badge-2" style="top: 280px; left: 400px;">2</div>
+        <div class="badge badge-3" style="top: 350px; left: 150px;">3</div>
+        <div class="badge badge-4" style="top: 500px; left: 600px;">4</div>
+        <div class="badge badge-5" style="top: 600px; left: 400px; background-color: #28a745;">5</div>
+        <div class="badge badge-6" style="top: 680px; left: 400px;">6</div>
+        <div class="badge badge-7" style="top: 600px; left: 800px; background-color: #dc3545;">7</div>
+        <div class="badge badge-8" style="top: 200px; left: 800px; background-color: #28a745;">8</div>
+
+        <!-- Side Flow Texts -->
+        <div class="side-flow-text text-initial-facts" style="top: 100px; left: 200px;">Initial facts I</div>
+        <div class="side-flow-text text-observation" style="top: 350px; left: 200px;">Observation O<sub>t</sub></div>
+        <div class="side-flow-text text-s-refined" style="top: 500px; left: 700px;">S<sub>refined</sub></div>
+        <div class="side-flow-text text-response" style="top: 600px; left: 450px; color: #28a745;">Response r<sub>u→a</sub></div>
+        <div class="side-flow-text text-question" style="top: 600px; left: 700px; color: #dc3545;">Question q<sub>a→u</sub></div>
+        <div class="side-flow-text text-updates" style="top: 200px; left: 700px; color: #28a745;">Updates</div>
+        <div class="side-flow-text text-action" style="top: 680px; left: 450px;">{Ask, Stop, Continue}</div>
+
+        <div class="initial-facts-group" style="top: 120px; left: 200px;">"Find the picture"</div>
+
+        <svg class="svg-layer">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+                </marker>
+                <marker id="arrowhead-green" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#28a745" />
+                </marker>
+                <marker id="arrowhead-red" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#dc3545" />
+                </marker>
+                <marker id="diamond-head" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto">
+                    <path d="M0,5 L5,0 L10,5 L5,10 Z" fill="#333" />
+                </marker>
+            </defs>
+
+            <!-- Projection lines from Robot Agent to AIUTA container -->
+            <line x1="35%" y1="200" x2="35%" y2="10" stroke="#007bff" stroke-dasharray="5,5" stroke-width="1.5"/>
+            <line x1="35%" y1="200" x2="35%" y2="740" stroke="#007bff" stroke-dasharray="5,5" stroke-width="1.5"/>
+            <line x1="35%" y1="10" x2="65%" y2="10" stroke="#007bff" stroke-dasharray="5,5" stroke-width="1.5"/>
+            <line x1="35%" y1="740" x2="65%" y2="740" stroke="#007bff" stroke-dasharray="5,5" stroke-width="1.5"/>
+            <line x1="65%" y1="10" x2="65%" y2="740" stroke="#007bff" stroke-dasharray="5,5" stroke-width="1.5"/>
+
+            <!-- 1. Human to Robot Agent (Initial Instruction) -->
+            <path d="M180 80 C 180 150, 250 180, 250 200" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+
+            <!-- 2. Observation to Object Detector -->
+            <line x1="180" y1="630" x2="180" y2="330" stroke="#ff7f00" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- 3. Object Detector to Navigation Policy -->
+            <line x1="130" y1="330" x2="130" y2="370" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- 4. Observation to Self-Questioner (O_t) -->
+            <path d="M250 630 C 300 630, 350 550, 400 500 L 400 400 L 450 400" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+
+            <!-- 5. Initial Facts I to Target Object Facts F_t -->
+            <path d="M250 120 C 300 120, 350 80, 400 80 L 450 80" stroke="#333" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+
+            <!-- 6. Target Object Facts F_t to Self-Questioner -->
+            <line x1="600" y1="120" x2="600" y2="150" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- 7. Target Object Facts F_t to Interaction Trigger -->
+            <line x1="600" y1="120" x2="600" y2="450" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- 8. Self-Questioner VLM-LLM loop -->
+            <path d="M500 320 C 500 290, 550 290, 550 320" stroke="#333" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)" />
+            <path d="M550 320 C 550 350, 500 350, 500 320" stroke="#333" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)" />
+
+            <!-- 9. Self-Questioner to Interaction Trigger (S_refined) -->
+            <line x1="600" y1="400" x2="600" y2="450" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- 10. Interaction Trigger LLM to Question Generator branch -->
+            <line x1="600" y1="550" x2="520" y2="580" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)" />
+
+            <!-- 11. Interaction Trigger LLM to Alignment Score branch -->
+            <line x1="600" y1="550" x2="680" y2="580" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead)" />
+
+            <!-- 12. Interaction Trigger to Human (Question q_a->u) -->
+            <path d="M700 600 C 750 600, 800 500, 800 100" stroke="#dc3545" stroke-width="2" stroke-dasharray="5,5" fill="none" marker-end="url(#arrowhead-red)" />
+
+            <!-- 13. Human to Interaction Trigger (Response r_u->a) -->
+            <path d="M250 100 C 250 500, 300 600, 400 600" stroke="#28a745" stroke-width="2" stroke-dasharray="5,5" fill="none" marker-end="url(#arrowhead-green)" />
+
+            <!-- 14. Interaction Trigger to Target Object Facts (Updates) -->
+            <path d="M700 600 C 750 600, 800 500, 800 120" stroke="#28a745" stroke-width="2" stroke-dasharray="5,5" fill="none" marker-end="url(#arrowhead-green)" />
+
+            <!-- 15. Interaction Trigger to Navigation Policy (Action) -->
+            <path d="M600 680 C 550 680, 450 680, 300 680 L 200 680 L 200 400" stroke="#333" stroke-width="2" fill="none" marker-end="url(#diamond-head)" />
+
+            <!-- 16. Navigation Policy to Observation (Action Loop) -->
+            <path d="M230 400 C 230 500, 230 600, 200 630" stroke="#ff7f00" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+        </svg>
+    </div>
+</body>
+</html>

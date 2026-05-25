@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QA System Archetypes & Dataset Construction</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&family=Arial:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .diagram-container {
+            width: 1000px;
+            height: 900px;
+            background: #ffffff;
+            border: 1px solid #ccc;
+            border-radius: 12px;
+            padding: 24px;
+            display: grid;
+            grid-template-rows: 300px 500px;
+            grid-template-columns: 1000px;
+            gap: 40px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        .archetypes-row {
+            grid-row: 1;
+            display: grid;
+            grid-template-columns: repeat(3, 320px);
+            gap: 24px;
+        }
+        .archetype-column {
+            background: linear-gradient(to bottom, #f8f9fa, #e9ecef);
+            border-radius: 10px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+            box-shadow: 2px 2px 8px rgba(0,0,0,0.08);
+        }
+        .archetype-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+            font-family: 'Arial', sans-serif;
+        }
+        .component-box {
+            width: 280px;
+            height: 48px;
+            border: 1px solid #333;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+            z-index: 2;
+        }
+        .component-q { background-color: #e1bee7; }
+        .component-retriever { background-color: #2196f3; border-color: #0d47a1; color: white; }
+        .component-generator { background-color: #ff9800; border-color: #e65100; color: white; }
+        .component-reader { background-color: #4caf50; border-color: #2e7d32; color: white; }
+        .data-context-retrieved { background-color: #bbdefb; }
+        .data-context-generated { background-color: #ffe0b2; }
+        .data-answer { background-color: #ffcdd2; }
+        .icon {
+            width: 20px;
+            height: 20px;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+        .pipeline-row {
+            grid-row: 2;
+            display: flex;
+            flex-direction: row;
+            gap: 24px;
+        }
+        .pipeline-step {
+            flex: 1;
+            border-radius: 10px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            box-shadow: 1px 1px 6px rgba(0,0,0,0.05);
+        }
+        .step-1 { background-color: #e3f2fd; }
+        .step-2 { background-color: #fff8e1; }
+        .step-3 { background-color: #f3e5f5; }
+        .step-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            margin-bottom: 8px;
+            font-family: 'Arial', sans-serif;
+        }
+        .pipeline-component {
+            width: 280px;
+            height: 64px;
+            border: 1px solid #555;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 14px;
+            font-weight: bold;
+            margin: 0 auto;
+            box-shadow: 1px 1px 3px rgba(0,0,0,0.05);
+        }
+        .filter-criteria {
+            border: 2px solid #d32f2f;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #d32f2f;
+            text-align: center;
+            background: #fff;
+            margin-top: 8px;
+        }
+        .dataset-quintet {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .quintet-item {
+            border: 1px solid #666;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 12px;
+            background: #fff;
+        }
+        .comparison-module {
+            width: 280px;
+            height: 80px;
+            border: 2px dashed #9c27b0;
+            border-radius: 8px;
+            background-color: #fce4ec;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            position: relative;
+            margin-top: 12px;
+            z-index: 2;
+        }
+        .comparison-answer {
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 12px;
+            font-style: italic;
+            background: #ffcdd2;
+        }
+        svg.flow-arrows {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .math { font-style: italic; }
+    </style>
+</head>
+<body>
+    <div class="diagram-container">
+        <svg class="flow-arrows" id="archetype-arrows"></svg>
+        <svg class="flow-arrows" id="pipeline-arrows"></svg>
+
+        <div class="archetypes-row">
+            <div class="archetype-column">
+                <div class="archetype-title">(a) Retrieval-Augmented</div>
+                <div class="component-box component-q">q</div>
+                <div class="component-box component-retriever">
+                    <svg class="icon" viewBox="0 0 24 24"><path fill="white" d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                    γ (Retriever)
+                </div>
+                <div class="component-box data-context-retrieved">D<sub>k</sub><sup>γ</sup></div>
+                <div class="component-box component-reader">
+                    <svg class="icon" viewBox="0 0 24 24"><path fill="white" d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                    φ (Reader)
+                </div>
+                <div class="component-box data-answer">a<sub>φ</sub><sup>γ</sup></div>
+            </div>
+
+            <div class="archetype-column">
+                <div class="archetype-title">(b) Generation-Augmented</div>
+                <div class="component-box component-q">q</div>
+                <div class="component-box component-generator">
+                    <svg class="icon" viewBox="0 0 24 24"><path fill="white" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg>
+                    ϱ (Generator)
+                </div>
+                <div class="component-box data-context-generated">D<sub>k</sub><sup>ϱ</sup></div>
+                <div class="component-box component-reader">
+                    <svg class="icon" viewBox="0 0 24 24"><path fill="white" d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                    φ (Reader)
+                </div>
+                <div class="component-box data-answer">a<sub>φ</sub><sup>ϱ</sup></div>
+            </div>
+
+            <div class="archetype-column">
+                <div class="archetype-title">(c) Hybrid Approach</div>
+                <div class="component-box component-q">q</div>
+                <div style="display: flex; gap: 12px; width: 280px;">
+                    <div class="component-box component-retriever" style="width: 134px;">
+                        <svg class="icon" viewBox="0 0 24 24"><path fill="white" d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                        γ
+                    </div>
+                    <div class="component-box component-generator" style="width: 134px;">
+                        <svg class="icon" viewBox="0 0 24 24"><path fill="white" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg>
+                        ϱ
+                    </div>
+                </div>
+                <div style="display: flex; gap: 12px; width: 280px;">
+                    <div class="component-box data-context-retrieved" style="width: 134px;">D<sub>k</sub><sup>γ</sup></div>
+                    <div class="component-box data-context-generated" style="width: 134px;">D<sub>k</sub><sup>ϱ</sup></div>
+                </div>
+                <div class="component-box component-reader">φ (Reader)</div>
+                <div class="component-box data-answer">a<sub>φ</sub></div>
+                <div class="comparison-module">
+                    <div class="comparison-answer">a<sub>φ</sub><sup>γ</sup></div>
+                    <div class="comparison-answer">a<sub>φ</sub></div>
+                    <div class="comparison-answer">a<sub>φ</sub><sup>ϱ</sup></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pipeline-row">
+            <div class="pipeline-step step-1">
+                <div class="step-title">Step 1. Context Preparation</div>
+                <div class="pipeline-component component-q">q</div>
+                <div style="display: flex; gap: 16px; justify-content: center;">
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
+                        <div class="pipeline-component component-retriever">γ (Contriever)</div>
+                        <div class="pipeline-component" style="background-color: #e8f5e9;">Corpus C</div>
+                        <div class="pipeline-component data-context-retrieved">d<sub>1</sub><sup>γ</sup></div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
+                        <div class="pipeline-component component-generator">ϱ (GPT-4/LLM)</div>
+                        <div class="pipeline-component" style="background-color: #fff3e0;">Prompt</div>
+                        <div class="pipeline-component data-context-generated">d<sub>1</sub><sup>ϱ</sup></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pipeline-step step-2">
+                <div class="step-title">Step 2. Sample Filtering for Traceability</div>
+                <div style="display: flex; gap: 16px; justify-content: center;">
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
+                        <div class="pipeline-component data-context-retrieved">d<sub>1</sub><sup>γ</sup></div>
+                        <div class="pipeline-component component-reader">φ</div>
+                        <div class="pipeline-component data-answer">a<sub>φ</sub><sup>γ</sup></div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
+                        <div class="pipeline-component data-context-generated">d<sub>1</sub><sup>ϱ</sup></div>
+                        <div class="pipeline-component component-reader">φ</div>
+                        <div class="pipeline-component data-answer">a<sub>φ</sub><sup>ϱ</sup></div>
+                    </div>
+                </div>
+                <div class="filter-criteria">Traceability: a<sub>φ</sub><sup>γ</sup> ∈ d<sub>1</sub><sup>γ</sup> , a<sub>φ</sub><sup>ϱ</sup> ∈ d<sub>1</sub><sup>ϱ</sup></div>
+            </div>
+
+            <div class="pipeline-step step-3">
+                <div class="step-title">Step 3. Building Dataset for Exclusivity</div>
+                <div class="pipeline-component component-q">q</div>
+                <div class="dataset-quintet">
+                    <div class="quintet-item">q</div>
+                    <div class="quintet-item">d<sub>1</sub><sup>γ</sup></div>
+                    <div class="quintet-item">d<sub>1</sub><sup>ϱ</sup></div>
+                    <div class="quintet-item">a<sub>φ</sub><sup>γ</sup></div>
+                    <div class="quintet-item">a<sub>φ</sub><sup>ϱ</sup></div>
+                </div>
+                <div class="filter-criteria">Exclusivity: only one candidate matches golden answer</div>
+                <div style="display: flex; gap: 20px; justify-content: center; margin-top: 16px;">
+                    <div class="pipeline-component" style="background-color: #ffebee; width: 200px;">AIG subset</div>
+                    <div class="pipeline-component" style="background-color: #e8eaf6; width: 200px;">AIR subset</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function drawArchetypeArrows() {
+            const svg = document.getElementById('archetype-arrows');
+            svg.innerHTML = '';
+            const cols = document.querySelectorAll('.archetype-column');
+            const offsetX = 24, offsetY = 24;
+
+            cols.forEach((col, colIdx) => {
+                const rects = col.querySelectorAll('.component-box, .comparison-module');
+                const arrows = [];
+
+                if (colIdx === 0) {
+                    arrows.push([rects[0], rects[1], '#2196f3']);
+                    arrows.push([rects[1], rects[2], '#2196f3']);
+                    arrows.push([rects[2], rects[3], '#2196f3']);
+                    arrows.push([rects[3], rects[4], '#2196f3']);
+                } else if (colIdx === 1) {
+                    arrows.push([rects[0], rects[1], '#ff9800']);
+                    arrows.push([rects[1], rects[2], '#ff9800']);
+                    arrows.push([rects[2], rects[3], '#ff9800']);
+                    arrows.push([rects[3], rects[4], '#ff9800']);
+                } else if (colIdx === 2) {
+                    const q = rects[0];
+                    const gammaBox = rects[1].children[0];
+                    const rhoBox = rects[1].children[1];
+                    const dGamma = rects[2].children[0];
+                    const dRho = rects[2].children[1];
+                    const reader = rects[3];
+                    const answer = rects[4];
+                    const compare = rects[5];
+                    const aGamma = compare.children[0];
+                    const aPhi = compare.children[1];
+                    const aRho = compare.children[2];
+
+                    arrows.push([q, gammaBox, '#2196f3']);
+                    arrows.push([q, rhoBox, '#ff9800']);
+                    arrows.push([gammaBox, dGamma, '#2196f3']);
+                    arrows.push([rhoBox, dRho, '#ff9800']);
+                    arrows.push([dGamma, reader, '#2196f3']);
+                    arrows.push([dRho, reader, '#ff9800']);
+                    arrows.push([reader, answer, '#9c27b0']);
+                    arrows.push([answer, aPhi, '#9c27b0']);
+                    arrows.push([aPhi, aGamma, '#9c27b0', true]);
+                    arrows.push([aPhi, aRho, '#9c27b0', true]);
+                }
+
+                arrows.forEach(([startElem, endElem, color, dashed]) => {
+                    const startRect = startElem.getBoundingClientRect();
+                    const endRect = endElem.getBoundingClientRect();
+                    const containerRect = document.querySelector('.diagram-container').getBoundingClientRect();
+
+                    const x1 = startRect.left + startRect.width / 2 - containerRect.left;
+                    const y1 = startRect.top + startRect.height - containerRect.top;
+                    const x2 = endRect.left + endRect.width / 2 - containerRect.left;
+                    const y2 = endRect.top - containerRect.top;
+
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    path.setAttribute('d', `M ${x1} ${y1} C ${x1} ${y1 + 20}, ${x2} ${y2 - 20}, ${x2} ${y2}`);
+                    path.setAttribute('stroke', color);
+                    path.setAttribute('stroke-width', '2');
+                    path.setAttribute('fill', 'none');
+                    if (dashed) path.setAttribute('stroke-dasharray', '5,3');
+                    svg.appendChild(path);
+
+                    const arrowhead = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                    const angle = Math.atan2(y2 - y1, x2 - x1);
+                    const headSize = 6;
+                    const hx = x2 - headSize * Math.cos(angle);
+                    const hy = y2 - headSize * Math.sin(angle);
+                    arrowhead.setAttribute('points', `${hx},${hy} ${hx - headSize * Math.cos(angle - Math.PI/6)},${hy - headSize * Math.sin(angle - Math.PI/6)} ${hx - headSize * Math.cos(angle + Math.PI/6)},${hy - headSize * Math.sin(angle + Math.PI/6)}`);
+                    arrowhead.setAttribute('fill', color);
+                    svg.appendChild(arrowhead);
+                });
+            });
+        }
+
+        function drawPipelineArrows() {
+            const svg = document.getElementById('pipeline-arrows');
+            svg.innerHTML = '';
+            const steps = document.querySelectorAll('.pipeline-step');
+            const containerRect = document.querySelector('.diagram-container').getBoundingClientRect();
+
+            function connect(elem1, elem2, color='#555') {
+                const r1 = elem1.getBoundingClientRect();
+                const r2 = elem2.getBoundingClientRect();
+                const x1 = r1.left + r1.width / 2 - containerRect.left;
+                const y1 = r1.top + r1.height - containerRect.top;
+                const x2 = r2.left + r2.width / 2 - containerRect.left;
+                const y2 = r2.top - containerRect.top;
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', `M ${x1} ${y1} C ${x1} ${y1 + 30}, ${x2} ${y2 - 30}, ${x2} ${y2}`);
+                path.setAttribute('stroke', color);
+                path.setAttribute('stroke-width', '2');
+                path.setAttribute('fill', 'none');
+                svg.appendChild(path);
+
+                const angle = Math.atan2(y2 - y1, x2 - x1);
+                const headSize = 6;
+                const hx = x2 - headSize * Math.cos(angle);
+                const hy = y2 - headSize * Math.sin(angle);
+                const arrowhead = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                arrowhead.setAttribute('points', `${hx},${hy} ${hx - headSize * Math.cos(angle - Math.PI/6)},${hy - headSize * Math.sin(angle - Math.PI/6)} ${hx - headSize * Math.cos(angle + Math.PI/6)},${hy - headSize * Math.sin(angle + Math.PI/6)}`);
+                arrowhead.setAttribute('fill', color);
+                svg.appendChild(arrowhead);
+            }
+
+            const step1 = steps[0];
+            const step2 = steps[1];
+            const step3 = steps[2];
+
+            const q1 = step1.querySelector('.component-q');
+            const retriever = step1.querySelector('.component-retriever');
+            const corpus = step1.querySelectorAll('.pipeline-component')[2];
+            const d1g = step1.querySelectorAll('.data-context-retrieved')[0];
+            const generator = step1.querySelector('.component-generator');
+            const prompt = step1.querySelectorAll('.pipeline-component')[5];
+            const d1r = step1.querySelectorAll('.data-context-generated')[0];
+
+            connect(q1, retriever);
+            connect(retriever, corpus);
+            connect(corpus, d1g);
+            connect(q1, generator);
+            connect(generator, prompt);
+            connect(prompt, d1r);
+
+            const d1g2 = step2.querySelectorAll('.data-context-retrieved')[0];
+            const reader1 = step2.querySelectorAll('.component-reader')[0];
+            const aPhiGamma = step2.querySelectorAll('.data-answer')[0];
+            const d1r2 = step2.querySelectorAll('.data-context-generated')[0];
+            const reader2 = step2.querySelectorAll('.component-reader')[1];
+            const aPhiRho = step2.querySelectorAll('.data-answer')[1];
+
+            connect(d1g, d1g2, '#2196f3');
+            connect(d1g2, reader1, '#2196f3');
+            connect(reader1, aPhiGamma, '#2196f3');
+            connect(d1r, d1r2, '#ff9800');
+            connect(d1r2, reader2, '#ff9800');
+            connect(reader2, aPhiRho, '#ff9800');
+
+            const quintet = step3.querySelector('.dataset-quintet');
+            const filter = step3.querySelector('.filter-criteria');
+            const aig = step3.querySelectorAll('.pipeline-component')[1];
+            const air = step3.querySelectorAll('.pipeline-component')[2];
+
+            connect(aPhiGamma, quintet, '#2196f3');
+            connect(aPhiRho, quintet, '#ff9800');
+            connect(quintet, filter);
+            connect(filter, aig);
+            connect(filter, air);
+        }
+
+        window.addEventListener('load', () => {
+            drawArchetypeArrows();
+            drawPipelineArrows();
+        });
+        window.addEventListener('resize', () => {
+            drawArchetypeArrows();
+            drawPipelineArrows();
+        });
+    </script>
+</body>
+</html>

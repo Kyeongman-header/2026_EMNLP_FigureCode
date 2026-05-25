@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chain-of-Knowledge Framework</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#1f2933}
+  .figure{position:relative;width:1400px;height:760px;margin:0 auto;background:#fff;overflow:hidden}
+  .panel{position:absolute;border:1.5px solid #cfcfcf;border-radius:18px;background:#fafafa}
+  .panel-title{position:absolute;top:14px;height:30px;border-radius:15px;padding:6px 18px;font-weight:700;font-size:18px;text-align:center;color:#1d2630;background:#eef2f6;border:1px solid #cbd5df}
+  .node{position:absolute;z-index:2;border:1.4px solid #9aa9b8;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:10px;font-size:13px;line-height:1.22}
+  .card-lg{border-radius:16px;padding:12px}
+  .process{background:#f6fbff;border-color:#6ea6d8;text-align:center;font-weight:700}
+  .retrieval{background:#fff8ed;border-color:#dda852;text-align:center;font-weight:700}
+  .kb{background:#fffef5;border-color:#c7b765}
+  .dashed{border-style:dashed;background:#fcfdff}
+  .verify{background:#f7fbff;border-color:#8fb9dd;text-align:center;font-weight:700}
+  .strip-red{border:1.5px dashed #c96772;background:#fff1f3;border-radius:10px;padding:7px;margin-top:7px}
+  .strip-blue{border:1.5px dashed #5b9bd5;background:#eff7ff;border-radius:10px;padding:7px;margin-top:7px}
+  .strip-green{border:1.5px solid #7dbd83;background:#f0fff2;border-radius:10px;padding:8px;margin-top:6px}
+  .pill{display:inline-block;margin:3px 2px;padding:3px 7px;border-radius:10px;background:#fff;border:1px solid #d0c16a;font-size:11px}
+  .mini{display:inline-block;width:86px;min-height:42px;margin:5px 4px;padding:6px;border:1px solid #b9c4d0;border-radius:8px;background:#fff;font-size:12px;text-align:center;vertical-align:top}
+  .score{position:absolute;z-index:2;border-radius:13px;border:1.5px solid #b8c6d4;background:#fff;padding:9px 12px;font-weight:700;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.08);font-size:14px}
+  .small{font-size:12px;color:#405060;font-weight:400}
+  .answer{font-weight:700;color:#111827}
+  svg{position:absolute;left:0;top:0;width:1400px;height:760px;z-index:1;pointer-events:none}
+  .arrow{fill:none;stroke:#4b5563;stroke-width:2.1}
+  .arrow-red{fill:none;stroke:#b9515d;stroke-width:2.2;stroke-dasharray:7 5}
+  .arrow-blue{fill:none;stroke:#4b8fcb;stroke-width:2.2;stroke-dasharray:7 5}
+  .label{font-size:12px;fill:#374151;font-weight:600}
+  .label-red{fill:#a23e49}
+  .label-blue{fill:#367bb9}
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="panel" style="left:24px;top:56px;width:410px;height:674px;"></div>
+  <div class="panel" style="left:466px;top:56px;width:420px;height:674px;"></div>
+  <div class="panel" style="left:918px;top:56px;width:458px;height:674px;"></div>
+
+  <div class="panel-title" style="left:80px;width:300px;">Exemplars Construction</div>
+  <div class="panel-title" style="left:508px;width:336px;">Chain-of-Knowledge Reasoning</div>
+  <div class="panel-title" style="left:1000px;width:294px;"><i>F</i><sup>2</sup>-Verification</div>
+
+  <div class="node card-lg" style="left:55px;top:88px;width:165px;height:78px;">
+    <b>Raw Exemplar</b><br>
+    <span class="small">Q: training query</span><br>
+    <span class="small">“Let’s think step by step.”</span>
+  </div>
+
+  <div class="node process" style="left:75px;top:205px;width:125px;height:56px;">
+    LLM<br><span class="small">zero-shot CoT</span>
+  </div>
+
+  <div class="node retrieval" style="left:75px;top:320px;width:125px;height:54px;">
+    Retrieving<br><span class="small">candidate triples</span>
+  </div>
+
+  <div class="node kb" style="left:235px;top:198px;width:165px;height:122px;">
+    <b>Knowledge Base</b><br>
+    <span class="pill">dictionary</span><span class="pill">commonsense</span>
+    <span class="pill">entity</span><span class="pill">event</span>
+    <span class="pill">script</span><span class="pill">causality</span>
+  </div>
+
+  <div class="node process" style="left:230px;top:348px;width:155px;height:52px;background:#f8f5ff;border-color:#a389d5;">
+    Human Annotators<br><span class="small">align facts & rationale</span>
+  </div>
+
+  <div class="node card-lg" style="left:52px;top:456px;width:346px;height:236px;">
+    <b>Finalized Exemplar #1</b>
+    <div class="small" style="margin-top:4px;">Q: training query</div>
+    <div class="strip-red">
+      <b>CoK-ET: Evidence Triples</b><br>
+      (subject, relation, object)<br>
+      (s<sub>1</sub>, r<sub>1</sub>, o<sub>1</sub>), (s<sub>2</sub>, r<sub>2</sub>, o<sub>2</sub>)
+    </div>
+    <div class="strip-blue">
+      <b>CoK-EH: Explanation Hints</b><br>
+      Stepwise textual reasoning grounded by triples.
+    </div>
+    <div style="margin-top:8px;"><b>Answer:</b> ground-truth label</div>
+  </div>
+
+  <div class="node dashed card-lg" style="left:500px;top:88px;width:338px;height:194px;">
+    <b>Prompt Sequence</b><br>
+    <div class="mini">Exemplar<br>#1</div>
+    <div class="mini">Exemplar<br>#2</div>
+    <div class="mini">...</div>
+    <div class="mini">Exemplar<br>#K</div>
+    <div class="mini" style="width:280px;background:#f5fbff;border-color:#7db2dd;">
+      <b>Test Example</b><br><span class="small">new query Q̂<sub>i</sub></span>
+    </div>
+  </div>
+
+  <div class="node process" style="left:594px;top:334px;width:150px;height:62px;font-size:15px;">
+    LLM<br><span class="small">CoK prompting</span>
+  </div>
+
+  <div class="node card-lg" style="left:500px;top:454px;width:338px;height:226px;">
+    <b>Structured Output</b>
+    <div class="strip-red" style="height:68px;">
+      <b>Generated Evidence Triples</b><br>
+      T̂<sub>i</sub> = {(ŝ, r̂, ô), ...}
+    </div>
+    <div class="strip-blue" style="height:66px;">
+      <b>Generated Explanation Hints</b><br>
+      Ĥ<sub>i</sub>: textual rationale
+    </div>
+    <div style="margin-top:8px;"><b>Candidate Answer:</b> <span class="answer">No.</span></div>
+  </div>
+
+  <div class="node dashed card-lg" style="left:944px;top:88px;width:392px;height:518px;"></div>
+
+  <div class="node kb" style="left:1060px;top:108px;width:170px;height:82px;text-align:center;">
+    <b>Knowledge Base</b><br>
+    <span class="small">ground-truth triples</span><br>
+    <span class="pill">K</span>
+  </div>
+
+  <div class="node verify" style="left:1025px;top:224px;width:235px;height:58px;">
+    Factuality Verification<br>
+    <span class="small">exact / implicit matching</span>
+  </div>
+
+  <div class="node card-lg" style="left:982px;top:324px;width:320px;height:92px;background:#fbfffb;border-color:#86bd89;">
+    <b>Verified Facts</b>
+    <div class="strip-green">
+      ✓ (s, r, o) exists in K &nbsp;&nbsp; ✓ corrected triple
+    </div>
+  </div>
+
+  <div class="score" style="left:976px;top:449px;width:130px;height:52px;background:#fff1f3;border-color:#c96772;">
+    Factuality<br><span style="font-size:18px;">1.0</span>
+  </div>
+
+  <div class="node verify" style="left:1132px;top:442px;width:182px;height:62px;">
+    Faithfulness<br>Verification<br>
+    <span class="small">SimCSE similarity</span>
+  </div>
+
+  <div class="score" style="left:1136px;top:532px;width:132px;height:52px;background:#eff7ff;border-color:#5b9bd5;">
+    Faithfulness<br><span style="font-size:18px;">0.9</span>
+  </div>
+
+  <div class="node card-lg" style="left:1015px;top:652px;width:280px;height:62px;text-align:center;background:#f7fff8;border-color:#7dbd83;">
+    <b>Final Answer</b><br>
+    <span class="answer" style="font-size:22px;">No.</span>
+  </div>
+
+  <svg viewBox="0 0 1400 760" aria-hidden="true">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8 Z" fill="#4b5563"></path>
+      </marker>
+      <marker id="arrow-red" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8 Z" fill="#b9515d"></path>
+      </marker>
+      <marker id="arrow-blue" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8 Z" fill="#4b8fcb"></path>
+      </marker>
+    </defs>
+
+    <path class="arrow" d="M138 166 L138 202" marker-end="url(#arrow)"></path>
+    <text class="label" x="152" y="188">Zero-shot Reasoning</text>
+
+    <path class="arrow" d="M138 261 L138 317" marker-end="url(#arrow)"></path>
+    <text class="label" x="152" y="292">Chain-of-Thought</text>
+
+    <path class="arrow" d="M235 258 C215 258 210 343 202 347" marker-end="url(#arrow)"></path>
+
+    <path class="arrow" d="M200 347 L228 371" marker-end="url(#arrow)"></path>
+    <path class="arrow" d="M275 400 C245 430 215 438 206 453" marker-end="url(#arrow)"></path>
+    <text class="label" x="214" y="432">Chain-of-Knowledge</text>
+
+    <path class="arrow" d="M398 548 C445 548 448 162 498 162" marker-end="url(#arrow)"></path>
+
+    <path class="arrow" d="M669 282 L669 331" marker-end="url(#arrow)"></path>
+    <path class="arrow" d="M669 396 L669 451" marker-end="url(#arrow)"></path>
+
+    <path class="arrow-red" d="M838 508 C900 500 947 258 1022 253" marker-end="url(#arrow-red)"></path>
+    <text class="label label-red" x="858" y="490">triples</text>
+
+    <path class="arrow" d="M1145 190 L1145 221" marker-end="url(#arrow)"></path>
+    <path class="arrow" d="M1145 282 L1145 321" marker-end="url(#arrow)"></path>
+
+    <path class="arrow" d="M1100 416 L1048 446" marker-end="url(#arrow)"></path>
+    <path class="arrow" d="M1160 416 L1197 439" marker-end="url(#arrow)"></path>
+
+    <path class="arrow-blue" d="M838 590 C925 590 1045 476 1129 475" marker-end="url(#arrow-blue)"></path>
+    <text class="label label-blue" x="857" y="609">explanation hints</text>
+
+    <path class="arrow" d="M1198 504 L1198 529" marker-end="url(#arrow)"></path>
+
+    <path class="arrow" d="M1140 606 L1140 649" marker-end="url(#arrow)"></path>
+    <text class="label" x="1160" y="634">If reliable, output the answer.</text>
+
+    <path class="arrow" d="M944 575 C870 622 810 368 747 365" marker-end="url(#arrow)"></path>
+    <text class="label" x="764" y="610">If unreliable, let’s rethink.</text>
+  </svg>
+</div>
+</body>
+</html>

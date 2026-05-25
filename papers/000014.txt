@@ -1,0 +1,330 @@
+**2** **Preliminary**
+
+**2.1** **Problem Formulation**
+
+In our work, we conceptualize a medical dialogue
+as a sequence _U_ = _{_ ( _Uk_ _[P]_ _[, U]_ _k_ _[D]_ [)] _[}]_ _k_ _[T]_ =1 [, where each]
+pair ( _Uk_ _[P]_ _[, U]_ _k_ _[D]_ [)][ comprises an utterance from a pa-]
+tient followed by an utterance from a doctor. Each
+doctor’s utterance is annotated with a list of diseases _Et_ = _ei_ that could be relevant to the pa_{_ _}_
+tient’s condition mentioned in the dialogue. Given
+a dialogue history _Ut_ = _{U_ 1 _[P]_ _[, U]_ 1 _[D][, ..., U]_ _t_ _[P]_ _[}]_ [ up to]
+the _t_ -th patient utterance, our system’s objective
+is to generate a contextually appropriate and medically informed _t_ -th doctor’s utterance _Ut_ _[D]_ [.]
+
+**2.2** **Diagnostic Reasoning**
+
+Diagnostic reasoning involves a detailed examination of how doctors think and make decisions in
+medicine (Holyoak and Morrison, 2005). It serves
+as a foundational element for advanced cognitive
+activities, such as formulating diagnostic conclusions and grasping the underlying pathology of diseases. The framework of diagnostic reasoning has
+been a focal point of medical cognition research
+(Patel and Ramoni, 1997). A widely recognized
+perspective holds that diagnosis represents an iterative, abductive, and deductive process of formulating and evaluating potential explanations for a
+patient’s abnormal condition (Elstein et al., 1978;
+Holyoak and Morrison, 2005). We summarize this
+perspective into two reasoning processes: **Abduc-**
+**tive Reasoning** aims to create a plausible diagnosis
+to explain observed clinical findings; **Deductive**
+**Reasoning** further tests the available diagnoses by
+determining whether the findings support, refute, or
+are unrelated to the diagnoses. In our method, the
+first process efficiently explores a disease knowledge base to identify several possible diseases that
+explain the patient’s condition in the current turn of
+the conversation. The second process comprehensively inspects the relationship between the clinical findings and possible diseases. These two processes are conducted iteratively across the conversation. Besides, the clinician preference for medical
+decision analysis plays an essential role in the diagnostic reasoning process (Silverman et al., 2016).
+This preference highlights behaviors and actions
+in medical conversations unique to each clinician,
+which LLMs may lack. It is the nuanced preference
+difference that distinguishes a superior clinician
+from other clinicians (Yu et al., 2024). We model
+a **Thought Alignment** process to align response
+generation with the general clinician preference in
+consultation.
+
+**2.3** **Disease Annotation**
+
+Given GPT-4’s demonstrated effectiveness in several medical licensing examinations (OpenAI,
+2023), we employ it to annotate potential diseases
+relevant to the patient’s condition automatically.
+We implement two ways to generate lists of diseases considered **before** and **after** examining the
+current doctor’s response. For the first list, we construct a prompt with the dialogue history _Ut_, utilizing the model’s diagnostic skills to identify potential diseases. For the second list, we create a prompt
+that incorporates both the history _Ut_ and the ground
+truth response _Ut_ _[D]_ [, enabling the model to deduce]
+the diseases that doctors might discuss. Then, we
+link the inferred diseases with those in an external medical knowledge base and obtain two lists
+of potential diseases, _Et_ _[pri]_ and _Et_ _[post]_ . We merge
+two lists as one _Et_ for each doctor’s response. The
+details are described in the Appendix A.2.
+
+**3** **Method**
+
+In this section, we introduce a diagnostic reasoning framework, which analyzes patient conditions
+through abductive reasoning and deductive reasoning (Holyoak and Morrison, 2005), and aligns responses with the clinician preferences. As shown
+in Figure 2, our framework includes three modules. The _Abductive Reasoner_ (§3.1) first generates
+potential diseases based on the new clinical findings of each turn. Then, the _Deductive Reasoner_
+(§3.2) comprehensively analyzes the relation between potential diseases and new clinical findings.
+Finally, the _Thought Alignment_ (§3.3) module adjusts the disease priority that might be discussed in
+subsequent dialogues and performs thought process
+modeling to generate the next response.
+
+Given the medical dialogue history _Ut_ at the
+_t_ -th conversation turn, we first use a pre-trained
+LLM to summarize new clinical findings from the
+recent utterances _Ut_ _[D]_ 1 [and] _[ U]_ _t_ _[P]_ [.] [The clinical find-]
+_−_
+ings are presented using the SOAP note (Cameron
+and Turtle-Song, 2002), a documentation technique
+utilized by healthcare professionals for recording
+notes (e.g., chief complaint) in a patient’s medical
+record. For example, we provide the LLM with
+a prompt to “ _summarize the clinical findings from_
+_the recent conversation between doctor and patient,_
+_adhering to the structure of the SOAP note_ ”. Each
+of the summarized clinical findings is in the phrase
+format and merged into a set _St_ = _{sj}j_ _[m]_ =1 [, where]
+_m_ represents the number of clinical findings at the
+_t_ -th conversation turn.
+
+**3.1** **Abductive Reasoner**
+
+The Abductive Reasoner aims to find the most possible diseases that explain the patient’s abnormal
+condition. Previous studies rely solely on the diagnosis capability of black-box language models or
+focus on limited diseases in one dataset. We design
+a two-step pipeline to achieve a comprehensive and
+explainable abduction. The first step employs a
+disease retriever to narrow down the scope of the
+disease. Then, the second step leverages a pretrained LLM to generate a potential disease list
+with detailed explanations based on the clinical
+findings and external medical knowledge.
+
+**Disease Retrieval.** We concatenate all findings
+as the query and retrieve disease documents that are
+relevant to the findings from an external medical
+knowledge base. A dense retriever with a BERT
+encoder is applied to collect relevant documents.
+The sequences of the query and disease document,
+each prefixed with a “[CLS]” token, are fed independently into the encoder. The hidden state corresponding to the “[CLS]” token from each sequence
+is chosen to serve as their respective representations **h** _∈_ R _[d]_ and **h** _doc_ _∈_ R _[d]_ . We compute relevance scores through dot product as **h** [T] **h** _doc_ . The
+_·_
+diseases corresponding to the top- _K_ documents
+ranked by the scores are considered candidate diseases _E_ [ˆ] _t_ [0] [=] _[{][e][i][}]_ _i_ _[K]_ =1 [.] [Our approach utilizes Con-]
+trastive Learning (Gao et al., 2021) to train the
+retrieval model. The loss function applied to the
+training is specified as follows:
+
+_L_ CL =
+_−_ log exp ~~~~ **h** [T] **h** exp [+] ~~~~ + **h** [T] ~~[]~~ _·_ **h** exp [+] _doc_
+_doc_ ~~~~ ~~~~ _,_ (1)
+
+exp **h** [T] **h** _[−]_ _doc_
+_·_
+_C_
+~~~~ ~~~~
+exp **h** [T] **h** [+] _doc_ + ~~[]~~
+_·_
+We utilize batch groups to generate several refined
+disease lists and calculate the voting score of each
+disease as follows:
+_v_ ( _ei_ ) =
+- _B_
+1 ( _ei_ _Et_ _[j]_ [)] _[, e][i]_ _t_ _[,]_ (2)
+_j_ =1 _∈_ [ˆ] _[∈]_ _[E]_ [ˆ][0]
+
+where **h** [+] _doc_ [and] **[ h]** _doc_ _[−]_ [denotes document representa-]
+tions of the relevant diseases in this turn _Et_ and the
+irrelevant ones in the knowledge base _C_ . We adopt
+in-batch negative sampling for training.
+
+**Diagnosis** **Refinement.** After the retrieval, we
+have assembled a list of potential diseases; however, this approach unavoidably results in the inclusion of diseases irrelevant to the patient’s condition.
+Furthermore, the disease retrieval, based on vector
+similarity, can not elucidate the rationale behind the
+presence of specific diseases within the potential
+list. In pursuit of an explainable diagnosis, we utilize a pre-trained LLM to identify possible diseases
+from this list, offering an explanation grounded in
+clinical findings. The diagnosis knowledge of each
+disease is provided since it can appropriately reduce the hallucination issue of LLMs. For instance,
+we prompt the LLM with “ _given the findings and_
+_knowledge,_ _select_ _possible_ _diseases_ _that_ _can_ _ex-_
+_plain the new clinical findings while satisfying past_
+_findings_ ”. To achieve a stable disease identification,
+we adopt a majority vote inspired by Wang et al.
+(2023). Specifically, we randomly divide the list
+into batches of the same size (since the maximum
+input tokens of LLMs limit the diseases and knowledge that can be input). Such division is repeated
+several times to construct different batch groups.
+where _B_ stands for the number of batch groups,
+and _E_ [ˆ] _t_ _[j]_ [represents] [the] _[j]_ [-th] [refined] [list.] [The] [final]
+refined list includes diseases with a voting score
+exceeding _B/_ 2, denoted as _E_ [ˆ] _t_ _[′]_ [=] _[ {][e][i][}]_ _i_ _[K]_ =1 _[′]_ [.]
+
+**3.2** **Deductive Reasoner**
+
+While the Abductive Reasoner has offered an analysis of the relationship between potential diseases
+and new clinical findings, this analysis predominantly aims to confirm a disease rather than exclude one or sift through information irrelevant to
+the current diagnosis. It is crucial for clinicians
+to thoroughly examine the information presented
+in the dialogue history. However, previous studies
+often overlook these non-affirmative analyses in
+their diagnostic processes, which is not conducive
+to improving diagnostic accuracy.
+We introduce the Deductive Reasoner to evaluate the affirmative and non-affirmative relations
+between new clinical findings and possible diseases. Given the clinical findings _St_ and the refined
+disease list _E_ [ˆ] _t_ _[′]_ [, this reasoner applies a pre-trained]
+LLM with a prompt as “ _analyze_ _if_ _the_ _new_ _clini-_
+_cal findings support, oppose, or are irrelevant to_
+_the possible diseases_ ”. We improve the accuracy
+of analysis by incorporating additional diagnostic
+knowledge of each disease. The content of specific
+tags, i.e., findings, disease, and status, is extracted
+as diagnosis memory _Mt_ for subsequent response
+generation.
+
+**3.3** **Thought Alignment**
+
+The clinician preference in consultation is critical,
+as it differentiates an experienced clinician from a
+novice clinical student. Prior research has always
+concentrated on diagnosing the most likely disease
+and discussing extra symptoms or treatment based
+on that diagnosis, which does not accurately reflect
+the dynamics of an actual healthcare consultation.
+To address this, we have developed the Thought
+Alignment module, which is designed to adapt preferences akin to that of an expert clinician. The module first prioritizes diseases to be discussed in the
+subsequent dialogue. Then, it models the thought
+process and response of real clinicians to align with
+clinician preferences.
+
+**Disease Priority Alignment** We implement a disease ranker to establish the priority of each disease
+within the refined disease list _E_ [ˆ] _t_ _[′]_ [.] [The] [backbone]
+of this ranker is the BERT encoder. For the input, we combine the dialogue history with each
+potential disease, formatting it as follows: “[CLS]
+{history} _the next response will discuss:_ {disease}”.
+The relevance score of the dialogue history to the
+discussed disease is calculated:
+_r_ ( _Ut, ei_ ) = `MLP` ( `repr` ( _Ut_ ; _ei_ )) _, ei_ _∈_ _E_ [ˆ] _t_ _[′][,]_ (3)
+
+where `repr` ( _·_ ) extracts the hidden state of the
+“[CLS]” token as the representation, and `MLP` ( _·_ )
+projects the representation to a scalar. The ranking model is also trained using a contrastive loss
+function. To better adjust the priority within the refined disease list, the selection of negative samples
+includes the union of this refined list _E_ [ˆ] _t_ _[′]_ [and] [the]
+pre-annotated disease list _Et_ _[pri]_ . The positive diseases are from _Et_ _[post]_ . We compute relevance scores
+between the dialogue history and all diseases in the
+refined list and then reo
+
+[Existing Figure Reconstruction CoT / Design Plan]
+## phase1_topology
+
+Module families: dialogue context and clinical-finding extraction, diagnostic reasoning modules (abductive and deductive), and preference-aware response generation via thought alignment. [Paper-grounded]
+Primary flow: dialogue history → new clinical findings/SOAP-style summary → candidate disease retrieval and refinement → finding–disease relation analysis → disease priority alignment and thought-process modeling → next doctor response. [Paper-grounded]
+Secondary flow: diagnosis memory accumulated from deductive outputs conditions later thought generation, and disease annotations before/after the response supervise ranking and alignment; the reasoning is iterative across turns. [Paper-grounded]
+Merge/split structure: the pipeline splits after finding extraction into disease proposal and relation evaluation subfunctions, then converges in thought alignment where refined diseases plus diagnosis memory are fused for response generation; annotation sources also merge into a unified disease set for supervision. [Design inference]
+Grouping principle: units are grouped by reasoning role rather than model type, with each stage collecting operations that share one cognitive objective—hypothesis generation, hypothesis testing, or clinician-preference alignment. [Design inference]
+Emphasis point: Thought Alignment deserves strongest emphasis because the paper frames clinician preference adaptation and disease-priority adjustment as the differentiating contribution beyond standard diagnostic reasoning. [Paper-grounded]
+
+## phase2_layout
+
+Canvas direction: The canvas reads top-to-bottom because the paper defines an iterative dialogue turn followed by downstream reasoning and then next-response generation, so vertical progression best matches temporal consultation flow. [Design inference]
+
+Macro hierarchy: The outer canvas should contain one single conversation column, within which dialogue history occupies the first major block, the reasoning framework forms a secondary grouped block, and generated-response outcomes appear as the terminal block; this is satisfied by a centered 440 px main column with the reasoning block nested between dialogue turns and final outputs. [Implementation choice]
+
+Branch arrangement: Parallel reasoning families should be arranged side-by-side only at the stage where abductive, deductive, and alignment roles must be compared within one turn, while repeated conversational turns remain serially stacked; this is realized by a two-part reasoning card with an internal three-column matrix on the left and a separate alignment panel on the right. [Design inference]
+
+Alignment law: Dialogue items obey role-consistent edge anchoring while the reasoning section obeys internal column alignment and centered headers, ensuring conversational alternation is visually distinct from analytical comparison; this is implemented with left/right-justified turn rows, a max 330 px message body, and a reasoning matrix using min-content / 65 px / min-content columns with centered indicator cells. [Implementation choice]
+
+Spacing law: Major phases require visibly larger separation than within-phase elements so that turn-level dialogue, reasoning, and outcome comparison read as distinct strata, whereas submodules inside a phase stay tightly grouped; this is met by 14 px gaps between turns, a reasoning block offset of 12 px top and 20 px bottom with a 45 px left inset and reduced width, plus 5 px row gaps and 8 px column gaps inside the matrix. [Implementation choice]
+
+Layout mechanism: The structure is best explained as mixed layout: flex-like stacking and side anchoring for sequential dialogue and outcome rows, combined with grid-like placement for the deductive/abductive comparison where row-column correspondence matters. [Design inference]
+
+## phase3_styling
+
+Size families: The visual system should separate three scales—conversation/output containers as major modules, reasoning subpanels and message units as mid-level analytical units, and badges/indicator labels as micro-annotations—so readers can distinguish turn context from internal reasoning detail; this is satisfied by a 440 px main column, 330 px maximum message width, 36 px participant markers, and micro-elements at 10.5–11.5 px text scale with 4 px badge radius. [Implementation choice]
+
+Color mapping: Color should encode semantic role rather than decoration: neutral white/gray for context and baseline content, warm yellow for clinician-authored responses, red for disease hypotheses, green for clinical findings and evidential status, and blue for priority/alignment signals that represent the paper’s preference-aware contribution; this is implemented with #ffffff and #f2f3f5 neutrals, #fdf1c7 doctor emphasis, #ff4d4f disease text, #52c41a finding/evidence text, and #1890ff alignment/priority accents. [Design inference]
+
+Border system: Borders should distinguish ordinary dialogue from analytical framing, using light solid outlines only where conversational bubbles need containment and dashed darker outlines where a reasoning workspace or cross-stage relation is being abstracted; this is realized with 1 px solid #e2e2e2 on patient bubbles, 1 px dashed #333 on the reasoning container and internal divider, and a consistent 8 px corner radius for bounded modules with 4 px on compact priority tokens. [Implementation choice]
+
+Typography hierarchy: Text hierarchy should prioritize module names and status labels, keep utterance content at readable body size, and compress internal reasoning annotations so the analytical block remains secondary to the dialogue flow; this is implemented with bold 13 px status/module labels, 13.5 px body text at 1.45 line height for utterances, 11–11.5 px reasoning text, and 9.5–10.5 px inline indicator/annotation text with occasional bolding for key diseases/findings. [Implementation choice]
+
+Connector style: Connectors should express process continuation and non-literal reasoning transfer rather than physical sequence, so they use thin dashed strokes with a single arrowhead and modest curvature to indicate downstream influence from reasoning to response generation; this is satisfied by a 1.2 px #333 dashed path using a 3,3 dash rhythm and a compact filled arrowhead on a 40×65 flow span. [Implementation choice]
+
+Highlight token: The focal method should be emphasized by a reusable token set that combines blue text, blue-outlined priority badges, centered alignment headers, and positive/negative status marks to signal that thought alignment is the paper’s differentiating mechanism and to contrast aligned versus non-aligned outputs; this is implemented through #1890ff text and 1 px badge border, a centered two-line alignment title, plus green check and red cross status icons for comparative outcome labeling. [Paper-grounded]
+
+## phase4_structural_ir
+
+Groups:
+- g1: dialogue-history | parent=ROOT | role=input conversation context up to current patient turn | order=1. [Paper-grounded]
+- g2: diagnostic-reasoning-framework | parent=ROOT | role=core reasoning stage combining abduction, deduction, and preference alignment | order=2. [Paper-grounded]
+- g3: response-comparison | parent=ROOT | role=output stage contrasting aligned clinician-like response against non-aligned baseline response | order=3. [Design inference]
+
+Rendered subgroups:
+- sg1: reasoning-matrix | parent=g2 | role=paired local workspace for abductive candidates and deductive finding relations | border=none | emphasis=mixed. [Design inference]
+- sg2: thought-alignment-panel | parent=g2 | role=local preference-aware reprioritization and thought summary block | border=none | emphasis=blue. [Paper-grounded]
+- sg3: aligned-output | parent=g3 | role=positive outcome subgroup | border=none | emphasis=orange. [Implementation choice]
+- sg4: unaligned-output | parent=g3 | role=baseline outcome subgroup | border=none | emphasis=neutral. [Implementation choice]
+
+Nodes:
+- n1: patient/doctor turn family | parent=g1 | type=family | role=alternating dialogue context with 5 rendered exemplars shown as patient, doctor, patient, doctor, patient. [Implementation choice]
+- n2: abductive reasoning | parent=sg1 | type=module | role=generate/refine candidate diseases from new clinical findings. [Paper-grounded]
+- n3: deductive reasoning | parent=sg1 | type=module | role=analyze support/opposition/irrelevance between findings and diseases and form diagnosis memory. [Paper-grounded]
+- n4: thought alignment | parent=sg2 | type=module | role=disease priority alignment plus thought-process modeling for next response generation. [Paper-grounded]
+- n5: aligned doctor response | parent=sg3 | type=model | role=next response conditioned by aligned disease priority and thought process. [Design inference]
+- n6: unaligned response | parent=sg4 | type=model | role=comparison response lacking thought alignment. [Design inference]
+
+Edges:
+- e1: n1 -> g2 | kind=primary-flow. [Paper-grounded]
+- e2: n2 -> n3 | kind=carry-over. [Design inference]
+- e3: sg1 -> n4 | kind=merge. [Paper-grounded]
+- e4: n4 -> n5 | kind=primary-flow. [Paper-grounded]
+- e5: n4 -> n6 | kind=auxiliary-flow. [Design inference]
+
+Containment:
+- g1 contains n1; g2 contains sg1, sg2; g3 contains sg3, sg4. [Design inference]
+- sg1 contains n2, n3; sg2 contains n4; sg3 contains n5; sg4 contains n6. [Design inference]
+
+Global layout:
+- Stages arranged top-to-bottom as dialogue-history, diagnostic-reasoning-framework, response-comparison. [Design inference]
+- sg1 paired_with sg2 as paired block. [Design inference]
+- n4 sits between g2 and g3 as transfer marker via a single curved downstream connector; the connector must read as process continuation, satisfied by a thin dashed path and exact values width 40 px, height 65 px, translated 20 px right with margins -10 px top and -55 px bottom. [Implementation choice]
+
+Internal arrangement:
+- g2 | left=sg1 | right=sg2. [Implementation choice]
+- sg1 arranged_as=centered block with a 3-column relation matrix; the middle indicator column must separate disease and finding sides while preserving row correspondence, satisfied by min-content / 65 px / min-content columns with 8 px column gap and 5 px row gap. [Implementation choice]
+- g3 | top=sg3 | bottom=sg4; each subgroup is preceded by a status label row. [Implementation choice]
+
+Alignment rules:
+- dialogue turn family aligned_by=left-anchored cluster for patient and right-anchored cluster for doctor/baseline outputs; alternation must remain legible as conversational roles, satisfied by a 440 px main column, 330 px max message width, 36 px role markers, and 14 px inter-turn spacing. [Implementation choice]
+- abductive/deductive rows matched_by=same vertical order so each disease exemplar aligns to one finding-status exemplar across the center indicator column. [Design inference]
+
+Rendered exemplars:
+- dialogue turn family | semantic_count=conversation history up to turn t | shown_as=5 | pattern=stacked alternating sequence. [Paper-grounded]
+- disease/finding relation family | semantic_count=multiple candidate diseases and findings | shown_as=2 explicit rows plus 1 ellipsis row | pattern=single column of paired exemplars with centered indicator strip. [Implementation choice]
+- response comparison family | semantic_count=2 conditions | shown_as=2 | pattern=stacked column with aligned first positive then negative. [Design inference]
+
+Label placement:
+- module captions | attached_to=n2,n3,n4 | position=inside-top or inside-center. [Implementation choice]
+- status labels | attached_to=sg3,sg4 | position=top. [Implementation choice]
+- priority label and thought summary | attached_to=n4 | position=inside-top then inside-center. [Design inference]
+
+Connector families:
+- reasoning-transfer connector | color=black | stroke=dashed | typical_role=carry aligned reasoning into response generation. [Implementation choice]
+- reasoning-transfer connector | source_anchor=bottom-right | target_anchor=upper-rightward downstream area. [Implementation choice]
+
+Panel structure:
+- g2 | role=subpanel | caption=none | caption_position=none; the reasoning workspace must be visually grouped apart from dialogue while remaining subordinate to the conversation, satisfied by a dashed 1 px border, 8 px radius, 10 px × 12 px inner padding, and a left inset of 45 px with width reduced to calc(100% - 90 px). [Implementation choice]
+- g3 | role=main panel | caption=condition labels rather than a shared title | caption_position=top. [Design inference]
+
+Abstraction policy:
+- Kept explicit: the three-stage pipeline, the left-right split inside reasoning, the two-condition output comparison, the 5-turn dialogue exemplar count, and the 2-plus-ellipsis disease/finding pattern; collapsed into families: full disease lists, full diagnosis memory contents, and full iterative turn recurrence beyond the single illustrated turn. [Design inference]
+
+## phase5_js_compaction_strategy
+
+The repeated dialogue/output turn family should be generated from one bounded JavaScript array of seven entries: five context turns plus the aligned and unaligned comparison turns. A single turn-rendering helper should switch only on the finite role values patient, doctor, and ai to preserve left/right anchoring, bubble color, tail order, and avatar placement without repeating the same DOM structure.
+
+The repeated avatar drawings should remain as explicit SVG symbol definitions because their paths are detailed but reused exactly. Patient, doctor, and AI avatars are defined once in an inline SVG sprite and instantiated with bounded <use> references generated by the turn helper.
+
+The repeated disease–finding relation rows inside the reasoning matrix should be generated from a small bounded data array containing the two explicit examples and one ellipsis row. The indicator arrow is likewise defined once as an SVG symbol and reused for the two relation rows, while the header row and thought-alignment panel remain explicit because they are unique explanatory elements.
+
+The two outcome status labels should be generated only for the two bounded output records that include a status field. The green check and red cross are kept as explicit SVG symbols and selected deterministically by status value. The dashed reasoning connector, priority badge, and thought summary remain explicit because each appears once and carries sample-specific alignment semantics.

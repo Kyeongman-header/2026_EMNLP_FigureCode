@@ -1,0 +1,224 @@
+**3. Collaborative Instance Object Navigation**
+
+
+Collaborative Instance Object Navigation (CoIN) introduces
+a novel setting for the InstanceObjectNav task, where an
+agent navigates in an unknown environment to locate a specific
+target instance in collaboration with a human user via
+_template-free_, _open-ended_ and _natural-language_ interactions.
+The agent decides whether an interaction is needed to gather
+necessary target information from the user during the navigation.
+The objective of CoIN is to successfully locate the
+target instance with _minimal user input_, reducing the effort
+for the user in providing a detailed description.
+Initially, the agent is positioned randomly in an _unknown_
+3D environment [37]. The navigation starts upon receiving a user
+request _I_ in natural language, which can be
+as minimal as by only specifying an open-set category _c_,
+_e.g_ ., “ _Find the <category>_ ”. The agent does not have access to any visual reference of the target instance. We assume that the user is: _(i)_ aware of the full details about
+the target instance, and _(ii)_ _collaborative_ to provide the
+true response when being asked by the agent. At each
+time step _t_, the agent perceives a visual observation _Ot_
+of the scene, allowing it to guide a policy _π_ to pick an
+action _at_ _∈_ _A_ = _{_ Forward 0.25m, Turn Right
+15°, Turn Left 15°, Stop, Ask _}_, where Ask is
+the novel action that comes with our CoIN task. When invoked, the agent asks the user a _template-free open-ended_
+question _qa→u_ in natural language to gather more information about the target. With the user response _ru→a_, the agent
+updates the set of _facts_ (set of attributes and characteristics)
+_Ft_, representing information derived exclusively from the
+interaction. Formally, the updated set of facts is represented
+as _Ft_ = _Ft−_ 1 _∪_ _ru→a_ . The navigation terminates when
+certain criteria are met, _e.g_ ., the agent selects the Stop action or exceeds the maximum number of allowed actions.
+Notably, the agent can move anywhere in the continuous environment [42]. CoIN is particularly relevant in _challenging_
+scenarios where many visually ambiguous instances co-exist.
+
+
+**4. Proposed Method**
+
+
+Our proposed **A** gent-user **I** nteraction with **U** ncer **T** ainty
+**A** wareness ( **AIUTA** ), a module that enriches the agent, is
+illustrated in Fig. 2. Upon receiving an initial user request
+_I_ with minimal guidance that only specifies the category,
+_e.g_ ., _“Find the picture”_ (① in Fig. 2), AIUTA updates the
+known facts regarding the target instance, _i.e_ ., _Ft_ =0 = _{I}_ .
+Then, it activates a zero-shot navigation method, VLFM [53],
+perceiving the scene observation _Ot_ and providing the navigation policy (② in Fig. 2). VLFM constructs an occupancy
+map to identify frontiers in the explored space, and a value
+map that quantifies the semantic relevance of these frontiers
+for target object localization using the pre-trained BLIP2 [20] model. Object detection is performed by GroundingDINO, an open-set object detector [24]. More details about
+VLFM [53] in the _Supp._ _Mat._ (Sec. C.1).
+AIUTA is triggered upon the detection of an object belonging to the target class (③ in Fig. 2), executing two
+key components sequentially. First, the _Self-Questioner_
+(Sec. 4.1) leverages a Vision Language Model (VLM) and
+a Large Language Model (LLM) to obtain an accurate
+and detailed understanding of the observed object via selfquestioning, enabling reliable verification of the detection
+against the target (④ in Fig. 2). Next, the _Interaction Trigger_
+(Sec. 4.2), determines whether an agent-user interaction is
+necessary (in such case, triggering the action Ask), based on
+the observed object and known target facts _Ft_, and whether
+the agent should halt ( _i.e_ ., Stop) or proceed with the navigation (⑤ in Fig. 2). In the case of Ask (⑦ in Fig. 2), AIUTA
+updates the target facts _Ft_ with the response from the user
+(⑧ in Fig. 2). The agent terminates the navigation task once
+the target instance is deemed to be found. The complete algorithm can be found in _Supp._ _Mat._ (Sec. J). In the following,
+_Self-Questioner_ and _Interaction Trigger_ are fully detailed.
+
+
+**4.1. Self-Questioner**
+
+
+Upon detection, the Self-Questioner component aims to obtain a thorough and accurate description of the detected
+object. As suggested by previous studies [25, 35, 48], generative VLMs may produce descriptions that are not fully
+grounded on the visual content, leading to inaccuracy or
+hallucination. To mitigate this issue, we leverage an LLM
+to automatically generate attribute-specific questions for the
+VLM. In particular, we propose a novel technique for estimating uncertainty in VLM perception, enabling the refinement of detection descriptions. The technique has three
+steps: _(i)_ generating an initial detection description with
+detailed information relevant to target identification; _(ii)_ estimating VLM perception uncertainty to validate object detection; and _(iii)_ refining the detection description by filtering
+out uncertain attributes. Each step is detailed below.
+**Generation of the initial detection description.** The agent
+initially prompts the VLM for an initial description _Sinit_ of
+the observation _Ot_ by providing the prompt _Pinit_ = _“De-_
+_scribe the <target object> in the provided image.”_ Formally,
+_Sinit_ = VLM( _Ot, Pinit_ ). The description _Sinit_ returned
+by the VLM could miss essential details for locating the specific
+instance, _e.g_ ., when looking for a picture, the content
+of the picture itself may not be specified in the description.
+To mitigate this issue, we prompt the LLM to create a list of
+questions _Q_ _[details]_ _a→a_ = _{qj}_ given _Sinit_ and _Ft_ (the symbol
+_Qa→a_ is used to represent the self-dialogue performed by
+the _agent_ ). Formally, _Q_ _[details]_ _a→a_ = LLM( _Pdetails, Sinit, Ft_ ),
+where _Pdetails_ is the prompt guiding the question generation
+to obtain more details ( _Supp._ _Mat._ Sec. I.2). The questions of _Q_ _[details]_ _a→a_ are subsequently answered by the VLM.
+Specifically, it answers each question _qj_ _∈_ _Q_ _[details]_ _a→a_ with
+a response _rj_ = VLM( _Ot, qj_ ) given the observation _Ot_ .
+Finally, we concatenate all responses to the initial detection
+_Sinit_, obtaining an enriched detection description _Senriched_ .
+**Perception uncertainty** **estimation.** VLMs can generate
+hallucinated or inaccurate content [25, 35, 48], impacting
+the performance of AIUTA. To address this, we propose a
+novel technique for estimating their perception uncertainty.
+Direct evaluation of this aspect is challenging and often requires architectural modifications. Instead, we employ a
+prompt-guided Shannon entropy-based method for effective
+assessment. Our goal is to measure the uncertainty _u ∈_ [0 _,_ 1]
+of the VLM in perceiving specific aspects of a given image
+through visual question answering: the VLM answers to a
+specific question _q_ with a response _r_ and an associated uncertainty estimation _u_, _i.e_ ., ( _r, u_ ) = VLM( _Ot, q_ ). Following
+the notation from [25], we consider an auto-regressive VLM,
+where **X** _I_ is the image representation ( _i.e_ ., image tokens),
+**X** _P_ is the prompt representation ( _i.e_ ., prompt text tokens),
+and **X** _H_ is the history representation (token generated at
+previous time-steps). During inference, the VLM generates
+a conditional probability distribution _p_ over the vocabulary
+**y** _∈_ R _[w]_ at each time step, expressed as:
+
+
+**y** _∼_ _p_ VLM( **y** _|_ **X** _I_ _,_ **X** _V,_ **X** _H_ ) _,_
+
+(1)
+_∝_ softmax (logitVLM( **y** _|_ **X** _I_ _,_ **X** _V,_ **X** _H_ )) _._
+
+
+Estimating the uncertainty of the VLM response is nontrivial as the VLM has an unbounded output space and its
+output probability distribution is over a (large) vocabulary
+of size _w_ . To address this issue, we leverage the standard
+instruction-tuning [22] procedures for VLMs, utilizing a
+predefined set of templated answers to restrict the vocabulary
+size to a fixed, small _w_ . In particular, during inference, we
+use the following prompt: _“<Question>?_ _You must answer_
+_with Yes, No, or ?=I_ _don’t_ _know.”_ In this way, we: _(i)_ bound the auto-regressive nature to be essentially a one-step
+prediction, thus avoiding length-normalization; _(ii)_ bound
+the vocabulary size, _i.e_ ., _w_ = 3. We then compute the
+Shannon entropy [43] _H_ of a probability distribution _p_ over
+vocabulary size _w_ :
+
+
+
+_H_ ( _p_ VLM) = _−_
+
+
+
+_w_
+
+- _p_ ( _yi_ ) log _p_ ( _yi_ ) _._ (2)
+
+
+_i_ =1
+
+
+
+The VLM uncertainty _u_ is then obtained by normalizing
+the entropy _H_ within the range [0 _,_ 1] as _u_ = _HH_ max [,] [where]
+_Hmax_ = log( _w_ ) is the maximum entropy ( _i.e_ ., maximum
+uncertainty) over a vocabulary of size _w_ .
+Given a threshold _τ_, we can indicate if the answer is
+Certain or Uncertain, namely:
+
+
+
+_C_ ( _u, τ_ ) =
+
+
+
+
+Certain _,_ _u ≤_ _τ_
+(3)
+Uncertain _,_ _u > τ_
+
+
+
+To reduce false positives, we use the prompt _Pcheck_ = _“Does_
+_the image contain a <target object>?_ _Answer with Yes, No_
+_or ?=I don’t know.”_ (see _Supp._ _Mat._ Sec. I.3). This allows
+us to confirm the presence of the object, which we formally
+express as ( _rcheck, ucheck_ ) = VLM( _Ot, Pcheck_ ). Following
+Eq. 3, we continue the AIUTA pipeline if response _rcheck_ =
+_“Yes”_ and uncertainty _ucheck_ = Certain; otherwise, we
+continue exploring.
+To remove uncertain attributes, we prompt the LLM to
+extract a set of attributes and values _Kt_ = _{_ ( _kj, vj_ ) _}_ from
+the detection description _Senriched_, where each attribute _kj_
+is associated to a value _vj_, _e.g_ ., (“frame”, “black”); (“content”, “RGB image of a family”), etc. For each attribute _kj_,
+we then prompt the LLM to generate a list of _J_ questions,
+_Q_ _[attribute]_ _a→a_ = _{qj}_ _[J]_ _j_ =1 [to] [be] [answered] [by] [the] [agent] [itself.]
+Formally, we extract attributes list and self-questions in one
+prompt, _Q_ _[attribute]_ _a→a_ = LLM( _Pselfquestions, F, Senriched_ ),
+where _Pselfquestion_ is the prompt for the LLM ( _Supp._ _Mat._
+Sec. I.4). For each question _qj_, we access both the response _rj_ and the associated uncertainty _uj_ by evaluating
+( _rj, uj_ ) = VLM( _Ot, qj_ ). This process allows us to confirm or refine the attributes based on the VLM’s responses,
+obtaining a final detailed description _Srefined_ .
+**Detection** **description** **refinement.** To obtain the final detailed description _Srefined_, we let the LLM filter out uncertain attributes, given the enriched description _Senriched_ and the set of questions, responses, and
+uncertainties _{qj, rj, uj}_ . More formally, _Srefined_ =
+LLM( _Prefined, {qj, rj, uj}, Senriched_ ), where _Prefined_ is
+the prompt for the LLM (see _Supp._ _Mat._ Sec. I.5).
+
+
+**4.2. Interaction Trigger**
+
+
+Using the accurate and detailed description _Srefined_ of the
+detected object, the Interaction Trigger prompts the LLM to decide whether to pose a question to the human user or
+continue the navigation. Specifically, we prompt the LLM
+to estimate a similarity score _s_ between scene description
+_Srefined_ and target object facts _Ft_ . We instruct the LLM to
+estimate the similarity score based on the alignment between
+the detection description and the known facts. Formally,
+_s_ = LLM( _Pscore, Srefined, Ft_ ), where _Pscore_ is prompt
+instructing the LLM to produce the similarity score ( _Supp._
+_Mat._ Sec. I.6). Based on the LLM-estimated similarity
+score, the agent takes corresponding action based on the
+following intuition: _(i)_ if _s ≥_ _τstop_, the navigation terminates
+as the agent deems the instance has been found; _(ii)_ if _s <_
+_τskip_, the agent deems the detected object is significantly
+different from the known target facts, thus skipping the agent-user interaction to reduce the user efforts in providing input.
+The agent will continue with the environment exploration;
+and _(iii)_ if _τskip_ _≤_ _s_ _<_ _τstop_, the description and facts are
+somewhat aligned, suggesting that posing a question to the
+user can effectively reduce uncertainty.
+When taking the action Ask, we further leverage the capability of LLM to compose an effective question to the
+user, _qa→u_, aimed at maximizing information gain about the
+target instance, conditioned on the know target object facts
+_F_ and the refined observation description _Srefined_ . To minimize the number of LLM calls, we incorporate such question
+retrieval inside the _Pscore_ prompt. After receiving the corresponding response from the human, _ru→a_, we update the
+target object facts _Ft_ with new information, maximizing the
+effectiveness of later agent-human interactions.

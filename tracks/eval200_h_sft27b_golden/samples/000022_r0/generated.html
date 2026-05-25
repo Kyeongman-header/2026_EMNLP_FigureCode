@@ -1,0 +1,452 @@
+<!DOCTYPE html>`
+*   `<html>`
+*   `<head>`: CSS styles.
+*   `<body>`:
+    *   `.diagram-container`: The main grid.
+    *   `.step-box`: Dashed boundary containers.
+    *   `.step-label`: Labels for Step 1, 2, 3.
+    *   `.left-card`: The illustrative example.
+        *   `.magnets-wrapper`: SVG for magnets.
+        *   `.left-card-text`: Question, options, rationale.
+    *   `.cylinder-svg`: SVG for database cylinders.
+    *   `.teacher-model-box`: Model blocks.
+    *   `.mistake-container`: Container for mistake/skill cards.
+    *   `.mistake-card`: Individual cards.
+    *   `.retrieval-box`: Retrieval block.
+    *   `.sharp-box`: Sharp-cornered boxes for datasets.
+    *   `.arrows-overlay`: SVG for arrows.
+
+**5. Refining the Details (Self-Correction during drafting):**
+*   *Magnets:* Need to draw two magnets. One horizontal, one vertical? No, the text says "one magnet's south end facing the other magnet's north end". The image in the original paper (Figure 1) usually shows two magnets. I will draw two magnets based on the description "Will these magnets attract or repel each other?".
+*   *Arrows:* The arrows need to be precise. I will use absolute positioning within the grid or a dedicated SVG layer on top. A dedicated SVG layer with `pointer-events: none` is best for clean lines.
+*   *Text:* Ensure the rationale text matches the paper's example exactly ("Step 1: ... Step 2: ...").
+*   *Colors:* Use the specific colors mentioned or implied (e.g., red for wrong answer, blue for correct).
+
+**6. Implementation Steps:**
+1.  Define CSS variables for colors and spacing.
+2.  Create the grid layout.
+3.  Build the "Left Card" (Magnets + Text).
+4.  Build the "Step 1" components (Validation Set, Student Model, Error Samples).
+5.  Build the "Step 2" components (Teacher Model, Mistake/Skill Cards).
+6.  Build the "Step 3" components (Supporting Set, Retrieval, Training Samples).
+7.  Add the dashed boundaries and labels.
+8.  Draw the connecting arrows using SVG paths.
+
+**7. Specific Visual Elements:**
+*   **Magnets:** Two rectangular magnets. One with N/S poles.
+*   **Cylinders:** Standard database icon.
+*   **Boxes:** Simple borders and background colors.
+
+**8. Final Review against Constraints:**
+*   Single HTML file.
+*   No external images (SVG only).
+*   Responsive/Stable layout.
+*   Faithful to the CoT.
+
+Let's write the code.
+</think>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Error-Driven Data-Efficient Tuning Framework</title>
+<style>
+    :root {
+        --bg-color: #ffffff;
+        --text-color: #000000;
+        --border-color: #000000;
+        --dashed-color: #666666;
+        --highlight-red: #ff0000;
+        --highlight-blue: #0000ff;
+        --highlight-green: #008000;
+        --box-bg: #f0f0f0;
+        --card-bg: #ffffff;
+        --font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        background-color: var(--bg-color);
+        font-family: var(--font-family);
+        color: var(--text-color);
+    }
+
+    .diagram-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-rows: auto auto auto;
+        gap: 10px;
+        width: 100%;
+        max-width: 1200px;
+        position: relative;
+    }
+
+    .step-box {
+        border: 2px dashed var(--dashed-color);
+        border-radius: 10px;
+        padding: 10px;
+        position: relative;
+        background: transparent;
+        z-index: 1;
+    }
+
+    .step-label {
+        position: absolute;
+        top: -12px;
+        left: 10px;
+        background: var(--bg-color);
+        padding: 0 8px;
+        font-weight: bold;
+        font-size: 14px;
+    }
+
+    .left-card {
+        grid-column: 1 / 2;
+        grid-row: 1 / 4;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 15px;
+        background: var(--card-bg);
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .magnets-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 20px;
+        padding: 10px;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .magnet {
+        display: flex;
+        width: 60px;
+        height: 120px;
+    }
+
+    .magnet.vertical {
+        flex-direction: column;
+    }
+
+    .magnet.horizontal {
+        flex-direction: row;
+        width: 120px;
+        height: 60px;
+    }
+
+    .pole {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: bold;
+        font-size: 18px;
+    }
+
+    .pole.n {
+        background-color: #ff4d4d;
+    }
+
+    .pole.s {
+        background-color: #4d4dff;
+    }
+
+    .magnet-gap {
+        width: 20px;
+        height: 20px;
+    }
+
+    .left-card-text {
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .italic-bold {
+        font-style: italic;
+        font-weight: bold;
+    }
+
+    .red-title {
+        color: var(--highlight-red);
+        font-weight: bold;
+    }
+
+    .bright-red {
+        color: var(--highlight-red);
+    }
+
+    .validation-set, .supporting-set {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .cylinder-svg {
+        width: 100px;
+        height: 80px;
+    }
+
+    .cylinder-text {
+        margin-top: 5px;
+        font-weight: bold;
+        font-size: 14px;
+    }
+
+    .teacher-model-box {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 10px;
+        background: var(--box-bg);
+        text-align: center;
+        font-weight: bold;
+        font-size: 14px;
+    }
+
+    .teacher-model-box .subtitle {
+        font-weight: normal;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+
+    .mistake-container {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .mistake-card {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 10px;
+        background: var(--card-bg);
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .mistake-card strong {
+        font-weight: bold;
+    }
+
+    .retrieval-box {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 10px;
+        background: var(--box-bg);
+        text-align: center;
+        font-weight: bold;
+        font-size: 14px;
+    }
+
+    .sharp-box {
+        border: 1px solid var(--border-color);
+        padding: 10px;
+        background: var(--card-bg);
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .arrows-overlay {
+        grid-column: 1 / 4;
+        grid-row: 1 / 4;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 10;
+    }
+
+    .arrow-path {
+        stroke: var(--border-color);
+        stroke-width: 1.5;
+        fill: none;
+        marker-end: url(#arrowhead);
+    }
+
+    .arrow-dashed {
+        stroke-dasharray: 5, 5;
+    }
+
+    .step1-area {
+        grid-column: 1 / 3;
+        grid-row: 3 / 4;
+    }
+
+    .step2-area {
+        grid-column: 2 / 4;
+        grid-row: 1 / 3;
+    }
+
+    .step3-area {
+        grid-column: 2 / 4;
+        grid-row: 3 / 4;
+    }
+
+    .flex-row {
+        display: flex;
+        gap: 10px;
+        align-items: stretch;
+    }
+
+    .flex-col {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .flex-1 {
+        flex: 1;
+    }
+
+    .center-text {
+        text-align: center;
+    }
+
+    .italic {
+        font-style: italic;
+    }
+</style>
+</head>
+<body>
+
+<div class="diagram-container">
+
+    <!-- Left Card: Illustrative Example -->
+    <div class="left-card">
+        <div class="magnets-wrapper">
+            <div class="magnet vertical">
+                <div class="pole n">N</div>
+                <div class="pole s">S</div>
+            </div>
+            <div class="magnet horizontal">
+                <div class="pole s">S</div>
+                <div class="pole n">N</div>
+            </div>
+        </div>
+        <div class="left-card-text">
+            <div><span class="italic-bold">Question:</span> Will these magnets attract or repel each other?</div>
+            <div><span class="italic-bold">Option A:</span> attract</div>
+            <div><span class="italic-bold">Option B:</span> repel</div>
+            <div><span class="italic-bold">Student Rationale:</span></div>
+            <div>Step 1: The magnets are placed next to each other.</div>
+            <div>Step 2: <span class="red-title">one magnet's south end facing the other magnet's north end</span></div>
+            <div>Step 3: <span class="red-title">opposite poles attract each other</span></div>
+            <div>Step 4: <span class="red-title">the magnets will attract each other</span></div>
+            <div><span class="italic-bold">Student Answer:</span> <span class="bright-red">Option A</span></div>
+        </div>
+    </div>
+
+    <!-- Step 1: Error Collection -->
+    <div class="step-box step1-area">
+        <div class="step-label">Step 1</div>
+        <div class="flex-row">
+            <div class="validation-set flex-1">
+                <svg class="cylinder-svg" viewBox="0 0 100 80">
+                    <path d="M 10 10 L 90 10 L 90 70 L 10 70 Z" fill="#e0e0e0" stroke="#000" stroke-width="1.5"/>
+                    <path d="M 10 10 Q 50 0 90 10" fill="#e0e0e0" stroke="#000" stroke-width="1.5"/>
+                    <path d="M 10 70 Q 50 80 90 70" fill="#e0e0e0" stroke="#000" stroke-width="1.5"/>
+                </svg>
+                <div class="cylinder-text">Validation Set</div>
+            </div>
+            <div class="teacher-model-box flex-1">
+                Student Model
+                <div class="subtitle">Generates answer and rationale</div>
+            </div>
+            <div class="sharp-box flex-1">
+                <div><span class="italic-bold">Error Samples</span></div>
+                <div>Question, wrong prediction, rationale</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 2: Mistake Identification & Skill Analysis -->
+    <div class="step-box step2-area">
+        <div class="step-label">Step 2</div>
+        <div class="flex-row">
+            <div class="teacher-model-box flex-1">
+                Teacher Model
+                <div class="subtitle">Analyzes student rationale</div>
+            </div>
+            <div class="mistake-container flex-1">
+                <div class="mistake-card">
+                    <div><span class="italic-bold">Mistake Identification</span></div>
+                    <div><span class="italic-bold">Mistake Step:</span> one magnet's south end facing the other magnet's north end</div>
+                </div>
+                <div class="mistake-card">
+                    <div><span class="italic-bold">Skill Analysis</span></div>
+                    <div><span class="italic-bold">Missing Skill:</span> <span class="highlight-green">Identify the poles of a magnet</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 3: Targeted Tuning -->
+    <div class="step-box step3-area">
+        <div class="step-label">Step 3</div>
+        <div class="flex-row">
+            <div class="supporting-set flex-1">
+                <svg class="cylinder-svg" viewBox="0 0 100 80">
+                    <path d="M 10 10 L 90 10 L 90 70 L 10 70 Z" fill="#e0e0e0" stroke="#000" stroke-width="1.5"/>
+                    <path d="M 10 10 Q 50 0 90 10" fill="#e0e0e0" stroke="#000" stroke-width="1.5"/>
+                    <path d="M 10 70 Q 50 80 90 70" fill="#e0e0e0" stroke="#000" stroke-width="1.5"/>
+                </svg>
+                <div class="cylinder-text">Supporting Set</div>
+            </div>
+            <div class="retrieval-box flex-1">
+                Skill-based Retrieval
+            </div>
+            <div class="sharp-box flex-1">
+                <div><span class="italic-bold">Training Samples</span></div>
+                <div>Retrieved samples for targeted tuning</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Arrows Overlay -->
+    <svg class="arrows-overlay" viewBox="0 0 1200 500" preserveAspectRatio="none">
+        <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#000000" />
+            </marker>
+        </defs>
+        
+        <!-- Validation Set to Student Model -->
+        <path d="M 150 420 L 350 420" class="arrow-path" />
+        
+        <!-- Student Model to Error Samples -->
+        <path d="M 450 420 L 650 420" class="arrow-path" />
+        
+        <!-- Error Samples to Left Card (Illustrative Example) -->
+        <path d="M 700 420 L 700 250 L 100 250" class="arrow-path" />
+        
+        <!-- Left Card to Teacher Model -->
+        <path d="M 100 150 L 100 100 L 550 100" class="arrow-path" />
+        
+        <!-- Teacher Model to Mistake/Skill Cards -->
+        <path d="M 650 100 L 750 100" class="arrow-path" />
+        
+        <!-- Mistake/Skill Cards to Retrieval -->
+        <path d="M 850 150 L 850 350" class="arrow-path" />
+        
+        <!-- Supporting Set to Retrieval -->
+        <path d="M 550 420 L 750 420" class="arrow-path" />
+        
+        <!-- Retrieval to Training Samples -->
+        <path d="M 850 420 L 950 420" class="arrow-path" />
+        
+        <!-- Training Samples to Student Model (Feedback Loop) -->
+        <path d="M 1000 420 L 1000 480 L 350 480 L 350 420" class="arrow-path" />
+    </svg>
+
+</div>
+
+</body>
+</html>

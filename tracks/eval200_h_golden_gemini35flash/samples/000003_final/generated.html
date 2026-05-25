@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MeLLo: Memory-based Editing for Large Language Models</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+
+        .figure-container {
+            width: 1200px; /* Overall figure width */
+            height: 800px; /* Overall figure height */
+            display: grid;
+            grid-template-columns: 65% 35%; /* Left (execution trace) and Right (memory/legend) */
+            grid-template-rows: 1fr;
+            gap: 20px;
+            padding: 20px;
+            box-sizing: border-box;
+            position: relative; /* For absolute positioning of SVG and magnifier */
+        }
+
+        /* --- Left Execution Trace (Primary MeLLo Solver) --- */
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background-color: #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            position: relative;
+            z-index: 1; /* Ensure content is above SVG lines */
+        }
+
+        .left-panel-header {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+            text-align: center;
+            color: #0056b3;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 0.3fr 1fr; /* Label column and Content column */
+            gap: 10px 15px;
+            align-items: center;
+            font-size: 0.9em;
+        }
+
+        .grid-label {
+            font-weight: bold;
+            text-align: right;
+            padding-right: 5px;
+        }
+
+        .grid-content {
+            padding: 8px 12px;
+            border-radius: 5px;
+            background-color: #f0f0f0;
+            border: 1px solid #ddd;
+            min-height: 20px; /* Ensure consistent height */
+            display: flex;
+            align-items: center;
+        }
+
+        .question-text {
+            background-color: #e0f7fa;
+            border-color: #b2ebf2;
+            font-style: italic;
+        }
+
+        .subquestion-box {
+            background-color: #e3f2fd;
+            border-color: #90caf9;
+            font-style: italic;
+        }
+
+        .highlight-blue-full {
+            background-color: #e0f2f7; /* Light blue for tentative LLM generation */
+            border-color: #b3e5fc;
+            font-style: italic;
+        }
+
+        .highlight-green-full {
+            background-color: #e8f5e9; /* Light green for retrieved fact */
+            border-color: #c8e6c9;
+            font-style: italic;
+        }
+
+        .highlight-blue-inline {
+            color: #0288d1; /* Darker blue for resolved LLM part */
+            font-weight: bold;
+        }
+
+        .highlight-green-inline {
+            color: #388e3c; /* Darker green for resolved retrieved part */
+            font-weight: bold;
+        }
+
+        .status-tag {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .status-not-contradict {
+            background-color: #dcedc8; /* Light green */
+            color: #558b2f; /* Dark green */
+        }
+
+        .status-contradict {
+            background-color: #ffcdd2; /* Light red */
+            color: #c62828; /* Dark red */
+        }
+
+        .final-answer {
+            background-color: #fff3e0;
+            border-color: #ffe0b2;
+            font-weight: bold;
+            text-align: center;
+            grid-column: 1 / -1; /* Span both columns */
+            margin-top: 15px;
+            font-size: 1.1em;
+        }
+
+        .hop-divider {
+            grid-column: 1 / -1;
+            border-bottom: 1px dashed #ccc;
+            margin: 10px 0;
+        }
+
+        /* --- Right Panel (Memory & Legend) --- */
+        .right-panel {
+            display: grid;
+            grid-template-rows: 2fr 1fr; /* Memory on top, Legend on bottom */
+            gap: 20px;
+        }
+
+        .memory-box {
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background-color: #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            position: relative;
+            z-index: 1;
+        }
+
+        .memory-header {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+            text-align: center;
+            color: #d35400; /* Orange */
+        }
+
+        .memory-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .memory-item {
+            padding: 8px 12px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            background-color: #ffe0b2; /* Light orange for edited facts */
+            border: 1px solid #ffcc80;
+            font-size: 0.85em;
+            color: #e65100; /* Darker orange */
+        }
+
+        .legend-box {
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background-color: #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            font-size: 0.9em;
+            position: relative;
+            z-index: 1;
+        }
+
+        .legend-header {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+            text-align: center;
+            color: #666;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .legend-color-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            margin-right: 10px;
+            border: 1px solid #ccc;
+        }
+
+        .legend-blue { background-color: #e0f2f7; }
+        .legend-green { background-color: #e8f5e9; }
+        .legend-orange { background-color: #ffe0b2; }
+
+        .legend-line {
+            width: 30px;
+            height: 2px;
+            margin-right: 10px;
+        }
+        .legend-line.dashed {
+            border-top: 2px dashed #666;
+        }
+        .legend-line.solid {
+            border-top: 2px solid #388e3c;
+        }
+
+        /* --- Magnifier (Query/Retrieval Hub) --- */
+        .magnifier-container {
+            position: absolute;
+            top: 50%;
+            left: 60%; /* Position between left and right panels */
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            background-color: #f0f4c3; /* Light yellow-green */
+            border: 2px solid #cddc39;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            z-index: 2; /* Above other content */
+        }
+
+        .magnifier-icon {
+            font-size: 40px;
+            color: #827717; /* Darker yellow-green */
+        }
+
+        /* --- SVG for Arrows --- */
+        .arrow-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Allow clicks to pass through */
+            z-index: 0; /* Below content */
+        }
+
+        .arrow-path {
+            fill: none;
+            stroke-width: 2;
+            marker-end: url(#arrowhead);
+        }
+
+        .arrow-path.query {
+            stroke: #666;
+            stroke-dasharray: 5 5;
+        }
+
+        .arrow-path.retrieval {
+            stroke: #388e3c; /* Green for retrieval */
+        }
+
+        .arrow-label {
+            font-size: 0.8em;
+            fill: #555;
+            text-anchor: middle;
+            dominant-baseline: central;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <div class="left-panel">
+            <div class="left-panel-header">MeLLo: Step-by-step Generation and Self-checking</div>
+            <div class="grid-container">
+                <div class="grid-label">Multi-hop question:</div>
+                <div class="grid-content question-text" id="multi-hop-q">What is the capital city of the country of citizenship of Ivanka Trump's spouse?</div>
+
+                <div class="hop-divider"></div>
+
+                <div class="grid-label">Subquestion (Hop 1):</div>
+                <div class="grid-content subquestion-box" id="subquestion-1">Who is Ivanka Trump's spouse?</div>
+
+                <div class="grid-label">Tentative answer:</div>
+                <div class="grid-content highlight-blue-full" id="tentative-answer-1">Ivanka Trump's spouse is Jared Kushner.</div>
+
+                <div class="grid-label">Retrieved fact:</div>
+                <div class="grid-content highlight-green-full" id="retrieved-fact-1">David Cameron is married to Courtney Love. <span class="status-tag status-not-contradict">NOT CONTRADICT</span></div>
+
+                <div class="grid-label">Answer (Hop 1):</div>
+                <div class="grid-content" id="answer-1">
+                    <span class="highlight-blue-inline">Jared Kushner</span>
+                </div>
+
+                <div class="hop-divider"></div>
+
+                <div class="grid-label">Subquestion (Hop 2):</div>
+                <div class="grid-content subquestion-box" id="subquestion-2">What is the country of citizenship of Jared Kushner?</div>
+
+                <div class="grid-label">Tentative answer:</div>
+                <div class="grid-content highlight-blue-full" id="tentative-answer-2">Jared Kushner is a citizen of the United States.</div>
+
+                <div class="grid-label">Retrieved fact:</div>
+                <div class="grid-content highlight-green-full" id="retrieved-fact-2">Jared Kushner is a citizen of Canada. <span class="status-tag status-contradict">CONTRADICT</span></div>
+
+                <div class="grid-label">Answer (Hop 2):</div>
+                <div class="grid-content" id="answer-2">
+                    <span class="highlight-green-inline">Canada</span>
+                </div>
+
+                <div class="hop-divider"></div>
+
+                <div class="grid-label">Subquestion (Hop 3):</div>
+                <div class="grid-content subquestion-box" id="subquestion-3">What is the capital city of Canada?</div>
+
+                <div class="grid-label">Tentative answer:</div>
+                <div class="grid-content highlight-blue-full" id="tentative-answer-3">The capital city of Canada is Ottawa.</div>
+
+                <div class="grid-label">Retrieved fact:</div>
+                <div class="grid-content highlight-green-full" id="retrieved-fact-3">No relevant fact found. <span class="status-tag status-not-contradict">NOT CONTRADICT</span></div>
+
+                <div class="grid-label">Answer (Hop 3):</div>
+                <div class="grid-content" id="answer-3">
+                    <span class="highlight-blue-inline">Ottawa</span>
+                </div>
+
+                <div class="final-answer">Final Answer: Ottawa</div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="memory-box">
+                <div class="memory-header">Edited Fact Memory</div>
+                <ul class="memory-list">
+                    <li class="memory-item" id="memory-item-1">Jared Kushner is a citizen of Canada.</li>
+                    <li class="memory-item" id="memory-item-2">David Cameron is married to Courtney Love.</li>
+                    <li class="memory-item" id="memory-item-3">The capital of France is Berlin.</li>
+                    <li class="memory-item" id="memory-item-4">The sun revolves around the Earth.</li>
+                    <li class="memory-item" id="memory-item-5">... (other edited facts)</li>
+                </ul>
+            </div>
+
+            <div class="legend-box">
+                <div class="legend-header">Legend</div>
+                <div class="legend-item">
+                    <div class="legend-color-box legend-blue"></div>
+                    <span>Tentative LLM Generation</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color-box legend-green"></div>
+                    <span>Retrieved Fact from Memory</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color-box legend-orange"></div>
+                    <span>Stored Edited Fact</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-line dashed"></div>
+                    <span>Query to Memory</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-line solid"></div>
+                    <span>Retrieval from Memory</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="magnifier-container">
+            <span class="magnifier-icon">&#128269;</span> <!-- Magnifying glass icon -->
+        </div>
+
+        <svg class="arrow-svg">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#666" />
+                </marker>
+                <marker id="arrowhead-green" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#388e3c" />
+                </marker>
+            </defs>
+
+            <!-- Connection 1: Hop 1 Subquestion Query -->
+            <path class="arrow-path query" marker-end="url(#arrowhead)"
+                  d="M 350 200 C 450 200, 550 200, 560 400" />
+            <text class="arrow-label" x="450" y="280">Query memory with subquestion</text>
+
+            <!-- Connection 2: Hop 1 Fact Retrieval -->
+            <path class="arrow-path retrieval" marker-end="url(#arrowhead-green)"
+                  d="M 640 400 C 650 200, 750 200, 850 200" />
+            <text class="arrow-label" x="750" y="280" fill="#388e3c">Retrieve edited fact</text>
+
+            <!-- Connection 3: Hop 2 Subquestion Query -->
+            <path class="arrow-path query" marker-end="url(#arrowhead)"
+                  d="M 350 450 C 450 450, 550 450, 560 400" />
+            <text class="arrow-label" x="450" y="420">Query memory with subquestion</text>
+
+            <!-- Connection 4: Hop 2 Fact Retrieval -->
+            <path class="arrow-path retrieval" marker-end="url(#arrowhead-green)"
+                  d="M 640 400 C 650 450, 750 450, 850 450" />
+            <text class="arrow-label" x="750" y="420" fill="#388e3c">Retrieve edited fact</text>
+        </svg>
+    </div>
+
+    <script>
+        // JavaScript to dynamically calculate arrow coordinates
+        // This is a simplified example. For production, consider a more robust library or pre-calculated paths.
+        document.addEventListener('DOMContentLoaded', () => {
+            const getCoords = (id) => {
+                const element = document.getElementById(id);
+                if (!element) return { x: 0, y: 0, width: 0, height: 0 };
+                const rect = element.getBoundingClientRect();
+                const containerRect = document.querySelector('.figure-container').getBoundingClientRect();
+                return {
+                    x: rect.left - containerRect.left,
+                    y: rect.top - containerRect.top,
+                    width: rect.width,
+                    height: rect.height
+                };
+            };
+
+            const subquestion1 = getCoords('subquestion-1');
+            const retrievedFact1 = getCoords('retrieved-fact-1');
+            const subquestion2 = getCoords('subquestion-2');
+            const retrievedFact2 = getCoords('retrieved-fact-2');
+            const magnifier = getCoords('magnifier-container'); // Use the container for magnifier position
+
+            const svg = document.querySelector('.arrow-svg');
+
+            // Adjust magnifier coordinates to be relative to SVG
+            const magnifierCenterX = magnifier.x + magnifier.width / 2;
+            const magnifierCenterY = magnifier.y + magnifier.height / 2;
+
+            // Arrow 1: Subquestion 1 to Magnifier
+            const path1 = svg.querySelector('.arrow-path.query:nth-of-type(1)');
+            path1.setAttribute('d', `M ${subquestion1.x + subquestion1.width} ${subquestion1.y + subquestion1.height / 2}
+                                     C ${subquestion1.x + subquestion1.width + 50} ${subquestion1.y + subquestion1.height / 2},
+                                       ${magnifierCenterX - 50} ${magnifierCenterY},
+                                       ${magnifierCenterX - magnifier.width / 2 * Math.cos(Math.PI / 4)} ${magnifierCenterY - magnifier.height / 2 * Math.sin(Math.PI / 4)}`);
+            const label1 = svg.querySelector('.arrow-label:nth-of-type(1)');
+            label1.setAttribute('x', subquestion1.x + subquestion1.width + (magnifierCenterX - (subquestion1.x + subquestion1.width)) / 2);
+            label1.setAttribute('y', subquestion1.y + subquestion1.height / 2 - 30);
+
+
+            // Arrow 2: Magnifier to Retrieved Fact 1
+            const path2 = svg.querySelector('.arrow-path.retrieval:nth-of-type(1)');
+            path2.setAttribute('d', `M ${magnifierCenterX + magnifier.width / 2 * Math.cos(Math.PI / 4)} ${magnifierCenterY - magnifier.height / 2 * Math.sin(Math.PI / 4)}
+                                     C ${magnifierCenterX + 50} ${magnifierCenterY},
+                                       ${retrievedFact1.x - 50} ${retrievedFact1.y + retrievedFact1.height / 2},
+                                       ${retrievedFact1.x} ${retrievedFact1.y + retrievedFact1.height / 2}`);
+            const label2 = svg.querySelector('.arrow-label:nth-of-type(2)');
+            label2.setAttribute('x', magnifierCenterX + (retrievedFact1.x - magnifierCenterX) / 2);
+            label2.setAttribute('y', retrievedFact1.y + retrievedFact1.height / 2 - 30);
+
+
+            // Arrow 3: Subquestion 2 to Magnifier
+            const path3 = svg.querySelector('.arrow-path.query:nth-of-type(2)');
+            path3.setAttribute('d', `M ${subquestion2.x + subquestion2.width} ${subquestion2.y + subquestion2.height / 2}
+                                     C ${subquestion2.x + subquestion2.width + 50} ${subquestion2.y + subquestion2.height / 2},
+                                       ${magnifierCenterX - 50} ${magnifierCenterY},
+                                       ${magnifierCenterX - magnifier.width / 2 * Math.cos(Math.PI / 4)} ${magnifierCenterY + magnifier.height / 2 * Math.sin(Math.PI / 4)}`);
+            const label3 = svg.querySelector('.arrow-label:nth-of-type(3)');
+            label3.setAttribute('x', subquestion2.x + subquestion2.width + (magnifierCenterX - (subquestion2.x + subquestion2.width)) / 2);
+            label3.setAttribute('y', subquestion2.y + subquestion2.height / 2 + 30);
+
+
+            // Arrow 4: Magnifier to Retrieved Fact 2
+            const path4 = svg.querySelector('.arrow-path.retrieval:nth-of-type(2)');
+            path4.setAttribute('d', `M ${magnifierCenterX + magnifier.width / 2 * Math.cos(Math.PI / 4)} ${magnifierCenterY + magnifier.height / 2 * Math.sin(Math.PI / 4)}
+                                     C ${magnifierCenterX + 50} ${magnifierCenterY},
+                                       ${retrievedFact2.x - 50} ${retrievedFact2.y + retrievedFact2.height / 2},
+                                       ${retrievedFact2.x} ${retrievedFact2.y + retrievedFact2.height / 2}`);
+            const label4 = svg.querySelector('.arrow-label:nth-of-type(4)');
+            label4.setAttribute('x', magnifierCenterX + (retrievedFact2.x - magnifierCenterX) / 2);
+            label4.setAttribute('y', retrievedFact2.y + retrievedFact2.height / 2 + 30);
+        });
+    </script>
+</body>
+</html>

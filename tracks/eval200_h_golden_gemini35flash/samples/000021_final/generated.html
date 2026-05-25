@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Latent Multi-Hop Reasoning in LLMs</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f9f9f9;
+        }
+
+        .figure-container {
+            width: 900px; /* Overall width of the figure */
+            height: 600px; /* Overall height of the figure */
+            display: grid;
+            grid-template-columns: 1fr;
+            grid-template-rows: 1fr;
+            position: relative;
+            background-color: #fff;
+            border: 1px solid #ddd;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
+            overflow: hidden; /* Ensure SVG elements don't overflow */
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 0.2fr; /* LLM, Internal, Output, Consistency */
+            grid-template-rows: 0.8fr 1.2fr; /* Top pathway, Bottom pathway */
+            gap: 10px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .llm-box {
+            background-color: #e0f7fa;
+            border: 1px solid #00bcd4;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: #00798c;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .llm-box-top {
+            grid-column: 1 / span 3;
+            grid-row: 1;
+            height: 80px; /* Smaller height for top LLM */
+            align-self: start;
+            margin-top: 20px;
+        }
+
+        .llm-box-bottom {
+            grid-column: 1 / span 3;
+            grid-row: 2;
+            height: 180px; /* Larger height for bottom LLM to accommodate internal probe */
+            align-self: start;
+            margin-top: 20px;
+        }
+
+        .llm-label {
+            position: absolute;
+            top: 5px;
+            left: 10px;
+            font-size: 0.8em;
+            color: #00798c;
+        }
+
+        .prompt-tokens {
+            position: absolute;
+            font-size: 0.85em;
+            display: flex;
+            gap: 3px;
+            white-space: nowrap;
+            padding: 5px 10px;
+            border-radius: 5px;
+            background-color: #f0f0f0;
+            border: 1px solid #ccc;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        .prompt-tokens.top-line {
+            top: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .prompt-tokens.bottom-line {
+            top: 350px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .token {
+            padding: 2px 4px;
+            border-radius: 3px;
+            background-color: #e9e9e9;
+            border: 1px solid #d0d0d0;
+        }
+
+        .token.highlight {
+            background-color: #ffe0b2;
+            border-color: #ffb74d;
+            font-weight: bold;
+        }
+
+        .token.strike-through {
+            position: relative;
+            color: #999;
+            text-decoration: line-through;
+            background-color: #fdd;
+            border-color: #f99;
+        }
+
+        .token.replacement {
+            background-color: #d4edda;
+            border-color: #28a745;
+            font-weight: bold;
+            color: #155724;
+        }
+
+        .output-distribution {
+            position: absolute;
+            right: 20px;
+            width: 100px;
+            height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 5px;
+            border-left: 1px solid #ccc;
+            border-bottom: 1px solid #ccc;
+            box-sizing: border-box;
+            background-color: #fdfdfd;
+            border-radius: 5px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        .output-distribution.top {
+            top: 80px;
+        }
+
+        .output-distribution.bottom {
+            top: 310px;
+        }
+
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            height: 100%;
+            width: 100%;
+            padding: 0 5px;
+            box-sizing: border-box;
+        }
+
+        .bar {
+            width: 12px;
+            background-color: #a7d9f2;
+            margin: 0 1px;
+            border-radius: 2px 2px 0 0;
+            position: relative;
+        }
+
+        .bar.target {
+            background-color: #81c784;
+        }
+
+        .bar-label {
+            position: absolute;
+            bottom: -15px;
+            font-size: 0.6em;
+            color: #555;
+            white-space: nowrap;
+            transform: translateX(-50%);
+            left: 50%;
+        }
+
+        .math-box {
+            position: absolute;
+            top: 220px;
+            left: 300px;
+            width: 80px;
+            height: 40px;
+            background-color: #fff3e0;
+            border: 1px solid #ff9800;
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-style: italic;
+            font-size: 0.9em;
+            color: #e65100;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        .entity-recall-container {
+            position: absolute;
+            top: 200px;
+            left: 400px;
+            width: 150px;
+            height: 100px;
+            background-color: #f3e5f5;
+            border: 1px solid #ab47bc;
+            border-radius: 8px;
+            padding: 5px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .entity-recall-title {
+            font-size: 0.8em;
+            font-weight: bold;
+            color: #6a1b9a;
+            margin-bottom: 5px;
+        }
+
+        .entity-recall-chart {
+            display: flex;
+            align-items: flex-end;
+            height: 60px;
+            width: 100%;
+            padding: 0 5px;
+            box-sizing: border-box;
+        }
+
+        .entity-recall-bar {
+            width: 15px;
+            background-color: #ce93d8;
+            margin: 0 1px;
+            border-radius: 2px 2px 0 0;
+            position: relative;
+        }
+
+        .entity-recall-bar.target {
+            background-color: #9c27b0;
+        }
+
+        .entity-recall-label {
+            position: absolute;
+            bottom: -15px;
+            font-size: 0.6em;
+            color: #555;
+            white-space: nowrap;
+            transform: translateX(-50%);
+            left: 50%;
+        }
+
+        .stevie-inner-label {
+            position: absolute;
+            bottom: 5px;
+            font-size: 0.7em;
+            font-weight: bold;
+            color: #6a1b9a;
+        }
+
+        .consistency-label {
+            position: absolute;
+            right: 0px;
+            top: 50%;
+            transform: translateY(-50%) rotate(90deg);
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #3f51b5;
+            white-space: nowrap;
+        }
+
+        .arrow-label {
+            font-size: 0.8em;
+            font-weight: bold;
+            fill: #333;
+            text-anchor: middle;
+        }
+
+        .arrow-block-up {
+            fill: #4CAF50; /* Green for increase */
+            stroke: #388E3C;
+            stroke-width: 0.5;
+        }
+
+        .arrow-block-down {
+            fill: #F44336; /* Red for decrease */
+            stroke: #D32F2F;
+            stroke-width: 0.5;
+        }
+
+        .arrow-thin {
+            stroke: #555;
+            stroke-width: 1;
+            fill: none;
+            marker-end: url(#arrowhead-thin);
+        }
+
+        .arrow-thick {
+            stroke: #555;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead-thick);
+        }
+
+        .arrow-hop1 {
+            stroke: #e91e63; /* Pink */
+            stroke-width: 3;
+            fill: none;
+            marker-end: url(#arrowhead-hop1);
+        }
+
+        .arrow-hop2 {
+            stroke: #ff9800; /* Orange */
+            stroke-width: 3;
+            fill: none;
+            marker-end: url(#arrowhead-hop2);
+        }
+
+        .funnel-path {
+            fill: #ab47bc; /* Purple */
+            opacity: 0.2;
+            stroke: #ab47bc;
+            stroke-width: 1;
+        }
+
+        .funnel-line {
+            stroke: #ab47bc;
+            stroke-width: 1;
+            fill: none;
+        }
+
+        .strike-line {
+            stroke: #f44336;
+            stroke-width: 2;
+            marker-end: url(#arrowhead-strike);
+        }
+
+        .replacement-arrow {
+            stroke: #4CAF50;
+            stroke-width: 2;
+            marker-end: url(#arrowhead-replacement);
+        }
+
+        .consistency-bracket {
+            stroke: #3f51b5;
+            stroke-width: 2;
+            fill: none;
+            marker-start: url(#arrowhead-bracket);
+            marker-end: url(#arrowhead-bracket);
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <div class="grid-container">
+            <!-- Top Pathway: One-Hop Reference -->
+            <div class="llm-box llm-box-top">
+                <span class="llm-label">LLM</span>
+            </div>
+            <div class="prompt-tokens top-line">
+                <span class="token">The</span>
+                <span class="token">mother</span>
+                <span class="token">of</span>
+                <span class="token highlight">Stevie</span>
+                <span class="token highlight">Wonder</span>
+                <span class="token">is</span>
+            </div>
+            <div class="output-distribution top">
+                <div class="bar-chart">
+                    <div class="bar" style="height: 20%;"></div>
+                    <div class="bar" style="height: 10%;"></div>
+                    <div class="bar target" style="height: 80%;">
+                        <span class="bar-label">Lula</span>
+                    </div>
+                    <div class="bar" style="height: 15%;"></div>
+                    <div class="bar" style="height: 5%;"></div>
+                </div>
+            </div>
+
+            <!-- Bottom Pathway: Two-Hop Experimental -->
+            <div class="llm-box llm-box-bottom">
+                <span class="llm-label">LLM</span>
+                <div class="math-box">
+                    <span>x<sup>l</sup></span>
+                </div>
+                <div class="entity-recall-container">
+                    <div class="entity-recall-title">Entity Recall</div>
+                    <div class="entity-recall-chart">
+                        <div class="entity-recall-bar" style="height: 15%;"></div>
+                        <div class="entity-recall-bar" style="height: 5%;"></div>
+                        <div class="entity-recall-bar target" style="height: 70%;"></div>
+                        <div class="entity-recall-bar" style="height: 10%;"></div>
+                        <div class="entity-recall-bar" style="height: 20%;"></div>
+                    </div>
+                    <span class="stevie-inner-label">Stevie Wonder</span>
+                </div>
+            </div>
+            <div class="prompt-tokens bottom-line">
+                <span class="token">The</span>
+                <span class="token">mother</span>
+                <span class="token">of</span>
+                <span class="token">the</span>
+                <span class="token">singer</span>
+                <span class="token">of</span>
+                <span class="token strike-through">Thriller</span>
+                <span class="token replacement">Superstition</span>
+                <span class="token">is</span>
+            </div>
+            <div class="output-distribution bottom">
+                <div class="bar-chart">
+                    <div class="bar" style="height: 15%;">
+                        <svg width="10" height="10" viewBox="0 0 10 10" style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%);">
+                            <polygon points="5,0 8,5 2,5" class="arrow-block-down"/>
+                        </svg>
+                    </div>
+                    <div class="bar" style="height: 8%;">
+                        <svg width="10" height="10" viewBox="0 0 10 10" style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%);">
+                            <polygon points="5,0 8,5 2,5" class="arrow-block-down"/>
+                        </svg>
+                    </div>
+                    <div class="bar target" style="height: 75%;">
+                        <span class="bar-label">Lula</span>
+                        <svg width="10" height="10" viewBox="0 0 10 10" style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%);">
+                            <polygon points="5,10 8,5 2,5" class="arrow-block-up"/>
+                        </svg>
+                    </div>
+                    <div class="bar" style="height: 12%;">
+                        <svg width="10" height="10" viewBox="0 0 10 10" style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%);">
+                            <polygon points="5,0 8,5 2,5" class="arrow-block-down"/>
+                        </svg>
+                    </div>
+                    <div class="bar" style="height: 7%;">
+                        <svg width="10" height="10" viewBox="0 0 10 10" style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%);">
+                            <polygon points="5,0 8,5 2,5" class="arrow-block-down"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SVG Overlay for Arrows and Connections -->
+        <svg class="overlay-svg" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;">
+            <defs>
+                <marker id="arrowhead-thin" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto">
+                    <polygon points="0 0, 6 2, 0 4" fill="#555" />
+                </marker>
+                <marker id="arrowhead-thick" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                    <polygon points="0 0, 8 3, 0 6" fill="#555" />
+                </marker>
+                <marker id="arrowhead-hop1" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                    <polygon points="0 0, 8 3, 0 6" fill="#e91e63" />
+                </marker>
+                <marker id="arrowhead-hop2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                    <polygon points="0 0, 8 3, 0 6" fill="#ff9800" />
+                </marker>
+                <marker id="arrowhead-bracket" markerWidth="6" markerHeight="4" refX="0" refY="2" orient="auto-start-reverse">
+                    <polygon points="0 2, 6 0, 6 4" fill="#3f51b5" />
+                </marker>
+                <marker id="arrowhead-strike" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto">
+                    <polygon points="0 0, 6 2, 0 4" fill="#f44336" />
+                </marker>
+                <marker id="arrowhead-replacement" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto">
+                    <polygon points="0 0, 6 2, 0 4" fill="#4CAF50" />
+                </marker>
+            </defs>
+
+            <!-- Prompt Intervention Strike-Through -->
+            <line x1="400" y1="365" x2="450" y2="365" class="strike-line" />
+            <line x1="450" y1="365" x2="450" y2="380" class="replacement-arrow" />
+            <line x1="450" y1="380" x2="490" y2="380" class="replacement-arrow" />
+
+            <!-- Hop 1: Descriptive Mention to Entity Recall -->
+            <path d="M490,365 C450,300 400,250 400,250" class="arrow-hop1" marker-end="url(#arrowhead-hop1)" />
+            <text x="440" y="290" class="arrow-label" fill="#e91e63">Hop 1</text>
+
+            <!-- Hidden State Projection (Funnel) -->
+            <path d="M340,260 L400,240 L400,260 L340,280 Z" class="funnel-path" />
+            <line x1="340" y1="260" x2="400" y2="240" class="funnel-line" />
+            <line x1="340" y1="280" x2="400" y2="260" class="funnel-line" />
+
+            <!-- Bridge Entity Recall Indicator -->
+            <line x1="450" y1="250" x2="450" y2="220" class="arrow-thin" marker-end="url(#arrowhead-thin)" />
+
+            <!-- Hop 2: Entity Recall to Final Output -->
+            <path d="M550,250 C600,280 700,320 750,320" class="arrow-hop2" marker-end="url(#arrowhead-hop2)" />
+            <text x="650" y="280" class="arrow-label" fill="#ff9800">Hop 2</text>
+
+            <!-- Baseline Output Target Indicator -->
+            <line x1="790" y1="100" x2="790" y2="80" class="arrow-thin" marker-end="url(#arrowhead-thin)" />
+            <text x="790" y="70" class="arrow-label">Lula</text>
+
+            <!-- Experimental Output Target Indicator -->
+            <line x1="790" y1="330" x2="790" y2="310" class="arrow-thin" marker-end="url(#arrowhead-thin)" />
+            <text x="790" y="300" class="arrow-label">Lula</text>
+
+            <!-- Consistency Evaluation Bracket -->
+            <path d="M850,130 V360" class="consistency-bracket" />
+            <text x="870" y="245" class="consistency-label">Consistency↑</text>
+        </svg>
+    </div>
+</body>
+</html>

@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>EvolvingQA Construction Pipeline</title>
+<style>
+  :root{
+    --ink:#1f2937;
+    --muted:#5b6575;
+    --blue:#dbeafe;
+    --blue2:#bfdbfe;
+    --blueEdge:#2563eb;
+    --green:#dcfce7;
+    --green2:#bbf7d0;
+    --greenEdge:#16a34a;
+    --orange:#ffedd5;
+    --orange2:#fed7aa;
+    --orangeEdge:#f97316;
+    --purple:#ede9fe;
+    --purple2:#ddd6fe;
+    --purpleEdge:#7c3aed;
+    --red:#fee2e2;
+    --red2:#fecaca;
+    --redEdge:#dc2626;
+    --gray:#f3f4f6;
+    --gray2:#e5e7eb;
+    --panel:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:#f8fafc;
+    color:var(--ink);
+    font-family:Arial, Helvetica, sans-serif;
+  }
+  .figure{
+    width:1280px;
+    height:720px;
+    margin:0 auto;
+    background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%);
+    border:1px solid #d6dde8;
+    position:relative;
+    overflow:hidden;
+  }
+  .title{
+    position:absolute;
+    top:16px;
+    left:34px;
+    right:34px;
+    text-align:center;
+    font-size:25px;
+    font-weight:800;
+    letter-spacing:.1px;
+  }
+  .subtitle{
+    position:absolute;
+    top:49px;
+    left:80px;
+    right:80px;
+    text-align:center;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .lane-label{
+    position:absolute;
+    left:28px;
+    width:154px;
+    border-radius:12px;
+    padding:10px 11px;
+    font-size:15px;
+    font-weight:800;
+    text-align:center;
+    border:2px solid;
+    line-height:1.18;
+    box-shadow:0 2px 4px rgba(30,41,59,.08);
+  }
+  .pretrain-label{top:104px;background:var(--blue);border-color:var(--blueEdge);color:#1d4ed8}
+  .eval-label{top:344px;background:var(--green);border-color:var(--greenEdge);color:#15803d}
+  .card{
+    position:absolute;
+    background:#fff;
+    border:2px solid #cbd5e1;
+    border-radius:14px;
+    padding:12px 14px;
+    box-shadow:0 4px 12px rgba(15,23,42,.08);
+  }
+  .card h3{
+    margin:0 0 7px;
+    font-size:16px;
+    line-height:1.1;
+  }
+  .card p{
+    margin:4px 0;
+    font-size:12px;
+    line-height:1.25;
+    color:#334155;
+  }
+  .small{
+    font-size:10px!important;
+    color:#64748b!important;
+  }
+  .blue{background:linear-gradient(180deg,var(--blue),#fff);border-color:var(--blueEdge)}
+  .green{background:linear-gradient(180deg,var(--green),#fff);border-color:var(--greenEdge)}
+  .orange{background:linear-gradient(180deg,var(--orange),#fff);border-color:var(--orangeEdge)}
+  .purple{background:linear-gradient(180deg,var(--purple),#fff);border-color:var(--purpleEdge)}
+  .red{background:linear-gradient(180deg,var(--red),#fff);border-color:var(--redEdge)}
+  .gray{background:linear-gradient(180deg,var(--gray),#fff);border-color:#94a3b8}
+  .timeline{
+    position:absolute;
+    top:88px;
+    left:215px;
+    right:48px;
+    height:36px;
+    border-radius:18px;
+    background:#eef2ff;
+    border:1px solid #c7d2fe;
+    display:flex;
+    align-items:center;
+    justify-content:space-around;
+    font-size:13px;
+    color:#3730a3;
+    font-weight:700;
+  }
+  .month{
+    background:white;
+    border:1px solid #a5b4fc;
+    border-radius:14px;
+    padding:4px 12px;
+  }
+  .wiki{left:210px;top:146px;width:170px;height:96px}
+  .diff{left:425px;top:146px;width:170px;height:96px}
+  .changed{left:640px;top:146px;width:190px;height:96px}
+  .mask{left:875px;top:146px;width:190px;height:96px}
+  .corpus{left:1100px;top:142px;width:145px;height:104px}
+  .group{
+    position:absolute;
+    border:2px dashed #94a3b8;
+    border-radius:18px;
+    background:rgba(255,255,255,.45);
+  }
+  .group-title{
+    position:absolute;
+    top:-13px;
+    left:18px;
+    background:#fff;
+    padding:2px 8px;
+    font-size:13px;
+    color:#475569;
+    font-weight:800;
+  }
+  .eval-group{left:198px;top:322px;width:1054px;height:276px;border-color:#86efac}
+  .source{left:218px;top:356px;width:162px;height:108px}
+  .extract{left:420px;top:356px;width:170px;height:108px}
+  .llm{left:632px;top:344px;width:190px;height:132px}
+  .filter{left:865px;top:356px;width:170px;height:108px}
+  .sets{left:1075px;top:336px;width:150px;height:148px}
+  .setlist{
+    display:grid;
+    gap:7px;
+    margin-top:6px;
+  }
+  .pill{
+    border-radius:10px;
+    padding:6px 7px;
+    font-size:12px;
+    font-weight:800;
+    text-align:center;
+    border:1.5px solid;
+  }
+  .pill.u{background:#eef2ff;border-color:#6366f1;color:#3730a3}
+  .pill.n{background:#ecfdf5;border-color:#10b981;color:#047857}
+  .pill.e{background:#fff7ed;border-color:#f97316;color:#c2410c}
+  .edited-panel{
+    position:absolute;
+    left:222px;
+    top:512px;
+    width:842px;
+    height:146px;
+    border:2px solid var(--orangeEdge);
+    border-radius:16px;
+    background:#fff7ed;
+    box-shadow:0 3px 10px rgba(249,115,22,.12);
+  }
+  .edited-panel .header{
+    position:absolute;
+    top:-13px;
+    left:20px;
+    background:#fff7ed;
+    padding:2px 9px;
+    color:#c2410c;
+    font-size:13px;
+    font-weight:900;
+  }
+  .mini{
+    position:absolute;
+    top:27px;
+    width:150px;
+    height:88px;
+    border-radius:12px;
+    border:1.8px solid #fdba74;
+    background:#fff;
+    padding:9px;
+    font-size:12px;
+    line-height:1.25;
+    text-align:center;
+  }
+  .mini b{display:block;font-size:13px;margin-bottom:5px}
+  .m1{left:22px}.m2{left:195px}.m3{left:368px}.m4{left:541px}.m5{left:680px;width:138px}
+  .qa-output{
+    position:absolute;
+    left:1092px;
+    top:529px;
+    width:134px;
+    height:110px;
+    border:2px solid #f97316;
+    border-radius:14px;
+    background:#fff;
+    padding:10px;
+    box-shadow:0 4px 10px rgba(15,23,42,.1);
+  }
+  .qa-output h3{font-size:14px;margin:0 0 6px;color:#c2410c}
+  .qa-output p{font-size:12px;margin:3px 0;line-height:1.2}
+  .note{
+    position:absolute;
+    left:220px;
+    bottom:20px;
+    right:52px;
+    padding:10px 14px;
+    border-radius:12px;
+    background:#f1f5f9;
+    border:1px solid #cbd5e1;
+    font-size:12px;
+    color:#475569;
+    line-height:1.28;
+  }
+  svg{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+  }
+  .arrow{stroke:#334155;stroke-width:2.4;fill:none;marker-end:url(#arrow)}
+  .arrow-blue{stroke:#2563eb;stroke-width:2.4;fill:none;marker-end:url(#arrowBlue)}
+  .arrow-green{stroke:#16a34a;stroke-width:2.4;fill:none;marker-end:url(#arrowGreen)}
+  .arrow-orange{stroke:#f97316;stroke-width:2.4;fill:none;marker-end:url(#arrowOrange)}
+  .dash{stroke-dasharray:6 5}
+  .caption{
+    position:absolute;
+    font-size:11px;
+    fill:#475569;
+    color:#475569;
+    font-weight:700;
+  }
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="title">EvolvingQA: Automatic Construction of Continual Pre-training Corpora and Temporal QA Evaluation</div>
+  <div class="subtitle">Monthly Wikipedia snapshots are diffed, filtered, converted to T5-style salient span reconstruction data, and used to generate UNCHANGED, NEW, and EDITED QA benchmarks.</div>
+
+  <div class="timeline">
+    <span class="month">Feb 2023 initial snapshot</span>
+    <span class="month">CHANGED03</span>
+    <span class="month">CHANGED04</span>
+    <span class="month">CHANGED05</span>
+    <span class="month">CHANGED06</span>
+    <span class="month">CHANGED07–08</span>
+  </div>
+
+  <div class="lane-label pretrain-label">Continual<br>Pre-training<br>Corpus</div>
+  <div class="card blue wiki">
+    <h3>Consecutive Wikipedia snapshots</h3>
+    <p>Monthly article versions from Feb–Aug 2023.</p>
+    <p class="small">Future snapshots can be added automatically.</p>
+  </div>
+  <div class="card blue diff">
+    <h3>Diff articles</h3>
+    <p>Compare two adjacent snapshots and keep updated article parts.</p>
+    <p class="small">difflib-style revision extraction</p>
+  </div>
+  <div class="card blue changed">
+    <h3>CHANGED set</h3>
+    <p>Select articles with revised text longer than 500 characters.</p>
+    <p class="small">Example: CHANGED03 = Mar changes from Feb.</p>
+  </div>
+  <div class="card purple mask">
+    <h3>Salient span masking</h3>
+    <p>Mask named entities and dates extracted by spaCy.</p>
+    <p class="small">Input: masked text; Output: entities and dates.</p>
+  </div>
+  <div class="card purple corpus">
+    <h3>T5-style continual pre-training data</h3>
+    <p>Model learns evolving factual spans over time.</p>
+  </div>
+
+  <div class="lane-label eval-label">Evaluation<br>Benchmark</div>
+  <div class="group eval-group"><div class="group-title">QA generation and validation with GPT-3.5</div></div>
+
+  <div class="card green source">
+    <h3>Article evidence</h3>
+    <p>Unmodified, new, and edited Wikipedia passages.</p>
+    <p class="small">Aligned to each time step.</p>
+  </div>
+  <div class="card green extract">
+    <h3>Extract entities</h3>
+    <p>Candidate answers are named entities and dates used in pre-training.</p>
+    <p class="small">Enforces short-form answers.</p>
+  </div>
+  <div class="card orange llm">
+    <h3>Prompt GPT-3.5</h3>
+    <p>Generate question-answer pairs from the given context.</p>
+    <p>For EDITED: provide original and revised passages.</p>
+  </div>
+  <div class="card red filter">
+    <h3>Validation filters</h3>
+    <p>Remove non-factual edits, hallucinated answers, and biased generations.</p>
+    <p class="small">Ask if answer is correct given context and question.</p>
+  </div>
+  <div class="card gray sets">
+    <h3>Evaluation sets</h3>
+    <div class="setlist">
+      <div class="pill u">UNCHANGED</div>
+      <div class="pill n">NEW</div>
+      <div class="pill e">EDITED</div>
+    </div>
+  </div>
+
+  <div class="edited-panel">
+    <div class="header">Detailed EDITED construction pipeline</div>
+    <div class="mini m1"><b>Outdated part</b>Original passage from previous snapshot.</div>
+    <div class="mini m2"><b>Updated part</b>Revised passage from current snapshot.</div>
+    <div class="mini m3"><b>Factual update check</b>Exclude style or grammar-only changes.</div>
+    <div class="mini m4"><b>One-shot prompt</b>Guide desired QA format.</div>
+    <div class="mini m5"><b>Answer constraint</b>Choose from candidate entities.</div>
+  </div>
+
+  <div class="qa-output">
+    <h3>Final EDITED QA</h3>
+    <p><b>Question</b></p>
+    <p><b>Outdated answer</b></p>
+    <p><b>Updated answer</b></p>
+  </div>
+
+  <div class="note">
+    <b>Evaluation protocol:</b> continually pre-trained language models are fine-tuned on 80K disjoint unchanged QA pairs, then evaluated at each month on UNCHANGED for retention, NEW for acquisition of new facts, and EDITED for replacing outdated knowledge with updated knowledge.
+  </div>
+
+  <svg viewBox="0 0 1280 720" aria-hidden="true">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#334155"></path>
+      </marker>
+      <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#2563eb"></path>
+      </marker>
+      <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#16a34a"></path>
+      </marker>
+      <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#f97316"></path>
+      </marker>
+    </defs>
+
+    <path class="arrow-blue" d="M380 194 L425 194"></path>
+    <path class="arrow-blue" d="M595 194 L640 194"></path>
+    <path class="arrow-blue" d="M830 194 L875 194"></path>
+    <path class="arrow-blue" d="M1065 194 L1100 194"></path>
+
+    <path class="arrow-green" d="M380 410 L420 410"></path>
+    <path class="arrow-green" d="M590 410 L632 410"></path>
+    <path class="arrow-green" d="M822 410 L865 410"></path>
+    <path class="arrow-green" d="M1035 410 L1075 410"></path>
+
+    <path class="arrow dash" d="M735 246 C735 285, 610 300, 505 356"></path>
+    <text x="590" y="300" class="caption">CHANGED passages feed NEW QA</text>
+
+    <path class="arrow dash" d="M292 242 C250 276, 246 315, 285 356"></path>
+    <text x="212" y="298" class="caption">Unaltered Feb articles</text>
+
+    <path class="arrow-orange" d="M305 512 C305 493, 315 478, 410 464"></path>
+    <text x="250" y="492" class="caption">Edited passages</text>
+
+    <path class="arrow-orange" d="M172 556 L222 556"></path>
+    <path class="arrow-orange" d="M372 556 L417 556"></path>
+    <path class="arrow-orange" d="M545 556 L590 556"></path>
+    <path class="arrow-orange" d="M718 556 L763 556"></path>
+    <path class="arrow-orange" d="M842 584 L1092 584"></path>
+
+    <path class="arrow-orange dash" d="M725 476 C726 495, 720 503, 650 512"></path>
+    <text x="742" y="503" class="caption">EDITED-specific prompt</text>
+
+    <path class="arrow" d="M1150 484 L1150 529"></path>
+    <text x="1163" y="512" class="caption">selected set</text>
+  </svg>
+</div>
+</body>
+</html>

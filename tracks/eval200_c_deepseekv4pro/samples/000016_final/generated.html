@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LLM Counterfactual Analysis Figure</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #e9ecef;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+      padding: 20px;
+    }
+    .diagram-container {
+      display: grid;
+      grid-template-columns: 220px 760px 220px;
+      grid-template-rows: 100px 80px 140px 140px 40px 140px 80px 80px 100px;
+      gap: 16px 20px;
+      width: 1200px;
+      height: 900px;
+      background: #F8F9FA;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      position: relative;
+    }
+    .box {
+      background: #FFFFFF;
+      border: 1px solid #DEE2E6;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: #212529;
+    }
+    .prompt-area {
+      grid-row: 1;
+      grid-column: 1 / 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .prompt-box {
+      background: #FFFFFF;
+      border: 1px solid #DEE2E6;
+      border-radius: 8px;
+      padding: 12px 24px;
+      font-family: monospace;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .counterfactual-text {
+      color: #D32F2F;
+      font-weight: bold;
+    }
+    .factual-text {
+      color: #1976D2;
+      font-weight: bold;
+    }
+    .token-flow {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      font-size: 12px;
+      color: #6C757D;
+    }
+    .logit-lens-sidebar {
+      grid-row: 2 / 9;
+      grid-column: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+    }
+    .logit-lens-title {
+      font-weight: bold;
+      font-size: 16px;
+      color: #2E7D32;
+      margin-bottom: 8px;
+    }
+    .logit-lens-layer {
+      background: #E8F5E9;
+      border: 1px solid #A5D6A7;
+      border-radius: 8px;
+      padding: 8px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .wu-projection {
+      background: #C8E6C9;
+      border-radius: 4px;
+      padding: 4px 12px;
+      font-weight: bold;
+      font-size: 13px;
+    }
+    .logit-comparison {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      height: 40px;
+    }
+    .bar {
+      width: 20px;
+      border-radius: 3px 3px 0 0;
+    }
+    .bar-fact {
+      background: #D32F2F;
+      height: 30px;
+    }
+    .bar-cofa {
+      background: #1976D2;
+      height: 15px;
+    }
+    .pipeline-center {
+      grid-row: 2 / 9;
+      grid-column: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .residual-stream-line {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: #495057;
+      transform: translateX(-50%);
+      z-index: 0;
+    }
+    .embedding-block, .unembedding-block, .output-block {
+      background: #FFFFFF;
+      border: 1px solid #DEE2E6;
+      border-radius: 8px;
+      padding: 12px 24px;
+      font-weight: bold;
+      z-index: 1;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      margin: 4px 0;
+    }
+    .layer-block {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      z-index: 1;
+      margin: 4px 0;
+    }
+    .layer-norm-badge {
+      background: #E9ECEF;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 12px;
+      color: #495057;
+    }
+    .attention-subblock {
+      background: #E3F2FD;
+      border: 1px solid #90CAF9;
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .mlp-subblock {
+      background: #FFF3E0;
+      border: 1px solid #FFCC80;
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .attention-matrix-icon {
+      display: grid;
+      grid-template-columns: repeat(3, 8px);
+      grid-template-rows: repeat(3, 8px);
+      gap: 1px;
+    }
+    .matrix-cell {
+      background: #BBDEFB;
+      border: 1px solid #64B5F6;
+    }
+    .residual-add-arrow {
+      font-weight: bold;
+      color: #495057;
+    }
+    .ellipsis {
+      font-size: 24px;
+      font-weight: bold;
+      color: #6C757D;
+      z-index: 1;
+    }
+    .attention-mod-sidebar {
+      grid-row: 4;
+      grid-column: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      background: #FCE4EC;
+      border: 1px solid #F48FB1;
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .attention-mod-title {
+      font-weight: bold;
+      font-size: 16px;
+      color: #C2185B;
+    }
+    .alpha-control {
+      background: #F8BBD0;
+      border-radius: 4px;
+      padding: 4px 12px;
+      font-weight: bold;
+    }
+    .attention-matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 24px);
+      grid-template-rows: repeat(4, 24px);
+      gap: 2px;
+    }
+    .att-cell {
+      background: #F8BBD0;
+      border: 1px solid #F48FB1;
+    }
+    .att-cell.highlighted {
+      background: #FFC107;
+      border: 2px dashed #F57F17;
+    }
+    svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+  </style>
+</head>
+<body>
+<div class="diagram-container">
+  <div class="prompt-area">
+    <div class="prompt-box">
+      <span>Redefine: </span>
+      <span class="counterfactual-text">c</span>
+      <span> . </span>
+      <span class="factual-text">f<sub>1:k-1</sub></span>
+    </div>
+    <div class="token-flow">
+      <span>t<sub>1</sub></span> → <span>t<sub>2</sub></span> → <span>t<sub>3</sub></span> → ...
+    </div>
+  </div>
+
+  <div class="logit-lens-sidebar">
+    <div class="logit-lens-title">Logit Inspection</div>
+    <div class="logit-lens-layer" style="margin-top: 20px;">
+      <div class="wu-projection">W<sub>U</sub></div>
+      <div class="logit-comparison">
+        <div class="bar bar-fact" title="t_fact"></div>
+        <div class="bar bar-cofa" title="t_cofa"></div>
+      </div>
+      <span style="font-size:11px;">t<sub>fact</sub> / t<sub>cofa</sub></span>
+    </div>
+    <div class="logit-lens-layer" style="margin-top: 40px;">
+      <div class="wu-projection">W<sub>U</sub></div>
+      <div class="logit-comparison">
+        <div class="bar bar-fact" style="height:20px;"></div>
+        <div class="bar bar-cofa" style="height:25px;"></div>
+      </div>
+      <span style="font-size:11px;">t<sub>fact</sub> / t<sub>cofa</sub></span>
+    </div>
+    <div class="ellipsis" style="margin: 20px 0;">...</div>
+    <div class="logit-lens-layer">
+      <div class="wu-projection">W<sub>U</sub></div>
+      <div class="logit-comparison">
+        <div class="bar bar-fact" style="height:10px;"></div>
+        <div class="bar bar-cofa" style="height:35px;"></div>
+      </div>
+      <span style="font-size:11px;">t<sub>fact</sub> / t<sub>cofa</sub></span>
+    </div>
+  </div>
+
+  <div class="pipeline-center">
+    <div class="residual-stream-line"></div>
+    <div class="embedding-block">Embedding W<sub>E</sub></div>
+    <div style="height: 8px;"></div>
+    <div class="layer-block">
+      <span class="layer-norm-badge">norm</span>
+      <div class="attention-subblock">
+        <span>Attention a<sup>1</sup></span>
+        <div class="attention-matrix-icon">
+          <div class="matrix-cell"></div><div class="matrix-cell"></div><div class="matrix-cell"></div>
+          <div class="matrix-cell"></div><div class="matrix-cell"></div><div class="matrix-cell"></div>
+          <div class="matrix-cell"></div><div class="matrix-cell"></div><div class="matrix-cell"></div>
+        </div>
+      </div>
+      <span class="residual-add-arrow">+</span>
+      <span class="layer-norm-badge">norm</span>
+      <div class="mlp-subblock">MLP m<sup>1</sup></div>
+    </div>
+    <div class="layer-block">
+      <span class="layer-norm-badge">norm</span>
+      <div class="attention-subblock" id="layer2-attention">
+        <span>Attention a<sup>2</sup></span>
+        <div class="attention-matrix-icon">
+          <div class="matrix-cell"></div><div class="matrix-cell"></div><div class="matrix-cell"></div>
+          <div class="matrix-cell"></div><div class="matrix-cell"></div><div class="matrix-cell"></div>
+          <div class="matrix-cell"></div><div class="matrix-cell"></div><div class="matrix-cell"></div>
+        </div>
+      </div>
+      <span class="residual-add-arrow">+</span>
+      <span class="layer-norm-badge">norm</span>
+      <div class="mlp-subblock">MLP m<sup>2</sup></div>
+    </div>
+    <div class="ellipsis">...</div>
+    <div class="layer-block">
+      <span class="layer-norm-badge">norm</span>
+      <div class="attention-subblock">
+        <span>Attention a<sup>L</sup></span>
+        <div class="attention-matrix-icon">
+          <div class="matrix-cell"></div><div class="matrix-cell"></div><div class="matrix-cell"></div>
+          <div class="matrix-cell"></div><div class="matrix-cell"></div><div class="matrix-cell"></div>
+          <div class="matrix-cell"></div><div class="matrix-cell"></div><div class="matrix-cell"></div>
+        </div>
+      </div>
+      <span class="residual-add-arrow">+</span>
+      <span class="layer-norm-badge">norm</span>
+      <div class="mlp-subblock">MLP m<sup>L</sup></div>
+    </div>
+    <div style="height: 8px;"></div>
+    <div class="unembedding-block">Unembedding W<sub>U</sub></div>
+    <div class="output-block">Output Logits</div>
+  </div>
+
+  <div class="attention-mod-sidebar">
+    <div class="attention-mod-title">Attention Modification</div>
+    <div class="alpha-control">α multiplier</div>
+    <div class="attention-matrix-grid">
+      <div class="att-cell"></div><div class="att-cell"></div><div class="att-cell"></div><div class="att-cell"></div>
+      <div class="att-cell"></div><div class="att-cell highlighted"></div><div class="att-cell"></div><div class="att-cell"></div>
+      <div class="att-cell"></div><div class="att-cell"></div><div class="att-cell"></div><div class="att-cell"></div>
+      <div class="att-cell"></div><div class="att-cell"></div><div class="att-cell"></div><div class="att-cell"></div>
+    </div>
+    <span style="font-size:11px;">A<sup>hl</sup><sub>ij</sub> scaled</span>
+  </div>
+
+  <svg>
+    <defs>
+      <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L0,6 L9,3 z" fill="#2E7D32" />
+      </marker>
+      <marker id="arrowPink" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L0,6 L9,3 z" fill="#C2185B" />
+      </marker>
+      <marker id="arrowGray" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L0,6 L9,3 z" fill="#495057" />
+      </marker>
+    </defs>
+    <!-- Logit Lens arrows from residual stream to WU boxes -->
+    <path d="M 380 270 L 220 270" stroke="#2E7D32" stroke-width="2" marker-end="url(#arrowGreen)" fill="none" />
+    <path d="M 380 450 L 220 450" stroke="#2E7D32" stroke-width="2" marker-end="url(#arrowGreen)" fill="none" />
+    <path d="M 380 720 L 220 720" stroke="#2E7D32" stroke-width="2" marker-end="url(#arrowGreen)" fill="none" />
+    <!-- Attention Modification arrow from alpha to matrix and to layer 2 attention -->
+    <path d="M 1020 420 L 1060 420 L 1060 380 L 1020 380" stroke="#C2185B" stroke-width="2" fill="none" stroke-dasharray="4,2" />
+    <path d="M 980 450 L 820 450" stroke="#C2185B" stroke-width="2" marker-end="url(#arrowPink)" fill="none" />
+    <!-- Prompt to embedding flow -->
+    <path d="M 600 100 L 600 130" stroke="#495057" stroke-width="2" marker-end="url(#arrowGray)" fill="none" />
+  </svg>
+</div>
+</body>
+</html>

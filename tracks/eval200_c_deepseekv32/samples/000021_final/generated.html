@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Hop Reasoning Analysis Pipeline</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            padding: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .figure-container {
+            width: 1040px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            padding: 30px;
+        }
+        .main-title {
+            font-size: 24px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+        }
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 300px 400px 300px;
+            grid-template-rows: auto auto auto auto 350px auto 200px;
+            gap: 20px;
+        }
+        .grid-cell {
+            background-color: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .section-header {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #2c3e50;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 5px;
+        }
+        .fact-composition {
+            grid-column: 1 / span 3;
+            grid-row: 2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .triplet {
+            display: flex;
+            align-items: center;
+        }
+        .triplet-2 {
+            margin-left: 40px;
+        }
+        .entity, .relation {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Roboto Mono', monospace;
+            font-weight: 600;
+            border-radius: 8px;
+        }
+        .entity {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            color: white;
+            font-size: 14px;
+        }
+        .relation {
+            width: 40px;
+            height: 60px;
+            color: white;
+            font-size: 13px;
+            margin: 0 15px;
+            border-radius: 4px;
+        }
+        .prompt-construction {
+            grid-column: 1 / span 3;
+            grid-row: 3;
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            padding: 20px;
+        }
+        .prompt-card {
+            width: 280px;
+            min-height: 70px;
+            padding: 15px;
+            background-color: #fff;
+            border-radius: 6px;
+            border-left: 4px solid;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .prompt-label {
+            font-family: 'Roboto Mono', monospace;
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+        .prompt-text {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 13px;
+            line-height: 1.4;
+            color: #555;
+        }
+        .llm-pipeline {
+            grid-column: 2;
+            grid-row: 5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 10px;
+        }
+        .transformer-schematic {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        .layer {
+            width: 360px;
+            height: 25px;
+            background-color: #edf2f7;
+            margin-bottom: 5px;
+            border-radius: 3px;
+            border: 1px solid #d0d7e2;
+        }
+        .layer-highlight {
+            background-color: #fff2cc;
+            border: 2px solid #f0b323;
+        }
+        .metric-definition {
+            grid-column: 1 / span 3;
+            grid-row: 6;
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+        }
+        .metric-card {
+            width: 45%;
+            height: 90px;
+            padding: 15px;
+            border-radius: 6px;
+            border-top: 3px solid;
+            background-color: #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .metric-formula {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .metric-desc {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.3;
+        }
+        .experiment-rq1 {
+            grid-column: 1;
+            grid-row: 7;
+            padding: 20px;
+        }
+        .experiment-rq2 {
+            grid-column: 3;
+            grid-row: 7;
+            padding: 20px;
+        }
+        .substitution-controls, .gradient-intervention {
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        .results-panel {
+            grid-column: 2;
+            grid-row: 7;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .frequency-gauge {
+            width: 300px;
+            height: 40px;
+            background-color: #edf2f7;
+            border-radius: 20px;
+            margin-bottom: 15px;
+            overflow: hidden;
+            border: 1px solid #d0d7e2;
+            position: relative;
+        }
+        .gauge-fill {
+            height: 30px;
+            border-radius: 15px;
+            margin: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 15px;
+            font-family: 'Roboto Mono', monospace;
+            font-weight: 600;
+            color: white;
+            font-size: 14px;
+        }
+        .gauge-label {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+        .connector-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .llm-svg-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        .token-marker {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .vector-arrow {
+            marker-end: url(#arrowhead);
+        }
+        .plot-line {
+            fill: none;
+            stroke-width: 2;
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <h1 class="main-title">Probing Latent Multi-Hop Reasoning in LLMs</h1>
+        <div class="grid-layout">
+            <div class="grid-cell" style="grid-column: 1; grid-row: 1; text-align: center;">
+                <div class="section-header">RQ1: Entity/Relation Substitution</div>
+            </div>
+            <div class="grid-cell" style="grid-column: 2; grid-row: 1; text-align: center;">
+                <div class="section-header">Core Processing Pipeline</div>
+            </div>
+            <div class="grid-cell" style="grid-column: 3; grid-row: 1; text-align: center;">
+                <div class="section-header">RQ2: Gradient-Based Intervention</div>
+            </div>
+
+            <div class="fact-composition grid-cell">
+                <div class="triplet triplet-1">
+                    <div class="entity" style="background-color: #4e79a7;">e1</div>
+                    <div class="relation" style="background-color: #59a14f;">r1</div>
+                    <div class="entity e2" style="background-color: #e15759;">e2</div>
+                </div>
+                <div class="triplet triplet-2">
+                    <div class="entity e2" style="background-color: #e15759;">e2</div>
+                    <div class="relation" style="background-color: #edc948;">r2</div>
+                    <div class="entity" style="background-color: #76b7b2;">e3</div>
+                </div>
+                <svg class="connector-svg" viewBox="0 0 800 120" preserveAspectRatio="xMidYMid meet">
+                    <line x1="270" y1="60" x2="330" y2="60" stroke="#e15759" stroke-width="3" stroke-dasharray="5,5"/>
+                    <text x="300" y="50" text-anchor="middle" font-family="Inter" font-size="13" font-weight="600" fill="#e15759">bridge entity</text>
+                </svg>
+            </div>
+
+            <div class="prompt-construction grid-cell">
+                <div class="prompt-card" style="border-left-color: #b07aa1;">
+                    <div class="prompt-label">τ2H (Two-Hop)</div>
+                    <div class="prompt-text">"The [descriptive mention of e2] ..."</div>
+                </div>
+                <div class="prompt-card" style="border-left-color: #ff9da7;">
+                    <div class="prompt-label">τ2H' (Altered)</div>
+                    <div class="prompt-text">"The [altered mention] ..."</div>
+                </div>
+                <div class="prompt-card" style="border-left-color: #9c755f;">
+                    <div class="prompt-label">τ1H (One-Hop)</div>
+                    <div class="prompt-text">"..."</div>
+                </div>
+            </div>
+
+            <div class="grid-cell" style="grid-column: 2; grid-row: 4; text-align: center; padding: 10px;">
+                <div style="font-family: 'Roboto Mono', monospace; font-size: 14px;">Input Sequence → LLM</div>
+            </div>
+
+            <div class="llm-pipeline grid-cell">
+                <div class="section-header">Transformer Layers (Extract xˡ at layer l)</div>
+                <div class="llm-svg-container">
+                    <svg class="connector-svg" viewBox="0 0 400 350" preserveAspectRatio="xMidYMid meet">
+                        <rect x="20" y="20" width="360" height="25" rx="3" fill="#edf2f7" stroke="#d0d7e2"/>
+                        <rect x="20" y="50" width="360" height="25" rx="3" fill="#edf2f7" stroke="#d0d7e2"/>
+                        <rect x="20" y="80" width="360" height="25" rx="3" fill="#edf2f7" stroke="#d0d7e2"/>
+                        <rect x="20" y="110" width="360" height="25" rx="3" fill="#edf2f7" stroke="#d0d7e2"/>
+                        <rect x="20" y="140" width="360" height="25" rx="3" fill="#edf2f7" stroke="#d0d7e2"/>
+                        <rect x="20" y="170" width="360" height="25" rx="3" fill="#edf2f7" stroke="#d0d7e2"/>
+                        <rect x="20" y="200" width="360" height="25" rx="3" fill="#fff2cc" stroke="#f0b323" stroke-width="2"/>
+                        <text x="200" y="217" text-anchor="middle" font-family="Inter" font-size="12" font-weight="600">layer l</text>
+                        <rect x="20" y="230" width="360" height="25" rx="3" fill="#edf2f7" stroke="#d0d7e2"/>
+                        <rect x="20" y="260" width="360" height="25" rx="3" fill="#edf2f7" stroke="#d0d7e2"/>
+                        <rect x="20" y="290" width="360" height="25" rx="3" fill="#edf2f7" stroke="#d0d7e2"/>
+                        <rect x="20" y="320" width="360" height="25" rx="3" fill="#edf2f7" stroke="#d0d7e2"/>
+                        <circle cx="380" cy="212.5" r="6" fill="#e15759"/>
+                        <text x="390" y="217" text-anchor="start" font-family="Roboto Mono" font-size="12" font-weight="600" fill="#e15759">xˡ</text>
+                        <line x1="386" y1="212.5" x2="420" y2="212.5" stroke="#e15759" stroke-width="2"/>
+                        <text x="440" y="217" text-anchor="start" font-family="Inter" font-size="12" fill="#666">hidden state</text>
+                        <line x1="200" y1="20" x2="200" y2="10" stroke="#333" stroke-width="1.5"/>
+                        <text x="200" y="5" text-anchor="middle" class="token-marker">last token of descriptive mention</text>
+                        <line x1="200" y1="10" x2="200" y2="200" stroke="#333" stroke-width="1.5" stroke-dasharray="3,3"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="metric-definition grid-cell">
+                <div class="metric-card" style="border-top-color: #e15759;">
+                    <div class="metric-formula">ENTREC = P(e3 | τ2H) − P(e3 | τ1H)</div>
+                    <div class="metric-desc">Measures the specific contribution of the bridge entity e2 to the prediction of e3.</div>
+                </div>
+                <div class="metric-card" style="border-top-color: #76b7b2;">
+                    <div class="metric-formula">CNSTSCORE(xˡ) = ...</div>
+                    <div class="metric-desc">Measures the consistency of the hidden state xˡ with the second-hop relation r2.</div>
+                </div>
+            </div>
+
+            <div class="experiment-rq1 grid-cell">
+                <div class="section-header">Substitution Experiment</div>
+                <div class="substitution-controls">
+                    <p>Replace <span style="color:#4e79a7; font-weight:600;">e1</span> → <span style="color:#4e79a7; font-weight:600;">e1'</span> or <span style="color:#59a14f; font-weight:600;">r1</span> → <span style="color:#59a14f; font-weight:600;">r1'</span> in τ2H'.</p>
+                    <p style="margin-top: 10px; font-size: 13px; color: #666;">Does this increase ENTREC?</p>
+                </div>
+                <svg class="connector-svg" viewBox="0 0 300 100" preserveAspectRatio="xMidYMid meet">
+                    <line x1="150" y1="30" x2="150" y2="70" stroke="#59a14f" stroke-width="2" stroke-dasharray="5,5"/>
+                    <polygon points="150,70 145,60 155,60" fill="#59a14f"/>
+                </svg>
+            </div>
+
+            <div class="experiment-rq2 grid-cell">
+                <div class="section-header">Gradient Intervention</div>
+                <div class="gradient-intervention">
+                    <p>Compute ∇ENTREC w.r.t. xˡ.</p>
+                    <p>Update: xˡ(α) = xˡ + α∇ENTREC</p>
+                    <p>Evaluate CNSTSCORE(xˡ(α)).</p>
+                </div>
+                <svg class="connector-svg" viewBox="0 0 300 120" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="#e15759"/>
+                        </marker>
+                        <linearGradient id="gradGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#e15759" stop-opacity="0.7"/>
+                            <stop offset="100%" stop-color="#ff9da7" stop-opacity="0.9"/>
+                        </linearGradient>
+                    </defs>
+                    <line x1="50" y1="60" x2="130" y2="60" stroke="url(#gradGrad)" stroke-width="4" class="vector-arrow"/>
+                    <text x="90" y="55" text-anchor="middle" font-family="Inter" font-size="11" font-weight="600" fill="#e15759">∇ENTREC</text>
+                    <path d="M 200,30 Q 230,30 230,60 Q 230,90 200,90" stroke="#76b7b2" stroke-width="2" fill="none"/>
+                    <text x="230" y="65" text-anchor="start" font-family="Inter" font-size="11" fill="#76b7b2">CNSTSCORE</text>
+                    <path class="plot-line" d="M 50,100 L 80,95 L 110,90 L 140,85 L 170,80" stroke="#4e79a7" stroke-width="2"/>
+                    <text x="110" y="115" text-anchor="middle" font-family="Inter" font-size="11" fill="#666">CNSTSCORE(α) vs α</text>
+                </svg>
+            </div>
+
+            <div class="results-panel grid-cell">
+                <div class="section-header">Analysis & Frequency</div>
+                <div>
+                    <div class="gauge-label">First-Hop Frequency</div>
+                    <div class="frequency-gauge">
+                        <div class="gauge-fill" style="background-color: #4e79a7; width: 65%;">65%</div>
+                    </div>
+                </div>
+                <div>
+                    <div class="gauge-label">Second-Hop Frequency</div>
+                    <div class="frequency-gauge">
+                        <div class="gauge-fill" style="background-color: #76b7b2; width: 42%;">42%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

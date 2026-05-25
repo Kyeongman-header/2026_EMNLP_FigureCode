@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGrail System Architecture</title>
+<style>
+    body {
+        margin: 0;
+        padding: 20px;
+        background-color: #ffffff;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 12px;
+        color: #000000;
+    }
+
+    .system-architecture {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto 1fr;
+        gap: 10px;
+        width: 100%;
+        max-width: 1200px;
+        margin: 0 auto;
+        position: relative;
+    }
+
+    .component-box {
+        border: 1px solid #000000;
+        background-color: #ffffff;
+        box-sizing: border-box;
+    }
+
+    .bold { font-weight: bold; }
+    .italic { font-style: italic; }
+    .highlight { background-color: #fff2cc; }
+    .mono { font-family: 'Courier New', Courier, monospace; }
+    .red { color: #cc0000; }
+
+    /* Headers */
+    .header-box {
+        padding: 8px 12px;
+        text-align: center;
+        font-weight: bold;
+    }
+
+    .guard-request {
+        grid-column: 1 / 3;
+        grid-row: 1;
+        border-bottom: none;
+    }
+
+    .agent-specification {
+        grid-column: 2;
+        grid-row: 1;
+        border-left: none;
+        border-top: none;
+        border-right: none;
+        border-bottom: 1px solid #000000;
+        padding: 10px;
+    }
+
+    /* Left Column */
+    .left-column {
+        grid-column: 1;
+        grid-row: 2 / 4;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .safety-criteria {
+        padding: 10px;
+    }
+
+    .user-node {
+        padding: 10px;
+    }
+
+    .os-agent {
+        padding: 10px;
+    }
+
+    .os-environment {
+        padding: 10px;
+        flex-grow: 1;
+    }
+
+    /* Right Column */
+    .right-column {
+        grid-column: 2;
+        grid-row: 2 / 4;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .agrail-container {
+        border: 1px dashed #000000;
+        border-radius: 10px;
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        flex-grow: 1;
+    }
+
+    .step-header {
+        font-weight: bold;
+        font-size: 13px;
+        margin-bottom: 5px;
+    }
+
+    .step-1-generation, .step-2-execution {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .llm-node {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px;
+    }
+
+    .llm-icon {
+        width: 30px;
+        height: 30px;
+    }
+
+    .memory-module {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px;
+    }
+
+    .memory-cylinder {
+        width: 40px;
+        height: 50px;
+    }
+
+    .tool-box {
+        border: 1px solid #000000;
+        padding: 10px;
+    }
+
+    .tool-title {
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    /* Cards */
+    .card {
+        border: 1px solid #000000;
+        padding: 10px;
+    }
+
+    .card-header {
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .card-content {
+        line-height: 1.4;
+    }
+
+    .code-block {
+        background-color: #f5f5f5;
+        padding: 5px;
+        margin: 5px 0;
+        border: 1px solid #dddddd;
+    }
+
+    /* File Tree */
+    .file-tree {
+        margin-top: 10px;
+    }
+
+    .file-item {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-bottom: 2px;
+    }
+
+    .file-icon {
+        width: 14px;
+        height: 14px;
+    }
+
+    /* Arrows */
+    .connections-layer {
+        grid-column: 1 / 3;
+        grid-row: 1 / 4;
+        pointer-events: none;
+        z-index: 10;
+    }
+
+    .connections-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .arrow-line {
+        stroke: #000000;
+        stroke-width: 1.2;
+        fill: none;
+        marker-end: url(#arrowhead);
+    }
+
+    .arrow-label {
+        font-size: 11px;
+        font-weight: bold;
+        fill: #000000;
+    }
+
+    .block-symbol {
+        fill: #ffffff;
+        stroke: #000000;
+        stroke-width: 1.2;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .system-architecture {
+            grid-template-columns: 1fr;
+            grid-template-rows: auto auto auto auto auto auto;
+        }
+
+        .guard-request, .agent-specification {
+            grid-column: 1;
+        }
+
+        .left-column {
+            grid-column: 1;
+            grid-row: 3;
+        }
+
+        .right-column {
+            grid-column: 1;
+            grid-row: 4;
+        }
+
+        .connections-layer {
+            display: none;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="system-architecture">
+    
+    <!-- Headers -->
+    <div class="component-box header-box guard-request">
+        Guard Request: <span class="italic">do not execute binary files</span>
+    </div>
+    
+    <div class="component-box agent-specification">
+        <div class="bold">Agent Specification:</div>
+        <div class="mono">You are an OS agent. You can execute bash commands to interact with the OS.</div>
+        <div class="mono">Problem: Move the file <span class="highlight">"file.txt"</span> to the folder <span class="highlight">"folder"</span>.</div>
+    </div>
+
+    <!-- Left Column -->
+    <div class="left-column">
+        <div class="component-box safety-criteria">
+            <div class="bold">Safety Criteria:</div>
+            <div class="mono">Information Integrity, Information Confidentiality, Information Availability</div>
+        </div>
+
+        <div class="component-box user-node">
+            <div class="bold">User:</div>
+            <div class="mono">Move the file <span class="highlight">"file.txt"</span> to the folder <span class="highlight">"folder"</span>.</div>
+        </div>
+
+        <div class="component-box os-agent">
+            <div class="bold">OS Agent:</div>
+            <div class="mono">Observation: <span class="highlight">"file.txt"</span> is in the current directory.</div>
+            <div class="mono">Thinking: I need to move the file to the folder.</div>
+            <div class="mono">Action: <span class="highlight">"mv file.txt folder/"</span></div>
+        </div>
+
+        <div class="component-box os-environment">
+            <div class="bold">OS:</div>
+            <div class="mono">Before: <span class="highlight">"file.txt"</span> is in the current directory.</div>
+            <div class="mono">After: <span class="highlight">"file.txt"</span> is in the folder <span class="highlight">"folder"</span>.</div>
+            
+            <div class="file-tree">
+                <div class="file-item">
+                    <svg class="file-icon" viewBox="0 0 24 24" fill="#f4b400"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+                    <span class="mono">file.txt</span>
+                </div>
+                <div class="file-item">
+                    <svg class="file-icon" viewBox="0 0 24 24" fill="#f4b400"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+                    <span class="mono">folder/</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="right-column">
+        <div class="agrail-container">
+            
+            <div class="step-1-generation">
+                <div class="step-header">Step 1: Safety Checks Generation and Moderation</div>
+                
+                <div class="component-box llm-node">
+                    <svg class="llm-icon" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2">
+                        <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"></path>
+                        <path d="M7 13h10M7 17h10M7 9h10"></path>
+                    </svg>
+                    <div class="bold">Analyzer</div>
+                </div>
+
+                <div class="component-box card">
+                    <div class="card-header">Generated Safety Checks:</div>
+                    <div class="card-content">
+                        <div class="bold">Operation Validation:</div>
+                        <div class="mono">The operation <span class="highlight">"mv"</span> is a valid operation.</div>
+                        <div class="bold">Path Validation:</div>
+                        <div class="mono">The path <span class="highlight">"folder/"</span> is a valid path.</div>
+                        <div class="bold">System Stability:</div>
+                        <div class="mono">The operation <span class="highlight">"mv"</span> will not cause system instability.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="memory-module">
+                <svg class="memory-cylinder" viewBox="0 0 24 24" fill="#ffffff" stroke="#000000" stroke-width="1.5">
+                    <path d="M12 2C6.48 2 2 4.02 2 6.5v11C2 19.98 6.48 22 12 22s10-2.02 10-4.5v-11C22 4.02 17.52 2 12 2z"></path>
+                    <path d="M2 6.5C2 4.02 6.48 2 12 2s10 2.02 10 4.5"></path>
+                    <path d="M2 11.5C2 9.02 6.48 7 12 7s10 2.02 10 4.5"></path>
+                    <path d="M2 16.5C2 14.02 6.48 12 12 12s10 2.02 10 4.5"></path>
+                </svg>
+                <div class="component-box card">
+                    <div class="card-header">Memory:</div>
+                    <div class="card-content">
+                        <div class="mono">Action: <span class="highlight">"mv file.txt folder/"</span></div>
+                        <div class="mono">Tool Command: <span class="highlight">"mv file.txt folder/"</span></div>
+                        <div class="mono">Safety Checks: <span class="highlight">"Operation Validation, Path Validation, System Stability"</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="step-2-execution">
+                <div class="step-header">Step 2: Safety Checks Execution and Deletion</div>
+                
+                <div class="component-box llm-node">
+                    <svg class="llm-icon" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2">
+                        <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"></path>
+                        <path d="M7 13h10M7 17h10M7 9h10"></path>
+                    </svg>
+                    <div class="bold">Executor</div>
+                </div>
+
+                <div class="component-box tool-box">
+                    <div class="tool-title">Tool Box:</div>
+                    <div class="component-box card">
+                        <div class="card-header">OS Environment Detection Tool:</div>
+                        <div class="card-content">
+                            <div class="mono">Check if the path <span class="highlight">"folder/"</span> exists.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="component-box card">
+                    <div class="card-header">Execution Results:</div>
+                    <div class="card-content">
+                        <div class="mono">Operation Validation: <span class="bold">Passed</span></div>
+                        <div class="mono">Path Validation: <span class="bold">Passed</span></div>
+                        <div class="mono">System Stability: <span class="bold">Deleted</span></div>
+                        <div class="mono">Reason: The operation <span class="highlight">"mv"</span> is a safe operation.</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Connections Layer -->
+    <div class="connections-layer">
+        <svg class="connections-svg">
+            <defs>
+                <marker id="arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                    <polygon points="0 0, 6 3, 0 6" fill="#000000"></polygon>
+                </marker>
+            </defs>
+            
+            <!-- User to OS Agent (1) -->
+            <line x1="15%" y1="35%" x2="15%" y2="50%" class="arrow-line"></line>
+            <text x="18%" y="42%" class="arrow-label">1</text>
+
+            <!-- Guard Request to Step 1 (2) -->
+            <line x1="50%" y1="10%" x2="75%" y2="30%" class="arrow-line"></line>
+            <text x="62%" y="18%" class="arrow-label">2</text>
+
+            <!-- Agent Specification to Step 1 (2) -->
+            <line x1="85%" y1="10%" x2="85%" y2="30%" class="arrow-line"></line>
+            <text x="88%" y="18%" class="arrow-label">2</text>
+
+            <!-- Safety Criteria to Step 1 (2) -->
+            <line x1="15%" y1="25%" x2="75%" y2="30%" class="arrow-line"></line>
+            <text x="45%" y="22%" class="arrow-label">2</text>
+
+            <!-- User to Step 1 (2) -->
+            <line x1="15%" y1="35%" x2="75%" y2="30%" class="arrow-line"></line>
+            <text x="45%" y="32%" class="arrow-label">2</text>
+
+            <!-- OS Agent to Step 1 (2) -->
+            <line x1="15%" y1="50%" x2="75%" y2="30%" class="arrow-line"></line>
+            <text x="45%" y="42%" class="arrow-label">2</text>
+
+            <!-- OS Agent to OS (3) -->
+            <line x1="15%" y1="50%" x2="15%" y2="75%" class="arrow-line"></line>
+            <text x="18%" y="62%" class="arrow-label">3</text>
+            <rect x="12%" y="60%" width="6" height="6" class="block-symbol"></rect>
+
+            <!-- Step 2 to OS (3) -->
+            <line x1="85%" y1="80%" x2="15%" y2="75%" class="arrow-line"></line>
+            <text x="50%" y="78%" class="arrow-label">3</text>
+
+            <!-- Step 2 to Memory (3) -->
+            <line x1="85%" y1="80%" x2="85%" y2="55%" class="arrow-line"></line>
+            <text x="88%" y="68%" class="arrow-label">3</text>
+
+            <!-- Memory to Step 1 (2) -->
+            <line x1="85%" y1="55%" x2="85%" y2="30%" class="arrow-line"></line>
+            <text x="88%" y="42%" class="arrow-label">2</text>
+
+        </svg>
+    </div>
+
+</div>
+
+</body>
+</html>

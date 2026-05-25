@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transformer Architecture with Logit Lens and Attention Modification</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background-color: #EDF2F7;
+            color: #2D3436;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        #system-architecture {
+            display: flex;
+            flex-direction: row;
+            gap: 30px;
+            padding: 25px;
+            background-color: #EDF2F7;
+            border-radius: 12px;
+            width: fit-content;
+            position: relative;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #34495E;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        /* Core Model Column */
+        #core-model {
+            width: 280px;
+            display: grid;
+            grid-template-rows: 120px repeat(6, 180px) 120px;
+            gap: 15px;
+            position: relative;
+            background-color: #F8F9FA;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        #residual-bus {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 100%;
+            background-color: #4A90E2;
+            z-index: 1;
+        }
+
+        .model-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .layer-block {
+            width: 100%;
+            height: 180px;
+            background-color: #FFFFFF;
+            border: 2px solid #D1D8E0;
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .residual-label {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #636E72;
+            background-color: #F8F9FA;
+            padding: 4px 8px;
+            border-radius: 4px;
+            border: 1px dashed #BDC3C7;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .layer-components {
+            display: flex;
+            flex-direction: column;
+            width: 45%;
+            gap: 10px;
+        }
+
+        .attention-block {
+            height: 70px;
+            background-color: #FFEAA7;
+            border: 1px solid #FDCB6E;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .mlp-block {
+            height: 70px;
+            background-color: #D8F5E3;
+            border: 1px solid #00B894;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .embedding-row, .unembedding-row {
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .matrix-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #A29BFE, #6C5CE7);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .row-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #2D3436;
+        }
+
+        /* Logit Lens Column */
+        #logit-lens-probe {
+            width: 220px;
+            background-color: #FFFFFF;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        #logit-graph-container {
+            height: 400px;
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .graph-axis {
+            stroke: #2D3436;
+            stroke-width: 1.5;
+        }
+
+        .graph-grid {
+            stroke: #DFE6E9;
+            stroke-width: 1;
+        }
+
+        .graph-line {
+            fill: none;
+            stroke-width: 2.5;
+        }
+
+        #line-fact {
+            stroke: #0984E3;
+        }
+
+        #line-cofa {
+            stroke: #D63031;
+        }
+
+        #probe-indicator {
+            stroke: #2ECC71;
+            stroke-width: 2;
+            stroke-dasharray: 5,5;
+        }
+
+        .probe-dot {
+            fill: #2ECC71;
+            r: 5;
+        }
+
+        #probe-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .slider-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #2D3436;
+        }
+
+        #layer-slider {
+            width: 100%;
+        }
+
+        #current-logits {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background-color: #F8F9FA;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #D1D8E0;
+        }
+
+        .logit-value {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+
+        .logit-label {
+            font-weight: 500;
+        }
+
+        .logit-number {
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+        }
+
+        .fact-value {
+            color: #0984E3;
+        }
+
+        .cofa-value {
+            color: #D63031;
+        }
+
+        /* Attention Modification Column */
+        #attention-modification {
+            width: 260px;
+            background-color: #FFFFFF;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        #mod-controls-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 120px);
+            grid-template-rows: repeat(2, 60px);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .control-box {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: #F8F9FA;
+            border: 1px solid #D1D8E0;
+            border-radius: 6px;
+            padding: 8px;
+        }
+
+        .control-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: #636E72;
+            margin-bottom: 5px;
+        }
+
+        .control-value {
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            font-weight: 700;
+            color: #2D3436;
+        }
+
+        .slider-with-label {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 15px 0;
+        }
+
+        .slider-value {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #2D3436;
+        }
+
+        #alpha-slider {
+            width: 100%;
+        }
+
+        #apply-modification {
+            width: 100%;
+            padding: 10px;
+            background-color: #E74C3C;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: background-color 0.2s;
+        }
+
+        #apply-modification:hover {
+            background-color: #C0392B;
+        }
+
+        #attention-matrix-viz {
+            width: 260px;
+            height: 260px;
+            display: grid;
+            grid-template-columns: repeat(8, 30px);
+            grid-template-rows: repeat(8, 30px);
+            gap: 2px;
+            border: 2px solid #BDC3C7;
+            padding: 5px;
+            background-color: #ECF0F1;
+        }
+
+        .attn-cell {
+            background-color: #FFFFFF;
+            border: 1px solid #BDC3C7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #2D3436;
+            transition: all 0.2s;
+        }
+
+        .attn-cell.highlighted {
+            background-color: #E74C3C;
+            border: 3px solid #C0392B;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Connection Lines SVG */
+        #connections-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .connection-line {
+            fill: none;
+        }
+
+        #logit-probe-connection {
+            stroke: #2ECC71;
+            stroke-width: 2;
+            stroke-dasharray: 5,5;
+        }
+
+        #attention-mod-connection {
+            stroke: #E74C3C;
+            stroke-width: 3;
+            marker-end: url(#arrowhead-red);
+        }
+    </style>
+</head>
+<body>
+    <div id="system-architecture">
+        <!-- Connection Lines SVG -->
+        <svg id="connections-svg" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arrowhead-red" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#E74C3C" />
+                </marker>
+            </defs>
+            <line id="logit-probe-connection" class="connection-line" x1="220" y1="320" x2="310" y2="320" />
+            <line id="attention-mod-connection" class="connection-line" x1="810" y1="200" x2="610" y2="320" />
+        </svg>
+
+        <!-- Left Column: Logit Lens Probe -->
+        <section id="logit-lens-probe">
+            <h2 class="section-title">Logit Lens Probe</h2>
+            <div id="logit-graph-container">
+                <svg width="100%" height="100%" viewBox="0 0 200 400">
+                    <!-- Grid Lines -->
+                    <line x1="20" y1="20" x2="20" y2="380" class="graph-axis" />
+                    <line x1="20" y1="380" x2="180" y2="380" class="graph-axis" />
+                    <line x1="20" y1="300" x2="180" y2="300" class="graph-grid" />
+                    <line x1="20" y1="220" x2="180" y2="220" class="graph-grid" />
+                    <line x1="20" y1="140" x2="180" y2="140" class="graph-grid" />
+                    <line x1="20" y1="60" x2="180" y2="60" class="graph-grid" />
+                    <line x1="60" y1="20" x2="60" y2="380" class="graph-grid" />
+                    <line x1="100" y1="20" x2="100" y2="380" class="graph-grid" />
+                    <line x1="140" y1="20" x2="140" y2="380" class="graph-grid" />
+
+                    <!-- Axis Labels -->
+                    <text x="10" y="200" font-size="12" fill="#2D3436" text-anchor="middle" transform="rotate(-90 10,200)">Logit</text>
+                    <text x="100" y="395" font-size="12" fill="#2D3436" text-anchor="middle">Layer</text>
+                    <text x="20" y="15" font-size="10" fill="#636E72">3.0</text>
+                    <text x="20" y="305" font-size="10" fill="#636E72">1.5</text>
+                    <text x="20" y="385" font-size="10" fill="#636E72">0.0</text>
+                    <text x="20" y="405" font-size="10" fill="#636E72">0</text>
+                    <text x="100" y="405" font-size="10" fill="#636E72">3</text>
+                    <text x="180" y="405" font-size="10" fill="#636E72">6</text>
+
+                    <!-- Data Lines -->
+                    <path id="line-fact" class="graph-line" d="M20,140 L60,120 L100,100 L140,80 L180,60" />
+                    <path id="line-cofa" class="graph-line" d="M20,380 L60,340 L100,300 L140,260 L180,240" />
+
+                    <!-- Probe Indicator Line and Dots -->
+                    <line id="probe-indicator" x1="100" y1="20" x2="100" y2="380" />
+                    <circle class="probe-dot" cx="100" cy="100" />
+                    <circle class="probe-dot" cx="100" cy="300" />
+                </svg>
+            </div>
+            <div id="probe-controls">
+                <div class="slider-container">
+                    <div class="slider-label">Probe Layer: <span id="current-layer">3</span></div>
+                    <input type="range" id="layer-slider" min="0" max="6" value="3" step="1">
+                </div>
+                <div id="current-logits">
+                    <div class="logit-value">
+                        <span class="logit-label fact-value">t_fact logit:</span>
+                        <span class="logit-number fact-value">1.82</span>
+                    </div>
+                    <div class="logit-value">
+                        <span class="logit-label cofa-value">t_cofa logit:</span>
+                        <span class="logit-number cofa-value">-0.45</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Center Column: Core Transformer Architecture -->
+        <section id="core-model">
+            <h2 class="section-title">Core Transformer Architecture</h2>
+            <div id="residual-bus"></div>
+
+            <!-- Embedding Row -->
+            <div class="model-row embedding-row">
+                <div class="matrix-icon">W_E</div>
+                <div class="row-label">Token Embedding → x⁰</div>
+            </div>
+
+            <!-- Layer Blocks (L=6) -->
+            <div class="model-row">
+                <div class="layer-block" data-layer="1">
+                    <div class="residual-label">x⁰</div>
+                    <div class="layer-components">
+                        <div class="attention-block">a¹</div>
+                        <div class="mlp-block">m¹</div>
+                    </div>
+                    <div class="residual-label">x¹</div>
+                </div>
+            </div>
+            <div class="model-row">
+                <div class="layer-block" data-layer="2">
+                    <div class="residual-label">x¹</div>
+                    <div class="layer-components">
+                        <div class="attention-block">a²</div>
+                        <div class="mlp-block">m²</div>
+                    </div>
+                    <div class="residual-label">x²</div>
+                </div>
+            </div>
+            <div class="model-row">
+                <div class="layer-block" data-layer="3">
+                    <div class="residual-label">x²</div>
+                    <div class="layer-components">
+                        <div class="attention-block">a³</div>
+                        <div class="mlp-block">m³</div>
+                    </div>
+                    <div class="residual-label">x³</div>
+                </div>
+            </div>
+            <div class="model-row">
+                <div class="layer-block" data-layer="4">
+                    <div class="residual-label">x³</div>
+                    <div class="layer-components">
+                        <div class="attention-block">a⁴</div>
+                        <div class="mlp-block">m⁴</div>
+                    </div>
+                    <div class="residual-label">x⁴</div>
+                </div>
+            </div>
+            <div class="model-row">
+                <div class="layer-block" data-layer="5">
+                    <div class="residual-label">x⁴</div>
+                    <div class="layer-components">
+                        <div class="attention-block">a⁵</div>
+                        <div class="mlp-block">m⁵</div>
+                    </div>
+                    <div class="residual-label">x⁵</div>
+                </div>
+            </div>
+            <div class="model-row">
+                <div class="layer-block" data-layer="6">
+                    <div class="residual-label">x⁵</div>
+                    <div class="layer-components">
+                        <div class="attention-block">a⁶</div>
+                        <div class="mlp-block">m⁶</div>
+                    </div>
+                    <div class="residual-label">x⁶</div>
+                </div>
+            </div>
+
+            <!-- Unembedding Row -->
+            <div class="model-row unembedding-row">
+                <div class="matrix-icon">W_U</div>
+                <div class="row-label">Unembed to Logits</div>
+            </div>
+        </section>
+
+        <!-- Right Column: Attention Modification -->
+        <section id="attention-modification">
+            <h2 class="section-title">Attention Modification</h2>
+            <div id="mod-controls-grid">
+                <div class="control-box">
+                    <div class="control-label">Layer (l)</div>
+                    <div class="control-value">3</div>
+                </div>
+                <div class="control-box">
+                    <div class="control-label">Head (h)</div>
+                    <div class="control-value">2</div>
+                </div>
+                <div class="control-box">
+                    <div class="control-label">Target Pos (i)</div>
+                    <div class="control-value">5</div>
+                </div>
+                <div class="control-box">
+                    <div class="control-label">Context Pos (j)</div>
+                    <div class="control-value">1</div>
+                </div>
+            </div>
+            <div class="slider-with-label">
+                <div class="slider-value">
+                    <span>Scaling Factor α:</span>
+                    <span id="alpha-value">1.5</span>
+                </div>
+                <input type="range" id="alpha-slider" min="0.0" max="5.0" step="0.1" value="1.5">
+            </div>
+            <button id="apply-modification">Apply α</button>
+            <div id="attention-matrix-viz">
+                <!-- 8x8 attention matrix cells -->
+                <!-- Row 1 -->
+                <div class="attn-cell">0.02</div><div class="attn-cell">0.01</div><div class="attn-cell">0.03</div><div class="attn-cell">0.01</div><div class="attn-cell">0.02</div><div class="attn-cell">0.01</div><div class="attn-cell">0.03</div><div class="attn-cell">0.02</div>
+                <!-- Row 2 -->
+                <div class="attn-cell">0.05</div><div class="attn-cell">0.12</div><div class="attn-cell">0.08</div><div class="attn-cell">0.04</div><div class="attn-cell">0.06</div><div class="attn-cell">0.10</div><div class="attn-cell">0.07</div><div class="attn-cell">0.05</div>
+                <!-- Row 3 -->
+                <div class="attn-cell">0.15</div><div class="attn-cell">0.08</div><div class="attn-cell">0.20</div><div class="attn-cell">0.12</div><div class="attn-cell">0.18</div><div class="attn-cell">0.09</div><div class="attn-cell">0.14</div><div class="attn-cell">0.11</div>
+                <!-- Row 4 -->
+                <div class="attn-cell">0.07</div><div class="attn-cell">0.05</div><div class="attn-cell">0.09</div><div class="attn-cell">0.06</div><div class="attn-cell">0.08</div><div class="attn-cell">0.04</div><div class="attn-cell">0.10</div><div class="attn-cell">0.07</div>
+                <!-- Row 5 -->
+                <div class="attn-cell">0.03</div><div class="attn-cell highlighted">0.25</div><div class="attn-cell">0.05</div><div class="attn-cell">0.04</div><div class="attn-cell">0.06</div><div class="attn-cell">0.02</div><div class="attn-cell">0.04</div><div class="attn-cell">0.03</div>
+                <!-- Row 6 -->
+                <div class="attn-cell">0.10</div><div class="attn-cell">0.07</div><div class="attn-cell">0.12</div><div class="attn-cell">0.09</div><div class="attn-cell">0.11</div><div class="attn-cell">0.08</div><div class="attn-cell">0.13</div><div class="attn-cell">0.10</div>
+                <!-- Row 7 -->
+                <div class="attn-cell">0.02</div><div class="attn-cell">0.01</div><div class="attn-cell">0.03</div><div class="attn-cell">0.02</div><div class="attn-cell">0.02</div><div class="attn-cell">0.01</div><div class="attn-cell">0.03</div><div class="attn-cell">0.02</div>
+                <!-- Row 8 -->
+                <div class="attn-cell">0.06</div><div class="attn-cell">0.04</div><div class="attn-cell">0.07</div><div class="attn-cell">0.05</div><div class="attn-cell">0.06</div><div class="attn-cell">0.03</div><div class="attn-cell">0.08</div><div class="attn-cell">0.05</div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Simple interactivity for demonstration
+        document.getElementById('layer-slider').addEventListener('input', function(e) {
+            const layer = e.target.value;
+            document.getElementById('current-layer').textContent = layer;
+            // Update logit values (simulated)
+            const factLogit = (3.0 - layer * 0.4).toFixed(2);
+            const cofaLogit = (-0.5 + layer * 0.35).toFixed(2);
+            document.querySelector('.fact-value.logit-number').textContent = factLogit;
+            document.querySelector('.cofa-value.logit-number').textContent = cofaLogit;
+            // Update probe indicator position (simplified)
+            const svgLine = document.getElementById('logit-probe-connection');
+            const yBase = 320;
+            svgLine.setAttribute('y1', yBase - (layer - 3) * 20);
+            svgLine.setAttribute('y2', yBase - (layer - 3) * 20);
+        });
+
+        document.getElementById('alpha-slider').addEventListener('input', function(e) {
+            document.getElementById('alpha-value').textContent = e.target.value;
+        });
+
+        document.getElementById('apply-modification').addEventListener('click', function() {
+            alert(`Modification applied: α = ${document.getElementById('alpha-slider').value} at layer 3, head 2, position (5,1)`);
+        });
+    </script>
+</body>
+</html>

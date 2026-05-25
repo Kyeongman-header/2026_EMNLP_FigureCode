@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Active-Prompt Methodology Figure</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f3f5f8;font-family:Arial,Helvetica,sans-serif;color:#172033}
+  .figure{width:1280px;height:720px;margin:0 auto;background:#ffffff;position:relative;overflow:hidden;border:1px solid #cfd6e2}
+  .title{position:absolute;top:18px;left:0;width:100%;text-align:center;font-size:26px;font-weight:700;letter-spacing:.2px;color:#111827}
+  .subtitle{position:absolute;top:51px;left:0;width:100%;text-align:center;font-size:13px;color:#4b5563}
+  .stage{position:absolute;border:2px solid #c7d2fe;border-radius:18px;background:#f8fbff;box-shadow:0 3px 12px rgba(31,41,55,.08)}
+  .stage h2{margin:0;padding:10px 14px;border-radius:15px 15px 0 0;font-size:16px;text-align:center;color:#1e3a8a;background:#e0e7ff;border-bottom:1px solid #c7d2fe}
+  .box{position:absolute;border-radius:12px;border:1.6px solid #93a4bd;background:#fff;padding:10px 12px;text-align:center;font-size:13px;line-height:1.25;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+  .box strong{font-size:14px;color:#111827}
+  .data{background:#eef6ff;border-color:#60a5fa}
+  .llm{background:#fff7ed;border-color:#fb923c}
+  .metric{background:#f0fdf4;border-color:#22c55e}
+  .select{background:#fefce8;border-color:#eab308}
+  .human{background:#fdf2f8;border-color:#ec4899}
+  .infer{background:#f5f3ff;border-color:#8b5cf6}
+  .out{background:#ecfdf5;border-color:#10b981}
+  .small{font-size:12px;color:#4b5563}
+  .tiny{font-size:10px;color:#4b5563}
+  .pill{display:inline-block;border-radius:999px;padding:2px 7px;background:#eef2ff;border:1px solid #c7d2fe;margin:2px;font-size:11px;color:#3730a3}
+  .formula{font-family:"Courier New",monospace;font-size:12px;color:#374151;background:#f9fafb;border:1px dashed #cbd5e1;border-radius:8px;padding:5px;margin-top:5px}
+  .note{position:absolute;font-size:12px;line-height:1.25;color:#374151;background:#ffffff;border:1px solid #d1d5db;border-radius:10px;padding:8px 10px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+  svg{position:absolute;left:0;top:0;width:1280px;height:720px;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="title">Figure 1. Active-Prompt: Uncertainty-Guided Exemplar Selection for Chain-of-Thought Prompting</div>
+  <div class="subtitle">Select a small set of informative unlabeled questions, annotate them with rationales and answers, then use them as few-shot exemplars for inference.</div>
+
+  <div class="stage" style="left:35px;top:95px;width:255px;height:500px">
+    <h2>Input Pools</h2>
+    <div class="box data" style="left:25px;top:70px;width:205px;height:118px">
+      <strong>Unlabeled training data</strong><br>
+      <span class="small">D<sub>tr</sub> = {q<sub>1</sub>, q<sub>2</sub>, …, q<sub>l</sub>}</span><br>
+      <span class="tiny">Questions only: no answers or reasoning chains</span>
+    </div>
+    <div class="box data" style="left:25px;top:230px;width:205px;height:105px">
+      <strong>Test data</strong><br>
+      <span class="small">D<sub>te</sub> = {p<sub>1</sub>, p<sub>2</sub>, …, p<sub>m</sub>}</span><br>
+      <span class="tiny">Used after exemplar construction</span>
+    </div>
+    <div class="box" style="left:25px;top:380px;width:205px;height:72px;background:#f9fafb">
+      <strong>Goal</strong><br>
+      <span class="small">Annotate only <b>n</b> selected questions as few-shot CoT exemplars.</span>
+    </div>
+  </div>
+
+  <div class="stage" style="left:335px;top:95px;width:300px;height:500px">
+    <h2>1. Uncertainty Estimation</h2>
+    <div class="box llm" style="left:24px;top:64px;width:252px;height:98px">
+      <strong>Repeated LLM sampling</strong><br>
+      For each q<sub>i</sub>, prompt the LLM <b>k</b> times with CoT decoding.<br>
+      <span class="small">A<sub>i</sub> = {a<sub>1</sub>, a<sub>2</sub>, …, a<sub>k</sub>}</span>
+    </div>
+    <div class="box metric" style="left:24px;top:188px;width:252px;height:226px">
+      <strong>Candidate uncertainty metrics</strong><br>
+      <div style="text-align:left;margin-top:7px">
+        <span class="pill">Disagreement</span>
+        <span class="small">unique answers / k</span>
+        <div class="formula">u = h / k</div>
+        <span class="pill">Entropy</span>
+        <span class="small">answer-frequency uncertainty</span>
+        <div class="formula">u = −Σ P(a|q) log P(a|q)</div>
+        <span class="pill">Variance</span>
+        <span class="small">for numeric/arithmetic answers</span>
+        <div class="formula">Var(normalized predictions)</div>
+      </div>
+    </div>
+    <div class="note" style="left:35px;top:435px;width:230px">
+      Larger uncertainty means the model is less stable across sampled reasoning paths.
+    </div>
+  </div>
+
+  <div class="stage" style="left:680px;top:95px;width:255px;height:500px">
+    <h2>2. Selection &amp; Annotation</h2>
+    <div class="box select" style="left:25px;top:70px;width:205px;height:98px">
+      <strong>Uncertainty ranking</strong><br>
+      Rank all q<sub>i</sub> by u(q<sub>i</sub>) from high to low.
+    </div>
+    <div class="box select" style="left:25px;top:205px;width:205px;height:86px">
+      <strong>Top-n selection</strong><br>
+      Choose the <b>n</b> most uncertain questions.<br>
+      <span class="tiny">Tie: random selection among maxima</span>
+    </div>
+    <div class="box human" style="left:25px;top:330px;width:205px;height:112px">
+      <strong>Human annotation</strong><br>
+      Add rationale chain c and final answer a.<br>
+      <span class="small">q → (q, c, a)</span>
+    </div>
+  </div>
+
+  <div class="stage" style="left:980px;top:95px;width:265px;height:500px">
+    <h2>3. Inference</h2>
+    <div class="box infer" style="left:25px;top:62px;width:215px;height:105px">
+      <strong>New exemplar set</strong><br>
+      E = {(q<sub>1</sub>,c<sub>1</sub>,a<sub>1</sub>), …,<br>(q<sub>n</sub>,c<sub>n</sub>,a<sub>n</sub>)}<br>
+      <span class="tiny">Replaces the initial exemplar set</span>
+    </div>
+    <div class="box infer" style="left:25px;top:205px;width:215px;height:98px">
+      <strong>Few-shot CoT prompt</strong><br>
+      Concatenate E with each test question p<sub>j</sub>.
+    </div>
+    <div class="box infer" style="left:25px;top:335px;width:215px;height:76px">
+      <strong>Self-consistency</strong><br>
+      Sample m answers at temperature T.
+    </div>
+    <div class="box out" style="left:25px;top:440px;width:215px;height:45px">
+      <strong>Final prediction</strong><br>
+      Majority / most consistent answer
+    </div>
+  </div>
+
+  <div class="note" style="left:340px;top:625px;width:590px;text-align:center">
+    Active-Prompt is unsupervised during selection: the LLM’s own answer variability identifies questions that are most valuable for human annotation.
+  </div>
+
+  <svg aria-label="connectors">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#334155"></path>
+      </marker>
+      <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#2563eb"></path>
+      </marker>
+    </defs>
+
+    <path d="M290 224 C312 224 315 144 335 144" stroke="#334155" stroke-width="2.2" fill="none" marker-end="url(#arrow)"></path>
+    <text x="300" y="169" font-size="12" fill="#334155">qᵢ</text>
+
+    <path d="M635 220 C660 220 655 164 680 164" stroke="#334155" stroke-width="2.2" fill="none" marker-end="url(#arrow)"></path>
+    <text x="644" y="184" font-size="12" fill="#334155">u(qᵢ)</text>
+
+    <path d="M808 263 L808 321" stroke="#334155" stroke-width="2.2" fill="none" marker-end="url(#arrow)"></path>
+    <text x="820" y="297" font-size="12" fill="#334155">selected q</text>
+
+    <path d="M935 385 C962 385 950 148 980 148" stroke="#334155" stroke-width="2.2" fill="none" marker-end="url(#arrow)"></path>
+    <text x="946" y="251" font-size="12" fill="#334155">annotated E</text>
+
+    <path d="M290 287 C620 610 880 282 980 252" stroke="#2563eb" stroke-width="2.2" fill="none" marker-end="url(#arrowBlue)" stroke-dasharray="7 5"></path>
+    <text x="520" y="565" font-size="12" fill="#2563eb">test questions pⱼ are prompted after E is built</text>
+
+    <path d="M1087 262 L1087 333" stroke="#334155" stroke-width="2.2" fill="none" marker-end="url(#arrow)"></path>
+    <path d="M1087 411 L1087 438" stroke="#334155" stroke-width="2.2" fill="none" marker-end="url(#arrow)"></path>
+
+    <path d="M461 258 L461 283" stroke="#16a34a" stroke-width="1.8" fill="none" marker-end="url(#arrow)"></path>
+    <path d="M461 356 L461 382" stroke="#16a34a" stroke-width="1.8" fill="none" marker-end="url(#arrow)"></path>
+  </svg>
+</div>
+</body>
+</html>

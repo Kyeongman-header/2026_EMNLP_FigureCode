@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>AdaRewriter Framework</title>
+<style>
+  .diagram {
+    position: relative;
+    width: 1200px;
+    height: 900px;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  .node {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    stroke-width: 2;
+  }
+  .node-input, .node-llm, .node-output {
+    width: 200px;
+    height: 80px;
+    fill: #E0E0E0;
+    stroke: #777777;
+  }
+  .node-score, .node-loss, .node-reward-training {
+    width: 200px;
+    height: 80px;
+    fill: #A8D0E6;
+    stroke: #5B9EA0;
+  }
+  .node-reward-inference, .node-argmax {
+    width: 200px;
+    height: 80px;
+    fill: #F5B7B1;
+    stroke: #D35400;
+  }
+  .node-candidate {
+    width: 200px;
+    height: 40px;
+    fill: #FFFFFF;
+    stroke: #CCCCCC;
+    stroke-width: 1.5;
+  }
+  .retrieval-container {
+    position: absolute;
+    width: 600px;
+    height: 80px;
+    fill: #F9E79F;
+    stroke: #D4AC0D;
+    stroke-width: 2;
+  }
+  .retrieval-node {
+    width: 280px;
+    height: 80px;
+    fill: #FFFFFF;
+    stroke: #7F8C8D;
+    stroke-width: 1.5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .label-title {
+    font-size: 14px;
+    font-weight: 600;
+    fill: #2C3E50;
+  }
+  .label-detail {
+    font-size: 12px;
+    font-weight: 400;
+    fill: #34495E;
+  }
+  .loss-badge {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    fill: #E74C3C;
+  }
+  .candidates-group-bg {
+    fill: #F2F2F2;
+    fill-opacity: 0.3;
+  }
+  .arrow {
+    stroke: #95A5A6;
+    stroke-width: 2;
+    fill: none;
+  }
+  .arrow-feedback {
+    stroke-dasharray: 6 4;
+  }
+  .arrowhead {
+    markerWidth: 8;
+    markerHeight: 8;
+    refX: 4;
+    refY: 3;
+    orient: auto;
+  }
+  .arrowhead path {
+    fill: #95A5A6;
+  }
+</style>
+</head>
+<body>
+<svg class="diagram" viewBox="0 0 1200 900" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="8" refX="4" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" />
+    </marker>
+  </defs>
+
+  <!-- Shared nodes -->
+  <g class="node node-input" transform="translate(500,40)">
+    <rect width="200" height="80" />
+    <text>
+      <tspan x="50%" dy="0" text-anchor="middle" class="label-title">Conversational Session Input</tspan>
+      <tspan x="50%" dy="18" text-anchor="middle" class="label-detail">(q, H)</tspan>
+    </text>
+  </g>
+
+  <g class="node node-llm" transform="translate(500,140)">
+    <rect width="200" height="80" />
+    <text>
+      <tspan x="50%" dy="0" text-anchor="middle" class="label-title">LLM Generator</tspan>
+      <tspan x="50%" dy="18" text-anchor="middle" class="label-detail">Guided by I, D</tspan>
+    </text>
+  </g>
+
+  <!-- Training band -->
+  <g class="candidates-group-bg" transform="translate(750,130)">
+    <rect width="220" height="220" />
+  </g>
+  <g class="node node-candidate" transform="translate(760,140)">
+    <rect width="200" height="40" />
+    <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#34495E">S₁</text>
+  </g>
+  <g class="node node-candidate" transform="translate(760,190)">
+    <rect width="200" height="40" />
+    <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#34495E">S₂</text>
+  </g>
+  <g class="node node-candidate" transform="translate(760,240)">
+    <rect width="200" height="40" />
+    <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#34495E">S₃</text>
+  </g>
+  <g class="node node-candidate" transform="translate(760,290)">
+    <rect width="200" height="40" />
+    <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#34495E">S₄</text>
+  </g>
+
+  <g class="node node-score" transform="translate(1020,140)">
+    <rect width="200" height="80" />
+    <text>
+      <tspan x="50%" dy="0" text-anchor="middle" class="label-title">Scoring Function M</tspan>
+      <tspan x="50%" dy="18" text-anchor="middle" class="label-detail">Dense + Sparse Ranks</tspan>
+    </text>
+  </g>
+
+  <g class="node node-loss" transform="translate(1020,240)">
+    <rect width="200" height="80" />
+    <text>
+      <tspan x="50%" dy="0" text-anchor="middle" class="label-title">Contrastive Loss L</tspan>
+      <tspan x="50%" dy="18" text-anchor="middle" class="label-detail">Eq. 2</tspan>
+    </text>
+    <rect class="loss-badge" x="160" y="-10" width="10" height="10" />
+  </g>
+
+  <g class="node node-reward-training" transform="translate(1020,340)">
+    <rect width="200" height="80" />
+    <text>
+      <tspan x="50%" dy="0" text-anchor="middle" class="label-title">Reward Model g_θ</tspan>
+      <tspan x="50%" dy="18" text-anchor="middle" class="label-detail">BERT-sized</tspan>
+    </text>
+  </g>
+
+  <!-- Inference band -->
+  <g class="candidates-group-bg" transform="translate(750,490)">
+    <rect width="220" height="220" />
+  </g>
+  <g class="node node-candidate" transform="translate(760,500)">
+    <rect width="200" height="40" />
+    <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#34495E">S₁</text>
+  </g>
+  <g class="node node-candidate" transform="translate(760,550)">
+    <rect width="200" height="40" />
+    <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#34495E">S₂</text>
+  </g>
+  <g class="node node-candidate" transform="translate(760,600)">
+    <rect width="200" height="40" />
+    <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#34495E">S₃</text>
+  </g>
+  <g class="node node-candidate" transform="translate(760,650)">
+    <rect width="200" height="40" />
+    <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#34495E">S₄</text>
+  </g>
+
+  <g class="node node-reward-inference" transform="translate(1020,500)">
+    <rect width="200" height="80" />
+    <text>
+      <tspan x="50%" dy="0" text-anchor="middle" class="label-title">Reward Model g_θ</tspan>
+      <tspan x="50%" dy="18" text-anchor="middle" class="label-detail">Scoring</tspan>
+    </text>
+  </g>
+
+  <g class="node node-argmax" transform="translate(1020,600)">
+    <rect width="200" height="80" />
+    <text>
+      <tspan x="50%" dy="0" text-anchor="middle" class="label-title">Argmax Selector</tspan>
+      <tspan x="50%" dy="18" text-anchor="middle" class="label-detail">max g_θ(S)</tspan>
+    </text>
+  </g>
+
+  <g class="node node-output" transform="translate(1020,700)">
+    <rect width="200" height="80" />
+    <text>
+      <tspan x="50%" dy="0" text-anchor="middle" class="label-title">Refined Query S</tspan>
+      <tspan x="50%" dy="18" text-anchor="middle" class="label-detail">Output</tspan>
+    </text>
+  </g>
+
+  <!-- Retrieval system -->
+  <g class="retrieval-container" transform="translate(300,800)">
+    <rect width="600" height="80" />
+  </g>
+  <g class="node retrieval-node" transform="translate(300,800)">
+    <rect width="280" height="80" />
+    <text>
+      <tspan x="50%" dy="0" text-anchor="middle" class="label-title">Dense Retrieval</tspan>
+      <tspan x="50%" dy="18" text-anchor="middle" class="label-detail">Vector Search</tspan>
+    </text>
+  </g>
+  <g class="node retrieval-node" transform="translate(620,800)">
+    <rect width="280" height="80" />
+    <text>
+      <tspan x="50%" dy="0" text-anchor="middle" class="label-title">Sparse Retrieval</tspan>
+      <tspan x="50%" dy="18" text-anchor="middle" class="label-detail">BM25 / TF-IDF</tspan>
+    </text>
+  </g>
+
+  <!-- Arrows -->
+  <!-- Input to LLM -->
+  <path class="arrow" d="M600,80 L600,140" marker-end="url(#arrowhead)" />
+  <!-- LLM to Training Candidates -->
+  <path class="arrow" d="M700,180 L760,180" marker-end="url(#arrowhead)" />
+  <!-- Training Candidates to Score -->
+  <path class="arrow" d="M960,180 L1020,180" marker-end="url(#arrowhead)" />
+  <!-- Score to Loss -->
+  <path class="arrow" d="M1120,220 L1120,240" marker-end="url(#arrowhead)" />
+  <!-- Loss to Reward (training) -->
+  <path class="arrow" d="M1120,320 L1120,340" marker-end="url(#arrowhead)" />
+  <!-- Reward (training) to LLM (feedback) -->
+  <path class="arrow-feedback" d="M1020,380 L500,380 L500,180" marker-end="url(#arrowhead)" />
+  <!-- LLM to Inference Candidates -->
+  <path class="arrow" d="M700,540 L760,540" marker-end="url(#arrowhead)" />
+  <!-- Inference Candidates to Reward (inference) -->
+  <path class="arrow" d="M960,540 L1020,540" marker-end="url(#arrowhead)" />
+  <!-- Reward (inference) to Argmax -->
+  <path class="arrow" d="M1120,580 L1120,600" marker-end="url(#arrowhead)" />
+  <!-- Argmax to Output -->
+  <path class="arrow" d="M1120,680 L1120,700" marker-end="url(#arrowhead)" />
+  <!-- Output to Retrieval -->
+  <path class="arrow" d="M1120,740 L900,740 L900,800" marker-end="url(#arrowhead)" />
+  <!-- Retrieval to Score (feedback, training) -->
+  <path class="arrow-feedback" d="M600,840 L600,240 L1020,240" marker-end="url(#arrowhead)" />
+</svg>
+</body>
+</html>

@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>DRAGIN Framework Architecture</title>
+  <style>
+    /* --- Base Styles & Reset --- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* --- Figure Container --- */
+    .figure-container {
+      width: 1120px;
+      height: 740px;
+      background-color: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      border: 1px solid #e2e8f0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* --- Header --- */
+    .figure-header {
+      border-bottom: 2px solid #f1f5f9;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .figure-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .figure-title span.tag {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .figure-subtitle {
+      font-size: 13px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    /* --- Grid Layout --- */
+    .grid-container {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 16px;
+      flex-grow: 1;
+      height: calc(100% - 70px);
+    }
+
+    /* --- Common Panel Styles --- */
+    .panel {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 6px;
+    }
+    .panel-title .step-num {
+      background-color: #e2e8f0;
+      color: #475569;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    /* --- PANEL 1: RIND (Top Left) --- */
+    .panel-rind {
+      grid-column: 1 / 2;
+      grid-row: 1 / 2;
+    }
+    
+    /* Token Sequence & Table */
+    .token-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .token-row {
+      display: flex;
+      gap: 4px;
+    }
+    .token-box {
+      flex: 1;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 6px 2px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .token-box.active {
+      background-color: #fee2e2;
+      border-color: #f87171;
+      color: #991b1b;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+    }
+    
+    /* RIND Metrics Table */
+    .rind-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 11px;
+    }
+    .rind-table th, .rind-table td {
+      padding: 4px 6px;
+      text-align: center;
+      border: 1px solid #e2e8f0;
+    }
+    .rind-table th {
+      background-color: #f1f5f9;
+      color: #475569;
+      font-weight: 600;
+    }
+    .rind-table td.label-col {
+      text-align: left;
+      font-weight: 600;
+      color: #475569;
+      background-color: #f1f5f9;
+      width: 110px;
+    }
+    .rind-table td.highlight-col {
+      background-color: #fef2f2;
+      font-weight: 700;
+      color: #b91c1c;
+      border-left: 2px solid #ef4444;
+      border-right: 2px solid #ef4444;
+    }
+    .rind-table tr.result-row td {
+      font-weight: 700;
+      background-color: #f0fdf4;
+    }
+    .rind-table tr.result-row td.highlight-col {
+      background-color: #fee2e2;
+    }
+
+    /* Decision Trigger */
+    .trigger-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      background-color: #fffbeb;
+      border: 1px dashed #f59e0b;
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+    .trigger-formula {
+      font-size: 11px;
+      font-family: "Times New Roman", Times, serif;
+      font-style: italic;
+      font-weight: bold;
+      color: #b45309;
+    }
+    .trigger-decision {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #b45309;
+    }
+    .badge-trigger {
+      background-color: #ef4444;
+      color: white;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      animation: pulse 2s infinite;
+    }
+
+    /* --- PANEL 2: QFS (Bottom Left) --- */
+    .panel-qfs {
+      grid-column: 1 / 2;
+      grid-row: 2 / 3;
+    }
+    .qfs-content {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      height: 100%;
+    }
+    
+    /* Attention Visualization Map */
+    .attn-map-container {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px;
+      position: relative;
+    }
+    .attn-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+    .attn-nodes {
+      display: flex;
+      justify-content: space-between;
+      position: relative;
+      padding-top: 25px; /* Space for SVG arcs */
+    }
+    .attn-node {
+      background-color: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      position: relative;
+      z-index: 2;
+    }
+    .attn-node.selected {
+      background-color: #e0e7ff;
+      border-color: #818cf8;
+      color: #3730a3;
+    }
+    .attn-node.trigger-source {
+      background-color: #fee2e2;
+      border-color: #f87171;
+      color: #991b1b;
+    }
+    .attn-svg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Query Formulation Output */
+    .query-output-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background-color: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 6px;
+      padding: 8px 12px;
+    }
+    .query-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #166534;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .query-text {
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #14532d;
+      background-color: #ffffff;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid #86efac;
+      flex-grow: 1;
+    }
+
+    /* --- PANEL 3: Retrieval & Continuation (Right Column) --- */
+    .panel-retrieval {
+      grid-column: 2 / 3;
+      grid-row: 1 / 3;
+      background-color: #faf5ff;
+      border-color: #f3e8ff;
+    }
+    .panel-retrieval .panel-title .step-num {
+      background-color: #f3e8ff;
+      color: #6b21a8;
+    }
+    
+    .retrieval-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 100%;
+    }
+
+    /* DB / Search Block */
+    .db-block {
+      background-color: #ffffff;
+      border: 1px solid #e9d5ff;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .db-icon {
+      background-color: #f3e8ff;
+      color: #a855f7;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+    .db-info {
+      flex-grow: 1;
+    }
+    .db-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #581c87;
+    }
+    .db-desc {
+      font-size: 10px;
+      color: #7e22ce;
+    }
+
+    /* Retrieved Documents */
+    .docs-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .doc-card {
+      background-color: #ffffff;
+      border: 1px solid #e9d5ff;
+      border-left: 4px solid #a855f7;
+      border-radius: 4px;
+      padding: 8px 10px;
+    }
+    .doc-header {
+      font-size: 10px;
+      font-weight: 700;
+      color: #7e22ce;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .doc-body {
+      font-size: 11px;
+      line-height: 1.4;
+      color: #3b0764;
+    }
+    .doc-body mark {
+      background-color: #f3e8ff;
+      color: #6b21a8;
+      font-weight: 600;
+      padding: 0 2px;
+    }
+
+    /* Truncation & Prompt Integration */
+    .prompt-integration {
+      background-color: #ffffff;
+      border: 1px dashed #d8b4fe;
+      border-radius: 6px;
+      padding: 10px;
+    }
+    .prompt-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #6b21a8;
+      margin-bottom: 4px;
+    }
+    .prompt-box {
+      font-size: 10.5px;
+      color: #4a044e;
+      background-color: #faf5ff;
+      padding: 6px;
+      border-radius: 4px;
+      border: 1px solid #f3e8ff;
+      line-height: 1.3;
+    }
+
+    /* LLM Output Comparison */
+    .output-comparison {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: auto;
+    }
+    .output-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+    .output-row.incorrect {
+      background-color: #fef2f2;
+      border: 1px solid #fee2e2;
+    }
+    .output-row.correct {
+      background-color: #f0fdf4;
+      border: 1px solid #dcfce7;
+    }
+    .output-row-title {
+      font-weight: 700;
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+    .output-row.incorrect .output-row-title { color: #991b1b; }
+    .output-row.correct .output-row-title { color: #166534; }
+    
+    .output-text {
+      line-height: 1.3;
+    }
+    .output-text span.bad {
+      color: #ef4444;
+      text-decoration: line-through;
+      font-weight: 600;
+    }
+    .output-text span.good {
+      color: #22c55e;
+      font-weight: 700;
+    }
+
+    /* --- Global SVG Connectors Overlay --- */
+    .global-connectors {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* --- Animations --- */
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title">
+        DRAGIN Framework Architecture
+        <span class="tag">METHODOLOGY</span>
+      </div>
+      <div class="figure-subtitle">
+        An illustration of the DRAGIN framework consisting of Real-time Information Needs Detection (RIND) and Query Formulation based on Self-attention (QFS).
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid-container">
+      
+      <!-- PANEL 1: RIND -->
+      <div class="panel panel-rind">
+        <div class="panel-title">
+          <span class="step-num">1</span>
+          Real-time Information Need Detection (RIND)
+        </div>
+        
+        <div class="token-container">
+          <!-- Token Sequence -->
+          <div class="token-row">
+            <div class="token-box">Einstein</div>
+            <div class="token-box">was</div>
+            <div class="token-box">born</div>
+            <div class="token-box">in</div>
+            <div class="token-box">1895.</div>
+            <div class="token-box">In</div>
+            <div class="token-box">1903,</div>
+            <div class="token-box">he</div>
+            <div class="token-box active">secured</div>
+            <div class="token-box">a</div>
+            <div class="token-box">job</div>
+            <div class="token-box">at</div>
+          </div>
+
+          <!-- Metrics Table -->
+          <table class="rind-table">
+            <thead>
+              <tr>
+                <th style="text-align: left;">Metric / Token</th>
+                <th>Einstein</th>
+                <th>1903,</th>
+                <th>he</th>
+                <th class="highlight-col">secured</th>
+                <th>a</th>
+                <th>job</th>
+                <th>at</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="label-col">Entropy H<sub>i</sub></td>
+                <td>0.56</td>
+                <td>1.35</td>
+                <td>0.03</td>
+                <td class="highlight-col">2.56</td>
+                <td>0.02</td>
+                <td>1.95</td>
+                <td>0.15</td>
+              </tr>
+              <tr>
+                <td class="label-col">Max Attn a<sub>max</sub></td>
+                <td>0.76</td>
+                <td>0.15</td>
+                <td>0.01</td>
+                <td class="highlight-col">0.76</td>
+                <td>0.02</td>
+                <td>0.43</td>
+                <td>0.26</td>
+              </tr>
+              <tr>
+                <td class="label-col">Semantic s<sub>i</sub></td>
+                <td>1</td>
+                <td>1</td>
+                <td>0</td>
+                <td class="highlight-col">1</td>
+                <td>0</td>
+                <td>1</td>
+                <td>0</td>
+              </tr>
+              <tr class="result-row">
+                <td class="label-col">S<sub>RIND</sub> Score</td>
+                <td>0.43</td>
+                <td>0.20</td>
+                <td>0.00</td>
+                <td class="highlight-col">1.95</td>
+                <td>0.00</td>
+                <td>0.84</td>
+                <td>0.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Trigger Decision -->
+        <div class="trigger-container">
+          <div class="trigger-formula">
+            S<sub>RIND</sub>(t<sub>i</sub>) = H<sub>i</sub> &middot; a<sub>max</sub>(i) &middot; s<sub>i</sub>
+          </div>
+          <div class="trigger-decision">
+            <span>S<sub>RIND</sub> (1.95) &gt; &theta; (0.5)</span>
+            <span class="badge-trigger">TRIGGER RETRIEVAL</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: QFS -->
+      <div class="panel panel-qfs">
+        <div class="panel-title">
+          <span class="step-num">2</span>
+          Query Formulation based on Self-Attention (QFS)
+        </div>
+        
+        <div class="qfs-content">
+          <!-- Attention Map -->
+          <div class="attn-map-container">
+            <div class="attn-title">Self-Attention Weights from Trigger Token ("secured") to Preceding Context</div>
+            
+            <div class="attn-nodes">
+              <!-- SVG Arcs Overlay -->
+              <svg class="attn-svg-overlay" viewBox="0 0 550 50" preserveAspectRatio="none">
+                <!-- Arc from secured to Einstein -->
+                <path d="M 430,25 Q 235,-15 40,25" fill="none" stroke="#6366f1" stroke-width="2" stroke-dasharray="3,3" />
+                <text x="235" y="10" font-size="9" fill="#4f46e5" font-weight="bold" text-anchor="middle">0.48 (High)</text>
+                
+                <!-- Arc from secured to 1903 -->
+                <path d="M 430,25 Q 315,0 200,25" fill="none" stroke="#6366f1" stroke-width="2" />
+                <text x="315" y="15" font-size="9" fill="#4f46e5" font-weight="bold" text-anchor="middle">0.35 (High)</text>
+                
+                <!-- Arc from secured to job -->
+                <path d="M 430,25 Q 470,15 510,25" fill="none" stroke="#cbd5e1" stroke-width="1" />
+              </svg>
+
+              <div class="attn-node selected">Einstein</div>
+              <div class="attn-node">was born in</div>
+              <div class="attn-node selected">1903</div>
+              <div class="attn-node">he</div>
+              <div class="attn-node trigger-source">secured [Trigger]</div>
+              <div class="attn-node selected">job</div>
+            </div>
+          </div>
+
+          <!-- Query Output -->
+          <div class="query-output-box">
+            <div class="query-label">Formulated Query</div>
+            <div class="query-text">Einstein 1903 secured job</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 3: Retrieval & Continuation -->
+      <div class="panel panel-retrieval">
+        <div class="panel-title">
+          <span class="step-num">3</span>
+          External Retrieval &amp; Continual Generation
+        </div>
+        
+        <div class="retrieval-flow">
+          <!-- DB Block -->
+          <div class="db-block">
+            <div class="db-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path>
+              </svg>
+            </div>
+            <div class="db-info">
+              <div class="db-title">External Knowledge Base (Wikipedia / BM25)</div>
+              <div class="db-desc">Searching for top relevant documents...</div>
+            </div>
+          </div>
+
+          <!-- Retrieved Docs -->
+          <div class="docs-container">
+            <div class="doc-card">
+              <div class="doc-header">
+                <span>Document #1 (Relevance: 0.94)</span>
+              </div>
+              <div class="doc-body">
+                "...In 1903, <mark>Einstein</mark> secured a <mark>job</mark> at the <mark>Swiss Patent Office</mark> in Bern. This position allowed him to have a stable income..."
+              </div>
+            </div>
+          </div>
+
+          <!-- Prompt Integration -->
+          <div class="prompt-integration">
+            <div class="prompt-title">Prompt Template Integration</div>
+            <div class="prompt-box">
+              <strong>[Context]</strong> ...In 1903, Einstein secured a job at the Swiss Patent Office in Bern... <br>
+              <strong>[Query]</strong> Einstein was born in the German Empire and moved to Switzerland in 1895. In 1903, he secured a job at the
+            </div>
+          </div>
+
+          <!-- Output Comparison -->
+          <div class="output-comparison">
+            <!-- Standard RAG / No Retrieval -->
+            <div class="output-row incorrect">
+              <div class="output-row-title">Standard LLM Generation (No Retrieval / Hallucination)</div>
+              <div class="output-text">
+                ...secured a job at the <span class="bad">University of Zurich</span>, where he began to establish himself as a leading physicist.
+              </div>
+            </div>
+
+            <!-- DRAGIN Corrected -->
+            <div class="output-row correct">
+              <div class="output-row-title">DRAGIN Continual Generation (With Retrieved Knowledge)</div>
+              <div class="output-text">
+                ...secured a job at the <span class="good">Swiss Patent Office</span> in Bern. This position allowed him to have a stable income...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Global SVG Connectors (Arrows between panels) -->
+    <svg class="global-connectors" viewBox="0 0 1120 740">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#64748b" />
+        </marker>
+        <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#a855f7" />
+        </marker>
+        <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#22c55e" />
+        </marker>
+      </defs>
+
+      <!-- Arrow from RIND Trigger to QFS Panel -->
+      <path d="M 310,375 L 310,405" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+      <text x="320" y="395" font-size="10" fill="#475569" font-weight="bold">Trigger QFS</text>
+
+      <!-- Arrow from QFS Query Output to Retrieval DB Block -->
+      <path d="M 590,645 L 640,645 L 640,200 L 690,200" fill="none" stroke="#a855f7" stroke-width="2" stroke-dasharray="4,2" marker-end="url(#arrow-purple)" />
+      <text x="645" y="420" font-size="10" fill="#7e22ce" font-weight="bold" transform="rotate(-90, 645, 420)">Send Query</text>
+    </svg>
+
+  </div>
+
+</body>
+</html>
+```

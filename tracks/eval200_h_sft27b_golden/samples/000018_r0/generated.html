@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diffusion-EAGS Architecture Diagram</title>
+<style>
+  :root {
+    --blue: #4a86e8;
+    --yellow: #f4c542;
+    --pink: #e67e22;
+    --orange: #d35400;
+    --green: #27ae60;
+    --grey: #f0f0f0;
+    --dark-grey: #333;
+    --border: #000;
+    --font: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  body {
+    font-family: var(--font);
+    background-color: #fff;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .diagram-container {
+    display: flex;
+    gap: 20px;
+    width: 100%;
+    max-width: 1200px;
+  }
+
+  .training-panel {
+    flex: 1.8;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .inference-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .panel-label {
+    font-weight: bold;
+    font-size: 16px;
+    margin-bottom: 5px;
+  }
+
+  .dashed-container {
+    border: 1px dashed var(--border);
+    padding: 10px;
+    box-sizing: border-box;
+    background-color: #fff;
+  }
+
+  .blue-bar {
+    background-color: var(--blue);
+    color: white;
+    padding: 5px 10px;
+    font-size: 14px;
+    border-radius: 2px;
+    text-align: center;
+  }
+
+  .yellow-bar {
+    background-color: var(--yellow);
+    color: var(--dark-grey);
+    padding: 5px 10px;
+    font-size: 14px;
+    border-radius: 2px;
+    text-align: center;
+  }
+
+  .pink-bar {
+    background-color: var(--pink);
+    color: white;
+    padding: 5px 10px;
+    font-size: 14px;
+    border-radius: 2px;
+    text-align: center;
+  }
+
+  .tokens-row {
+    display: flex;
+    gap: 5px;
+    margin-top: 10px;
+  }
+
+  .token-box {
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    background-color: #fff;
+  }
+
+  .token-y {
+    background-color: var(--blue);
+    color: white;
+  }
+
+  .token-x {
+    background-color: var(--yellow);
+  }
+
+  .mlm-3d-wrapper {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+    width: 120px;
+    height: 60px;
+    margin: 10px auto;
+  }
+
+  .mlm-3d-wrapper > * {
+    grid-area: 1 / 1;
+  }
+
+  .mlm-3d-back {
+    background-color: #c9c9c9;
+    transform: translate(10px, 10px);
+    z-index: 1;
+  }
+
+  .mlm-3d-front {
+    background-color: #e0e0e0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 14px;
+    z-index: 2;
+  }
+
+  .entropy-row {
+    display: flex;
+    gap: 5px;
+    margin-top: 10px;
+  }
+
+  .entropy-box {
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    background-color: #fff;
+  }
+
+  .arrow-ens-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 10px;
+  }
+
+  .ens-label {
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 5px;
+  }
+
+  .ens-pink-box {
+    background-color: var(--pink);
+    color: white;
+    padding: 2px 8px;
+    font-size: 12px;
+    border-radius: 2px;
+    margin-bottom: 5px;
+  }
+
+  .equation-card {
+    margin-top: 10px;
+    padding: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .eq-line {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .matrix-box {
+    border: 1px solid var(--border);
+    padding: 2px 5px;
+    font-family: monospace;
+    font-size: 12px;
+  }
+
+  .gold-labels-container {
+    margin-top: 10px;
+  }
+
+  .gold-badge {
+    background-color: var(--green);
+    color: white;
+    padding: 3px 8px;
+    font-size: 12px;
+    font-weight: bold;
+    display: inline-block;
+    margin-bottom: 5px;
+  }
+
+  .timeline-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 5px;
+  }
+
+  .time-lbl {
+    width: 30px;
+    font-size: 12px;
+    text-align: right;
+  }
+
+  .seq-mini-bar {
+    flex: 1;
+    height: 20px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    font-size: 11px;
+    background-color: #fff;
+  }
+
+  .diffusion-flow {
+    margin-top: 15px;
+  }
+
+  .cycle-container {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .flow-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+
+  .flow-lbl {
+    width: 30px;
+    font-size: 12px;
+    text-align: right;
+  }
+
+  .orange-3d-wrapper {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+    width: 120px;
+    height: 60px;
+    margin: 10px auto;
+  }
+
+  .orange-3d-wrapper > * {
+    grid-area: 1 / 1;
+  }
+
+  .orange-3d-back {
+    background-color: #c9c9c9;
+    transform: translate(10px, 10px);
+    z-index: 1;
+  }
+
+  .orange-3d-front {
+    background-color: #f5cba7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 14px;
+    z-index: 2;
+  }
+
+  .pred-gold-compare {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .inference-flow {
+    position: relative;
+  }
+
+  .feedback-loop-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .inf-content {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 1;
+  }
+
+  .entropy-selection-block {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .wave-chart {
+    width: 80px;
+    height: 60px;
+    border: 1px solid var(--border);
+    background-color: #fff;
+    position: relative;
+  }
+
+  .wave-svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .tau-label {
+    font-size: 12px;
+    font-weight: bold;
+  }
+
+  .m0-dashed-box {
+    border: 1px dashed var(--border);
+    padding: 5px 10px;
+    font-size: 12px;
+    background-color: #fff;
+  }
+
+  .inference-bottom {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .arrow-down {
+    width: 20px;
+    height: 20px;
+  }
+
+  .arrow-right {
+    width: 20px;
+    height: 20px;
+  }
+
+  .ce-loop-svg {
+    width: 100px;
+    height: 50px;
+  }
+
+  .connector-arrow-svg {
+    width: 100%;
+    height: 20px;
+  }
+</style>
+</head>
+<body>
+
+<div class="diagram-container">
+  <!-- Left Panel: Training -->
+  <div class="training-panel">
+    <div class="panel-label">Training (Forward Process)</div>
+    
+    <div class="dashed-container">
+      <div class="blue-bar">Condition Y: I am a doctor...</div>
+      <div class="yellow-bar">Target X: So I should take care...</div>
+      
+      <div class="tokens-row">
+        <div class="token-box token-y">Y</div>
+        <div class="token-box token-x">x<sub>1</sub></div>
+        <div class="token-box token-x">x<sub>2</sub></div>
+        <div class="token-box token-x">x<sub>3</sub></div>
+        <div class="token-box token-x">x<sub>4</sub></div>
+        <div class="token-box token-x">x<sub>5</sub></div>
+        <div class="token-box token-x">x<sub>6</sub></div>
+        <div class="token-box token-x">x<sub>7</sub></div>
+        <div class="token-box token-x">x<sub>8</sub></div>
+        <div class="token-box token-x">x<sub>9</sub></div>
+        <div class="token-box token-x">x<sub>10</sub></div>
+      </div>
+
+      <div class="mlm-3d-wrapper">
+        <div class="mlm-3d-back"></div>
+        <div class="mlm-3d-front">Pre-trained MLM</div>
+      </div>
+
+      <div class="entropy-row">
+        <div class="entropy-box">H(x<sub>1</sub>)</div>
+        <div class="entropy-box">H(x<sub>2</sub>)</div>
+        <div class="entropy-box">H(x<sub>3</sub>)</div>
+        <div class="entropy-box">H(x<sub>4</sub>)</div>
+        <div class="entropy-box">H(x<sub>5</sub>)</div>
+        <div class="entropy-box">H(x<sub>6</sub>)</div>
+        <div class="entropy-box">H(x<sub>7</sub>)</div>
+        <div class="entropy-box">H(x<sub>8</sub>)</div>
+        <div class="entropy-box">H(x<sub>9</sub>)</div>
+        <div class="entropy-box">H(x<sub>10</sub>)</div>
+      </div>
+
+      <div class="arrow-ens-container">
+        <div class="ens-label">lower H(x)</div>
+        <div class="ens-pink-box">Entropy based Noise Scheduling (ENS)</div>
+        <svg width="10" height="40" viewBox="0 0 10 40">
+          <defs>
+            <linearGradient id="ens-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fff" />
+              <stop offset="100%" stop-color="#e67e22" />
+            </linearGradient>
+          </defs>
+          <polygon points="0,0 10,0 10,30 5,40 0,30" fill="url(#ens-grad)" />
+        </svg>
+        <div class="ens-label">higher H(x)</div>
+      </div>
+
+      <div class="equation-card">
+        <div class="eq-line">
+          <span>Q<sub>0</sub> = </span>
+          <div class="matrix-box">
+            1 1 1 1 1 1 1 1 1 1<br>
+            0 0 0 0 0 0 0 0 0 0
+          </div>
+        </div>
+        <div class="eq-line">
+          <span>Q<sub>1</sub> = </span>
+          <div class="matrix-box">
+            1 1 1 1 1 1 1 1 1 0<br>
+            0 0 0 0 0 0 0 0 0 1
+          </div>
+        </div>
+        <div class="eq-line">
+          <span>...</span>
+        </div>
+        <div class="eq-line">
+          <span>Q<sub>T</sub> = </span>
+          <div class="matrix-box">
+            0 0 0 0 0 0 0 0 0 0<br>
+            1 1 1 1 1 1 1 1 1 1
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dashed-container">
+      <div class="gold-labels-container">
+        <div class="gold-badge">Gold Labels</div>
+        <div class="timeline-row">
+          <div class="time-lbl">t=0</div>
+          <div class="seq-mini-bar">
+            <span>x<sub>1</sub></span><span>x<sub>2</sub></span><span>x<sub>3</sub></span><span>x<sub>4</sub></span><span>x<sub>5</sub></span><span>x<sub>6</sub></span><span>x<sub>7</sub></span><span>x<sub>8</sub></span><span>x<sub>9</sub></span><span>x<sub>10</sub></span>
+          </div>
+        </div>
+        <div class="timeline-row">
+          <div class="time-lbl">t=1</div>
+          <div class="seq-mini-bar">
+            <span>x<sub>1</sub></span><span>x<sub>2</sub></span><span>x<sub>3</sub></span><span>x<sub>4</sub></span><span>x<sub>5</sub></span><span>x<sub>6</sub></span><span>x<sub>7</sub></span><span>x<sub>8</sub></span><span>x<sub>9</sub></span><span>[M]</span>
+          </div>
+        </div>
+        <div class="timeline-row">
+          <div class="time-lbl">...</div>
+          <div class="seq-mini-bar">
+            <span>...</span>
+          </div>
+        </div>
+        <div class="timeline-row">
+          <div class="time-lbl">t=T</div>
+          <div class="seq-mini-bar">
+            <span>[M]</span><span>[M]</span><span>[M]</span><span>[M]</span><span>[M]</span><span>[M]</span><span>[M]</span><span>[M]</span><span>[M]</span><span>[M]</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="diffusion-flow">
+        <div class="cycle-container">
+          <div class="flow-row">
+            <div class="flow-lbl">t</div>
+            <div class="seq-mini-bar">
+              <span>[M]</span><span>[M]</span><span>[M]</span><span>[M]</span><span>[M]</span><span>[M]</span><span>[M]</span><span>[M]</span><span>[M]</span><span>[M]</span>
+            </div>
+          </div>
+          <svg class="arrow-down" viewBox="0 0 20 20">
+            <polygon points="5,0 15,0 15,10 20,10 10,20 0,10 5,10" fill="#fff" stroke="#000" stroke-width="1"/>
+          </svg>
+          <div class="orange-3d-wrapper">
+            <div class="orange-3d-back"></div>
+            <div class="orange-3d-front">Diffusion MLM</div>
+          </div>
+          <svg class="arrow-down" viewBox="0 0 20 20">
+            <polygon points="5,0 15,0 15,10 20,10 10,20 0,10 5,10" fill="#fff" stroke="#000" stroke-width="1"/>
+          </svg>
+          <div class="pred-gold-compare">
+            <div class="flow-row">
+              <div class="flow-lbl">t-1</div>
+              <div class="seq-mini-bar">
+                <span>x<sub>1</sub></span><span>x<sub>2</sub></span><span>x<sub>3</sub></span><span>x<sub>4</sub></span><span>x<sub>5</sub></span><span>x<sub>6</sub></span><span>x<sub>7</sub></span><span>x<sub>8</sub></span><span>x<sub>9</sub></span><span>x<sub>10</sub></span>
+              </div>
+            </div>
+            <div class="flow-row">
+              <div class="flow-lbl">Pred</div>
+              <div class="seq-mini-bar">
+                <span>x<sub>1</sub></span><span>x<sub>2</sub></span><span>x<sub>3</sub></span><span>x<sub>4</sub></span><span>x<sub>5</sub></span><span>x<sub>6</sub></span><span>x<sub>7</sub></span><span>x<sub>8</sub></span><span>x<sub>9</sub></span><span>x<sub>10</sub></span>
+              </div>
+            </div>
+            <svg class="ce-loop-svg" viewBox="0 0 100 50">
+              <path d="M 10 10 Q 50 50 90 10" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+              <text x="45" y="45" font-size="12" font-weight="bold">C.E.</text>
+              <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                  <polygon points="0 0, 10 3.5, 0 7" fill="#000" />
+                </marker>
+              </defs>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel: Inference -->
+  <div class="inference-panel">
+    <div class="panel-label">Inference (Backward Process)</div>
+    
+    <div class="dashed-container inference-flow">
+      <svg class="feedback-loop-svg" viewBox="0 0 200 450">
+        <path d="M 180 400 Q 220 400 220 350 L 220 50 Q 220 0 180 0 L 180 20" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead2)"/>
+        <text x="225" y="225" font-size="12" font-weight="bold" transform="rotate(90, 225, 225)">Iter: timestep T</text>
+        <defs>
+          <marker id="arrowhead2" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#000" />
+          </marker>
+        </defs>
+      </svg>
+
+      <div class="inf-content">
+        <div class="yellow-bar">[M] [M] [M] [M] [M] [M] [M] [M] [M] [M] | Y</div>
+        
+        <svg class="arrow-down" viewBox="0 0 20 20">
+          <polygon points="5,0 15,0 15,10 20,10 10,20 0,10 5,10" fill="#fff" stroke="#000" stroke-width="1"/>
+        </svg>
+
+        <div class="orange-3d-wrapper">
+          <div class="orange-3d-back"></div>
+          <div class="orange-3d-front">Diffusion MLM</div>
+        </div>
+
+        <div class="entropy-selection-block">
+          <svg class="arrow-right" viewBox="0 0 20 20">
+            <polygon points="0,5 0,15 10,15 10,20 20,10 10,0 10,5" fill="#fff" stroke="#000" stroke-width="1"/>
+          </svg>
+          <div class="wave-chart">
+            <svg class="wave-svg" viewBox="0 0 80 60">
+              <line x1="0" y1="50" x2="80" y2="50" stroke="#000" stroke-width="1"/>
+              <line x1="0" y1="50" x2="0" y2="0" stroke="#000" stroke-width="1"/>
+              <path d="M 0 50 Q 10 40 20 50 T 40 50 T 60 50 T 80 50" fill="none" stroke="#000" stroke-width="1.5"/>
+              <line x1="0" y1="20" x2="80" y2="20" stroke="#000" stroke-width="1" stroke-dasharray="4,2"/>
+            </svg>
+            <div class="tau-label" style="position: absolute; top: 5px; right: 5px;">&tau;</div>
+          </div>
+          <div class="pink-bar">High Entropy Position</div>
+        </div>
+
+        <div class="m0-dashed-box">M<sub>0</sub> = {x<sub>2</sub>, x<sub>3</sub>}</div>
+
+        <svg class="arrow-down" viewBox="0 0 20 20">
+          <polygon points="5,0 15,0 15,10 20,10 10,20 0,10 5,10" fill="#fff" stroke="#000" stroke-width="1"/>
+        </svg>
+
+        <div class="inference-bottom">
+          <div class="yellow-bar">[M] x<sub>2</sub> x<sub>3</sub> [M] [M] [M] [M] [M] [M] [M]</div>
+          <div class="pink-bar">Entropy-Adaptive Gibbs Sampling (EAGS)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

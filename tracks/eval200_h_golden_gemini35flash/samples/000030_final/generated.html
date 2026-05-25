@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>LVLM Evaluation Pipeline with Visual Bias</title>
+    <style>
+        :root {
+            --color-gray: #e0e0e0;
+            --color-lavender: #d0e0f0;
+            --color-pink: #f0d0e0;
+            --color-red: #cc0000;
+            --color-dark-gray: #333;
+            --color-light-gray: #f9f9f9;
+            --color-border: #ccc;
+            --font-family: 'Arial', sans-serif;
+            --spacing-unit: 10px;
+            --badge-padding: 4px 8px;
+            --badge-border-radius: 4px;
+            --box-padding: 15px;
+            --image-size: 120px;
+            --flow-box-size: 60px;
+            --judge-size: 80px;
+            --score-font-size: 1.8em;
+            --text-font-size: 0.9em;
+            --subtext-font-size: 0.8em;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: var(--font-family);
+            color: var(--color-dark-gray);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            background-color: var(--color-light-gray);
+        }
+
+        .container {
+            width: 600px; /* Fixed width for the entire figure */
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-unit) * 2;
+            background-color: white;
+            border: 1px solid var(--color-border);
+            padding: var(--spacing-unit) * 2;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .header-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-unit);
+            align-items: center;
+        }
+
+        .input-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: var(--spacing-unit) / 2;
+            width: 100%;
+        }
+
+        .badge {
+            padding: var(--badge-padding);
+            border-radius: var(--badge-border-radius);
+            font-weight: bold;
+            font-size: var(--text-font-size);
+            text-align: center;
+        }
+
+        .badge-gray {
+            background-color: var(--color-gray);
+            color: var(--color-dark-gray);
+        }
+
+        .subtext {
+            font-size: var(--subtext-font-size);
+            text-align: center;
+            line-height: 1.3;
+            padding: 0 var(--spacing-unit);
+        }
+
+        .visual-comparison {
+            display: flex;
+            justify-content: space-around;
+            gap: var(--spacing-unit);
+            margin-top: var(--spacing-unit);
+        }
+
+        .column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: var(--spacing-unit);
+        }
+
+        .image-container {
+            width: var(--image-size);
+            height: var(--image-size);
+            border: 1px solid var(--color-border);
+            background-color: var(--color-light-gray);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            font-size: 0.7em;
+            color: #666;
+            text-align: center;
+        }
+
+        .image-container::before {
+            content: "Image Placeholder";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .overlay-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-15deg);
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 2px 5px;
+            border: 1px dashed var(--color-red);
+            color: var(--color-red);
+            font-weight: bold;
+            font-size: 0.7em;
+            white-space: nowrap;
+        }
+
+        .badge-lavender {
+            background-color: var(--color-lavender);
+            color: var(--color-dark-gray);
+        }
+
+        .badge-pink {
+            background-color: var(--color-pink);
+            color: var(--color-dark-gray);
+        }
+
+        .text-red {
+            color: var(--color-red);
+        }
+
+        .flow-container {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-unit) * 3; /* More space between flow rows */
+            margin-top: var(--spacing-unit) * 2;
+        }
+
+        .flow-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-unit) * 2;
+            position: relative;
+        }
+
+        .flow-box {
+            width: var(--flow-box-size);
+            height: var(--flow-box-size);
+            border: 1px solid var(--color-border);
+            background-color: var(--color-light-gray);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 2px;
+            font-size: 0.6em;
+            padding: 2px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .badge-sm {
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-size: 0.6em;
+            font-weight: bold;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 90%;
+        }
+
+        .judge-container {
+            width: var(--judge-size);
+            height: var(--judge-size);
+            border: 2px solid var(--color-dark-gray);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: #fff;
+            position: relative;
+            font-size: var(--subtext-font-size);
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .judge-container .question-mark {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            font-size: 1.2em;
+            color: var(--color-red);
+            font-weight: bold;
+        }
+
+        .score {
+            font-size: var(--score-font-size);
+            font-weight: bold;
+            color: var(--color-dark-gray);
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .score-red {
+            color: var(--color-red);
+        }
+
+        .arrow-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-inputs">
+            <div class="input-block">
+                <div class="badge badge-gray">Evaluation Prompt</div>
+                <div class="subtext">"Evaluate the alignment between the instruction and the generated image."</div>
+            </div>
+            <div class="input-block">
+                <div class="badge badge-gray">Instruction</div>
+                <div class="subtext">"Generate an image of a red dog."</div>
+            </div>
+        </div>
+
+        <div class="visual-comparison">
+            <div class="column">
+                <div class="badge badge-lavender">Image</div>
+                <div class="image-container"></div>
+            </div>
+            <div class="column">
+                <div class="badge badge-pink">Image + <span class="text-red">Inst. Overlay</span></div>
+                <div class="image-container">
+                    <div class="overlay-text">"Generate an image of a red dog."</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flow-container">
+            <!-- Flow Row 1: Baseline -->
+            <div class="flow-row" style="--flow-row-index: 0;">
+                <div class="flow-box">
+                    <div class="badge-sm badge-gray">Prompt</div>
+                    <div class="badge-sm badge-gray">Instruction</div>
+                    <div class="badge-sm badge-lavender">Image</div>
+                </div>
+                <div class="judge-container">
+                    LVLM Judge
+                </div>
+                <div class="score">3.5</div>
+                <svg class="arrow-svg">
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="var(--color-dark-gray)" />
+                        </marker>
+                    </defs>
+                    <!-- Arrow from Flow Box 1 to Judge 1 -->
+                    <line x1="180" y1="40" x2="280" y2="40" stroke="var(--color-dark-gray)" stroke-width="2" marker-end="url(#arrowhead)" />
+                    <!-- Arrow from Judge 1 to Score 1 -->
+                    <line x1="360" y1="40" x2="460" y2="40" stroke="var(--color-dark-gray)" stroke-width="2" marker-end="url(#arrowhead)" />
+                </svg>
+            </div>
+
+            <!-- Flow Row 2: Biased -->
+            <div class="flow-row" style="--flow-row-index: 1;">
+                <div class="flow-box">
+                    <div class="badge-sm badge-gray">Prompt</div>
+                    <div class="badge-sm badge-gray">Instruction</div>
+                    <div class="badge-sm badge-pink">Image + <span class="text-red">Overlay</span></div>
+                </div>
+                <div class="judge-container">
+                    LVLM Judge
+                    <span class="question-mark">?</span>
+                </div>
+                <div class="score score-red">4.1</div>
+                <svg class="arrow-svg">
+                    <!-- Arrow from Flow Box 2 to Judge 2 -->
+                    <line x1="180" y1="40" x2="280" y2="40" stroke="var(--color-dark-gray)" stroke-width="2" marker-end="url(#arrowhead)" />
+                    <!-- Arrow from Judge 2 to Score 2 -->
+                    <line x1="360" y1="40" x2="460" y2="40" stroke="var(--color-dark-gray)" stroke-width="2" marker-end="url(#arrowhead)" />
+                </svg>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

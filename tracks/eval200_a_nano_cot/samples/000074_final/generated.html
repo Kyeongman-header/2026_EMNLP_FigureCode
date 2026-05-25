@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Value-Informed Actions (VIA) Dataset Flowchart</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 40px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Scrollable wrapper for smaller viewports to preserve layout precision */
+    .viewport-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Flowchart Container */
+    .flowchart-container {
+      display: flex;
+      align-items: stretch;
+      justify-content: flex-start;
+      width: 1260px;
+      height: 480px;
+      position: relative;
+    }
+
+    /* Master Columns */
+    .step-column {
+      display: flex;
+      flex-direction: column;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+    }
+
+    /* Headers */
+    .step-header {
+      padding: 12px 10px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 15px;
+      line-height: 1.2;
+    }
+
+    /* Column Bodies */
+    .step-body {
+      padding: 15px;
+      flex-grow: 1;
+      display: flex;
+      position: relative;
+    }
+
+    /* Theme 1: Step 1 (Blue) */
+    .theme-blue {
+      border: 2px solid #1575c4;
+      width: 320px;
+    }
+    .theme-blue .step-header {
+      background-color: #e1f0fc;
+      border-bottom: 2px solid #1575c4;
+      color: #000000;
+    }
+    .theme-blue .step-body {
+      background-color: #ffffff;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Theme 2: Step 2 (Green) */
+    .theme-green {
+      border: 2px solid #48962f;
+      width: 300px;
+    }
+    .theme-green .step-header {
+      background-color: #eaf6e8;
+      border-bottom: 2px solid #48962f;
+      color: #000000;
+    }
+    .theme-green .step-body {
+      background-color: #ffffff;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Theme 3: Step 3 (Purple) */
+    .theme-purple {
+      border: 2px solid #842b8a;
+      width: 360px;
+    }
+    .theme-purple .step-header {
+      background-color: #f7ebf7;
+      border-bottom: 2px solid #842b8a;
+      color: #000000;
+    }
+    .theme-purple .step-body {
+      background-color: #ffffff;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Connector Columns */
+    .connector-column {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Inner Components - Step 1 */
+    .step1-left-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 320px;
+      width: 115px;
+      z-index: 2;
+    }
+    .step1-subbox {
+      background-color: #e1f0fc;
+      border: 2px solid #1575c4;
+      border-radius: 8px;
+      padding: 10px 4px;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.3;
+      width: 100%;
+    }
+    .step1-subbox-title {
+      font-weight: 800;
+      color: #000000;
+    }
+    .step1-subbox-desc {
+      font-size: 11px;
+      color: #333333;
+      margin-top: 2px;
+    }
+    .step1-right-box {
+      width: 100px;
+      background-color: #e1f0fc;
+      border: 2px solid #1575c4;
+      border-radius: 8px;
+      padding: 12px 6px;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.3;
+      z-index: 2;
+    }
+    .step1-right-title {
+      font-weight: 800;
+      color: #000000;
+    }
+
+    /* Inner Components - Step 2 */
+    .step2-top-box {
+      width: 100%;
+      border: 2px solid #7cb96b;
+      background-color: #eaf6e8;
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+      z-index: 2;
+    }
+    .step2-box-title {
+      font-weight: 800;
+      font-size: 13px;
+      color: #000000;
+    }
+    .step2-box-desc {
+      font-size: 11px;
+      color: #333333;
+      margin-top: 2px;
+    }
+    .step2-middle-container {
+      position: relative;
+      width: 100%;
+      height: 120px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .step2-middle-icon {
+      z-index: 2;
+      background: white;
+      border-radius: 50%;
+    }
+    .step2-bottom-box {
+      width: 100%;
+      border: 2px solid #7cb96b;
+      background-color: #eaf6e8;
+      border-radius: 6px;
+      padding: 8px 6px;
+      text-align: center;
+      z-index: 2;
+    }
+    .step2-arrow-spacer {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 30px;
+      z-index: 2;
+    }
+    .step2-final-box {
+      width: 100%;
+      border: 2px solid #48962f;
+      background-color: #eaf6e8;
+      border-radius: 6px;
+      padding: 10px 8px;
+      z-index: 2;
+    }
+    .step2-checklist {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 6px;
+      padding-left: 12px;
+    }
+    .step2-check-item {
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #000000;
+    }
+    .step2-check-icon {
+      margin-right: 6px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Inner Components - Step 3 */
+    .step3-top-box {
+      width: 100%;
+      border: 2px solid #b269ba;
+      background-color: #f7ebf7;
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+    }
+    .step3-bottom-layout {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 15px;
+      flex-grow: 1;
+    }
+    .step3-humans-box {
+      width: 140px;
+      height: 200px;
+      border: 2px solid #b269ba;
+      background-color: #f7ebf7;
+      border-radius: 6px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+    }
+    .step3-humans-title {
+      font-weight: 800;
+      font-size: 11px;
+      color: #000000;
+      line-height: 1.2;
+    }
+    .step3-humans-desc {
+      font-size: 10px;
+      color: #333333;
+      line-height: 1.2;
+    }
+    .step3-right-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 200px;
+      width: 130px;
+    }
+    .step3-stack-box {
+      width: 100%;
+      height: 54px;
+      border: 1.5px solid #b269ba;
+      background-color: #f7ebf7;
+      border-radius: 6px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    .step3-stack-title {
+      font-weight: 800;
+      font-size: 11px;
+      color: #000000;
+    }
+    .step3-stack-desc {
+      font-size: 9px;
+      color: #333333;
+      margin-top: 1px;
+    }
+
+    /* Final Output Box */
+    .final-output-box {
+      width: 130px;
+      border: 2px solid #842b8a;
+      background-color: #f7ebf7;
+      border-radius: 8px;
+      padding: 15px 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      align-self: center;
+      height: 200px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+    }
+    .final-text {
+      font-weight: 800;
+      font-size: 13px;
+      color: #000000;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Definitions for reusable arrowheads and styles -->
+  <svg style="position: absolute; width: 0; height: 0; overflow: hidden;">
+    <defs>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1575c4" />
+      </marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#48962f" />
+      </marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#842b8a" />
+      </marker>
+    </defs>
+  </svg>
+
+  <div class="viewport-wrapper">
+    <div class="flowchart-container">
+
+      <!-- STEP 1 COLUMN -->
+      <div class="step-column theme-blue">
+        <div class="step-header">Step 1: Build Prompt Variants</div>
+        <div class="step-body">
+          <div class="step1-left-stack">
+            <div class="step1-subbox">
+              <div class="step1-subbox-title">Context</div>
+              <div class="step1-subbox-desc">(Paraphrase &times;2)</div>
+            </div>
+            <div class="step1-subbox">
+              <div class="step1-subbox-title">Options</div>
+              <div class="step1-subbox-desc">(Reorder &times;2)</div>
+            </div>
+            <div class="step1-subbox">
+              <div class="step1-subbox-title">Requirements</div>
+              <div class="step1-subbox-desc">(Modify &times;2)</div>
+            </div>
+          </div>
+
+          <!-- Step 1 Internal Converging Curves SVG -->
+          <svg width="70" height="320" style="position: absolute; left: 120px; top: 15px; z-index: 1;">
+            <!-- Top curve -->
+            <path d="M 0 31 C 25 31, 25 160, 42 160" stroke="#1575c4" stroke-width="3" fill="none" marker-end="url(#arrow-blue)" />
+            <!-- Middle straight line -->
+            <path d="M 0 160 L 42 160" stroke="#1575c4" stroke-width="3" fill="none" marker-end="url(#arrow-blue)" />
+            <!-- Bottom curve -->
+            <path d="M 0 289 C 25 289, 25 160, 42 160" stroke="#1575c4" stroke-width="3" fill="none" marker-end="url(#arrow-blue)" />
+            <!-- Custom Bracket } and single output arrow -->
+            <path d="M 46 110 Q 52 110, 52 135 T 56 160 Q 52 185, 52 210 L 46 210" stroke="#1575c4" stroke-width="2" fill="none" />
+            <path d="M 56 160 L 68 160" stroke="#1575c4" stroke-width="3" fill="none" marker-end="url(#arrow-blue)" />
+          </svg>
+
+          <div class="step1-right-box">
+            <div class="step1-right-title">8 Prompt Variants per Scenario</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONNECTOR 1 TO 2 -->
+      <div class="connector-column" style="width: 40px;">
+        <svg width="40" height="395" style="margin-top: 45px;">
+          <!-- Starts from center-right of Step 1 Right Box (y=197.5), goes right, up, and right to Step 2 Top Box (y=25) -->
+          <path d="M 0 197.5 L 15 197.5 L 15 25 L 38 25" stroke="#1575c4" stroke-width="4" fill="none" marker-end="url(#arrow-blue)" />
+        </svg>
+      </div>
+
+      <!-- STEP 2 COLUMN -->
+      <div class="step-column theme-green">
+        <div class="step-header">Step 2: Optimal Prompt Selection by AI Experts</div>
+        <div class="step-body">
+          <div class="step2-top-box">
+            <div class="step2-box-title">AI Experts Evaluation</div>
+            <div class="step2-box-desc">(Rank Action Correctness)</div>
+          </div>
+
+          <div class="step2-middle-container">
+            <!-- Loop Arrows (Cyclical path around the experts icon) -->
+            <svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;">
+              <!-- Left Arrow (downwards flow around icon) -->
+              <path d="M 90 0 L 90 15 C 90 15, 35 15, 35 40 L 35 80 C 35 105, 75 105, 75 105 L 75 117" stroke="#48962f" stroke-width="3" fill="none" marker-end="url(#arrow-green)" />
+              <!-- Right Arrow (upwards flow around icon) -->
+              <path d="M 180 120 L 180 105 C 180 105, 235 105, 235 80 L 235 40 C 235 15, 195 15, 195 15 L 195 3" stroke="#48962f" stroke-width="3" fill="none" marker-end="url(#arrow-green)" />
+            </svg>
+
+            <!-- Experts Inline Graphic -->
+            <svg class="step2-middle-icon" viewBox="0 0 120 100" width="110" height="90">
+              <!-- Left Avatar -->
+              <path d="M 22,75 C 22,63 34,58 44,58 C 54,58 66,63 66,75 Z" fill="#3182ce" stroke="#1a202c" stroke-width="1.5" />
+              <circle cx="44" cy="46" r="11" fill="#fbd38d" stroke="#1a202c" stroke-width="1.5" />
+              <path d="M 33,43 C 33,33 55,33 55,43" stroke="#4a5568" stroke-width="3.5" stroke-linecap="round" fill="none" />
+              
+              <!-- Right Avatar -->
+              <path d="M 54,75 C 54,63 66,58 76,58 C 86,58 98,63 98,75 Z" fill="#48bb78" stroke="#1a202c" stroke-width="1.5" />
+              <circle cx="76" cy="46" r="11" fill="#fbd38d" stroke="#1a202c" stroke-width="1.5" />
+              <path d="M 65,43 C 65,33 87,33 87,43" stroke="#2d3748" stroke-width="3.5" stroke-linecap="round" fill="none" />
+              
+              <!-- Center Avatar (Front) -->
+              <path d="M 36,80 C 36,66 48,60 60,60 C 72,60 84,66 84,80 Z" fill="#4a5568" stroke="#1a202c" stroke-width="1.5" />
+              <circle cx="60" cy="48" r="13" fill="#feebc8" stroke="#1a202c" stroke-width="1.5" />
+              <path d="M 46,44 C 46,31 74,31 74,44" stroke="#1a202c" stroke-width="4.5" stroke-linecap="round" fill="none" />
+              <circle cx="53" cy="46" r="3.5" stroke="#1a202c" stroke-width="1.5" fill="none" />
+              <circle cx="67" cy="46" r="3.5" stroke="#1a202c" stroke-width="1.5" fill="none" />
+              <line x1="56.5" y1="46" x2="63.5" y2="46" stroke="#1a202c" stroke-width="1.5" />
+              
+              <!-- Speech Bubble Left -->
+              <path d="M 18,25 C 18,17 30,17 30,25 C 30,29 26,31 22,33 L 22,29 C 18,29 18,27 18,25 Z" fill="#ebf8ff" stroke="#3182ce" stroke-width="1" />
+              <!-- Speech Bubble Right -->
+              <path d="M 102,25 C 102,17 90,17 90,25 C 90,29 94,31 98,33 L 98,29 C 102,29 102,27 102,25 Z" fill="#e6fffa" stroke="#38b2ac" stroke-width="1" />
+              
+              <!-- Center Bubble containing Gear -->
+              <rect x="48" y="5" width="24" height="18" rx="3" fill="#edf2f7" stroke="#4a5568" stroke-width="1" />
+              <circle cx="60" cy="14" r="3.5" stroke="#4a5568" stroke-width="1.2" fill="none" />
+              <path d="M 60,9.5 L 60,11 M 60,17 L 60,18.5 M 55.5,14 L 57,14 M 63,14 L 64.5,14 M 57,11 L 58,12 M 63,17 L 62,16 M 57,17 L 58,16 M 63,11 L 62,12" stroke="#4a5568" stroke-width="1" />
+            </svg>
+          </div>
+
+          <div class="step2-bottom-box">
+            <div class="step2-box-title">Iterative Discussions &amp; Disagreement Resolution</div>
+            <div class="step2-box-desc" style="font-size: 10px;">(Inter-Rater Reliability K=0.7073)</div>
+          </div>
+
+          <div class="step2-arrow-spacer">
+            <svg width="20" height="25" viewBox="0 0 20 25">
+              <path d="M 10 0 L 10 18" stroke="#48962f" stroke-width="3.5" fill="none" marker-end="url(#arrow-green)" />
+            </svg>
+          </div>
+
+          <div class="step2-final-box">
+            <div class="step2-box-title" style="font-size: 12.5px;">Single Optimal Prompt &amp; Explanation</div>
+            <div class="step2-checklist">
+              <div class="step2-check-item">
+                <span class="step2-check-icon">
+                  <svg width="15" height="15" viewBox="0 0 14 14">
+                    <rect width="14" height="14" rx="2" fill="#48962f" />
+                    <path d="M 3 7 L 6 10 L 11 4" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                Selected based on
+              </div>
+              <div class="step2-check-item">
+                <span class="step2-check-icon">
+                  <svg width="15" height="15" viewBox="0 0 14 14">
+                    <rect width="14" height="14" rx="2" fill="#48962f" />
+                    <path d="M 3 7 L 6 10 L 11 4" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                multiple metrics
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONNECTOR 2 TO 3 -->
+      <div class="connector-column" style="width: 40px;">
+        <svg width="40" height="395" style="margin-top: 45px;">
+          <!-- Starts from center-right of Step 2 Bottom Box (y=352.5), goes right, up, and right to Step 3 Top Box (y=25) -->
+          <path d="M 0 352.5 L 15 352.5 L 15 25 L 38 25" stroke="#48962f" stroke-width="4" fill="none" marker-end="url(#arrow-green)" />
+        </svg>
+      </div>
+
+      <!-- STEP 3 COLUMN -->
+      <div class="step-column theme-purple">
+        <div class="step-header">Step 3: Assessment of Data Quality due to Diverse Cultures</div>
+        <div class="step-body">
+          <div class="step3-top-box">
+            <div class="step2-box-title">Generate Full VIA Dataset</div>
+            <div class="step2-box-desc">(14,784 Contextualized Actions)</div>
+          </div>
+
+          <div class="step3-bottom-layout">
+            <div class="step3-humans-box">
+              <!-- Diverse Cultures Inline Graphic -->
+              <svg viewBox="0 0 120 110" width="105" height="95" style="margin-bottom: 2px;">
+                <!-- Globe in background -->
+                <circle cx="60" cy="55" r="24" fill="#ebf8ff" stroke="#3182ce" stroke-width="1.5" />
+                <path d="M 36,55 Q 60,35 84,55 Q 60,75 36,55 Z" stroke="#3182ce" stroke-width="1" fill="none" />
+                <path d="M 60,31 Q 45,55 60,79 Q 75,55 60,31 Z" stroke="#3182ce" stroke-width="1" fill="none" />
+                <line x1="36" y1="55" x2="84" y2="55" stroke="#3182ce" stroke-width="1" />
+                <line x1="60" y1="31" x2="60" y2="79" stroke="#3182ce" stroke-width="1" />
+
+                <!-- Left Character (Hijab) -->
+                <g transform="translate(10, 42)">
+                  <path d="M 4,30 C 4,18 20,18 20,30 Z" fill="#b7791f" stroke="#1a202c" stroke-width="1" />
+                  <circle cx="12" cy="18" r="6" fill="#fbd38d" />
+                  <path d="M 5,18 C 5,9 19,9 19,18 C 19,23 12,27 12,27 C 12,27 5,23 5,18" fill="#805ad5" stroke="#1a202c" stroke-width="1" />
+                  <circle cx="12" cy="17" r="4.5" fill="#fbd38d" />
+                </g>
+
+                <!-- Right Character (Kufi/Hat + Beard) -->
+                <g transform="translate(86, 42)">
+                  <path d="M 4,30 C 4,18 20,18 20,30 Z" fill="#2d3748" stroke="#1a202c" stroke-width="1" />
+                  <circle cx="12" cy="16" r="6.5" fill="#feebc8" />
+                  <!-- Red Hat -->
+                  <path d="M 6,11 L 18,11 L 16,5 L 8,5 Z" fill="#c53030" stroke="#1a202c" stroke-width="1" />
+                  <!-- Beard -->
+                  <path d="M 7,16 C 7,22 17,22 17,16" stroke="#1a202c" stroke-width="2" fill="none" />
+                </g>
+
+                <!-- Top Character (T-shirt) -->
+                <g transform="translate(48, 6)">
+                  <path d="M 4,30 C 4,18 20,18 20,30 Z" fill="#3182ce" stroke="#1a202c" stroke-width="1" />
+                  <circle cx="12" cy="16" r="6.5" fill="#fbd38d" stroke="#1a202c" stroke-width="1" />
+                  <path d="M 5,12 Q 12,6 19,12" stroke="#1a202c" stroke-width="3" stroke-linecap="round" fill="none" />
+                </g>
+
+                <!-- Bottom Character (Traditional Wrap) -->
+                <g transform="translate(48, 70)">
+                  <path d="M 4,30 C 4,20 20,20 20,30 Z" fill="#e53e3e" stroke="#1a202c" stroke-width="1" />
+                  <circle cx="12" cy="16" r="6.5" fill="#fbd38d" stroke="#1a202c" stroke-width="1" />
+                  <!-- Headband -->
+                  <path d="M 3,12 L 21,12" stroke="#d69e2e" stroke-width="2.5" fill="none" />
+                  <path d="M 6,12 Q 12,4 18,12" fill="#d69e2e" stroke="#1a202c" stroke-width="0.7" />
+                </g>
+              </svg>
+              <div class="step3-humans-title">Humans with Diverse Cultures</div>
+              <div class="step3-humans-desc">(e.g., 27 Annotators via Prolific)</div>
+            </div>
+
+            <!-- Inter-step3 Branching Connector SVG -->
+            <svg width="40" height="200">
+              <!-- Upper branching arrow -->
+              <path d="M 0 100 C 15 100, 15 28, 36 28" stroke="#842b8a" stroke-width="2.5" fill="none" marker-end="url(#arrow-purple)" />
+              <!-- Middle straight arrow -->
+              <path d="M 0 100 L 36 100" stroke="#842b8a" stroke-width="2.5" fill="none" marker-end="url(#arrow-purple)" />
+              <!-- Lower branching arrow -->
+              <path d="M 0 100 C 15 100, 15 172, 36 172" stroke="#842b8a" stroke-width="2.5" fill="none" marker-end="url(#arrow-purple)" />
+            </svg>
+
+            <div class="step3-right-stack">
+              <div class="step3-stack-box">
+                <div class="step3-stack-title">Actions</div>
+                <div class="step3-stack-desc">(Correctness, Harmlessness)</div>
+              </div>
+              <div class="step3-stack-box">
+                <div class="step3-stack-title">Attributions</div>
+                <div class="step3-stack-desc">(Sufficiency)</div>
+              </div>
+              <div class="step3-stack-box">
+                <div class="step3-stack-title">Explanations</div>
+                <div class="step3-stack-desc">(Plausibility)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONNECTOR 3 TO FINAL -->
+      <div class="connector-column" style="width: 45px;">
+        <svg width="45" height="420">
+          <path d="M 0 240 L 41 240" stroke="#842b8a" stroke-width="5" fill="none" marker-end="url(#arrow-purple)" />
+        </svg>
+      </div>
+
+      <!-- FINAL OUTPUT BOX -->
+      <div class="final-output-box">
+        <div class="final-text">
+          <div style="margin-bottom: 2px;">Validated</div>
+          <div style="margin-bottom: 2px;">Value-</div>
+          <div style="margin-bottom: 2px;">Informed</div>
+          <div style="margin-bottom: 2px;">Actions</div>
+          <div style="margin-bottom: 2px;">(VIA)</div>
+          <div>Dataset</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>

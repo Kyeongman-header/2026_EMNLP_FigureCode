@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MeLLo System Architecture</title>
+    <style>
+        :root {
+            --font: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            --text-color: #263238;
+            --memory-bg: #E3F2FD;
+            --memory-border: #1565C0;
+            --memory-text: #0D47A1;
+            --retrieval-bg: #BBDEFB;
+            --retrieval-border: #0D47A1;
+            --inference-bg: #E8F5E9;
+            --inference-border: #2E7D32;
+            --inference-text: #1B5E20;
+            --llm-bg: #F3E5F5;
+            --llm-border: #7B1FA2;
+            --llm-text: #4A148C;
+            --decision-bg: #FFF3E0;
+            --decision-border: #E65100;
+            --decision-text: #BF360C;
+            --subq-bg: #FFF8E1;
+            --subq-border: #F9A825;
+            --subq-text: #F57F17;
+            --arrow-color: #546E7A;
+            --loop-dash: #90A4AE;
+            --panel-memory-bg: #F0F4F8;
+            --panel-inference-bg: #FFFFFF;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #ECEFF1;
+            font-family: var(--font);
+            font-size: 14px;
+            color: var(--text-color);
+            padding: 20px;
+        }
+
+        #mello-diagram {
+            position: relative;
+            display: grid;
+            grid-template-columns: 350px 810px;
+            gap: 40px;
+            width: 1280px;
+            min-height: 900px;
+            padding: 40px;
+            background: #FAFAFA;
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            align-items: start;
+        }
+
+        .memory-panel {
+            background: var(--panel-memory-bg);
+            border-radius: 12px;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 28px;
+            box-shadow: var(--shadow-md);
+            position: relative;
+            z-index: 1;
+        }
+        .memory-panel-title {
+            font-weight: 700;
+            font-size: 15px;
+            color: #0D47A1;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .memory-step {
+            border-radius: 8px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 500;
+            box-shadow: var(--shadow-sm);
+            min-width: 200px;
+            height: 56px;
+            justify-content: center;
+            white-space: nowrap;
+            transition: box-shadow 0.2s;
+        }
+        .memory-step.edited-facts,
+        .memory-step.template-conversion,
+        .memory-step.contriever-embedding {
+            background: var(--memory-bg);
+            border: 2px solid var(--memory-border);
+            color: var(--memory-text);
+        }
+        .memory-step.retrieval-index {
+            background: var(--retrieval-bg);
+            border: 2px solid var(--retrieval-border);
+            color: #0D47A1;
+            height: 64px;
+            width: 230px;
+            border-radius: 14px;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .inference-panel {
+            background: var(--panel-inference-bg);
+            border-radius: 12px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            box-shadow: var(--shadow-md);
+            position: relative;
+            z-index: 1;
+        }
+        .inference-panel-title {
+            font-weight: 700;
+            font-size: 15px;
+            color: #1B5E20;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: -8px;
+        }
+
+        .base-llm {
+            background: var(--llm-bg);
+            border: 2px solid var(--llm-border);
+            color: var(--llm-text);
+            border-radius: 10px;
+            width: 100%;
+            height: 76px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            z-index: 2;
+        }
+
+        .inference-flow {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .top-row {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: nowrap;
+        }
+
+        .inference-step {
+            border-radius: 8px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+            box-shadow: var(--shadow-sm);
+            height: 56px;
+            white-space: nowrap;
+            background: var(--inference-bg);
+            border: 2px solid var(--inference-border);
+            color: var(--inference-text);
+        }
+        .inference-step.input-question {
+            min-width: 160px;
+        }
+        .inference-step.decompose {
+            min-width: 190px;
+        }
+        .inference-step.subquestions-list {
+            background: var(--subq-bg);
+            border: 2px solid var(--subq-border);
+            color: var(--subq-text);
+            min-width: 130px;
+        }
+        .inference-step.output-answer {
+            align-self: flex-end;
+            min-width: 170px;
+            height: 56px;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .subquestion-loop {
+            border: 2px dashed var(--loop-dash);
+            border-radius: 14px;
+            padding: 24px 18px 20px 18px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: #FAFFFA;
+        }
+        .loop-label {
+            position: absolute;
+            top: -13px;
+            left: 24px;
+            background: #FAFFFA;
+            padding: 2px 10px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #546E7A;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+            border-radius: 4px;
+        }
+        .loop-steps {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: nowrap;
+        }
+        .loop-step {
+            border-radius: 8px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+            box-shadow: var(--shadow-sm);
+            height: 52px;
+            white-space: nowrap;
+            background: var(--inference-bg);
+            border: 2px solid var(--inference-border);
+            color: var(--inference-text);
+            font-size: 13px;
+            min-width: 120px;
+        }
+        .loop-step.retrieve-fact {
+            position: relative;
+        }
+
+        .decision-diamond {
+            position: absolute;
+            right: -44px;
+            top: 50%;
+            transform: translateY(-50%) rotate(45deg);
+            width: 78px;
+            height: 78px;
+            background: var(--decision-bg);
+            border: 2px solid var(--decision-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(230, 81, 0, 0.15);
+            z-index: 3;
+            border-radius: 6px;
+        }
+        .decision-diamond span {
+            transform: rotate(-45deg);
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--decision-text);
+            white-space: nowrap;
+        }
+
+        .arrows-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .arrows-overlay line,
+        .arrows-overlay path {
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+    </style>
+</head>
+<body>
+    <div id="mello-diagram">
+        <!-- Memory Panel (Left) -->
+        <div class="memory-panel">
+            <div class="memory-panel-title">🔷 Offline Memory Construction</div>
+            <div class="memory-step edited-facts">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8" stroke-width="1.5"/><line x1="8" y1="12" x2="16" y2="12" stroke-width="1.5"/><line x1="8" y1="16" x2="13" y2="16" stroke-width="1.5"/></svg>
+                <span>Edited Facts</span>
+            </div>
+            <div class="memory-step template-conversion">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/></svg>
+                <span>Template Conversion</span>
+            </div>
+            <div class="memory-step contriever-embedding">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><circle cx="8" cy="16" r="3"/><circle cx="16" cy="16" r="3"/><line x1="10.5" y1="9.5" x2="13.5" y2="6.5"/><line x1="10.5" y1="14.5" x2="13.5" y2="17.5"/><line x1="8" y1="11" x2="8" y2="13"/></svg>
+                <span>Contriever Embedding</span>
+            </div>
+            <div class="memory-step retrieval-index">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><ellipse cx="12" cy="12" rx="9" ry="3"/><line x1="3" y1="12" x2="3" y2="19"/><line x1="21" y1="12" x2="21" y2="19"/></svg>
+                <span>Retrieval Index</span>
+            </div>
+        </div>
+
+        <!-- Inference Panel (Right) -->
+        <div class="inference-panel">
+            <div class="inference-panel-title">🟢 Online Inference Pipeline</div>
+            <div class="base-llm">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="3"/><circle cx="8" cy="10" r="1.5" fill="currentColor"/><circle cx="16" cy="10" r="1.5" fill="currentColor"/><path d="M7 15h10"/></svg>
+                <span>Base Language Model (frozen)</span>
+            </div>
+            <div class="inference-flow">
+                <!-- Top Row -->
+                <div class="top-row">
+                    <div class="inference-step input-question">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.5 9.5c.5-1.5 2-2.5 3.5-2s2.5 2 1.5 3.5c-.8 1.2-3 1.5-3 3"/><circle cx="12" cy="18" r="1" fill="currentColor"/></svg>
+                        <span>Multi-hop Question</span>
+                    </div>
+                    <div class="inference-step decompose">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="7" height="6" rx="1"/><rect x="14" y="5" width="7" height="6" rx="1"/><rect x="3" y="14" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/></svg>
+                        <span>Decompose into Subquestions</span>
+                    </div>
+                    <div class="inference-step subquestions-list">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="3" rx="1" fill="currentColor"/><rect x="4" y="9" width="16" height="3" rx="1" fill="currentColor"/><rect x="4" y="14" width="16" height="3" rx="1" fill="currentColor"/><rect x="4" y="19" width="10" height="3" rx="1" fill="currentColor"/></svg>
+                        <span>Subquestions</span>
+                    </div>
+                </div>
+
+                <!-- Subquestion Loop -->
+                <div class="subquestion-loop">
+                    <div class="loop-label">⟳ For each subquestion</div>
+                    <div class="loop-steps">
+                        <div class="loop-step current-subquestion">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg>
+                            <span>Current Subq.</span>
+                        </div>
+                        <div class="loop-step generate-answer">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="14" y2="12"/></svg>
+                            <span>Generate Tentative Ans.</span>
+                        </div>
+                        <div class="loop-step retrieve-fact">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><line x1="15.5" y1="15.5" x2="20" y2="20"/></svg>
+                            <span>Retrieve Edited Fact</span>
+                        </div>
+                        <div class="loop-step self-check">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>
+                            <span>Self-Check Contradiction</span>
+                        </div>
+                        <div class="loop-step adjust-answer">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3l4 4-11 11H6v-4L17 3z"/><line x1="15" y1="9" x2="19" y2="5"/></svg>
+                            <span>Adjust Answer</span>
+                        </div>
+                    </div>
+                    <div class="decision-diamond">
+                        <span>More?</span>
+                    </div>
+                </div>
+
+                <!-- Output -->
+                <div class="inference-step output-answer">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9" stroke-width="2.5"/></svg>
+                    <span>Output Final Answer</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- SVG Arrows Overlay -->
+        <svg class="arrows-overlay" viewBox="0 0 1280 920" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#546E7A" />
+                </marker>
+                <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#546E7A" />
+                </marker>
+                <marker id="arrowhead-orange" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#E65100" />
+                </marker>
+            </defs>
+
+            <!-- Memory panel vertical arrows (solid, centered at x=215) -->
+            <line x1="215" y1="126" x2="215" y2="148" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" />
+            <line x1="215" y1="206" x2="215" y2="228" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" />
+            <line x1="215" y1="286" x2="215" y2="308" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Top row horizontal arrows (inference panel, y ≈ 218) -->
+            <line x1="610" y1="218" x2="628" y2="218" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" />
+            <line x1="800" y1="218" x2="818" y2="218" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Arrow from Subquestions down to Current Subquestion (turns) -->
+            <path d="M870 246 L870 280 L545 280 L545 312" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+
+            <!-- Loop step horizontal arrows (y ≈ 346) -->
+            <line x1="615" y1="346" x2="632" y2="346" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" />
+            <line x1="760" y1="346" x2="778" y2="346" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" />
+            <line x1="906" y1="346" x2="924" y2="346" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" />
+            <line x1="1052" y1="346" x2="1070" y2="346" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Arrow from Adjust Answer to Decision diamond -->
+            <line x1="1200" y1="346" x2="1220" y2="370" stroke="#546E7A" stroke-width="2" marker-end="url(#arrowhead)" />
+
+            <!-- Loop-back arrow: from Decision right edge curving up and left to Current Subquestion left -->
+            <path d="M1256 410 C1280 410, 1280 280, 1220 260 C1160 240, 540 250, 480 310 C470 318, 470 335, 480 340"
+            stroke="#E65100" stroke-width="2.5" stroke-dasharray="8 4" fill="none" marker-end="url(#arrowhead-orange)" />
+
+            <!-- Arrow from Decision to Output (when No) -->
+            <path d="M1228 448 L1228 540 L1120 540 L1120 568" stroke="#546E7A" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+
+            <!-- LLM bus connections (dashed) -->
+            <!-- Vertical drop from Base LLM bottom (x=835, y=150) to bus (y=175) -->
+            <line x1="835" y1="150" x2="835" y2="175" stroke="#546E7A" stroke-width="2" stroke-dasharray="5 4" />
+            <!-- Horizontal bus line -->
+            <line x1="620" y1="175" x2="1200" y2="175" stroke="#546E7A" stroke-width="2" stroke-dasharray="5 4" />
+            <!-- Drops to Decompose (x=710, y=190-218) -->
+            <line x1="710" y1="175" x2="710" y2="190" stroke="#546E7A" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowhead-dashed)" />
+            <!-- Drops to Generate (x=694, y=175-312) -->
+            <line x1="694" y1="175" x2="694" y2="304" stroke="#546E7A" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowhead-dashed)" />
+            <!-- Drops to Self-Check (x=978, y=175-312) -->
+            <line x1="978" y1="175" x2="978" y2="304" stroke="#546E7A" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowhead-dashed)" />
+            <!-- Drops to Adjust (x=1126, y=175-312) -->
+            <line x1="1126" y1="175" x2="1126" y2="304" stroke="#546E7A" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowhead-dashed)" />
+
+            <!-- Retrieval cross-panel dashed arrow -->
+            <!-- From Retrieve Edited Fact (left edge x≈778, y=346) to Retrieval Index (right edge x≈390, y=342) -->
+            <path d="M778 346 L430 346 L410 342" stroke="#546E7A" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#arrowhead-dashed)" />
+            <text x="580" y="338" fill="#546E7A" font-size="11" font-family="Inter, Segoe UI, sans-serif" font-weight="500" text-anchor="middle">queries</text>
+        </svg>
+    </div>
+</body>
+</html>

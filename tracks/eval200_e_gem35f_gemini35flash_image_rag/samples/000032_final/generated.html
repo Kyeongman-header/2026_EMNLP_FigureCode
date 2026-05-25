@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mixture of Concepts (MoC) Framework</title>
+  <style>
+    /* --- Base Styles & Reset --- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* --- Figure Container --- */
+    .figure-wrapper {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+      width: 1020px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* --- Header --- */
+    .figure-header {
+      margin-bottom: 20px;
+      border-bottom: 1px solid #edf2f7;
+      padding-bottom: 12px;
+    }
+    .figure-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1a202c;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .figure-title .badge {
+      background-color: #3182ce;
+      color: #ffffff;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .figure-subtitle {
+      font-size: 13px;
+      color: #718096;
+      margin-top: 4px;
+    }
+
+    /* --- Diagram Canvas --- */
+    .diagram-canvas {
+      position: relative;
+      width: 972px;
+      height: 460px;
+      background-color: #fafbfe;
+      border-radius: 8px;
+      border: 1px dashed #cbd5e0;
+      overflow: hidden;
+    }
+
+    /* --- SVG Connector Overlay --- */
+    .connector-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* --- Stage Headers --- */
+    .stage-header {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #a0aec0;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 4px;
+    }
+
+    /* --- Node Cards --- */
+    .node-card {
+      position: absolute;
+      background: #ffffff;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      overflow: visible;
+    }
+    .node-card-header {
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border-bottom: 1px solid #e2e8f0;
+      border-top-left-radius: 7px;
+      border-top-right-radius: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .node-card-body {
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #4a5568;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* --- Specific Node Styles --- */
+    .input-node {
+      border-left: 4px solid #4a5568;
+    }
+    .input-node .node-card-header {
+      background-color: #f7fafc;
+      color: #2d3748;
+    }
+
+    .stage1-container {
+      position: absolute;
+      border: 2px solid #ebf8ff;
+      background-color: rgba(235, 248, 255, 0.3);
+      border-radius: 12px;
+      z-index: 1;
+    }
+    .stage1-label {
+      position: absolute;
+      top: -10px;
+      left: 15px;
+      background: #ebf8ff;
+      color: #2b6cb0;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 10px;
+      border: 1px solid #bee3f8;
+    }
+
+    .llm-proposer-node {
+      border: 1.5px solid #3182ce;
+      box-shadow: 0 4px 12px rgba(49, 130, 206, 0.1);
+    }
+    .llm-proposer-node .node-card-header {
+      background-color: #ebf8ff;
+      color: #2b6cb0;
+    }
+
+    .json-node {
+      border: 1.5px solid #dd6b20;
+    }
+    .json-node .node-card-header {
+      background-color: #fffaf0;
+      color: #dd6b20;
+    }
+
+    .hypothesis-node {
+      border: 1.5px solid #cbd5e0;
+    }
+    .hypothesis-node.fail {
+      border-color: #feb2b2;
+      background-color: #fff5f5;
+    }
+    .hypothesis-node.fail .node-card-header {
+      background-color: #fff5f5;
+      color: #c53030;
+      border-bottom-color: #fed7d7;
+    }
+    .hypothesis-node.success {
+      border-color: #9ae6b4;
+      background-color: #f0fff4;
+    }
+    .hypothesis-node.success .node-card-header {
+      background-color: #f0fff4;
+      color: #22543d;
+      border-bottom-color: #c6f6d5;
+    }
+
+    .selection-node {
+      border: 2px solid #38a169;
+      box-shadow: 0 4px 12px rgba(56, 161, 105, 0.15);
+    }
+    .selection-node .node-card-header {
+      background-color: #e6fffa;
+      color: #234e52;
+      border-bottom-color: #b2f5ea;
+    }
+
+    /* --- Inner Components & Formatting --- */
+    .example-list {
+      list-style: none;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    .example-list li {
+      margin-bottom: 4px;
+      padding: 2px 6px;
+      background: #f7fafc;
+      border-radius: 4px;
+      border: 1px solid #edf2f7;
+    }
+    .example-list .test-ex {
+      background: #fffaf0;
+      border-color: #feebc8;
+      font-weight: bold;
+    }
+
+    .prompt-text {
+      font-style: italic;
+      color: #4a5568;
+      font-size: 11px;
+      line-height: 1.3;
+      text-align: center;
+    }
+
+    .json-block {
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 10.5px;
+      background: #2d3748;
+      color: #f7fafc;
+      padding: 8px;
+      border-radius: 6px;
+      overflow: hidden;
+      line-height: 1.3;
+    }
+    .json-key { color: #fbb6ce; }
+    .json-val { color: #9ae6b4; }
+    .json-val.highlight { color: #fbd38d; font-weight: bold; }
+
+    .code-block {
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 11px;
+      background: #f7fafc;
+      padding: 6px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+      margin-top: 4px;
+      color: #2d3748;
+    }
+
+    .status-badge {
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      display: inline-block;
+      margin-top: 6px;
+      width: fit-content;
+    }
+    .status-badge.fail {
+      background-color: #fed7d7;
+      color: #9b2c2c;
+    }
+    .status-badge.success {
+      background-color: #c6f6d5;
+      color: #22543d;
+    }
+
+    .pill {
+      font-size: 9px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .pill-blue { background: #ebf8ff; color: #2b6cb0; }
+    .pill-orange { background: #fffaf0; color: #dd6b20; }
+
+    /* --- Caption --- */
+    .figure-caption {
+      margin-top: 16px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #4a5568;
+      border-top: 1px solid #edf2f7;
+      padding-top: 12px;
+    }
+    .figure-caption strong {
+      color: #1a202c;
+    }
+  </style>
+</head>
+<body>
+
+<div class="figure-wrapper">
+  <!-- Header -->
+  <div class="figure-header">
+    <div class="figure-title">
+      Mixture of Concepts (MoC) Framework
+      <span class="badge">Methodology</span>
+    </div>
+    <div class="figure-subtitle">
+      An inductive reasoning pipeline that leverages LLM autoregression to propose diverse concepts, guiding parallel hypothesis generation.
+    </div>
+  </div>
+
+  <!-- Diagram Canvas -->
+  <div class="diagram-canvas">
+    
+    <!-- SVG Connectors -->
+    <svg class="connector-overlay">
+      <defs>
+        <!-- Arrowhead Marker -->
+        <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#718096" />
+        </marker>
+        <!-- Success Arrowhead Marker -->
+        <marker id="arrow-success" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#38a169" />
+        </marker>
+      </defs>
+
+      <!-- Arrow 1: Input to LLM Proposer -->
+      <path d="M 190 250 C 210 250, 210 140, 228 140" fill="none" stroke="#718096" stroke-width="2" marker-end="url(#arrow)" />
+
+      <!-- Arrow 2: LLM Proposer to JSON Concepts -->
+      <path d="M 320 180 L 320 238" fill="none" stroke="#718096" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow)" />
+
+      <!-- Arrow 3: JSON to Path A (Top Hypothesis) -->
+      <path d="M 410 325 C 440 325, 440 142, 468 142" fill="none" stroke="#718096" stroke-width="2" marker-end="url(#arrow)" />
+
+      <!-- Arrow 4: JSON to Path B (Bottom Hypothesis) -->
+      <path d="M 410 325 C 440 325, 440 347, 468 347" fill="none" stroke="#718096" stroke-width="2" marker-end="url(#arrow)" />
+
+      <!-- Arrow 5: Path A (Fail) to Selection -->
+      <path d="M 760 142 C 780 142, 780 250, 798 250" fill="none" stroke="#cbd5e0" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#arrow)" />
+
+      <!-- Arrow 6: Path B (Success) to Selection -->
+      <path d="M 760 347 C 780 347, 780 250, 798 250" fill="none" stroke="#38a169" stroke-width="2.5" marker-end="url(#arrow-success)" />
+    </svg>
+
+    <!-- Stage Labels -->
+    <div class="stage-header" style="left: 15px; top: 15px; width: 175px;">Problem Input</div>
+    <div class="stage-header" style="left: 215px; top: 15px; width: 210px;">Stage 1: Concept Proposal</div>
+    <div class="stage-header" style="left: 470px; top: 15px; width: 290px;">Stage 2: Hypothesis Generation</div>
+    <div class="stage-header" style="left: 800px; top: 15px; width: 155px;">Verification</div>
+
+    <!-- Node: Input Observations -->
+    <div class="node-card input-node" style="left: 15px; top: 140px; width: 175px; height: 220px;">
+      <div class="node-card-header">
+        <span>Observations</span>
+        <span class="pill pill-blue">Task</span>
+      </div>
+      <div class="node-card-body" style="justify-content: flex-start; gap: 8px;">
+        <div style="font-weight: bold; font-size: 11px; color: #718096;">Train Examples:</div>
+        <ul class="example-list">
+          <li>[4, 8, 1] &rarr; 3</li>
+          <li>[2, 9, 3, 7] &rarr; 4</li>
+          <li>[5] &rarr; 1</li>
+        </ul>
+        <div style="font-weight: bold; font-size: 11px; color: #718096; margin-top: 4px;">Test Example:</div>
+        <ul class="example-list">
+          <li class="test-ex">[6, 1, 8, 2, 5] &rarr; ?</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Stage 1 Container Box (Visual Grouping) -->
+    <div class="stage1-container" style="left: 215px; top: 60px; width: 210px; height: 380px;">
+      <div class="stage1-label">MOC STAGE 1</div>
+    </div>
+
+    <!-- Node: LLM Concept Proposer -->
+    <div class="node-card llm-proposer-node" style="left: 230px; top: 100px; width: 180px; height: 80px;">
+      <div class="node-card-header">
+        <span>LLM Proposer</span>
+        <span class="pill pill-blue">Autoregressive</span>
+      </div>
+      <div class="node-card-body">
+        <div class="prompt-text">
+          "List K distinct, non-redundant concepts for these rules..."
+        </div>
+      </div>
+    </div>
+
+    <!-- Node: Parsed JSON Concepts -->
+    <div class="node-card json-node" style="left: 230px; top: 240px; width: 180px; height: 170px;">
+      <div class="node-card-header">
+        <span>Parsed Concepts</span>
+        <span class="pill pill-orange">JSON</span>
+      </div>
+      <div class="node-card-body" style="padding: 6px;">
+        <div class="json-block">
+          {<br>
+          &nbsp;&nbsp;"1": <span class="json-val">"Arithmetic"</span>,<br>
+          &nbsp;&nbsp;"2": <span class="json-val">"Aggregation"</span>,<br>
+          &nbsp;&nbsp;"3": <span class="json-val highlight">"Counting/Length"</span><br>
+          }
+        </div>
+        <div style="font-size: 10px; color: #718096; margin-top: 6px; text-align: center; font-style: italic;">
+          K diverse reasoning angles
+        </div>
+      </div>
+    </div>
+
+    <!-- Node: Hypothesis Path A (Fail) -->
+    <div class="node-card hypothesis-node fail" style="left: 470px; top: 50px; width: 290px; height: 185px;">
+      <div class="node-card-header">
+        <span>Hypothesis 1 (Concept: Arithmetic)</span>
+      </div>
+      <div class="node-card-body" style="gap: 4px;">
+        <div style="font-size: 11px;"><strong style="color: #2d3748;">NL Hint:</strong> "Perform arithmetic operations on elements"</div>
+        <div class="code-block">
+def solve(x):
+    return sum(x) # Incorrect rule
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2px;">
+          <span class="status-badge fail">❌ Fails Train Ex 1

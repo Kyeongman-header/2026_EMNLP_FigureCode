@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VLM Reasoning Alignment Diagram</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #fcfcfc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .canvas {
+      width: 980px;
+      background-color: #ffffff;
+      padding: 30px;
+      position: relative;
+    }
+    
+    /* Typography */
+    .title-a, .title-b {
+      font-size: 21px;
+      font-weight: 700;
+      color: #1a5296;
+      margin-bottom: 6px;
+      letter-spacing: -0.3px;
+    }
+    .subtitle-q {
+      font-size: 19px;
+      font-weight: 700;
+      color: #111111;
+      margin-bottom: 20px;
+    }
+
+    /* Section Layouts */
+    .section-a {
+      display: flex;
+      gap: 35px;
+      margin-bottom: 15px;
+    }
+    .chart-container {
+      width: 350px;
+      height: 250px;
+      position: relative;
+    }
+    .diagram-a {
+      flex: 1;
+      position: relative;
+      height: 250px;
+    }
+
+    .divider {
+      width: 100%;
+      border-top: 2.5px dashed #333333;
+      margin: 15px 0 20px 0;
+    }
+
+    .section-b-content {
+      display: flex;
+      width: 100%;
+    }
+    .diagram-b {
+      width: 730px;
+      position: relative;
+      height: 230px;
+    }
+    .legend-b {
+      width: 190px;
+      border-left: 2.5px dashed #333333;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    /* Vertical Grid Lines for Chart */
+    .chart-grid {
+      position: absolute;
+      left: 55px;
+      right: 15px;
+      top: 0;
+      bottom: 0;
+      pointer-events: none;
+    }
+    .grid-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-left: 1px dashed #e2e2e2;
+    }
+    .grid-line-1 { left: 25%; }
+    .grid-line-2 { left: 50%; }
+    .grid-line-3 { left: 75%; }
+    .grid-line-4 { left: 100%; }
+
+    /* Chart Rows */
+    .chart-rows {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 1;
+    }
+    .chart-row {
+      display: flex;
+      align-items: center;
+      height: 12.5px;
+    }
+    .chart-label {
+      width: 50px;
+      text-align: right;
+      font-size: 8px;
+      font-weight: 700;
+      color: #333333;
+      margin-right: 6px;
+    }
+    .chart-bar-wrapper {
+      flex: 1;
+      position: relative;
+      height: 100%;
+      margin-right: 15px;
+    }
+    .chart-bar {
+      height: 100%;
+      border-radius: 1px;
+    }
+    .chart-value {
+      position: absolute;
+      left: calc(100% + 4px);
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 8px;
+      color: #8c8c8c;
+      font-weight: 500;
+    }
+
+    /* Diagram A Elements */
+    .training-data-box {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      width: 250px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: #000000;
+    }
+    .annotated-answer-box {
+      position: absolute;
+      left: 320px;
+      top: 10px;
+      width: 180px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: #000000;
+    }
+    .annotated-answer-val {
+      font-size: 34px;
+      font-weight: 700;
+      color: #429a46;
+      margin-top: 5px;
+    }
+    .question-mark {
+      position: absolute;
+      left: 236px;
+      top: 80px;
+      font-size: 38px;
+      font-weight: 700;
+      color: #111827;
+    }
+    .rationale-box {
+      position: absolute;
+      left: 10px;
+      top: 130px;
+      width: 510px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .rationale-text {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #111111;
+    }
+    .rationale-title {
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+
+    /* Diagram B Elements */
+    .robot-b {
+      position: absolute;
+      left: 10px;
+      top: 76px;
+    }
+    .rationale-1-title {
+      position: absolute;
+      left: 115px;
+      top: 58px;
+      color: #d32f2f;
+      font-weight: 700;
+      font-size: 16.5px;
+    }
+    .rationale-2-title {
+      position: absolute;
+      left: 115px;
+      top: 138px;
+      color: #429a46;
+      font-weight: 700;
+      font-size: 16.5px;
+    }
+    .pred-13 {
+      position: absolute;
+      left: 310px;
+      top: 58px;
+      font-size: 15.5px;
+      color: #111111;
+    }
+    .pred-14 {
+      position: absolute;
+      left: 310px;
+      top: 138px;
+      font-size: 15.5px;
+      color: #111111;
+    }
+    .wrong-answer {
+      position: absolute;
+      left: 510px;
+      top: 58px;
+      font-size: 15.5px;
+      color: #d32f2f;
+      font-weight: 700;
+    }
+    .correct-answer {
+      position: absolute;
+      left: 510px;
+      top: 138px;
+      font-size: 15.5px;
+      color: #429a46;
+      font-weight: 700;
+    }
+    .rat-alignment-text {
+      position: absolute;
+      left: 228px;
+      top: 98px;
+      font-size: 14.5px;
+      color: #111111;
+      font-weight: 500;
+    }
+    .loop-label-top {
+      position: absolute;
+      left: 310px;
+      top: 18px;
+      width: 200px;
+      text-align: center;
+      color: #d32f2f;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+    .loop-label-bottom {
+      position: absolute;
+      left: 310px;
+      top: 178px;
+      width: 200px;
+      text-align: center;
+      color: #429a46;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    /* Legend elements */
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .legend-arrow-svg {
+      width: 50px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .legend-text {
+      font-size: 15px;
+      font-weight: 500;
+      color: #111111;
+      line-height: 1.25;
+    }
+
+    /* Global SVG Layer Styles */
+    .svg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="canvas">
+    
+    <!-- Section A Title -->
+    <div class="title-a">A. Does VLMs implicitly learn reasoning from direct prediction?</div>
+    <div class="subtitle-q">Q: how many food items are there in the figure?</div>
+
+    <!-- Section A Layout -->
+    <div class="section-a">
+      
+      <!-- Chart Left -->
+      <div class="chart-container">
+        <!-- Gridlines (background) -->
+        <div class="chart-grid">
+          <div class="grid-line grid-line-1"></div>
+          <div class="grid-line grid-line-2"></div>
+          <div class="grid-line grid-line-3"></div>
+          <div class="grid-line grid-line-4"></div>
+        </div>
+        
+        <!-- Bars (foreground) -->
+        <div class="chart-rows">
+          <div class="chart-row">
+            <div class="chart-label">Lamb</div>
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar" style="width: 100%; background-color: #2c82a5;"></div>
+            </div>
+          </div>
+          <div class="chart-row">
+            <div class="chart-label">Corn</div>
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar" style="width: 100%; background-color: #c67a43;"></div>
+            </div>
+          </div>
+          <div class="chart-row">
+            <div class="chart-label">Barley</div>
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar" style="width: 100%; background-color: #c4438b;"></div>
+            </div>
+          </div>
+          <div class="chart-row">
+            <div class="chart-label">Rye</div>
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar" style="width: 87.37%; background-color: #c05050;">
+                <span class="chart-value">87.37</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-row">
+            <div class="chart-label">Beef</div>
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar" style="width: 85.27%; background-color: #9e6b52;">
+                <span class="chart-value">85.27</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-row">
+            <div class="chart-label">Wheat</div>
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar" style="width: 83.73%; background-color: #7a66b2;">
+                <span class="chart-value">83.73</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-row">
+            <div class="chart-label">Coffee</div>
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar" style="width: 82.2%; background-color: #468e7d;">
+                <span class="chart-value">82.2</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-row">
+            <div class="chart-label">Tea</div>
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar" style="width: 68.48%; background-color: #2a8e57;">
+                <span class="chart-value">68.48</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-row">
+            <div class="chart-label">Peanuts</div>
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar" style="width: 64.71%; background-color: #985160;">
+                <span class="chart-value">64.71</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-row">
+            <div class="chart-label">Palm oil</div>
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar" style="width: 57.6%; background-color: #c9367a;">
+                <span class="chart-value">57.6</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-row">
+            <div class="chart-label">Pork</div>
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar" style="width: 55.35%; background-color: #526685;">
+                <span class="chart-value">55.35</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-row">
+            <div class="chart-label">Rice</div>
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar" style="width: 42.48%; background-color: #359b9f;">
+                <span class="chart-value">42.48</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-row">
+            <div class="chart-label">Sugar</div>
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar" style="width: 25.56%; background-color: #be5a38;">
+                <span class="chart-value">25.56</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-row">
+            <div class="chart-label">Cocoa</div>
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar" style="width: 18.81%; background-color: #5c7fa3;">
+                <span class="chart-value">18.81</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diagram Right -->
+      <div class="diagram-a">
+        <div class="training-data-box">Training data with<br>Direct Prediction</div>
+        <div class="annotated-answer-box">Short Annotated<br>Answer<div class="annotated-answer-val">14</div></div>
+        <div class="question-mark">?</div>
+
+        <!-- Diagram A Arrows -->
+        <svg class="svg-overlay" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow-black" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="black" />
+            </marker>
+          </defs>
+          <!-- Direct Prediction Solid Arrow -->
+          <path d="M 135 60 L 350 60" stroke="black" stroke-width="2.5" fill="none" marker-end="url(#arrow-black)" />
+          <!-- Direct Prediction Curved Dashed Arrow -->
+          <path d="M 130 80 C 130 112, 335 112, 355 68" stroke="black" stroke-width="2.2" stroke-dasharray="6,5" fill="none" marker-end="url(#arrow-black)" />
+        </svg>
+
+        <!-- Rationale Container -->
+        <div class="rationale-box">
+          <!-- Robot Icon Inline SVG -->
+          <svg width="44" height="44" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="24" width="4" height="12" rx="2" fill="#3a5f85" />
+            <rect x="54" y="24" width="4" height="12" rx="2" fill="#3a5f85" />
+            <rect x="30" y="4" width="4" height="10" fill="#3a5f85" />
+            <circle cx="32" cy="5" r="3" fill="#3a5f85" />
+            <rect x="10" y="14" width="44" height="32" rx="8" stroke="#3a5f85" stroke-width="4" fill="white" />
+            <rect x="14" y="18" width="36" height="24" rx="4" fill="#f0f4f8" />
+            <circle cx="24" cy="28" r="4" fill="#3a5f85" />
+            <circle cx="40" cy="28" r="4" fill="#3a5f85" />
+            <path d="M 26 36 L 38 36" stroke="#3a5f85" stroke-width="3" stroke-linecap="round" />
+            <rect x="28" y="46" width="8" height="6" fill="#3a5f85" />
+            <path d="M 18 52 C 18 52, 22 58, 32 58 C 42 58, 46 52, 46 52" stroke="#3a5f85" stroke-width="4" stroke-linecap="round" fill="none" />
+            <line x1="20" y1="56" x2="44" y2="56" stroke="#3a5f85" stroke-width="3" stroke-linecap="round" />
+          </svg>
+          <div class="rationale-text">
+            <span class="rationale-title">Underlying rationale:</span><br>
+            To count the number for food items, I need to enumerate the items on y-axis. The first item is Lamb, followed by Corn, Barley, Rye, Beef<br>
+            ...<br>
+            Therefore, the total number is 14.
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Dashed Separator -->
+    <div class="divider"></div>
+
+    <!-- Section B Title -->
+    <div class="title-b">B. Leverage short annotation as outcome reward for reasoning alignment</div>
+
+    <!-- Section B Layout -->
+    <div class="section-b-content">
+      
+      <!-- Diagram Left -->
+      <div class="diagram-b">
+        <!-- Robot Icon -->
+        <div class="robot-b">
+          <svg width="44" height="44" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="24" width="4" height="12" rx="2" fill="#3a5f85" />
+            <rect x="54" y="24" width="4" height="12" rx="2" fill="#3a5f85" />
+            <rect x="30" y="4" width="4" height="10" fill="#3a5f85" />
+            <circle cx="32" cy="5" r="3" fill="#3a5f85" />
+            <rect x="10" y="14" width="44" height="32" rx="8" stroke="#3a5f85" stroke-width="4" fill="white" />
+            <rect x="14" y="18" width="36" height="24" rx="4" fill="#f0f4f8" />
+            <circle cx="24" cy="28" r="4" fill="#3a5f85" />
+            <circle cx="40" cy="28" r="4" fill="#3a5f85" />
+            <path d="M 26 36 L 38 36" stroke="#3a5f85" stroke-width="3" stroke-linecap="round" />
+            <rect x="28" y="46" width="8" height="6" fill="#3a5f85" />
+            <path d="M 18 52 C 18 52, 22 58, 32 58 C 42 58, 46 52, 46 52" stroke="#3a5f85" stroke-width="4" stroke-linecap="round" fill="none" />
+            <line x1="20" y1="56" x2="44" y2="56" stroke="#3a5f85" stroke-width="3" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <!-- Node text coordinates -->
+        <div class="rationale-1-title">Rationale 1</div>
+        <div class="rationale-2-title">Rationale 2</div>
+        
+        <div class="pred-13">prediction is <span style="color: #d32f2f; font-weight: 700;">13</span></div>
+        <div class="pred-14">prediction is <span style="color: #429a46; font-weight: 700;">14</span></div>
+
+        <div class="wrong-answer">wrong answer</div>
+        <div class="correct-answer">correct answer</div>
+
+        <div class="rat-alignment-text">Rationale alignment</div>
+        
+        <div class="loop-label-top">Likely incorrect rationale</div>
+        <div class="loop-label-bottom">likely correct rationale</div>
+
+        <!-- Diagram B SVGs -->
+        <svg class="svg-overlay" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow-black-b" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="black" />
+            </marker>
+            <marker id="arrow-orange" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#c66a23" />
+            </marker>
+          </defs>
+
+          <!-- Branching arrows from Robot -->
+          <path d="M 54 90 L 105 70" stroke="black" stroke-width="2.2" fill="none" marker-end="url(#arrow-black-b)" />
+          <path d="M 54 110 L 105 145" stroke="black" stroke-width="2.2" fill="none" marker-end="url(#arrow-black-b)" />
+
+          <!-- Upper Pathway Arrow (Solid) -->
+          <path d="M 205 68 L 298 68" stroke="black" stroke-width="2.2" fill="none" marker-end="url(#arrow-black-b)" />
+          <!-- Upper Pathway Arrow (Dashed) -->
+          <path d="M 425 68 L 498 68" stroke="black" stroke-width="2.2" stroke-dasharray="5,4" fill="none" marker-end="url(#arrow-black-b)" />
+
+          <!-- Lower Pathway Arrow (Solid) -->
+          <path d="M 205 148 L 298 148" stroke="black" stroke-width="2.2" fill="none" marker-end="url(#arrow-black-b)" />
+          <!-- Lower Pathway Arrow (Dashed) -->
+          <path d="M 425 148 L 498 148" stroke="black" stroke-width="2.2" stroke-dasharray="5,4" fill="none" marker-end="url(#arrow-black-b)" />
+
+          <!-- Rationale Alignment Double-headed Curved Arrow -->
+          <path d="M 202 85 C 218 97, 218 119, 202 131" stroke="#c66a23" stroke-width="2" stroke-dasharray="4,3" fill="none" marker-start="url(#arrow-orange)" marker-end="url(#arrow-orange)" />
+
+          <!-- Large Outer Loop Curve -->
+          <path d="M 185 52 C 175 10, 625 10, 625 108 C 625 200, 175 200, 185 163" stroke="#c66a23" stroke-width="2.2" stroke-dasharray="5,4" fill="none" marker-start="url(#arrow-orange)" marker-end="url(#arrow-orange)" />
+        </svg>
+      </div>
+
+      <!-- Legend Right -->
+      <div class="legend-b">
+        
+        <!-- Row 1 -->
+        <div class="legend-row">
+          <svg class="legend-arrow-svg" xmlns="http://www.w3.org/2000/svg">
+            <path d="M 5 10 L 40 10" stroke="#c66a23" stroke-width="2" stroke-dasharray="4,3" fill="none" marker-end="url(#arrow-orange)" />
+          </svg>
+          <div class="legend-text">Feedback/<br>alignment</div>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="legend-row">
+          <svg class="legend-arrow-svg" xmlns="http://www.w3.org/2000/svg">
+            <path d="M 5 10 L 40 10" stroke="black" stroke-width="2" fill="none" marker-end="url(#arrow-black-b)" />
+          </svg>
+          <div class="legend-text">Generation</div>
+        </div>
+
+        <!-- Row 3 -->
+        <div class="legend-row">
+          <svg class="legend-arrow-svg" xmlns="http://www.w3.org/2000/svg">
+            <path d="M 5 10 L 40 10" stroke="black" stroke-width="2" stroke-dasharray="4,3" fill="none" marker-end="url(#arrow-black-b)" />
+          </svg>
+          <div class="legend-text">Outcome<br>judgement</div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</body>
+</html>

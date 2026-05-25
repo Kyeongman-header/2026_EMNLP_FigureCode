@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MemInsight Framework and Methodology</title>
+  <style>
+    /* Reset and Core Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #ffffff;
+      color: #1a1a1a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    /* Fixed Canvas to guarantee absolute pixel-perfection */
+    .canvas {
+      width: 1280px;
+      padding: 24px;
+      position: relative;
+      background-color: #ffffff;
+    }
+
+    /* Main Flex Layout (Left Column & Right Frame) */
+    .main-layout {
+      display: flex;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    /* Left Column: External Context & Downstream Tasks */
+    .left-col {
+      width: 270px;
+      background-color: #f4f8fc;
+      border: 2px solid #1a1a1a;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      box-shadow: 2px 2px 0px rgba(0,0,0,0.05);
+    }
+    .left-header {
+      background-color: #dfebf6;
+      border-bottom: 2px solid #1a1a1a;
+      padding: 12px;
+      font-weight: 800;
+      font-size: 16px;
+      text-align: center;
+      line-height: 1.2;
+      border-top-left-radius: 6px;
+      border-top-right-radius: 6px;
+    }
+    .left-content {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Chat Section */
+    .chat-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .chat-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chat-row.reverse {
+      justify-content: flex-end;
+    }
+    .avatar {
+      flex-shrink: 0;
+    }
+    .bubble {
+      background-color: #3d7bc9;
+      color: #ffffff;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.3;
+      max-width: 170px;
+      border: 1.5px solid #1a1a1a;
+    }
+    .bubble.light-blue {
+      background-color: #4383d3;
+    }
+
+    /* Stacked Cards Container */
+    .stacked-cards-container {
+      position: relative;
+      background-color: #ffffff;
+      border: 2px solid #3d7bc9;
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 
+        -4px 4px 0px #ffffff, 
+        -4px 4px 0px 2px #3d7bc9,
+        -8px 8px 0px #ffffff,
+        -8px 8px 0px 2px #3d7bc9;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-left: 8px;
+    }
+    .stack-title {
+      font-weight: 700;
+      font-size: 14px;
+      text-align: center;
+      margin-bottom: 2px;
+    }
+    .pill-row {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .capsule-pill {
+      background-color: #f3f4f6;
+      border: 1.5px solid #1a1a1a;
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #333;
+    }
+    .stack-divider {
+      height: 1.5px;
+      background-color: #3d7bc9;
+      opacity: 0.3;
+      margin: 2px 0;
+    }
+
+    /* LLM Generation Node (Bottom Left) */
+    .llm-node-box {
+      border: 2px solid #1a1a1a;
+      background-color: #ffffff;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+    .llm-node-title {
+      font-weight: 700;
+      font-size: 13px;
+      line-height: 1.2;
+    }
+    .llm-node-subtitle {
+      font-size: 11px;
+      color: #4b5563;
+      font-weight: 500;
+    }
+
+    /* Framework Box (Main Right Frame) */
+    .framework-box {
+      flex-grow: 1;
+      border: 2px dashed #4b5563;
+      border-radius: 16px;
+      background-color: #fbfbfb;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      position: relative;
+    }
+    .framework-title {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: -10px;
+      margin-bottom: 10px;
+    }
+
+    /* Badges (Orange Pills) */
+    .badge-orange {
+      background-color: #f9b26c;
+      border: 2px solid #1a1a1a;
+      border-radius: 8px;
+      padding: 6px 16px;
+      font-weight: 800;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: center;
+      z-index: 10;
+    }
+    .badge-number {
+      background-color: #1a1a1a;
+      color: #ffffff;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* Horizontal Layout for Row 1 (Attribute Mining & Annotation) */
+    .row-top {
+      display: flex;
+      gap: 20px;
+    }
+
+    /* Section 1: Attribute Mining */
+    .sec-attribute-mining {
+      flex: 3;
+      border: 2px dashed #9ca3af;
+      background-color: #fdfdfd;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .mining-content {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    /* Raw History Ingestion Subbox */
+    .raw-ingestion-box {
+      border: 1.5px solid #1a1a1a;
+      border-radius: 8px;
+      padding: 8px;
+      background-color: #ffffff;
+      text-align: center;
+      width: 110px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .subbox-title {
+      font-weight: 700;
+      font-size: 11px;
+      line-height: 1.2;
+    }
+    .db-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .db-label {
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    /* Perspective & Granularity Container */
+    .labeled-box {
+      border: 1.5px solid #1a1a1a;
+      border-radius: 8px;
+      background-color: #ffffff;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+      flex: 1;
+    }
+    .labeled-box-title {
+      background-color: #e5e7eb;
+      border: 1.5px solid #1a1a1a;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-weight: 700;
+      font-size: 11px;
+      margin-top: -16px;
+      margin-bottom: 4px;
+    }
+    .inner-capsule {
+      border: 1.5px solid #1a1a1a;
+      border-radius: 6px;
+      padding: 6px;
+      width: 100%;
+      text-align: center;
+      background-color: #ffffff;
+    }
+    .inner-capsule-title {
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .inner-capsule-desc {
+      font-size: 9px;
+      color: #4b5563;
+      margin-top: 1px;
+    }
+
+    /* Mining LLM Node Shape */
+    .mining-llm-node {
+      border: 1.5px solid #1a1a1a;
+      border-radius: 12px;
+      background-color: #ffffff;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 85px;
+      position: relative;
+    }
+    .brain-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .brain-text-overlay {
+      position: absolute;
+      font-size: 8px;
+      font-weight: 800;
+      text-align: center;
+      line-height: 1;
+      width: 45px;
+    }
+    .mining-llm-label {
+      font-weight: 700;
+      font-size: 10px;
+      margin-top: 4px;
+      line-height: 1.1;
+    }
+
+    /* Section 2: Annotation */
+    .sec-annotation {
+      flex: 2;
+      border: 2px dashed #9ca3af;
+      background-color: #fdfdfd;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .annotation-content {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    /* Attribute Prioritization */
+    .prioritization-box {
+      border: 1.5px solid #1a1a1a;
+      border-radius: 8px;
+      background-color: #ffffff;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .prio-pills-row {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+    }
+    .prio-pill {
+      flex: 1;
+      border: 1.5px solid #1a1a1a;
+      border-radius: 4px;
+      padding: 4px;
+      text-align: center;
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .prio-pill.orange-tint {
+      background-color: #fde2c5;
+    }
+
+    /* Annotation Grid Box */
+    .grid-box {
+      border: 1.5px solid #1a1a1a;
+      border-radius: 8px;
+      background-color: #ffffff;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .grid-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+      text-align: center;
+    }
+    .grid-table th {
+      background-color: #f3f4f6;
+      border: 1.5px solid #1a1a1a;
+      font-weight: 700;
+      padding: 4px;
+    }
+    .grid-table td {
+      border: 1.5px solid #1a1a1a;
+      padding: 4px;
+      font-weight: 500;
+    }
+
+    /* Section 3: Memory Retrieval (Row Bottom) */
+    .sec-memory-retrieval {
+      border: 2px dashed #4b5563;
+      background-color: #fdfdfd;
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .retrieval-content {
+      display: flex;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    /* Left Part of Retrieval: Current Context & Main Box */
+    .retrieval-left-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+    
+    .retrieval-main-row {
+      display: flex;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    /* Current Context Box */
+    .current-context-box {
+      border: 1.5px solid #1a1a1a;
+      border-radius: 8px;
+      background-color: #ffffff;
+      padding: 10px;
+      width: 170px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-self: flex-start;
+    }
+    .context-row {
+      border: 1.5px solid #1a1a1a;
+      border-radius: 4px;
+      background-color: #f9fafb;
+      padding: 6px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .retrieved-memory-box {
+      border: 1.5px solid #1a1a1a;
+      border-radius: 4px;
+      background-color: #fde2c5;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .retrieved-mem-title {
+      font-weight: 800;
+      font-size: 11px;
+      text-align: center;
+    }
+    .retrieved-mem-pills {
+      display: flex;
+      gap: 4px;
+    }
+    .retrieved-pill {
+      background-color: #ffffff;
+      border: 1.5px solid #1a1a1a;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    /* Refined Retrieval (Task-Specific) */
+    .refined-retrieval-box {
+      border: 1.5px solid #1a1a1a;
+      border-radius: 8px;
+      background-color: #ffffff;
+      padding: 12px;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .refined-layout {
+      display: flex;
+      gap: 12px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    .current-augmentations {
+      border: 1.5px solid #1a1a1a;
+      border-radius: 8px;
+      background-color: #e5e7eb;
+      padding: 12px 8px;
+      width: 120px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    .retrieval-methods-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-grow: 1;
+    }
+
+    /* Yellow Filtering/Embedding Boxes */
+    .yellow-method-box {
+      background-color: #fff9db;
+      border: 1.5px solid #f59e0b;
+      border-radius: 8px;
+      padding: 10px;
+      position: relative;
+    }
+    .method-badge {
+      background-color: #fcd34d;
+      border: 1.5px solid #1a1a1a;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-weight: 700;
+      font-size: 11px;
+      position: absolute;
+      top: -10px;
+      left: 12px;
+    }
+    .method-content {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .method-detail {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .method-subdetail {
+      font-size: 9.5px;
+      color: #4b5563;
+      margin-top: 2px;
+    }
+    .inner-card-yellow {
+      border: 1.5px solid #1a1a1a;
+      background-color: #e5e7eb;
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-weight: 700;
+      font-size: 10.5px;
+      text-align: center;
+      line-height: 1.2;
+      max-width: 120px;
+    }
+    .card-label-mini {
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .faiss-box {
+      background-color: #ffffff;
+      border: 1.5px solid #1a1a1a;
+      border-radius: 6px;
+      padding: 4px 8px;
+      text-align: center;
+    }
+    .faiss-title {
+      font-weight: 800;
+      font-size: 10.5px;
+    }
+    .faiss-subtitle {
+      font-size: 9px;
+      color: #4b5563;
+    }
+
+    /* Comprehensive Retrieval (Context-Aware) */
+    .comprehensive-box {
+      border: 1.5px solid #1a1a1a;
+      border-radius: 8px;
+      background-color: #ffffff;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .comp-layout {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .comp-text {
+      font-weight: 700;
+      font-size: 11.5px;
+    }
+
+    /* Agent's Memory Database Box */
+    .agents-memory-col {
+      width: 130px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 6px;
+      align-self: center;
+    }
+    .agent-mem-label {
+      font-weight: 800;
+      font-size: 13px;
+      line-height: 1.2;
+    }
+
+    /* Connector SVGs for Absolute Flowlines */
+    .arrow-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    /* Document Figure Caption */
+    .figure-caption {
+      margin-top: 24px;
+      font-family: Georgia, serif;
+      font-size: 18px;
+      font-weight: bold;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="canvas">
+
+    <div class="main-layout">
+      
+      <!-- LEFT COLUMN: External Context & Downstream Tasks -->
+      <div class="left-col">
+        <div class="left-header">
+          External Context &<br>Downstream Tasks
+        </div>
+        
+        <div class="left-content">
+          <!-- Chat Section -->
+          <div class="chat-section">
+            <div class="chat-row">
+              <div class="avatar">
+                <!-- User Avatar SVG -->
+                <svg viewBox="0 0 64 64" width="42" height="42" style="border: 1.5px solid #1a1a1a; border-radius: 50%; background: #e2eef9;">
+                  <circle cx="32" cy="22" r="10" fill="#ffd3b6" stroke="#1a1a1a" stroke-width="1.5"/>
+                  <path d="M14,52 C14,38 22,36 32,36 C42,38 50,40 50,52" fill="#3d7bc9" stroke="#1a1a1a" stroke-width="1.5"/>
+                  <path d="M22,16 C22,10 42,10 42,16" fill="#4a4a4a"/>
+                </svg>
+              </div>
+              <div class="bubble">
+                Why did I like this movie??
+              </div>
+            </div>
+            
+            <div class="chat-row reverse">
+              <div class="bubble light-blue">
+                Based on your preference for...
+              </div>
+              <div class="avatar">
+                <!-- Bot Avatar SVG -->
+                <svg viewBox="0 0 64 64" width="42" height="42" style="border: 1.5px solid #1a1a1a; border-radius: 50%; background: #f0f3f6;">
+                  <rect x="18" y="22" width="28" height="24" rx="4" fill="#d1d5db" stroke="#1a1a1a" stroke-width="1.5"/>
+                  <circle cx="26" cy="30" r="3" fill="#1a1a1a"/>
+                  <circle cx="38" cy="30" r="3" fill="#1a1a1a"/>
+                  <line x1="24" y1="38" x2="40" y2="38" stroke="#1a1a1a" stroke-width="1.5" stroke-linecap="round"/>
+                  <line x1="32" y1="22" x2="32" y2="12" stroke="#1a1a1a" stroke-width="1.5"/>
+                  <circle cx="32" cy="10" r="3" fill="#ef4444" stroke="#1a1a1a" stroke-width="1.5"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stacked Cards -->
+          <div class="stacked-cards-container">
+            <div>
+              <div class="stack-title">Question Answering</div>
+              <div class="pill-row">
+                <span class="capsule-pill">Why...?</span>
+                <span class="capsule-pill">How...?</span>
+                <span class="capsule-pill">What...?</span>
+              </div>
+            </div>
+            
+            <div class="stack-divider"></div>
+            
+            <div>
+              <div class="stack-title">Event Summarization</div>
+              <div class="pill-row">
+                <span class="capsule-pill">Recap last week's...</span>
+              </div>
+            </div>
+            
+            <div class="stack-divider"></div>
+            
+            <div>
+              <div class="stack-title">Movie Recommendation</div>
+              <div class="pill-row">
+                <span class="capsule-pill">Suggest films like...</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Spacer for positioning layout lines nicely -->
+          <div style="height: 30px;"></div>
+
+          <!-- Bottom LLM Node -->
+          <div class="llm-node-box">
+            <!-- Brain Icon SVG -->
+            <svg viewBox="0 0 48 48" width="36" height="36" style="fill: none; stroke: #1a1a1a; stroke-width: 1.8;">
+              <path d="M22,10 C16,10 12,14 12,20 C12,24 14,28 18,30 C15,32 12,36 12,40 C12,44 16,46 22,46" />
+              <path d="M26,10 C32,10 36,14 36,20 C36,24 34,28 30,30 C33,32 36,36 36,40 C36,44 32,46 26,46" />
+              <line x1="24" y1="10" x2="24" y2="46" stroke-dasharray="2 2" />
+              <circle cx="18" cy="20" r="1.5" fill="#1a1a1a"/>
+              <circle cx="30" cy="20" r="1.5" fill="#1a1a1a"/>
+              <circle cx="18" cy="38" r="1.5" fill="#1a1a1a"/>
+              <circle cx="30" cy="38" r="1.5" fill="#1a1a1a"/>
+              <path d="M18,20 L24,24 L30,20" />
+              <path d="M18,38 L24,32 L30,38" />
+            </svg>
+            <div>
+              <div class="llm-node-title">LLM<br>Generation Node</div>
+              <div class="llm-node-subtitle">(Response Gen.)</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- CONNECTOR SVG: Left Column to Framework -->
+      <div style="display: flex; flex-direction: column; justify-content: space-around; width: 24px; margin-left: -12px; z-index: 5;">
+        <!-- Top flow arrow -->
+        <svg width="30" height="20" viewBox="0 0 30 20" fill="none">
+          <path d="M0,10 H24 M18,4 L24,10 L18,16" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <!-- Stacked Card output arrow -->
+        <svg width="30" height="20" viewBox="0 0 30 20" fill="none">
+          <path d="M0,10 H24 M18,4 L24,10 L18,16" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <!-- LLM Node bidirectional arrow -->
+        <svg width="30" height="20" viewBox="0 0 30 20" fill="none">
+          <path d="M6,10 H24 M12,4 L6,10 L12,16 M18,4 L24,10 L18,16" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- RIGHT CONTAINER: MemInsight Framework -->
+      <div class="framework-box" style="margin-left: -16px;">
+        <div class="framework-title">MemInsight Framework</div>
+
+        <!-- ROW 1: Attribute Mining & Annotation -->
+        <div class="row-top">
+          
+          <!-- Section 1: Attribute Mining -->
+          <div class="sec-attribute-mining">
+            <div class="badge-orange" style="position: absolute; top: -16px; left: 50%; transform: translateX(-50%);">
+              <span class="badge-number">1</span> Attribute Mining
+            </div>
+
+            <div class="mining-content">
+              <!-- Raw History Ingestion -->
+              <div class="raw-ingestion-box">
+                <div class="subbox-title">Raw History<br>Ingestion</div>
+                <div class="db-container">
+                  <svg viewBox="0 0 40 40" width="36" height="36" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.8;">
+                    <ellipse cx="20" cy="10" rx="14" ry="5" />
+                    <path d="M6,10 V20 A14,5 0 0,0 34,20 V10" />
+                    <ellipse cx="20" cy="20" rx="14" ry="5" />
+                    <path d="M6,20 V30 A14,5 0 0,0 34,30 V20" />
+                    <ellipse cx="20" cy="30" rx="14" ry="5" />
+                  </svg>
+                  <span class="db-label">Entity<br>Database</span>
+                </div>
+                <div class="db-container">
+                  <svg viewBox="0 0 40 40" width="36" height="36" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.8;">
+                    <ellipse cx="20" cy="10" rx="14" ry="5" />
+                    <path d="M6,10 V20 A14,5 0 0,0 34,20 V10" />
+                    <ellipse cx="20" cy="20" rx="14" ry="5" />
+                    <path d="M6,20 V30 A14,5 0 0,0 34,30 V20" />
+                    <ellipse cx="20" cy="30" rx="14" ry="5" />
+                  </svg>
+                  <span class="db-label">Conversations<br>Database</span>
+                </div>
+              </div>
+
+              <!-- Connector Raw -> Perspective -->
+              <div class="arrow-container">
+                <svg width="18" height="40" viewBox="0 0 18 40" fill="none">
+                  <path d="M0,10 H12 M0,30 H12 M12,10 V30 M12,20 H18 M14,16 L18,20 L14,24" stroke="#1a1a1a" stroke-width="1.8" stroke-linejoin="round"/>
+                </svg>
+              </div>
+
+              <!-- Perspective Box -->
+              <div class="labeled-box">
+                <div class="labeled-box-title">Perspective</div>
+                <div class="inner-capsule">
+                  <div class="inner-capsule-title">Entity-Centric</div>
+                  <div class="inner-capsule-desc">(Director, Year...)</div>
+                </div>
+                <div class="inner-capsule" style="margin-top: 4px;">
+                  <div class="inner-capsule-title">Conversation-Centric</div>
+                  <div class="inner-capsule-desc">(Intent, Emotion...)</div>
+                </div>
+              </div>
+
+              <!-- Connector Perspective -> Mining LLM Node -->
+              <div class="arrow-container">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M0,8 H14 M10,4 L14,8 L10,12" stroke="#1a1a1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+
+              <!-- Mining LLM Node Shape -->
+              <div class="mining-llm-node">
+                <div class="brain-wrapper">
+                  <!-- Custom Small Brain SVG -->
+                  <svg viewBox="0 0 48 48" width="44" height="44" style="fill: none; stroke: #9ca3af; stroke-width: 1.5;">
+                    <path d="M22,10 C16,10 12,14 12,20 C12,24 14,28 18,30 C15,32 12,36 12,40 C12,44 16,46 22,46" />
+                    <path d="M26,10 C32,10 36,14 36,20 C36,24 34,28 30,30 C33,32 36,36 36,40 C36,44 32,46 26,46" />
+                  </svg>
+                  <div class="brain-text-overlay">LLM Extraction</div>
+                </div>
+                <div class="mining-llm-label">Mining<br>LLM Node</div>
+              </div>
+
+              <!-- Connector Mining LLM Node -> Granularity -->
+              <div class="arrow-container">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M0,8 H14 M10,4 L14,8 L10,12" stroke="#1a1a1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+
+              <!-- Granularity Box -->
+              <div class="labeled-box">
+                <div class="labeled-box-title">Granularity</div>
+                <div class="inner-capsule">
+                  <div class="inner-capsule-title">Turn-Level</div>
+                  <div class="inner-capsule-desc">(Specific content)</div>
+                </div>
+                <div class="inner-capsule" style="margin-top: 4px;">
+                  <div class="inner-capsule-title">Session-Level</div>
+                  <div class="inner-capsule-desc">(Broader patterns)</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Connector Attribute Mining -> Annotation -->
+          <div class="arrow-container" style="width: 24px;">
+            <svg width="24" height="20" viewBox="0 0 24 20" fill="none">
+              <path d="M0,10 H18 M12,4 L18,10 L12,16" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- Section 2: Annotation -->
+          <div class="sec-annotation">
+            <div class="badge-orange" style="position: absolute; top: -16px; left: 50%; transform: translateX(-50%);">
+              <span class="badge-number">2</span> Annotation
+            </div>
+
+            <div class="annotation-content">
+              <!-- Attribute Prioritization Box -->
+              <div class="prioritization-box">
+                <div class="subbox-title">Attribute Prioritization</div>
+                <div class="prio-pills-row">
+                  <div class="prio-pill">Basic Augmentation<br><span style="font-weight:500; font-size:8px; color:#4b5563;">(Arbitrary Order)</span></div>
+                  <div class="prio-pill orange-tint">Priority Augmentation<br><span style="font-weight:500; font-size:8px; color:#4b5563;">(Relevance Sorted)</span></div>
+                </div>
+              </div>
+
+              <!-- Annotation Grid -->
+              <div class="grid-box">
+                <div class="subbox-title">Annotation Grid</div>
+                <table class="grid-table">
+                  <thead>
+                    <tr>
+                      <th>Memory Instance (m)</th>
+                      <th>Attribute (A)</th>
+                      <th>Value (V)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>(d12, t17)</td>
+                      <td>(Emotion)</td>
+                      <td>(Excitement)</td>
+                    </tr>
+                    <tr>
+                      <td>(e48, t05)</td>
+                      <td>(Entity)</td>
+                      <td>(Movie X)</td>
+                    </tr>
+                    <tr>
+                      <td>(s09, t01)</td>
+                      <td>(Intent)</td>
+                      <td>(Seek Rec.)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ROW 2: Memory Retrieval -->
+        <div class="sec-memory-retrieval">
+          <div class="badge-orange" style="position: absolute; top: -16px; left: 50%; transform: translateX(-50%);">
+            <span class="badge-number">3</span> Memory Retrieval
+          </div>
+
+          <div class="retrieval-content">
+            
+            <div class="retrieval-left-flow">
+              
+              <div class="retrieval-main-row">
+                
+                <!-- Current Context Box -->
+                <div class="current-context-box">
+                  <div class="subbox-title" style="text-align: center; margin-bottom: 2px;">Current Context</div>
+                  <div class="context-row">Query Session (Q)</div>
+                  <div class="context-row">Active State<br><span style="font-size:8.5px; font-weight:500;">(Attributes, etc.)</span></div>
+                  
+                  <div class="retrieved-memory-box">
+                    <span class="retrieved-mem-title">Retrieved Memory<br>(M<sub>retrieved</sub>)</span>
+                    <div class="retrieved-mem-pills">
+                      <span class="retrieved-pill">m<sub>1</sub><sup>&lt;aug&gt;</sup></span>
+                      <span class="retrieved-pill">m<sub>k</sub><sup>&lt;aug&gt;</sup></span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Connector Context -> Refined Retrieval -->
+                <div class="arrow-container" style="width: 16px;">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path d="M0,8 H14 M10,4 L14,8 L10,12" stroke="#1a1a1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+
+                <!-- Refined Retrieval (Task-Specific) -->
+                <div class="refined-retrieval-box">
+                  <div class="subbox-title" style="font-size: 13px;">Refined Retrieval <span style="font-weight: 500; font-size: 11px;">(Task-Specific)</span></div>
+                  
+                  <div class="refined-layout">
+                    <!-- Current Context Augmentations -->
+                    <div class="current-augmentations">
+                      Current Context<br>Augmentations
+                    </div>
+
+                    <!-- Connector to Stack -->
+                    <div class="arrow-container" style="width: 14px;">
+                      <svg width="14" height="40" viewBox="0 0 14 40" fill="none">
+                        <path d="M0,20 H10 M10,10 V30 M10,10 H14 M10,30 H14" stroke="#1a1a1a" stroke-width="1.5"/>
+                        <path d="M10,10 L14,10 M10,30 L14,30" stroke="#1a1a1a" stroke-width="1.5"/>
+                      </svg>
+                    </div>
+
+                    <!-- Stack of Methods -->
+                    <div class="retrieval-methods-stack">
+                      
+                      <!-- Filtering Block -->
+                      <div class="yellow-method-box">
+                        <span class="method-badge">Filtering</span>
+                        <div class="method-content">
+                          <!-- Small brain -->
+                          <svg viewBox="0 0 48 48" width="28" height="28" style="fill: none; stroke: #1a1a1a; stroke-width: 1.8;">
+                            <path d="M22,10 C16,10 12,14 12,20 C12,24 14,28 18,30 M26,10 C32,10 36,14 36,20 C36,24 34,28 30,30" />
+                          </svg>
+                          <div style="flex-grow: 1;">
+                            <div class="method-detail">Attribute-based Retrieval</div>
+                            <div class="method-subdetail">(Filter by attributes)</div>
+                          </div>
+                          <!-- Arrow -->
+                          <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+                            <path d="M0,6 H12 M8,2 L12,6 L8,10" stroke="#1a1a1a" stroke-width="1.5"/>
+                          </svg>
+                          <!-- Card -->
+                          <div class="inner-card-yellow">
+                            <div class="card-label-mini">Filtering Card</div>
+                            Filter by emotion, intent
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Embedding Block -->
+                      <div class="yellow-method-box">
+                        <span class="method-badge">Embedding</span>
+                        <div class="method-content">
+                          <!-- Small brain -->
+                          <svg viewBox="0 0 48 48" width="28" height="28" style="fill: none; stroke: #1a1a1a; stroke-width: 1.8;">
+                            <path d="M22,10 C16,10 12,14 12,20 C12,24 14,28 18,30 M26,10 C32,10 36,14 36,20 C36,24 34,28 30,30" />
+                          </svg>
+                          <div style="flex-grow: 1;">
+                            <div class="method-detail">Embedding-based Retrieval</div>
+                            <div class="method-subdetail">(Vector search)</div>
+                          </div>
+                          <!-- Arrow -->
+                          <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+                            <path d="M0,6 H12 M8,2 L12,6 L8,10" stroke="#1a1a1a" stroke-width="1.5"/>
+                          </svg>
+                          <!-- Vector Search Card & FAISS -->
+                          <div class="inner-card-yellow">
+                            <div class="card-label-mini" style="color: #b45309;">Vector Search Card</div>
+                            Semantic similarity search
+                          </div>
+                          <!-- Arrow -->
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path d="M0,6 H8 M4,2 L8,6 L4,10" stroke="#1a1a1a" stroke-width="1.5"/>
+                          </svg>
+                          <!-- FAISS -->
+                          <div class="faiss-box">
+                            <div class="faiss-title">FAISS Indexer</div>
+                            <div class="faiss-subtitle">Middleware</div>
+                          </div>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- Comprehensive Retrieval Block -->
+              <div class="comprehensive-box">
+                <div class="subbox-title" style="font-size: 12px; margin-bottom: 2px;">Comprehensive Retrieval <span style="font-weight: 500; font-size: 10px;">(Context-Aware)</span></div>
+                <div class="comp-layout">
+                  <!-- Small brain -->
+                  <svg viewBox="0 0 48 48" width="28" height="28" style="fill: none; stroke: #1a1a1a; stroke-width: 1.8;">
+                    <path d="M22,10 C16,10 12,14 12,20 C12,24 14,28 18,30 M26,10 C32,10 36,14 36,20 C36,24 34,28 30,30" />
+                  </svg>
+                  <div class="comp-text">Retrieve all related instances</div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Connectors to Agent's Memory -->
+            <div style="display: flex; flex-direction: column; justify-content: space-around; width: 40px; align-items: center;">
+              <!-- Filtering Output Arrow (Bidirectional) -->
+              <div style="height: 60px; display: flex; align-items: center;">
+                <svg width="36" height="16" viewBox="0 0 36 16" fill="none">
+                  <path d="M4,8 H32 M10,2 L4,8 L10,14 M26,2 L32,8 L26,14" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <!-- FAISS Output Arrow -->
+              <div style="height: 60px; display: flex; align-items: center;">
+                <svg width="36" height="16" viewBox="0 0 36 16" fill="none">
+                  <path d="M0,8 H32 M26,2 L32,8 L26,14" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <!-- Comprehensive Output Arrow (Bidirectional Long) -->
+              <div style="height: 60px; display: flex; align-items: center;">
+                <svg width="36" height="16" viewBox="0 0 36 16" fill="none">
+                  <path d="M4,8 H32 M10,2 L4,8 L10,14 M26,2 L32,8 L26,14" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Agent's Memory (M_enriched) -->
+            <div class="agents-memory-col">
+              <!-- Big Cylinder SVG -->
+              <svg viewBox="0 0 80 100" width="70" height="85" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 2;">
+                <ellipse cx="40" cy="18" rx="30" ry="10" />
+                <path d="M10,18 V42 A30,10 0 0,0 70,42 V18" />
+                <ellipse cx="40" cy="42" rx="30" ry="10" />
+                <path d="M10,42 V66 A30,10 0 0,0 70,66 V42" />
+                <ellipse cx="40" cy="66" rx="30" ry="10" />
+                <path d="M10,66 V90 A30,10 0 0,0 70,90 V66" />
+                <ellipse cx="40" cy="90" rx="30" ry="10" />
+              </svg>
+              <div class="agent-mem-label">
+                Agent's<br>Memory<br><span style="font-weight: 600; font-size: 11px;">(M<sub>enriched</sub>)</span>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Figure Caption -->
+    <div class="figure-caption">
+      Figure 1: MemInsight Framework and Methodology
+    </div>
+
+  </div>
+
+</body>
+</html>

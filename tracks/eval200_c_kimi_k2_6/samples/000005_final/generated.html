@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Active Prompt Architecture</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+.architecture {
+  position: relative;
+  width: 1200px;
+  height: 800px;
+  background: #F7FAFC;
+  margin: 0 auto;
+}
+
+.connections-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.nodes-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+.node {
+  position: absolute;
+  background: #FFFFFF;
+  border: 1.5px solid #2D3748;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0px 4px 6px -1px rgba(0,0,0,0.1), 0px 2px 4px -1px rgba(0,0,0,0.06);
+}
+
+.node h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1A202C;
+  margin-bottom: 4px;
+}
+
+.node p, .node .desc {
+  font-size: 12px;
+  font-weight: 400;
+  color: #4A5568;
+  line-height: 1.4;
+}
+
+.math-notation {
+  font-family: "Times New Roman", Times, serif;
+  font-size: 13px;
+  font-style: italic;
+  color: #2B6CB0;
+}
+
+.node--data { border-left: 4px solid #4A5568; }
+.node--process { border-left: 4px solid #3182CE; }
+.node--human { border-left: 4px solid #DD6B20; }
+.node--storage { border-left: 4px solid #805AD5; }
+.node--output { border-left: 4px solid #38A169; }
+
+.k-pass-container, .self-consistency-container {
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.pass-chip {
+  width: 24px;
+  height: 32px;
+  background: #E2E8F0;
+  border: 1px solid #A0AEC0;
+  border-radius: 2px;
+}
+
+.pass-chip--consistency {
+  width: 24px;
+  height: 32px;
+  background: #C6F6D5;
+  border: 1px solid #38A169;
+  border-radius: 2px;
+}
+
+.metrics-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.metric-chip {
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.metric-chip--primary {
+  background: #EBF8FF;
+  border: 1px solid #3182CE;
+  color: #2B6CB0;
+}
+
+.metric-chip--secondary {
+  background: #EDF2F7;
+  border: 1px solid #A0AEC0;
+  color: #718096;
+}
+
+.inference-internals {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  justify-content: center;
+}
+
+.temperature-badge {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: #FEFCBF;
+  border: 1px solid #D69E2E;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: bold;
+  color: #744210;
+}
+
+.connection { fill: none; }
+.connection--standard { stroke: #4A5568; stroke-width: 2; }
+.connection--prompt { stroke: #DD6B20; stroke-width: 2; stroke-dasharray: 6,4; }
+.connection--output { stroke: #38A169; stroke-width: 3; }
+</style>
+</head>
+<body>
+
+<div class="architecture">
+
+<svg class="connections-layer">
+  <defs>
+    <marker id="arrow-default" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#4A5568"/>
+    </marker>
+    <marker id="arrow-prompt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#DD6B20"/>
+    </marker>
+    <marker id="arrow-output" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#38A169"/>
+    </marker>
+  </defs>
+  
+  <path class="connection connection--standard" d="M 240 240 L 320 240" marker-end="url(#arrow-default)"/>
+  <path class="connection connection--standard" d="M 420 300 L 420 340" marker-end="url(#arrow-default)"/>
+  <path class="connection connection--standard" d="M 520 420 L 560 420 L 560 245 L 600 245" marker-end="url(#arrow-default)"/>
+  <path class="connection connection--standard" d="M 690 280 L 690 310" marker-end="url(#arrow-default)"/>
+  <path class="connection connection--standard" d="M 690 380 L 690 420" marker-end="url(#arrow-default)"/>
+  <path class="connection connection--standard" d="M 690 520 L 690 560" marker-end="url(#arrow-default)"/>
+  <path class="connection connection--prompt" d="M 780 605 L 840 605 L 840 440 L 900 440" marker-end="url(#arrow-prompt)"/>
+  <path class="connection connection--standard" d="M 1020 200 L 1020 360" marker-end="url(#arrow-default)"/>
+  <path class="connection connection--output" d="M 1020 520 L 1020 600" marker-end="url(#arrow-output)"/>
+</svg>
+
+<div class="nodes-layer">
+
+  <div class="node node--data" style="left:80px; top:200px; width:160px; height:80px;" aria-label="Training data with unlabeled questions">
+    <h3><span class="math-notation">D</span><sub>tr</sub></h3>
+    <p class="desc">Questions <span class="math-notation">q</span><sub>1</sub>...<span class="math-notation">q</span><sub><span class="math-notation">l</span></sub></p>
+  </div>
+
+  <div class="node node--data" style="left:900px; top:120px; width:240px; height:80px;" aria-label="Test data with questions to answer">
+    <h3><span class="math-notation">D</span><sub>te</sub></h3>
+    <p class="desc">Questions <span class="math-notation">p</span><sub>1</sub>...<span class="math-notation">p</span><sub><span class="math-notation">m</span></sub></p>
+  </div>
+
+  <div class="node node--process" style="left:320px; top:180px; width:200px; height:120px;" aria-label="Uncertainty Estimation: forward LLM k times per question">
+    <h3>LLM Forward (<span class="math-notation">k</span> times)</h3>
+    <div class="k-pass-container">
+      <div class="pass-chip"></div>
+      <div class="pass-chip"></div>
+      <div class="pass-chip"></div>
+    </div>
+  </div>
+
+  <div class="node node--process" style="left:320px; top:340px; width:200px; height:160px;" aria-label="Uncertainty metrics calculation">
+    <h3>Metrics</h3>
+    <div class="metrics-list">
+      <div class="metric-chip metric-chip--primary">Disagreement</div>
+      <div class="metric-chip metric-chip--primary">Entropy</div>
+      <div class="metric-chip metric-chip--secondary">Variance</div>
+      <div class="metric-chip metric-chip--secondary">Self-confidence</div>
+    </div>
+  </div>
+
+  <div class="node node--process" style="left:600px; top:210px; width:180px; height:70px;" aria-label="Uncertainty ranking of questions">
+    <h3>Uncertainty Ranking</h3>
+  </div>
+
+  <div class="node node--process" style="left:600px; top:310px; width:180px; height:70px;" aria-label="Top-n question selection">
+    <h3>Top-<span class="math-notation">n</span> Selection</h3>
+  </div>
+
+  <div class="node node--human" style="left:600px; top:420px; width:180px; height:100px;" aria-label="Human annotation with reasoning chains and answers">
+    <h3>Human Annotation</h3>
+    <p class="desc">(<span class="math-notation">q</span>, <span class="math-notation">c</span>, <span class="math-notation">a</span>)</p>
+  </div>
+
+  <div class="node node--storage" style="left:600px; top:560px; width:180px; height:90px;" aria-label="Exemplar set for prompting">
+    <h3>Exemplar Set <span class="math-notation">E</span></h3>
+    <p class="desc">{(<span class="math-notation">q</span><sub>1</sub>,<span class="math-notation">c</span><sub>1</sub>,<span class="math-notation">a</span><sub>1</sub>),...}</p>
+  </div>
+
+  <div class="node node--process" style="left:900px; top:360px; width:240px; height:160px;" aria-label="Inference with self-consistency and temperature">
+    <h3>Inference</h3>
+    <div class="inference-internals">
+      <div class="self-consistency-container">
+        <div class="pass-chip--consistency"></div>
+        <div class="pass-chip--consistency"></div>
+        <div class="pass-chip--consistency"></div>
+      </div>
+      <span class="temperature-badge"><span class="math-notation">T</span></span>
+    </div>
+    <p class="desc" style="text-align:center; margin-top:6px;"><span class="math-notation">m</span> passes, temp <span class="math-notation">T</span></p>
+  </div>
+
+  <div class="node node--output" style="left:900px; top:600px; width:240px; height:80px;" aria-label="Final predictions output">
+    <h3>Predictions</h3>
+    <p class="desc">Final answers</p>
+  </div>
+
+</div>
+
+</div>
+
+</body>
+</html>

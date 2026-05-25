@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>QA Architectures & Context Conflict Analysis</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: #F3F4F6;
+            color: #1F2937;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .section-header {
+            font-size: 16px;
+            font-weight: 700;
+            margin-top: 24px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .legend {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            font-size: 14px;
+            border: 1px solid #E5E7EB;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .swatch {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            border-radius: 4px;
+        }
+        .main-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+        .architectures-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 40px;
+        }
+        .arch-card {
+            width: 200px;
+            height: 120px;
+            background: white;
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid #E5E7EB;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .component-box {
+            background: white;
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            text-align: center;
+            font-weight: 600;
+            font-size: 16px;
+            margin: 10px 0;
+            position: relative;
+        }
+        .badge {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 12px;
+            color: white;
+        }
+        .badge-conflict {
+            background: #EF4444;
+        }
+        .badge-zero {
+            background: #9CA3AF;
+            color: black;
+        }
+        .formula {
+            font-size: 12px;
+            font-weight: 400;
+            margin-top: 4px;
+        }
+        .tracing-section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid #E5E7EB;
+        }
+        .tracing-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .tracing-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+        }
+        .tracing-inputs {
+            display: flex;
+            gap: 20px;
+        }
+        .tracing-comparison {
+            display: flex;
+            gap: 40px;
+            align-items: center;
+        }
+        .diamond {
+            width: 60px;
+            height: 60px;
+            background: white;
+            border: 2px solid #6B7280;
+            transform: rotate(45deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .diamond-text {
+            transform: rotate(-45deg);
+            white-space: nowrap;
+        }
+        .dataset-section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid #E5E7EB;
+        }
+        .pipeline {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .pipeline-step {
+            background: white;
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .step-icon {
+            font-size: 24px;
+            margin-right: 10px;
+        }
+        .step-content {
+            flex: 1;
+        }
+        .step-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .step-subtitle {
+            font-size: 14px;
+            color: #4B5563;
+        }
+        .dataset-output {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+        }
+        .dataset-box {
+            background: #FCD34D;
+            border: 1px solid #F59E0B;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .dataset-count {
+            font-size: 12px;
+            font-weight: 400;
+            color: #4B5563;
+        }
+        .arrow {
+            stroke: #6B7280;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        .arrow-dashed {
+            stroke: #6B7280;
+            stroke-width: 2;
+            fill: none;
+            stroke-dasharray: 5,5;
+            marker-end: url(#arrowhead);
+        }
+        .arrow-thick {
+            stroke: #6B7280;
+            stroke-width: 3;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        .color-retrieval { background: #2563EB; }
+        .color-generation { background: #10B981; }
+        .color-reader { background: #7C3AED; }
+        .color-conflict { background: #EF4444; }
+        .color-input { background: #F3F4F6; border: 1px solid #D1D5DB; }
+        .color-merge { background: #F3F4F6; border: 1px solid #D1D5DB; }
+        .color-golden { background: #FCD34D; }
+        .color-merge-box {
+            background: #F3F4F6;
+            border: 1px solid #D1D5DB;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 14px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .color-merge-box::before {
+            content: "Merge";
+            display: block;
+            font-size: 10px;
+            font-weight: 400;
+            color: #6B7280;
+            margin-bottom: 4px;
+        }
+        .color-merge-box span {
+            display: block;
+        }
+        .color-merge-box .subset-label {
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .color-merge-box .subset-count {
+            font-size: 10px;
+            color: #4B5563;
+        }
+        .color-merge-box .subset-icon {
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+        .color-merge-box .subset-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+        .color-merge-box .badge-aig { background: #10B981; color: white; }
+        .color-merge-box .badge-air { background: #2563EB; color: white; }
+        .color-merge-box .badge-conflict { background: #EF4444; color: white; }
+        .color-merge-box .badge-zero { background: #9CA3AF; color: black; }
+        .color-merge-box .badge-golden { background: #FCD34D; color: black; }
+        .color-merge-box .badge-check { background: #10B981; color: white; }
+        .color-merge-box .badge-cross { background: #EF4444; color: white; }
+        .color-merge-box .badge-question { background: #6B7280; color: white; }
+        .color-merge-box .badge-info { background: #3B82F6; color: white; }
+        .color-merge-box .badge-warning { background: #F59E0B; color: black; }
+        .color-merge-box .badge-error { background: #EF4444; color: white; }
+        .color-merge-box .badge-success { background: #10B981; color: white; }
+        .color-merge-box .badge-neutral { background: #9CA3AF; color: white; }
+        .color-merge-box .badge-primary { background: #3B82F6; color: white; }
+        .color-merge-box .badge-secondary { background: #6B7280; color: white; }
+        .color-merge-box .badge-tertiary { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quaternary { background: #EC4899; color: white; }
+        .color-merge-box .badge-quinary { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-senary { background: #10B981; color: white; }
+        .color-merge-box .badge-septenary { background: #2563EB; color: white; }
+        .color-merge-box .badge-octonary { background: #F97316; color: white; }
+        .color-merge-box .badge-novenary { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F59E0B; color: black; }
+        .color-merge-box .badge-quinary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #3B82F6; color: white; }
+        .color-merge-box .badge-senary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #6B7280; color: white; }
+        .color-merge-box .badge-septenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #8B5CF6; color: white; }
+        .color-merge-box .badge-octonary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #EC4899; color: white; }
+        .color-merge-box .badge-novenary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #06B6D4; color: white; }
+        .color-merge-box .badge-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #84CC16; color: white; }
+        .color-merge-box .badge-undecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #D946EF; color: white; }
+        .color-merge-box .badge-duodecimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F43F5E; color: white; }
+        .color-merge-box .badge-tertiary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #14B8A6; color: white; }
+        .color-merge-box .badge-quaternary-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal-decimal { background: #F5

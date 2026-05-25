@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Safety Architecture Diagram</title>
+<style>
+  body {
+    margin:0;
+    font-family: Inter, sans-serif;
+    background:#fafafa;
+  }
+  .arch-root {
+    width:1200px;
+    height:800px;
+    padding:20px;
+    box-sizing:border-box;
+    display:flex;
+    gap:40px;
+    position:relative;
+    background:#fff;
+    border:1px solid #ddd;
+    margin:20px auto;
+  }
+  .col-input, .col-core, .col-loop {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .col-input {
+    width:260px;
+    flex:0 0 auto;
+  }
+  .col-core {
+    width:560px;
+    flex:0 0 auto;
+    align-items:center;
+  }
+  .col-loop {
+    width:260px;
+    flex:0 0 auto;
+  }
+  .section-title {
+    font-size:18px;
+    font-weight:600;
+    color:#333;
+    margin-bottom:12px;
+  }
+  .input-list {
+    list-style:none;
+    padding:0;
+    margin:0;
+    display:grid;
+    row-gap:8px;
+    width:100%;
+  }
+  .input-list li {
+    font-size:14px;
+    color:#222;
+    background:#f0f0f0;
+    padding:4px 8px;
+    border-radius:4px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.1);
+  }
+  .component {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    font-size:14px;
+    font-weight:500;
+    color:#222;
+    border-radius:8px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.1);
+    transition:transform 0.2s ease;
+  }
+  .component:hover {
+    transform:scale(1.03);
+  }
+  .memory-node {
+    width:200px;
+    height:120px;
+    background:#F0F8FF;
+    border:2px solid #1E90FF;
+    margin-bottom:30px;
+  }
+  .analyzer-node {
+    width:260px;
+    height:140px;
+    background:#FFF5EE;
+    border:2px solid #FF8C00;
+  }
+  .executor-node {
+    width:260px;
+    height:140px;
+    background:#F5FFFA;
+    border:2px solid #32CD32;
+    cursor:pointer;
+  }
+  .toolbox-node {
+    width:260px;
+    height:100px;
+    background:#F8F8FF;
+    border:2px dashed #6A5ACD;
+  }
+  .status-node {
+    width:260px;
+    height:100px;
+    background:#FFF0F5;
+    border:2px solid #DC143C;
+  }
+  .loop-node {
+    width:200px;
+    height:200px;
+    background:#fff;
+    border:2px solid #808080;
+    border-radius:50%;
+    position:relative;
+  }
+  .loop-caption {
+    font-size:16px;
+    margin-top:12px;
+    color:#333;
+  }
+  svg {
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+  }
+</style>
+</head>
+<body>
+<div class="arch-root">
+  <!-- Left Column -->
+  <div class="col-input">
+    <div class="section-title">Input Layer</div>
+    <ul class="input-list" role="list" aria-label="Enumerates safety criteria, guard requests, etc.">
+      <li>Safety criteria (c)</li>
+      <li>Guard requests (r)</li>
+      <li>Agent specifications (s)</li>
+      <li>Agent actions (o)</li>
+      <li>Environment observations (E)</li>
+      <li>User requests (i)</li>
+      <li>Toolbox (T)</li>
+    </ul>
+  </div>
+
+  <!-- Center Column -->
+  <div class="col-core">
+    <div class="section-title">Core Processing</div>
+    <div class="memory-node component" role="region" aria-label="Memory Module">
+      <div class="node-label">Memory Module (m)</div>
+    </div>
+    <div class="llm-pair" style="display:flex; gap:40px; width:100%; justify-content:space-between;">
+      <div class="analyzer-node component" role="region" aria-label="Analyzer LLM">
+        <div class="node-label">Analyzer LLM (F₁)</div>
+      </div>
+      <div class="executor-node component" role="region" aria-label="Executor LLM" id="executor">
+        <div class="node-label">Executor LLM (F₂)</div>
+      </div>
+    </div>
+    <div class="bottom-row" style="display:flex; gap:40px; width:100%; margin-top:30px; justify-content:space-between;">
+      <div class="toolbox-node component" role="region" aria-label="External Validation Tools">
+        <div class="node-label">External Validation Tools</div>
+      </div>
+      <div class="status-node component" role="region" aria-label="Safety Status" id="status">
+        <div class="node-label">Safety Status (S): True</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column -->
+  <div class="col-loop">
+    <div class="section-title">Agent Action Loop</div>
+    <div class="loop-node component" role="region" aria-label="Agent Action Loop">
+      <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:14px; font-weight:500; color:#222;">
+        Loop
+      </div>
+    </div>
+    <div class="loop-caption">Iterative Refinement Cycle</div>
+  </div>
+
+  <!-- SVG Arrows -->
+  <svg aria-hidden="true">
+    <defs>
+      <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5"
+              markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#555555"/>
+      </marker>
+    </defs>
+    <!-- Input → Analyzer -->
+    <line x1="280" y1="150" x2="320" y2="150" stroke="#555555" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <!-- Memory → Analyzer -->
+    <line x1="600" y1="120" x2="320" y2="150" stroke="#555555" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <!-- Analyzer → Executor -->
+    <line x1="580" y1="220" x2="620" y2="220" stroke="#555555" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <!-- Executor → Toolbox (right‑angled) -->
+    <path d="M750,290 V350 H320" fill="none" stroke="#555555" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <!-- Executor → Status (right‑angled) -->
+    <path d="M750,290 V350 H620" fill="none" stroke="#555555" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <!-- Executor → Memory (curved) -->
+    <path d="M750,290 C800,200 600,100 600,0" fill="none" stroke="#555555" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <!-- Status → Loop -->
+    <line x1="880" y1="370" x2="950" y2="400" stroke="#555555" stroke-width="2" marker-end="url(#arrowhead)"/>
+  </svg>
+</div>
+
+<script>
+  const executor = document.getElementById('executor');
+  const status = document.getElementById('status');
+  let isTrue = true;
+  executor.addEventListener('click', () => {
+    isTrue = !isTrue;
+    status.querySelector('.node-label').textContent = 'Safety Status (S): ' + (isTrue ? 'True' : 'False');
+  });
+</script>
+</body>
+</html>

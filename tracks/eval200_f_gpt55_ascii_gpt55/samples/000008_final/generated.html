@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Context-Conflicting QA / Answer Tracing</title>
+<style>
+  :root{
+    --ink:#172033;
+    --muted:#526071;
+    --line:#6b7a90;
+    --blue:#e8f2ff;
+    --blue2:#cfe3ff;
+    --green:#e9f8ef;
+    --green2:#c9ebd5;
+    --orange:#fff2df;
+    --orange2:#ffd7a3;
+    --purple:#f1ecff;
+    --purple2:#d7c9ff;
+    --red:#fff0f0;
+    --red2:#ffcbcb;
+    --gray:#f7f8fb;
+    --dark:#24324a;
+  }
+  html,body{margin:0;background:#ffffff;color:var(--ink);font-family:Arial,Helvetica,sans-serif;}
+  .wrap{width:1280px;margin:0 auto;padding:16px 18px 10px;box-sizing:border-box;}
+  svg{width:1244px;height:700px;display:block;background:#fff;}
+  .title{font-size:23px;font-weight:700;fill:#111827;}
+  .subtitle{font-size:14px;fill:#344054;}
+  .section-title{font-size:16px;font-weight:700;fill:#172033;}
+  .label{font-size:13px;fill:#172033;}
+  .small{font-size:11px;fill:#334155;}
+  .tiny{font-size:10px;fill:#526071;}
+  .math{font-style:italic;font-family:Georgia,serif;}
+  .box{fill:#fff;stroke:var(--line);stroke-width:1.4;rx:10;ry:10;}
+  .group{fill:#fbfcff;stroke:#aab4c3;stroke-width:1.6;rx:14;ry:14;}
+  .header{fill:#24324a;rx:13;ry:13;}
+  .blue{fill:var(--blue);stroke:#77a7e8;}
+  .green{fill:var(--green);stroke:#6fc08a;}
+  .orange{fill:var(--orange);stroke:#f1ad52;}
+  .purple{fill:var(--purple);stroke:#9d8aea;}
+  .red{fill:var(--red);stroke:#e78989;}
+  .badge{font-size:12px;font-weight:700;fill:#fff;}
+  .lane{font-size:14px;font-weight:700;}
+  .arrow{stroke:#4b5565;stroke-width:1.7;fill:none;marker-end:url(#arrow);}
+  .arrow-blue{stroke:#2f72c4;stroke-width:1.8;fill:none;marker-end:url(#arrowBlue);}
+  .arrow-green{stroke:#2b9a55;stroke-width:1.8;fill:none;marker-end:url(#arrowGreen);}
+  .arrow-dash{stroke:#5f6f83;stroke-width:1.5;fill:none;stroke-dasharray:5 4;marker-end:url(#arrow);}
+  .note{font-size:12px;fill:#475467;}
+  .formula{font-size:15px;fill:#111827;font-family:Georgia,serif;}
+  .caption{font-size:13px;fill:#344054;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg viewBox="0 0 1244 700" role="img" aria-label="Context-Conflicting QA and Answer Tracing workflow">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#4b5565"/>
+    </marker>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#2f72c4"/>
+    </marker>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#2b9a55"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#101828" flood-opacity=".13"/>
+    </filter>
+  </defs>
+
+  <rect x="12" y="8" width="1220" height="58" class="header" filter="url(#shadow)"/>
+  <text x="622" y="33" text-anchor="middle" class="title" fill="#fff">Context-Conflicting QA / Answer Tracing</text>
+  <text x="622" y="54" text-anchor="middle" class="subtitle" fill="#d9e4f2">Goal: test how zero-shot LLM reader <tspan class="math">φ</tspan> merges conflicting retrieved vs generated contexts</text>
+
+  <text x="34" y="92" class="section-title">Input QA benchmarks</text>
+  <rect x="34" y="104" width="170" height="64" class="box blue" filter="url(#shadow)"/>
+  <text x="119" y="130" text-anchor="middle" class="label" font-weight="700">NQ / TriviaQA</text>
+  <text x="119" y="151" text-anchor="middle" class="label">question <tspan class="math">q</tspan> + gold <tspan class="math">A</tspan></text>
+  <path d="M204 136 H250 V185" class="arrow"/>
+
+  <rect x="250" y="84" width="958" height="155" class="group"/>
+  <text x="729" y="108" text-anchor="middle" class="section-title">Step 1: Context Preparation</text>
+  <text x="288" y="135" class="lane" fill="#2265b0">Retrieval lane <tspan class="math">γ</tspan></text>
+  <text x="765" y="135" class="lane" fill="#23864c">Generation lane <tspan class="math">ρ</tspan></text>
+
+  <rect x="282" y="150" width="112" height="58" class="box blue"/>
+  <text x="338" y="174" text-anchor="middle" class="label" font-weight="700">Corpus <tspan class="math">C</tspan></text>
+  <text x="338" y="194" text-anchor="middle" class="small">Wikipedia</text>
+  <rect x="452" y="150" width="122" height="58" class="box blue"/>
+  <text x="513" y="174" text-anchor="middle" class="label" font-weight="700">Retriever <tspan class="math">γ</tspan></text>
+  <text x="513" y="194" text-anchor="middle" class="small">Contriever</text>
+  <path d="M394 179 H446" class="arrow-blue"/>
+  <text x="420" y="164" text-anchor="middle" class="tiny">top-1</text>
+  <path d="M574 179 H650" class="arrow-blue"/>
+  <text x="615" y="164" text-anchor="middle" class="small"><tspan class="math">dγ₁</tspan> wiki passage</text>
+  <path d="M250 185 H432 V197 H446" class="arrow-blue"/>
+  <text x="354" y="216" text-anchor="middle" class="small"><tspan class="math">q</tspan></text>
+
+  <rect x="776" y="150" width="124" height="58" class="box green"/>
+  <text x="838" y="174" text-anchor="middle" class="label" font-weight="700">Generator <tspan class="math">ρ</tspan></text>
+  <text x="838" y="194" text-anchor="middle" class="small">LLM, temp=0</text>
+  <path d="M1006 179 H906" class="arrow-green"/>
+  <text x="1002" y="158" text-anchor="middle" class="small">prompt(<tspan class="math">q</tspan>, ~100 words)</text>
+  <text x="1006" y="199" text-anchor="middle" class="small">length-matched doc <tspan class="math">dρ₁</tspan></text>
+  <path d="M650 179 H720 V226" class="arrow"/>
+  <path d="M838 226 V214" class="arrow-green"/>
+  <text x="857" y="225" class="small"><tspan class="math">q</tspan></text>
+
+  <path d="M720 239 V258" class="arrow"/>
+
+  <rect x="36" y="258" width="1172" height="151" class="group"/>
+  <text x="622" y="282" text-anchor="middle" class="section-title">Step 2: Single-Context Reading + Traceability</text>
+  <text x="142" y="312" class="label" font-weight="700">Retrieved-only answer:</text>
+  <text x="678" y="312" class="label" font-weight="700">Generated-only answer:</text>
+
+  <rect x="125" y="326" width="184" height="62" class="box blue"/>
+  <text x="217" y="350" text-anchor="middle" class="label" font-weight="700">Reader <tspan class="math">φ</tspan></text>
+  <text x="217" y="371" text-anchor="middle" class="small">input: <tspan class="math">q + dγ₁</tspan></text>
+  <rect x="660" y="326" width="184" height="62" class="box green"/>
+  <text x="752" y="350" text-anchor="middle" class="label" font-weight="700">Reader <tspan class="math">φ</tspan></text>
+  <text x="752" y="371" text-anchor="middle" class="small">input: <tspan class="math">q + dρ₁</tspan></text>
+
+  <path d="M217 388 V414" class="arrow-blue"/>
+  <path d="M752 388 V414" class="arrow-green"/>
+  <text x="217" y="435" text-anchor="middle" class="formula">aγφ = φ(q,dγ₁)</text>
+  <text x="752" y="435" text-anchor="middle" class="formula">aρφ = φ(q,dρ₁)</text>
+  <path d="M217 442 V459 H485" class="arrow-blue"/>
+  <path d="M752 442 V459 H555" class="arrow-green"/>
+  <rect x="432" y="446" width="344" height="46" class="box orange"/>
+  <text x="604" y="466" text-anchor="middle" class="label" font-weight="700">keep iff: <tspan class="math">aγφ ∈ dγ₁</tspan> AND <tspan class="math">aρφ ∈ dρ₁</tspan></text>
+  <text x="604" y="484" text-anchor="middle" class="small">trace answers to provided contexts</text>
+  <path d="M604 492 V508" class="arrow"/>
+
+  <rect x="36" y="508" width="575" height="160" class="group"/>
+  <text x="323" y="532" text-anchor="middle" class="section-title">Step 3: Build Context-Conflicting Dataset</text>
+  <text x="323" y="555" text-anchor="middle" class="label">Compare candidate answers to gold <tspan class="math">A</tspan> using Exact Match (EM)</text>
+
+  <rect x="71" y="576" width="220" height="66" class="box green"/>
+  <text x="181" y="598" text-anchor="middle" class="label" font-weight="700">AIG subset</text>
+  <text x="181" y="617" text-anchor="middle" class="small">correct only in Generated</text>
+  <text x="181" y="635" text-anchor="middle" class="tiny">EM(aρφ,A)=1, EM(aγφ,A)=0</text>
+
+  <rect x="356" y="576" width="220" height="66" class="box blue"/>
+  <text x="466" y="598" text-anchor="middle" class="label" font-weight="700">AIR subset</text>
+  <text x="466" y="617" text-anchor="middle" class="small">correct only in Retrieved</text>
+  <text x="466" y="635" text-anchor="middle" class="tiny">EM(aγφ,A)=1, EM(aρφ,A)=0</text>
+
+  <path d="M291 609 H349" class="arrow"/>
+  <path d="M181 642 V652 H323" class="arrow"/>
+  <path d="M466 642 V652 H323" class="arrow"/>
+  <text x="323" y="662" text-anchor="middle" class="small">CC sample <tspan class="math">x = (q, dγ₁, dρ₁, aγφ, aρφ)</tspan></text>
+  <text x="323" y="681" text-anchor="middle" class="small">NQ-CC = NQ-AIG + NQ-AIR ; TQA-CC = TQA-AIG + TQA-AIR</text>
+
+  <rect x="640" y="508" width="568" height="160" class="group"/>
+  <text x="924" y="532" text-anchor="middle" class="section-title">Hybrid Answer Tracing Experiment</text>
+  <text x="670" y="556" class="label">For each CC sample:</text>
+  <rect x="705" y="574" width="248" height="36" class="box purple"/>
+  <text x="829" y="596" text-anchor="middle" class="label"><tspan class="math">q</tspan> + retrieved <tspan class="math">dγ₁</tspan> + generated <tspan class="math">dρ₁</tspan></text>
+  <path d="M829 610 V626" class="arrow"/>
+  <rect x="740" y="626" width="178" height="54" class="box purple"/>
+  <text x="829" y="647" text-anchor="middle" class="label" font-weight="700">Hybrid Reader <tspan class="math">φ</tspan></text>
+  <text x="829" y="665" text-anchor="middle" class="small">input: <tspan class="math">q,dγ₁,dρ₁</tspan></text>
+  <path d="M918 653 H980 V600" class="arrow"/>
+  <text x="1010" y="596" class="formula">aφ = φ(q,dγ₁,dρ₁)</text>
+
+  <rect x="1000" y="614" width="170" height="42" class="box green"/>
+  <text x="1085" y="632" text-anchor="middle" class="small" font-weight="700">match generated?</text>
+  <text x="1085" y="649" text-anchor="middle" class="small">em(aφ,aρφ) → ρgen</text>
+  <rect x="1000" y="660" width="170" height="42" class="box blue"/>
+  <text x="1085" y="678" text-anchor="middle" class="small" font-weight="700">match retrieved?</text>
+  <text x="1085" y="695" text-anchor="middle" class="small">em(aφ,aγφ) → ρret</text>
+  <path d="M1010 600 V614" class="arrow-green"/>
+  <path d="M1010 600 V660" class="arrow-blue"/>
+
+  <rect x="666" y="684" width="295" height="14" fill="#fff"/>
+  <text x="674" y="696" class="formula">DiffGR = (ρgen − ρret) / (ρgen + ρret)</text>
+  <text x="984" y="572" class="note">+1: favors generated <tspan class="math">ρ</tspan>  ·  0: balanced  ·  −1: favors retrieved <tspan class="math">γ</tspan></text>
+
+  <text x="622" y="692" text-anchor="middle" class="caption">Figure: Dataset construction and answer-source tracing for hybrid retrieval/generation-augmented QA.</text>
+</svg>
+</div>
+</body>
+</html>

@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shortcut Neuron Detection & Patching Framework</title>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-card: #ffffff;
+      --border-default: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      
+      /* Theme Colors */
+      --color-con: #ef4444;      /* Contaminated (Red) */
+      --color-con-bg: #fef2f2;
+      --color-con-border: #fca5a5;
+      
+      --color-un: #10b981;       /* Uncontaminated (Green) */
+      --color-un-bg: #f0fdf4;
+      --color-un-border: #86efac;
+      
+      --color-base: #6366f1;     /* Base Model (Indigo) */
+      --color-base-bg: #f5f3ff;
+      --color-base-border: #c7d2fe;
+      
+      --color-shortcut: #d97706; /* Shortcut Neurons (Amber) */
+      --color-shortcut-bg: #fffbeb;
+      --color-shortcut-border: #fcd34d;
+      
+      --color-eval: #06b6d4;     /* Eval Model (Cyan) */
+      --color-eval-bg: #ecfeff;
+      --color-eval-border: #a5f3fc;
+      
+      --color-neutral: #64748b;  /* Neutral/Process (Slate) */
+      --color-neutral-bg: #f8fafc;
+      --color-neutral-border: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    .figure-wrapper {
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-default);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      width: 100%;
+      max-width: 960px;
+      padding: 32px;
+    }
+
+    /* Header Styling */
+    .figure-header {
+      border-bottom: 2px solid var(--border-default);
+      padding-bottom: 16px;
+      margin-bottom: 28px;
+    }
+
+    .figure-header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1e293b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .figure-header h1::before {
+      content: "";
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      background-color: var(--color-base);
+      border-radius: 3px;
+    }
+
+    .figure-header p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Phase Section Styling */
+    .phase-section {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-default);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 28px;
+      position: relative;
+    }
+
+    .phase-badge {
+      position: absolute;
+      top: -12px;
+      left: 24px;
+      background-color: #1e293b;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    /* Flow Elements */
+    .flow-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      position: relative;
+    }
+
+    .flow-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    /* Node Styling */
+    .node {
+      background-color: var(--color-neutral-bg);
+      border: 1.5px solid var(--color-neutral-border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      text-align: center;
+      transition: all 0.2s ease;
+      position: relative;
+      min-height: 64px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .node:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    }
+
+    .node-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .node-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Node Color Variants */
+    .node.contaminated {
+      background-color: var(--color-con-bg);
+      border-color: var(--color-con-border);
+      color: #991b1b;
+    }
+    .node.uncontaminated {
+      background-color: var(--color-un-bg);
+      border-color: var(--color-un-border);
+      color: #166534;
+    }
+    .node.base {
+      background-color: var(--color-base-bg);
+      border-color: var(--color-base-border);
+      color: #3730a3;
+    }
+    .node.shortcut {
+      background-color: var(--color-shortcut-bg);
+      border-color: var(--color-shortcut-border);
+      color: #92400e;
+      box-shadow: 0 0 12px rgba(217, 119, 6, 0.15);
+    }
+    .node.eval {
+      background-color: var(--color-eval-bg);
+      border-color: var(--color-eval-border);
+      color: #083344;
+    }
+    .node.decision {
+      background-color: #faf5ff;
+      border-color: #e9d5ff;
+      color: #581c87;
+      border-radius: 20px;
+      padding: 10px 24px;
+    }
+
+    /* Input Badge */
+    .input-badge {
+      background-color: #f1f5f9;
+      border: 1px dashed #cbd5e1;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* SVG Connectors */
+    .connector-svg {
+      display: block;
+      margin: 0 auto;
+      overflow: visible;
+    }
+
+    .arrow-line {
+      fill: none;
+      stroke: #94a3b8;
+      stroke-width: 2;
+    }
+
+    .arrow-line-dashed {
+      fill: none;
+      stroke: #94a3b8;
+      stroke-width: 2;
+      stroke-dasharray: 4 4;
+    }
+
+    .arrow-head {
+      fill: #94a3b8;
+    }
+
+    .arrow-text {
+      font-size: 11px;
+      font-weight: 600;
+      fill: #64748b;
+    }
+
+    /* Special Layouts */
+    .causal-row-container {
+      display: grid;
+      grid-template-columns: 1fr 80px 2fr;
+      align-items: center;
+      width: 100%;
+      max-width: 580px;
+      margin: 0 auto;
+    }
+
+    .center-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    /* Caption */
+    .figure-caption {
+      margin-top: 20px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #64748b;
+      border-left: 3px solid #cbd5e1;
+      padding-left: 12px;
+    }
+
+    .figure-caption strong {
+      color: #334155;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-wrapper">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <h1>Shortcut Neuron Detection &amp; Patching</h1>
+      <p>Overview of the two-phase framework for locating shortcut neurons and performing trustworthy evaluation</p>
+    </div>
+
+    <!-- PHASE 1 -->
+    <div class="phase-section">
+      <div class="phase-badge">Phase 1: Locate Shortcut Neurons</div>
+      
+      <div class="center-column">
+        <!-- Input Dataset -->
+        <div class="input-badge">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Inputs: Dataset D (e.g., GSM8K Samples)
+        </div>
+
+        <!-- Models Row -->
+        <div class="flow-grid-2">
+          <div class="node contaminated">
+            <div class="node-title">Contaminated Model M<sub>con</sub></div>
+            <div class="node-desc">Fine-tuned on benchmark</div>
+          </div>
+          <div class="node uncontaminated">
+            <div class="node-title">Uncontaminated Model M<sub>un</sub></div>
+            <div class="node-desc">Fine-tuned on clean data</div>
+          </div>
+        </div>
+
+        <!-- Down Arrows to Activations -->
+        <div class="flow-grid-2" style="gap: 40px;">
+          <svg class="connector-svg" width="100%" height="30" viewBox="0 0 200 30" preserveAspectRatio="none">
+            <path class="arrow-line" d="M 100 0 L 100 22" />
+            <polygon class="arrow-head" points="100,28 96,20 104,20" />
+            <text class="arrow-text" x="110" y="16" text-anchor="start">Run Inference</text>
+          </svg>
+          <svg class="connector-svg" width="100%" height="30" viewBox="0 0 200 30" preserveAspectRatio="none">
+            <path class="arrow-line" d="M 100 0 L 100 22" />
+            <polygon class="arrow-head" points="100,28 96,20 104,20" />
+            <text class="arrow-text" x="110" y="16" text-anchor="start">Run Inference</text>
+          </svg>
+        </div>
+
+        <!-- Activations Row -->
+        <div class="flow-grid-2">
+          <div class="node contaminated" style="min-height: 50px; background-color: #fff5f5;">
+            <div class="node-title" style="font-size: 12px;">Activations (A<sub>con</sub>)</div>
+          </div>
+          <div class="node uncontaminated" style="min-height: 50px; background-color: #f0fdf4;">
+            <div class="node-title" style="font-size: 12px;">Activations (A<sub>un</sub>)</div>
+          </div>
+        </div>
+
+        <!-- Merge to Comparative Analysis -->
+        <svg class="connector-svg" width="100%" height="40" viewBox="0 0 600 40" style="max-width: 600px;">
+          <!-- Left branch down and right -->
+          <path class="arrow-line" d="M 150 0 L 150 15 Q 150 25 300 25 L 300 32" />
+          <!-- Right branch down and left -->
+          <path class="arrow-line" d="M 450 0 L 450 15 Q 450 25 300 25 L 300 32" />
+          <polygon class="arrow-head" points="300,38 296,30 304,30" />
+        </svg>
+
+        <!-- Comparative Analysis Node -->
+        <div class="node" style="width: 100%; max-width: 340px;">
+          <div class="node-title">Comparative Analysis</div>
+          <div class="node-desc" style="font-family: monospace; margin-top: 2px;">S<sub>i</sub><sup>[l]</sup> = RMS(A<sub>con</sub> - A<sub>un</sub>)</div>
+        </div>
+
+        <!-- Arrow to Comparative Score -->
+        <svg class="connector-svg" width="40" height="30" viewBox="0 0 40 30">
+          <path class="arrow-line" d="M 20 0 L 20 22" />
+          <polygon class="arrow-head" points="20,28 16,20 24,20" />
+        </svg>
+
+        <!-- Comparative Score Node -->
+        <div class="node" style="width: 100%; max-width: 240px; min-height: 45px; background-color: #f1f5f9;">
+          <div class="node-title" style="font-size: 12px;">Comparative Score S</div>
+        </div>
+
+        <!-- Arrow to Causal Analysis -->
+        <svg class="connector-svg" width="40" height="30" viewBox="0 0 40 30">
+          <path class="arrow-line" d="M 20 0 L 20 22" />
+          <polygon class="arrow-head" points="20,28 16,20 24,20" />
+        </svg>
+
+        <!-- Causal Analysis Row (with Base Model M0 input from left) -->
+        <div class="causal-row-container">
+          <!-- Left: Base Model -->
+          <div class="node base">
+            <div class="node-title">Base Model M<sub>0</sub></div>
+            <div class="node-desc">Vanilla weights</div>
+          </div>
+          
+          <!-- Middle: Side Arrow -->
+          <svg class="connector-svg" width="80" height="40" viewBox="0 0 80 40">
+            <path class="arrow-line-dashed" d="M 0 20 L 68 20" />
+            <polygon class="arrow-head" points="76,20 68,16 68,24" />
+            <text class="arrow-text" x="35" y="14" text-anchor="middle">Patch</text>
+          </svg>
+
+          <!-- Right: Causal Analysis -->
+          <div class="node" style="border-color: #cbd5e1;">
+            <div class="node-title">Causal Analysis (Patching)</div>
+            <div class="node-desc">Evaluate impact of replacing activations</div>
+          </div>
+        </div>
+
+        <!-- Arrow to Causal Score -->
+        <svg class="connector-svg" width="40" height="30" viewBox="0 0 40 30">
+          <path class="arrow-line" d="M 20 0 L 20 22" />
+          <polygon class="arrow-head" points="20,28 16,20 24,20" />
+        </svg>
+
+        <!-- Causal Score Node -->
+        <div class="node" style="width: 100%; max-width: 240px; min-height: 45px; background-color: #f1f5f9;">
+          <div class="node-title" style="font-size: 12px;">Causal Score C</div>
+        </div>
+
+        <!-- Arrow to Shortcut Neurons -->
+        <svg class="connector-svg" width="40" height="30" viewBox="0 0 40 30">
+          <path class="arrow-line" d="M 20 0 L 20 22" />
+          <polygon class="arrow-head" points="20,28 16,20 24,20" />
+        </svg>
+
+        <!-- Located Shortcut Neurons -->
+        <div class="node shortcut" style="width: 100%; max-width: 300px;">
+          <div class="node-title" style="font-size: 14px; letter-spacing: 0.5px;">★ LOCATED: SHORTCUT NEURONS</div>
+          <div class="node-desc" style="color: #b45309; font-weight: 600;">Targeted units for mitigation</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- PHASE 2 -->
+    <div class="phase-section" style="margin-bottom: 0;">
+      <div class="phase-badge" style="background-color: #0f766e;">Phase 2: Trustworthy Evaluation (Inference Phase)</div>
+      
+      <div class="center-column">
+        
+        <!-- Model Under Test Row -->
+        <div class="node eval" style="width: 100%; max-width: 320px;">
+          <div class="node-title">Model Under Test M<sub>eval</sub></div>
+          <div class="node-desc">Real-world model being evaluated</div>
+        </div>
+
+        <!-- Arrow down -->
+        <svg class="connector-svg" width="40" height="30" viewBox="0 0 40 30">
+          <path class="arrow-line" d="M 20 0 L 20 22" />
+          <polygon class="arrow-head" points="20,28 16,20 24,20" />
+        </svg>
+
+        <!-- Run Inference -->
+        <div class="node" style="width: 100%; max-width: 280px; min-height: 50px;">
+          <div class="node-title">Run Inference on Benchmark</div>
+        </div>
+
+        <!-- Arrow down -->
+        <svg class="connector-svg" width="40" height="30" viewBox="0 0 40 30">
+          <path class="arrow-line" d="M 20 0 L 20 22" />
+          <polygon class="arrow-head" points="20,28 16,20 24,20" />
+        </svg>
+
+        <!-- Decision Node -->
+        <div class="node decision">
+          <div class="node-title" style="font-size: 13px;">Is Current Unit a Shortcut Neuron?</div>
+        </div>
+
+        <!-- Branching SVG -->
+        <svg class="connector-svg" width="100%" height="45" viewBox="0 0 500 45" style="max-width: 500px;">
+          <!-- Left Branch (Yes) -->
+          <path class="arrow-line" d="M 250 0 L 250 12 Q 250 20 125 20 L 125 35" />
+          <polygon class="arrow-head" points="125,42 121,34 129,34" />
+          <text class="arrow-text" x="180" y="16" text-anchor="middle" style="fill: #b45309;">Yes (Patch)</text>
+
+          <!-- Right Branch (No) -->
+          <path class="arrow-line" d="M 250 0 L 250 12 Q 250 20 375 20 L 375 35" />
+          <polygon class="arrow-head" points="375,42 371,34 379,34" />
+          <text class="arrow-text" x="320" y="16" text-anchor="middle">No (Keep)</text>
+        </svg>
+
+        <!-- Action Nodes Row -->
+        <div class="flow-grid-2" style="max-width: 540px;">
+          <!-- Left Action -->
+          <div class="node base" style="min-height: 55px;">
+            <div class="node-title" style="font-size: 12px;">Patch with M<sub>0</sub> Activations</div>
+            <div class="node-desc">Suppresses shortcut behavior</div>
+          </div>
+          <!-- Right Action -->
+          <div class="node" style="min-height: 55px; border-color: #cbd5e1;">
+            <div class="node-title" style="font-size: 12px;">Keep Original Activations</div>
+            <div class="node-desc">Preserves general capabilities</div>
+          </div>
+        </div>
+
+        <!-- Merge SVG -->
+        <svg class="connector-svg" width="100%" height="40" viewBox="0 0 540 40" style="max-width: 540px;">
+          <path class="arrow-line" d="M 135 0 L 135 15 Q 135 25 270 25 L 270 32" />
+          <path class="arrow-line" d="M 405 0 L 405 15 Q 405 25 270 25 L 270 32" />
+          <polygon class="arrow-head" points="270,38 266,30 274,30" />
+        </svg>
+
+        <!-- Patched Model Output -->
+        <div class="node" style="width: 100%; max-width: 260px; min-height: 50px;">
+          <div class="node-title">Patched Model Output</div>
+        </div>
+
+        <!-- Arrow down -->
+        <svg class="connector-svg" width="40" height="30" viewBox="0 0 40 30">
+          <path class="arrow-line" d="M 20 0 L 20 22" />
+          <polygon class="arrow-head" points="20,28 16,20 24,20" />
+        </svg>
+
+        <!-- Trustworthy Score -->
+        <div class="node uncontaminated" style="width: 100%; max-width: 300px; background-color: #ecfdf5; border-color: #34d399;">
+          <div class="node-title" style="font-size: 14px; color: #065f46;">Trustworthy Score (TE Acc)</div>
+          <div class="node-desc" style="color: #047857; font-weight: 600;">Accurate reflection of true capability</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Caption -->
+    <div class="figure-caption">
+      <strong>Figure 2: The overview of our method.</strong> We employ neuron analysis to identify regions within the model that may be overestimating its capabilities due to shortcuts. We calculate comparative and causal scores to find shortcut neurons (Phase 1). Subsequently, we use the located shortcut neurons to patch various models under test to obtain trustworthy evaluation results (Phase 2).
+    </div>
+
+  </div>
+
+</body>
+</html>

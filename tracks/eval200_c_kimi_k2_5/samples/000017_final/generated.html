@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>D-cMRF Framework</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+:root {
+  --grid-unit: 24px;
+  --blue-50: #EFF6FF;
+  --blue-600: #2563EB;
+  --orange-50: #FFF7ED;
+  --orange-600: #EA580C;
+  --green-50: #F0FDF4;
+  --green-600: #16A34A;
+  --amber-50: #FFFBEB;
+  --amber-600: #D97706;
+  --slate-50: #F8FAFC;
+  --slate-400: #94A3B8;
+  --slate-800: #1E293B;
+  --red-600: #DC2626;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--slate-800);
+  background: #fff;
+}
+
+.canvas {
+  width: 1440px;
+  height: 960px;
+  position: relative;
+  margin: 0 auto;
+  background: linear-gradient(180deg, #fafbfc 0%, #f1f5f9 100%);
+}
+
+.grid-container {
+  display: grid;
+  grid-template-columns: 1fr 80px 1fr;
+  height: 100%;
+  position: relative;
+}
+
+/* Header */
+.header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+  z-index: 10;
+}
+
+.header h1 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--slate-800);
+  margin-bottom: 8px;
+}
+
+.header .subtitle {
+  font-size: 13px;
+  color: #64748b;
+  font-style: italic;
+}
+
+/* Column backgrounds */
+.col-left {
+  background: var(--green-50);
+  position: relative;
+}
+
+.col-center {
+  background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 50%, #f8fafc 100%);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.col-right {
+  background: var(--amber-50);
+  position: relative;
+}
+
+/* Central D-cMRF label */
+.dcmrf-label {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--blue-600);
+  letter-spacing: 2px;
+  padding: 16px;
+  background: var(--blue-50);
+  border-radius: 8px;
+  border: 2px solid var(--blue-600);
+}
+
+/* Section labels */
+.section-label {
+  position: absolute;
+  top: 140px;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 6px;
+}
+
+.section-label.train {
+  left: 40px;
+  color: var(--green-600);
+  background: #dcfce7;
+}
+
+.section-label.infer {
+  right: 40px;
+  color: var(--amber-600);
+  background: #fef3c7;
+}
+
+/* Component cards */
+.card {
+  position: absolute;
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-core {
+  background: var(--blue-50);
+  border: 1px solid var(--blue-600);
+  box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.1);
+}
+
+.card-entropy {
+  background: var(--orange-50);
+  border: 1px solid var(--orange-600);
+}
+
+.card-train {
+  background: #dcfce7;
+  border: 1px solid var(--green-600);
+}
+
+.card-infer {
+  background: #fef3c7;
+  border: 1px solid var(--amber-600);
+}
+
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--slate-800);
+}
+
+.card-math {
+  font-family: 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 12px;
+  color: #475569;
+}
+
+/* Token strips */
+.token-strip {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.token {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-family: monospace;
+  border-radius: 4px;
+}
+
+.token-masked {
+  border: 2px dashed var(--slate-400);
+  background: var(--slate-50);
+  color: #64748b;
+}
+
+.token-solid {
+  border: 1px solid var(--slate-400);
+  background: #fff;
+  color: var(--slate-800);
+}
+
+.token-high-entropy {
+  border: 2px solid var(--red-600);
+  background: #fef2f2;
+  color: var(--red-600);
+  animation: pulse-red 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse-red {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* Energy bar */
+.energy-bar {
+  height: 4px;
+  background: linear-gradient(90deg, var(--blue-600), var(--green-600));
+  border-radius: 2px;
+  margin-top: 4px;
+}
+
+/* Loss terminal */
+.loss-terminal {
+  background: #fef2f2;
+  border: 2px solid var(--red-600);
+  color: var(--red-600);
+  font-weight: 600;
+  text-align: center;
+  justify-content: center;
+}
+
+/* SVG overlay */
+.svg-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.arrow-path {
+  fill: none;
+  stroke: #475569;
+  stroke-width: 2;
+}
+
+.arrow-path-energy {
+  fill: none;
+  stroke: url(#energyGradient);
+  stroke-width: 3;
+  marker-end: url(#arrowhead);
+}
+
+.energy-marker {
+  fill: #fff;
+  stroke: var(--blue-600);
+  stroke-width: 1;
+}
+
+/* Bottom energy guarantee */
+.energy-guarantee {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 180px;
+  background: #fff;
+  border-top: 2px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.inequality-chain {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: 'Times New Roman', serif;
+  font-size: 16px;
+  font-style: italic;
+}
+
+.energy-node {
+  padding: 12px 20px;
+  background: var(--blue-50);
+  border: 1px solid var(--blue-600);
+  border-radius: 6px;
+}
+
+.inequality {
+  color: var(--green-600);
+  font-weight: bold;
+  font-size: 20px;
+}
+
+.guarantee-label {
+  margin-top: 16px;
+  font-size: 13px;
+  color: #64748b;
+  font-style: italic;
+}
+
+/* Thermometer bar */
+.thermometer {
+  height: 8px;
+  background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+  border-radius: 4px;
+  position: relative;
+  margin-top: 8px;
+}
+
+.thermometer-marker {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 16px;
+  background: #000;
+}
+
+/* Threshold line */
+.threshold-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--red-600);
+  border-top: 2px dashed var(--red-600);
+}
+
+/* Hover states */
+.card-core:hover {
+  background: #dbeafe;
+}
+
+/* Step indicators */
+.step-label {
+  position: absolute;
+  font-size: 11px;
+  color: #64748b;
+  font-family: 'Times New Roman', serif;
+  font-style: italic;
+}
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="header">
+    <h1>D-cMRF: Diffusion-based Constrained Markov Random Fields</h1>
+    <div class="subtitle">Energy-based formulation with Entropy-based Noise Scheduling (ENS) and Entropy-Adaptive Gibbs Sampling (EAGS)</div>
+  </div>
+  
+  <div class="grid-container">
+    <!-- Left Column: Training -->
+    <div class="col-left">
+      <div class="section-label train">Training (Forward) — ENS</div>
+      
+      <!-- Input -->
+      <div class="card" style="left: 80px; top: 140px; width: 240px; height: 80px;">
+        <div class="card-title">Input: X with condition Y</div>
+        <div class="token-strip">
+          <div class="token token-solid">the</div>
+          <div class="token token-solid">cat</div>
+          <div class="token token-masked">[M]</div>
+          <div class="token token-solid">on</div>
+          <div class="token token-masked">[M]</div>
+        </div>
+      </div>
+      
+      <!-- ENS Controller -->
+      <div class="card card-train" style="left: 60px; top: 240px; width: 280px; height: 100px;">
+        <div class="card-title">Entropy-based Noise Scheduling</div>
+        <div class="card-math">H<sub>i</sub>(X<sup>(t)</sup>) = −Σ p<sub>θ</sub>(x'<sub>i</sub>) log p<sub>θ</sub>(x'<sub>i</sub>)</div>
+        <div class="thermometer">
+          <div class="thermometer-marker" style="left: 30%;"></div>
+          <div class="thermometer-marker" style="left: 70%;"></div>
+        </div>
+      </div>
+      
+      <!-- Masking Visualization -->
+      <div class="card" style="left: 80px; top: 380px; width: 320px; height: 80px;">
+        <div class="card-title">Selective Masking M<sub>t</sub></div>
+        <div class="token-strip">
+          <div class="token token-solid">the</div>
+          <div class="token token-solid">cat</div>
+          <div class="token token-high-entropy">[M]</div>
+          <div class="token token-solid">on</div>
+          <div class="token token-high-entropy">[M]</div>
+          <div class="token token-solid">mat</div>
+          <div class="token token-masked">[M]</div>
+          <div class="token token-solid">.</div>
+        </div>
+      </div>
+      
+      <!-- MLM-cMRF Core -->
+      <div class="card card-core" style="left: 40px; top: 480px; width: 320px; height: 120px;">
+        <div class="card-title">MLM reinterpreted as cMRF</div>
+        <div class="card-math" style="font-size: 13px;">P<sub>θ</sub>(X;Y) = exp(−E<sub>θ</sub>(X;Y)) / Z(Y,θ)</div>
+        <div class="card-math" style="margin-top: 8px;">E<sub>θ</sub>(X;Y) = −Σ<sub>l=1</sub><sup>L</sup> log φ<sub>l</sub>(X;Y)</div>
+        <div class="energy-bar"></div>
+      </div>
+      
+      <!-- Loss -->
+      <div class="card loss-terminal" style="left: 100px; top: 720px; width: 200px; height: 80px;">
+        <div>Cross Entropy Loss</div>
+        <div class="card-math" style="color: inherit;">L<sub>diff</sub> = CE(X<sup>(0)</sup>, X)</div>
+      </div>
+    </div>
+    
+    <!-- Center Column: D-cMRF Axis -->
+    <div class="col-center">
+      <div class="dcmrf-label">D-cMRF</div>
+    </div>
+    
+    <!-- Right Column: Inference -->
+    <div class="col-right">
+      <div class="section-label infer">Inference (Backward) — EAGS</div>
+      
+      <!-- Initialization -->
+      <div class="card" style="right: 80px; top: 140px; width: 240px; height: 80px;">
+        <div class="card-title">Initialize: X<sup>(T)</sup> fully masked</div>
+        <div class="token-strip">
+          <div class="token token-masked">[M]</div>
+          <div class="token token-masked">[M]</div>
+          <div class="token token-masked">[M]</div>
+          <div class="token token-masked">[M]</div>
+          <div class="token token-masked">[M]</div>
+          <div class="token token-masked">[M]</div>
+          <div class="token token-masked">[M]</div>
+          <div class="token token-masked">[M]</div>
+        </div>
+      </div>
+      
+      <!-- EAGS Step 4 -->
+      <div class="card card-infer" style="right: 60px; top: 240px; width: 300px; height: 100px;">
+        <div class="card-title">EAGS: t = T → T−1</div>
+        <div style="display: flex; gap: 16px; align-items: center;">
+          <div>
+            <div class="card-math">H<sub>i</sub>(X<sup>(t)</sup>)</div>
+            <div class="thermometer" style="width: 80px;">
+              <div class="thermometer-marker" style="left: 60%;"></div>
+            </div>
+          </div>
+          <div style="color: var(--red-600); font-weight: 600;">&gt; τ<sub>t</sub> ?</div>
+          <div class="card-math">M<sub>t</sub> selection</div>
+        </div>
+      </div>
+      
+      <!-- Step 3 -->
+      <div class="card card-infer" style="right: 60px; top: 380px; width: 300px; height: 100px;">
+        <div class="card-title">EAGS: t = T−1 → T−2</div>
+        <div style="display: flex; gap: 16px; align-items: center;">
+          <div>
+            <div class="card-math">H<sub>i</sub>(X<sup>(t)</sup>)</div>
+            <div class="thermometer" style="width: 80px;">
+              <div class="thermometer-marker" style="left: 45%;"></div>
+            </div>
+          </div>
+          <div style="color: var(--red-600); font-weight: 600;">&gt; τ<sub>t</sub> ?</div>
+          <div class="card-math">M<sub>t</sub> selection</div>
+        </div>
+      </div>
+      
+      <!-- Step 2 -->
+      <div class="card card-infer" style="right: 60px; top: 520px; width: 300px; height: 100px;">
+        <div class="card-title">EAGS: t = 2 → 1</div>
+        <div style="display: flex; gap: 16px; align-items: center;">
+          <div>
+            <div class="card-math">H<sub>i</sub>(X<sup>(t)</sup>)</div>
+            <div class="thermometer" style="width: 80px;">
+              <div class="thermometer-marker" style="left: 30%;"></div>
+            </div>
+          </div>
+          <div style="color: var(--red-600); font-weight: 600;">&gt; τ<sub>t</sub> ?</div>
+          <div class="card-math">M<sub>t</sub> selection</div>
+        </div>
+      </div>
+      
+      <!-- Step 1 -->
+      <div class="card card-infer" style="right: 60px; top: 660px; width: 300px; height: 100px;">
+        <div class="card-title">EAGS: t = 1 → 0</div>
+        <div style="display: flex; gap: 16px; align-items: center;">
+          <div>
+            <div class="card-math">H<sub>i</sub>(X<sup>(t)</sup>)</div>
+            <div class="thermometer" style="width: 80px;">
+              <div class="thermometer-marker" style="left: 15%;"></div>
+            </div>
+          </div>
+          <div style="color: var(--red-600); font-weight: 600;">&gt; τ<sub>t</sub> ?</div>
+          <div class="card-math">M<sub>t</sub> selection</div>
+        </div>
+      </div>
+      
+      <!-- Output -->
+      <div class="card card-core" style="right: 80px; top: 800px; width: 240px; height: 80px;">
+        <div class="card-title">Output: X<sup>(0)</sup> — Low Energy State</div>
+        <div class="token-strip">
+          <div class="token token-solid">the</div>
+          <div class="token token-solid">cat</div>
+          <div class="token token-solid">sat</div>
+          <div class="token token-solid">on</div>
+          <div class="token token-solid">the</div>
+          <div class="token token-solid">mat</div>
+          <div class="token token-solid">.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- SVG Connections -->
+  <svg class="svg-overlay">
+    <defs>
+      <linearGradient id="energyGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#3B82F6"/>
+        <stop offset="100%" stop-color="#10B981"/>
+      </linearGradient>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#475569"/>
+      </marker>
+      <marker id="arrowhead-energy" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="url(#energyGradient)"/>
+      </marker>
+    </defs>
+    
+    <!-- Training flow arrows -->
+    <path class="arrow-path" d="M 200 220 L 200 240" marker-end="url(#arrowhead)"/>
+    <path class="arrow-path" d="M 200 340 L 200 380" marker-end="url(#arrowhead)"/>
+    <path class="arrow-path" d="M 200 460 L 200 480" marker-end="url(#arrowhead)"/>
+    <path class="arrow-path" d="M 200 600 L 200 720" marker-end="url(#arrowhead)"/>
+    
+    <!-- Inference flow arrows -->
+    <path class="arrow-path" d="M 1240 220 L 1240 240" marker-end="url(#arrowhead)"/>
+    <path class="arrow-path" d="M 1240 340 L 1240 380" marker-end="url(#arrowhead)"/>
+    <path class="arrow-path" d="M 1240 480 L 1240 520" marker-end="url(#arrowhead)"/>
+    <path class="arrow-path" d="M 1240 620 L 1240 660" marker-end="url(#arrowhead)"/>
+    <path class="arrow-path" d="M 1240 760 L 1240 800" marker-end="url(#arrowhead)"/>
+    
+    <!-- Central energy axis -->
+    <line class="arrow-path-energy" x1="720" y1="200" x2="720" y2="800" marker-end="url(#arrowhead-energy)"/>
+    
+    <!-- Energy level markers -->
+    <circle class="energy-marker" cx="720" cy="240" r="6"/>
+    <circle class="energy-marker" cx="720" cy="380" r="6"/>
+    <circle class="energy-marker" cx="720" cy="520" r="6"/>
+    <circle class="energy-marker" cx="720" cy="660" r="6"/>
+    <circle class="energy-marker" cx="720" cy="800" r="8" fill="var(--green-600)"/>
+    
+    <!-- Horizontal connections to center -->
+    <path class="arrow-path" d="M 360 540 L 710 540" stroke-dasharray="4,4"/>
+    <path class="arrow-path" d="M 730 290 L 940 290" stroke-dasharray="4,4"/>
+    <path class="arrow-path" d="M 730 430 L 940 430" stroke-dasharray="4,4"/>
+    <path class="arrow-path" d="M 730 570 L 940 570" stroke-dasharray="4,4"/>
+    <path class="arrow-path" d="M 730 710 L 940 710" stroke-dasharray="4,4"/>
+    
+    <!-- Energy reduction arrows (inference) -->
+    <path class="arrow-path-energy" d="M 1100 290 L 1100 380" marker-end="url(#arrowhead-energy)"/>
+    <path class="arrow-path-energy" d="M 1100 430 L 1100 520" marker-end="url(#arrowhead-energy)"/>
+    <path class="arrow-path-energy" d="M 1100 570 L 1100 660" marker-end="url(#arrowhead-energy)"/>
+    <path class="arrow-path-energy" d="M 1100 710 L 1100 800" marker-end="url(#arrowhead-energy)"/>
+  </svg>
+  
+  <!-- Energy Reduction Guarantee -->
+  <div class="energy-guarantee">
+    <div class="inequality-chain">
+      <div class="energy-node">E<sub>θ</sub>(X<sup>(0)</sup>; Y)</div>
+      <div class="inequality">≤</div>
+      <div class="energy-node">E<sub>θ</sub>(X<sup>(1)</sup>; Y)</div>
+      <div class="inequality">≤</div>
+      <div class="energy-node">E<sub>θ</sub>(X<sup>(2)</sup>; Y)</div>
+      <div class="inequality">≤</div>
+      <div class="energy-node">···</div>
+      <div class="inequality">≤</div>
+      <div class="energy-node">E<sub>θ</sub>(X<sup>(T)</sup>; Y)</div>
+    </div>
+    <div class="guarantee-label">Energy Reduction Guarantee: Monotonic decrease via Gibbs sampling (Equation 9)</div>
+  </div>
+</div>
+</body>
+</html>

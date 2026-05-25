@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diffusion-EAGS Architecture</title>
+    <style>
+        * {
+            margin: 0;
+            padding: -1px;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .figure-container {
+            width: 1000px;
+            height: 700px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            background-color: #ffffff;
+            position: relative;
+            overflow: visible;
+        }
+        .title {
+            text-align: center;
+            font-weight: bold;
+            font-size: -1px;
+            margin: 15px 0;
+            color: #000000;
+        }
+        .subtitle {
+            text-align: center;
+            font-size: -1px;
+            margin-bottom: 20px;
+            color: #555555;
+        }
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+            height: calc(100% - 80px);
+            padding: 0 40px;
+            position: relative;
+        }
+        .process-column {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .process-title {
+            font-weight: bold;
+            font-size: -1px;
+            text-align: center;
+            margin-bottom: 25px;
+            color: #333333;
+            border-bottom: 1px solid #cccccc;
+            padding-bottom: 5px;
+        }
+        .node {
+            border: 1px solid #333333;
+            border-radius: 6px;
+            background-color: #f8f8f8;
+            padding: 12px 15px;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: -1px;
+            color: #000000;
+            position: relative;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .node-highlight {
+            background-color: #e6f7ff;
+            border-color: #1890ff;
+        }
+        .node-wide {
+            grid-column: 1 / span 2;
+            background-color: #f0f0f0;
+            border: 2px solid #666666;
+            margin: 20px 0;
+            padding: 15px;
+            font-weight: bold;
+            font-size: -1px;
+            text-align: center;
+            position: absolute;
+            left: 40px;
+            right: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 5;
+        }
+        .arrow-label {
+            font-size: -1px;
+            fill: #333333;
+            text-anchor: middle;
+        }
+        svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .line {
+            stroke: #333333;
+            stroke-width: 1.5;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        .line-dashed {
+            stroke-dasharray: 5,5;
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <div class="title">Figure 2: Diffusion-EAGS Architecture</div>
+        <div class="subtitle">Training (Forward) and Inference (Backward) Processes</div>
+        <div class="grid-layout">
+            <div class="process-column" style="grid-column: 1;">
+                <div class="process-title">Training (Forward) Process</div>
+                <div class="node" id="train1">Original Sequence X</div>
+                <div class="node" id="train2">Entropy-based Noise Scheduling (ENS)<br>Select low-entropy tokens to mask</div>
+                <div class="node node-highlight" id="train3">Masked Sequence ([M])</div>
+                <div class="node" id="train4">Cross-Entropy (C.E.) Diffusion Loss</div>
+                <div class="node" id="train5">Update Model Parameters θ</div>
+            </div>
+            <div class="process-column" style="grid-column: 2;">
+                <div class="process-title">Inference (Backward) Process</div>
+                <div class="node node-highlight" id="inf1">Fully Masked Sequence<br>Conditioned on Y</div>
+                <div class="node" id="inf2">Entropy Calculation H_i<br>Variable Selection M_t (threshold τ_t)</div>
+                <div class="node" id="inf3">Entropy-Adaptive Gibbs Sampling (EAGS)<br>Sample x_i for i ∈ M_t</div>
+                <div class="node" id="inf4">Update Sequence X^(t)</div>
+                <div class="node" id="inf5">Reconstructed Sequence X</div>
+            </div>
+            <div class="node-wide">MLM / cMRF (θ)<br>Denoising Function Parameterized by θ</div>
+        </div>
+        <svg>
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#333333"/>
+                </marker>
+            </defs>
+            <!-- Training column vertical flow -->
+            <line class="line" x1="220" y1="150" x2="220" y2="200"/>
+            <line class="line" x1="220" y1="250" x2="220" y2="300"/>
+            <line class="line" x1="220" y1="350" x2="220" y2="400"/>
+            <line class="line" x1="220" y1="450" x2="220" y2="500"/>
+            <!-- Inference column vertical flow -->
+            <line class="line" x1="780" y1="150" x2="780" y2="200"/>
+            <line class="line" x1="780" y1="250" x2="780" y2="300"/>
+            <line class="line" x1="780" y1="350" x2="780" y2="400"/>
+            <line class="line" x1="780" y1="450" x2="780" y2="500"/>
+            <!-- Connections to central MLM -->
+            <line class="line" x1="220" y1="300" x2="500" y2="350"/>
+            <line class="line" x1="500" y1="350" x2="780" y2="300"/>
+            <line class="line" x1="780" y1="400" x2="500" y2="350"/>
+            <line class="line" x1="500" y1="350" x2="220" y2="400"/>
+            <!-- Feedback loop in inference -->
+            <path class="line line-dashed" d="M 780 500 Q 850 550 780 600 L 780 -1"/>
+            <text class="arrow-label" x="830" y="530">Iterate until convergence</text>
+            <!-- Labels for arrows -->
+            <text class="arrow-label" x="220" y="175">ENS</text>
+            <text class="arrow-label" x="220" y="275">Mask</text>
+            <text class="arrow-label" x="220" y="375">Loss</text>
+            <text class="arrow-label" x="220" y="475">Update</text>
+            <text class="arrow-label" x="780" y="175">Condition Y</text>
+            <text class="arrow-label" x="780" y="275">Select</text>
+            <text class="arrow-label" x="780" y="375">Sample</text>
+            <text class="arrow-label" x="780" y="475">Update</text>
+            <text class="arrow-label" x="360" y="325">Input</text>
+            <text class="arrow-label" x="640" y="325">Input</text>
+            <text class="arrow-label" x="360" y="375">Output</text>
+            <text class="arrow-label" x="640" y="375">Output</text>
+        </svg>
+    </div>
+</body>
+</html>

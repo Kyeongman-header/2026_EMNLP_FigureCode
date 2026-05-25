@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>D-cMRF Architecture</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #fafafa;
+  padding: 20px;
+}
+.dcmrf-architecture {
+  width: 1200px;
+  height: 900px;
+  margin: 0 auto;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 560px 40px 560px;
+  grid-template-rows: 100px 700px 100px;
+}
+.process-column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.training-flow { align-items: flex-end; padding-right: 20px; }
+.inference-flow { align-items: flex-start; padding-left: 20px; }
+.column-header {
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.training-header { color: #7c3aed; background: rgba(124,58,237,0.1); }
+.inference-header { color: #0891b2; background: rgba(8,145,178,0.1); }
+.timeline {
+  position: absolute;
+  width: 60px;
+  top: 100px;
+  bottom: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #6b7280;
+}
+.training-timeline { right: 0; }
+.inference-timeline { left: 0; }
+.timeline-marker {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+.sequence-container {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.token-sequence {
+  display: flex;
+  list-style: none;
+  gap: 4px;
+}
+.token {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 4px;
+  border: 2px solid;
+}
+.token[data-entropy="high"] {
+  background: #fbbf24;
+  border-color: #d97706;
+  color: #92400e;
+}
+.token[data-entropy="low"] {
+  background: #60a5fa;
+  border-color: #2563eb;
+  color: #1e40af;
+}
+.token[data-masked="true"] {
+  background: #e5e7eb;
+  border-style: dashed;
+  border-color: #6b7280;
+  color: #374151;
+  font-weight: 600;
+}
+.entropy-module {
+  position: absolute;
+  width: 160px;
+  height: 80px;
+  background: rgba(236,253,245,0.95);
+  backdrop-filter: blur(4px);
+  border: 1px solid #059669;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: #065f46;
+  z-index: 5;
+}
+.entropy-module .h-label {
+  font-family: 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 13px;
+}
+.threshold-line {
+  position: absolute;
+  width: 120px;
+  height: 2px;
+  background: #6b7280;
+}
+.threshold-indicator {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #dc2626;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.model-core {
+  position: absolute;
+  left: 500px;
+  top: 390px;
+  width: 200px;
+  height: 120px;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border-radius: 12px;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  z-index: 10;
+}
+.model-label { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.model-params { font-family: 'Times New Roman', serif; font-style: italic; font-size: 24px; font-weight: 700; }
+.model-func { font-size: 12px; margin-top: 4px; opacity: 0.9; }
+.equation-block {
+  position: absolute;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  font-family: 'Times New Roman', serif;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.energy-gradient-bar {
+  position: absolute;
+  right: 20px;
+  top: 150px;
+  width: 30px;
+  height: 600px;
+  background: linear-gradient(to bottom, #dc2626 0%, #fbbf24 50%, #059669 100%);
+  border-radius: 15px;
+}
+.energy-marker {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+}
+.loss-node {
+  position: absolute;
+  width: 140px;
+  height: 60px;
+  background: #fef3c7;
+  border: 2px solid #d97706;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Times New Roman', serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: #92400e;
+}
+.math-var { font-family: 'Times New Roman', serif; font-style: italic; }
+.flow-connector { fill: none; vector-effect: non-scaling-stroke; }
+.flow-connector[data-flow-type="stochastic"] { stroke-dasharray: 5,5; stroke: #6b7280; }
+.flow-connector[data-flow-type="deterministic"] { stroke: #1f2937; stroke-width: 1.5; }
+</style>
+</head>
+<body>
+<div class="dcmrf-architecture">
+  <!-- SVG Definitions -->
+  <svg width="0" height="0">
+    <defs>
+      <marker id="arrowhead-gray" markerWidth="10" markerHeight="6" refX="9" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L9,3 z" fill="#6b7280"/>
+      </marker>
+      <marker id="arrowhead-red" markerWidth="10" markerHeight="6" refX="9" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L9,3 z" fill="#dc2626"/>
+      </marker>
+      <marker id="arrowhead-green" markerWidth="10" markerHeight="6" refX="9" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L9,3 z" fill="#059669"/>
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Training Column -->
+  <div class="process-column training-flow">
+    <div class="column-header training-header">Training: ENS</div>
+    
+    <!-- Timeline -->
+    <div class="timeline training-timeline">
+      <div style="position:absolute;top:50px;"><span class="math-var">t</span>=0</div>
+      <div class="timeline-marker" style="position:absolute;top:50px;"></div>
+      <div style="position:absolute;top:210px;"><span class="math-var">t</span>=1</div>
+      <div class="timeline-marker" style="position:absolute;top:210px;"></div>
+      <div style="position:absolute;top:370px;"><span class="math-var">t</span>=2</div>
+      <div class="timeline-marker" style="position:absolute;top:370px;"></div>
+      <div style="position:absolute;top:530px;"><span class="math-var">t</span>=<span class="math-var">T</span>-1</div>
+      <div class="timeline-marker" style="position:absolute;top:530px;"></div>
+      <div style="position:absolute;top:650px;"><span class="math-var">t</span>=<span class="math-var">T</span></div>
+      <div class="timeline-marker" style="position:absolute;top:650px;"></div>
+    </div>
+
+    <!-- Sequence at t=0 (clean) -->
+    <div class="sequence-container" style="right:80px;top:130px;">
+      <div class="entropy-module" style="top:-100px;left:50%;transform:translateX(-50%);">
+        <span class="h-label">H<sub>i</sub>(<span class="math-var">X</span><sup>(0)</sup>)</span>
+        <div style="font-size:10px;margin-top:4px;">Entropy Calculation</div>
+      </div>
+      <div class="threshold-line" style="top:-20px;left:20px;"></div>
+      <div class="threshold-indicator" style="top:-26px;left:80px;"></div>
+      <ul class="token-sequence">
+        <li class="token" data-entropy="low">the</li>
+        <li class="token" data-entropy="high">cat</li>
+        <li class="token" data-entropy="low">sat</li>
+        <li class="token" data-entropy="low">on</li>
+        <li class="token" data-entropy="high">mat</li>
+        <li class="token" data-entropy="low">.</li>
+        <li class="token" data-entropy="low">[PAD]</li>
+        <li class="token" data-entropy="low">[PAD]</li>
+      </ul>
+      <div style="font-size:11px;color:#6b7280;margin-top:4px;"><span class="math-var">X</span><sup>(0)</sup> (clean)</div>
+    </div>
+
+    <!-- Sequence at t=1 (partially masked) -->
+    <div class="sequence-container" style="right:80px;top:290px;">
+      <div class="entropy-module" style="top:-100px;left:50%;transform:translateX(-50%);">
+        <span class="h-label">H<sub>i</sub>(<span class="math-var">X</span><sup>(1)</sup>)</span>
+      </div>
+      <div class="threshold-line" style="top:-20px;left:20px;"></div>
+      <div class="threshold-indicator" style="top:-26px;left:100px;"></div>
+      <ul class="token-sequence">
+        <li class="token" data-entropy="low">the</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-entropy="low">sat</li>
+        <li class="token" data-entropy="low">on</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-entropy="low">.</li>
+        <li class="token" data-entropy="low">[PAD]</li>
+        <li class="token" data-entropy="low">[PAD]</li>
+      </ul>
+      <div style="font-size:11px;color:#6b7280;margin-top:4px;"><span class="math-var">X</span><sup>(1)</sup></div>
+    </div>
+
+    <!-- Sequence at t=T (fully masked) -->
+    <div class="sequence-container" style="right:80px;top:610px;">
+      <ul class="token-sequence">
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-masked="true">[M]</li>
+      </ul>
+      <div style="font-size:11px;color:#6b7280;margin-top:4px;"><span class="math-var">X</span><sup>(<span class="math-var">T</span>)</sup> (fully masked)</div>
+    </div>
+
+    <!-- Loss Node -->
+    <div class="loss-node" style="left:100px;top:800px;">L<sub>CE</sub></div>
+
+    <!-- Equation (4) -->
+    <div class="equation-block" style="left:50px;top:300px;width:280px;">
+      <div style="color:#059669;font-weight:600;margin-bottom:6px;">Eq. (4) Entropy:</div>
+      <div>H<sub>i</sub>(<span class="math-var">X</span><sup>(<span class="math-var">t</span>)</sup>) = −Σ<sub><span class="math-var">v</span></sub> <span class="math-var">p</span><sub><span class="math-var">i</span></sub>(<span class="math-var">v</span>) log <span class="math-var">p</span><sub><span class="math-var">i</span></sub>(<span class="math-var">v</span>)</div>
+    </div>
+  </div>
+
+  <!-- Central Bridge -->
+  <div style="position:relative;">
+    <!-- MLM-cMRF Core -->
+    <div class="model-core">
+      <div class="model-label">MLM as cMRF</div>
+      <div class="model-params">θ</div>
+      <div class="model-func">E<sub>θ</sub>(<span class="math-var">X</span>; <span class="math-var">Y</span>)</div>
+    </div>
+  </div>
+
+  <!-- Inference Column -->
+  <div class="process-column inference-flow">
+    <div class="column-header inference-header">Inference: EAGS</div>
+    
+    <!-- Timeline -->
+    <div class="timeline inference-timeline">
+      <div style="position:absolute;top:50px;"><span class="math-var">t</span>=0</div>
+      <div class="timeline-marker" style="position:absolute;top:50px;background:#059669;"></div>
+      <div style="position:absolute;top:210px;"><span class="math-var">t</span>=1</div>
+      <div class="timeline-marker" style="position:absolute;top:210px;"></div>
+      <div style="position:absolute;top:370px;"><span class="math-var">t</span>=2</div>
+      <div class="timeline-marker" style="position:absolute;top:370px;"></div>
+      <div style="position:absolute;top:530px;"><span class="math-var">t</span>=<span class="math-var">T</span>-1</div>
+      <div class="timeline-marker" style="position:absolute;top:530px;"></div>
+      <div style="position:absolute;top:650px;"><span class="math-var">t</span>=<span class="math-var">T</span></div>
+      <div class="timeline-marker" style="position:absolute;top:650px;"></div>
+    </div>
+
+    <!-- Sequence at t=T (start) -->
+    <div class="sequence-container" style="left:80px;top:610px;">
+      <ul class="token-sequence">
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-masked="true">[M]</li>
+      </ul>
+      <div style="font-size:11px;color:#6b7280;margin-top:4px;"><span class="math-var">X</span><sup>(<span class="math-var">T</span>)</sup> (init)</div>
+    </div>
+
+    <!-- Sequence at t=2 -->
+    <div class="sequence-container" style="left:80px;top:450px;">
+      <div class="entropy-module" style="top:-100px;left:50%;transform:translateX(-50%);">
+        <span class="h-label">H<sub>i</sub>(<span class="math-var">X</span><sup>(2)</sup>)</span>
+        <div style="font-size:10px;margin-top:4px;">Adaptive Sampling</div>
+      </div>
+      <ul class="token-sequence">
+        <li class="token" data-entropy="low">the</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-entropy="low">sat</li>
+        <li class="token" data-entropy="low">on</li>
+        <li class="token" data-masked="true">[M]</li>
+        <li class="token" data-entropy="low">.</li>
+        <li class="token" data-entropy="low">[PAD]</li>
+        <li class="token" data-entropy="low">[PAD]</li>
+      </ul>
+      <div style="font-size:11px;color:#6b7280;margin-top:4px;"><span class="math-var">X</span><sup>(2)</sup></div>
+    </div>
+
+    <!-- Sequence at t=0 (reconstructed) -->
+    <div class="sequence-container" style="left:80px;top:130px;">
+      <div class="entropy-module" style="top:-100px;left:50%;transform:translateX(-50%);">
+        <span class="h-label">H<sub>i</sub>(<span class="math-var">X</span><sup>(0)</sup>)</span>
+        <div style="font-size:10px;margin-top:4px;">Converged</div>
+      </div>
+      <ul class="token-sequence">
+        <li class="token" data-entropy="low">the</li>
+        <li class="token" data-entropy="high">cat</li>
+        <li class="token" data-entropy="low">sat</li>
+        <li class="token" data-entropy="low">on</li>
+        <li class="token" data-entropy="high">mat</li>
+        <li class="token" data-entropy="low">.</li>
+        <li class="token" data-entropy="low">[PAD]</li>
+        <li class="token" data-entropy="low">[PAD]</li>
+      </ul>
+      <div style="font-size:11px;color:#059669;font-weight:600;margin-top:4px;"><span class="math-var">X</span><sup>(0)</sup> (reconstructed)</div>
+    </div>
+
+    <!-- Energy Gradient Bar -->
+    <div class="energy-gradient-bar">
+      <div class="energy-marker" style="top:20px;">≤</div>
+      <div class="energy-marker" style="top:140px;">≤</div>
+      <div class="energy-marker" style="top:260px;">≤</div>
+      <div class="energy-marker" style="top:380px;">≤</div>
+      <div class="energy-marker" style="top:500px;">≤</div>
+      <div style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);color:#fff;font-size:10px;font-weight:600;">E↓</div>
+    </div>
+
+    <!-- Equation (6) -->
+    <div class="equation-block" style="left:20px;top:300px;width:280px;">
+      <div style="color:#0891b2;font-weight:600;margin-bottom:6px;">Eq. (6) EAGS Sampling:</div>
+      <div><span class="math-var">x</span><sub><span class="math-var">i</span></sub> ~ <span class="math-var">p</span><sub>θ</sub>(<span class="math-var">x</span><sub><span class="math-var">i</span></sub> | <span class="math-var">X</span><sub>\<span class="math-var">i</span></sub><sup>(<span class="math-var">t</span>)</sup>, <span class="math-var">Y</span>)</div>
+      <div style="margin-top:6px;font-size:11px;color:#6b7280;">if H<sub>i</sub> > τ<sub><span class="math-var">t</span></sub></div>
+    </div>
+  </div>
+
+  <!-- Top Equation (1) -->
+  <div class="equation-block" style="left:460px;top:20px;width:280px;text-align:center;">
+    <div style="color:#dc2626;font-weight:600;margin-bottom:6px;">Eq. (1) cMRF Energy:</div>
+    <div>E<sub>θ</sub>(<span class="math-var">X</span>; <span class="math-var">Y</span>) = −Σ<sub><span class="math-var">i</span></sub> log <span class="math-var">ψ</span><sub>θ</sub>(<span class="math-var">x</span><sub><span class="math-var">i</span></sub> | <span class="math-var">X</span>\<sub><span class="math-var">i</span></sub>, <span class="math-var">Y</span>)</div>
+    <div style="margin-top:6px;color:#7f1d1d;font-size:12px;">Z(<span class="math-var">Y</span>, θ) = Σ<sub><span class="math-var">X</span></sub> exp(−E<sub>θ</sub>(<span class="math-var">X</span>; <span class="math-var">Y</span>))</div>
+  </div>
+
+  <!-- SVG Connectors -->
+  <svg style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1;">
+    <!-- Training flow arrows (downward) -->
+    <path class="flow-connector" data-flow-type="deterministic" d="M 420,170 Q 460,250 420,330" marker-end="url(#arrowhead-gray)"/>
+    <path class="flow-connector" data-flow-type="stochastic" d="M 420,330 Q 460,410 420,490" marker-end="url(#arrowhead-gray)"/>
+    <path class="flow-connector" data-flow-type="stochastic" d="M 420,490 Q 460,570 420,650" marker-end="url(#arrowhead-gray)"/>
+    
+    <!-- Inference flow arrows (upward) -->
+    <path class="flow-connector" data-flow-type="stochastic" d="M 780,650 Q 740,570 780,490" marker-end="url(#arrowhead-green)"/>
+    <path class="flow-connector" data-flow-type="stochastic" d="M 780,490 Q 740,410 780,330" marker-end="url(#arrowhead-green)"/>
+    <path class="flow-connector" data-flow-type="deterministic" d="M 780,330 Q 740,250 780,170" marker-end="url(#arrowhead-green)"/>
+    
+    <!-- Central connections to MLM-cMRF -->
+    <path class="flow-connector" data-flow-type="deterministic" d="M 500,450 L 420,450" marker-end="url(#arrowhead-gray)"/>
+    <path class="flow-connector" data-flow-type="deterministic" d="M 700,450 L 780,450" marker-end="url(#arrowhead-gray)"/>
+    
+    <!-- Energy reduction trend arrow -->
+    <path class="flow-connector" data-flow-type="deterministic" d="M 1150,200 Q 1165,400 1150,600" stroke="#059669" stroke-width="2" marker-end="url(#arrowhead-green)" style="opacity:0.6;"/>
+    
+    <!-- Loss connection -->
+    <path class="flow-connector" data-flow-type="deterministic" d="M 420,730 L 170,800" marker-end="url(#arrowhead-gray)"/>
+  </svg>
+</div>
+</body>
+</html>

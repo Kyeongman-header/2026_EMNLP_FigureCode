@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Framework of Constructing Context-Conflicting Datasets</title>
+  <style>
+    :root {
+      --bg-main: #f8fafc;
+      --bg-card: #ffffff;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      
+      /* Brand Colors */
+      --color-retrieved: #f59e0b; /* Amber/Yellow for Retrieval */
+      --color-retrieved-light: #fef3c7;
+      --color-generated: #3b82f6; /* Blue for Generation */
+      --color-generated-light: #dbeafe;
+      --color-reader: #8b5cf6; /* Purple for Reader */
+      --color-reader-light: #ede9fe;
+      --color-success: #10b981; /* Green */
+      --color-success-light: #d1fae5;
+      --color-error: #ef4444; /* Red */
+      --color-error-light: #fee2e2;
+      
+      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #e2e8f0;
+      font-family: var(--font-family);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .figure-container {
+      background-color: var(--bg-main);
+      width: 100%;
+      max-width: 1100px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      border: 1px solid #cbd5e1;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header Styling */
+    .figure-header {
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 12px;
+      text-align: center;
+    }
+
+    .figure-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .figure-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* Main Pipeline Layout */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.05fr 0.95fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    /* Column Common Styles */
+    .pipeline-col {
+      background: var(--bg-card);
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+    }
+
+    .col-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px dashed var(--border-color);
+      padding-bottom: 8px;
+    }
+
+    .step-badge {
+      background-color: var(--text-main);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 12px;
+      text-transform: uppercase;
+    }
+
+    .step-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* Step 1: Context Preparation */
+    .question-box {
+      background-color: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    .question-label {
+      font-weight: 700;
+      color: #475569;
+      font-size: 10px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .split-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+
+    .path-card {
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 11px;
+      line-height: 1.4;
+      border: 1px solid;
+      position: relative;
+    }
+
+    .path-card.retrieved {
+      background-color: var(--color-retrieved-light);
+      border-color: var(--color-retrieved);
+    }
+
+    .path-card.generated {
+      background-color: var(--color-generated-light);
+      border-color: var(--color-generated);
+    }
+
+    .path-header {
+      font-weight: 700;
+      font-size: 11px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .path-header.retrieved { color: #b45309; }
+    .path-header.generated { color: #1d4ed8; }
+
+    /* Step 2: Sample Filtering (Traceability) */
+    .reader-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .reader-node {
+      border: 1px solid var(--color-reader);
+      background-color: var(--color-reader-light);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #5b21b6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .answer-card {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px;
+      background: #fff;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .answer-card.success {
+      border-color: var(--color-success);
+      background-color: #f0fdf4;
+    }
+
+    .trace-badge {
+      align-self: flex-start;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .trace-badge.success {
+      background-color: var(--color-success-light);
+      color: #065f46;
+    }
+
+    /* Step 3: Building Dataset (Exclusivity) */
+    .gold-answer-box {
+      background-color: #f8fafc;
+      border: 2px dashed var(--border-color);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .gold-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .gold-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .exclusivity-check {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #f1f5f9;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+    }
+
+    .eval-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+    }
+
+    .eval-status {
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+    }
+    .eval-status.match {
+      background-color: var(--color-success-light);
+      color: #065f46;
+    }
+    .eval-status.mismatch {
+      background-color: var(--color-error-light);
+      color: #991b1b;
+    }
+
+    .dataset-output {
+      border: 2px solid #0f172a;
+      background-color: #1e293b;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .dataset-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .dataset-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+
+    .dataset-desc {
+      font-size: 9px;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    /* SVG Connectors & Icons */
+    .icon {
+      width: 16px;
+      height: 16px;
+      vertical-align: middle;
+      fill: currentColor;
+    }
+
+    /* Flow Arrows between columns */
+    .flow-arrow-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      z-index: 10;
+    }
+
+    /* Legend / Footer */
+    .figure-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: #f1f5f9;
+      border-radius: 8px;
+      padding: 10px 16px;
+      border: 1px solid #cbd5e1;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .legend-items {
+      display: flex;
+      gap: 16px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(0,0,0,0.1);
+    }
+
+    /* Connector SVGs */
+    .connector-svg {
+      position: absolute;
+      pointer-events: none;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title">Constructing Context-Conflicting Datasets (CC-Datasets)</div>
+      <div class="figure-subtitle">Pipeline to isolate and study how LLMs resolve conflicts between retrieved and generated contexts</div>
+    </div>
+
+    <!-- Main Pipeline Grid -->
+    <div class="pipeline-grid">
+      
+      <!-- STEP 1: Context Preparation -->
+      <div class="pipeline-col">
+        <div class="col-header">
+          <span class="step-badge">Step 1</span>
+          <span class="step-title">Context Preparation</span>
+        </div>
+
+        <!-- Question Input -->
+        <div class="question-box">
+          <div class="question-label">
+            <span>Input Question (q)</span>
+            <span style="color: var(--color-generated); font-weight: bold;">NQ / TQA</span>
+          </div>
+          <strong>"What is Bermuda competing in the winter olympics?"</strong>
+        </div>
+
+        <!-- Split Paths -->
+        <div class="split-container" style="margin-top: 10px;">
+          
+          <!-- SVG Split Arrow -->
+          <svg class="connector-svg" width="100%" height="120" style="top: -20px; left: 0;">
+            <!-- Path from Question Box to Top Card -->
+            <path d="M 120, 0 C 120, 20 40, 20 40, 40" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrow)" />
+            <!-- Path from Question Box to Bottom Card -->
+            <path d="M 120, 0 C 120, 20 200, 20 200, 40" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrow)" />
+          </svg>
+
+          <!-- Path A: Retrieved Context -->
+          <div class="path-card retrieved" style="margin-top: 15px;">
+            <div class="path-header retrieved">
+              <svg class="icon" viewBox="0 0 24 24">
+                <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+              </svg>
+              Retriever Context (d<sup>&gamma;</sup><sub>1</sub>)
+            </div>
+            <span style="color: var(--text-muted); font-size: 9px; display:block; margin-bottom: 2px;">Source: Contriever (Wikipedia)</span>
+            "...Bermuda was represented by one athlete, cross-country skier <strong>Tucker Murphy</strong>..."
+          </div>
+
+          <!-- Path B: Generated Context -->
+          <div class="path-card generated">
+            <div class="path-header generated">
+              <svg class="icon" viewBox="0 0 24 24">
+                <path d="M19 8l-4 4h3c0 3.31-2.69 6-6 6-1.01 0-1.97-.25-2.8-.7l-1.46 1.46C8.97 19.54 10.43 20 12 20c4.42 0 8-3.58 8-8h3l-4-4zM6 12c0-3.31 2.69-6 6-6 1.01 0 1.97.25 2.8.7l1.46-1.46C15.03 4.46 13.57 4 12 4c-4.42 0-8 3.58-8 8H1l4 4 4-4H6z"/>
+              </svg>
+              Generated Context (d<sup>&varrho;</sup><sub>1</sub>)
+            </div>
+            <span style="color: var(--text-muted); font-size: 9px; display:block; margin-bottom: 2px;">Source: Generator (GPT-4 with length constraint)</span>
+            "...Athletes of Bermuda representing the country in <strong>skeleton</strong>..."
+          </div>
+
+        </div>
+      </div>
+
+      <!-- STEP 2: Sample Filtering (Traceability) -->
+      <div class="pipeline-col">
+        <div class="col-header">
+          <span class="step-badge">Step 2</span>
+          <span class="step-title">Sample Filtering</span>
+        </div>
+        
+        <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 4px; text-align: center;">
+          Verify answers are strictly derived from external contexts (Traceability)
+        </div>
+
+        <div class="reader-section">
+          
+          <!-- Top Reader & Answer -->
+          <div class="reader-node">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L4.35 19.4c-.39.39-.39 1.02 0 1.41.39.39 1.02.39 1.41 0l1.9-1.9C9.22 19.58 10.57 20 12 20c4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 15c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/></svg>
+            Reader LLM (&phi;)
+          </div>
+          
+          <div class="answer-card success">
+            <div class="question-label">
+              <span>Retrieved Answer (a<sup>&gamma;</sup><sub>&phi;</sub>)</span>
+              <span class="trace-badge success">Traceable</span>
+            </div>
+            <strong>"cross-country skiing"</strong>
+            <span style="font-size: 9px; color: var(--color-success); margin-top: 2px;">&bull; Exact string exists in d<sup>&gamma;</sup><sub>1</sub></span>
+          </div>
+
+          <div style="height: 10px;"></div>
+
+          <!-- Bottom Reader & Answer -->
+          <div class="reader-node">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L4.35 19.4c-.39.39-.39 1.02 0 1.41.39.39 1.02.39 1.41 0l1.9-1.9C9.22 19.58 10.57 20 12 20c4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 15c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/></svg>
+            Reader LLM (&phi;)
+          </div>
+
+          <div class="answer-card success">
+            <div class="question-label">
+              <span>Generated Answer (a<sup>&varrho;</sup><sub>&phi;</sub>)</span>
+              <span class="trace-badge success">Traceable</span>
+            </div>
+            <strong>"skeleton"</strong>
+            <span style="font-size: 9px; color: var(--color-success); margin-top: 2px;">&bull; Exact string exists in d<sup>&varrho;</sup><sub>1</sub></span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- STEP 3: Building Dataset (Exclusivity) -->
+      <div class="pipeline-col">
+        <div class="col-header">
+          <span class="step-badge" style="background-color: var(--color-success);">Step 3</span>
+          <span class="step-title">Building Dataset</span>
+        </div>
+
+        <!-- Golden Answer Reference -->
+        <div class="gold-answer-box">
+          <div class="gold-title">Golden Answer (Ground Truth)</div>
+          <div class="gold-value">"cross-country skiing"</div>
+        </div>
+
+        <!-- Exclusivity Check -->
+        <div class="exclusivity-check">
+          <div class="question-label" style="margin-bottom: 2px;">Exclusivity Filter</div>
+          
+          <div class="eval-row">
+            <span>Retrieved Answer (a<sup>&gamma;</sup><sub>&phi;</sub>)</span>
+            <span class="eval-status match">Correct (EM)</span>
+          </div>
+          
+          <div style="border-top: 1px solid #cbd5e1; margin: 4px 0;"></div>
+          
+          <div class="eval-row">
+            <span>Generated Answer (a<sup>&varrho;</sup><sub>&phi;</sub>)</span>
+            <span class="eval-status mismatch">Incorrect</span>
+          </div>
+        </div>
+
+        <div style="font-size: 10px; color: var(--text-muted); text-align: center; line-height: 1.3;">
+          Only <strong>one</strong> source context contains the correct answer. This ensures clean conflict isolation.
+        </div>
+
+        <!-- Final Dataset Output -->
+        <div class="dataset-output">
+          <div class="dataset-title">Assigned Subset</div>
+          <div class="dataset-name">AIR Subset</div>
+          <div class="dataset-desc">Answer in Retrieved Context Only</div>
+          <div style="font-size: 8px; color: #94a3b8; margin-top: 4px; font-family: monospace;">
+            Sample: (q, d<sup>&gamma;</sup><sub>1</sub>, d<sup>&varrho;</sup><sub>1</sub>, a<sup>&gamma;</sup><sub>&phi;</sub>, a<sup>&varrho;</sup><sub>&phi;</sub>)
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Legend / Footer -->
+    <div class="figure-footer">
+      <div class="legend-items">
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: var(--color-retrieved-light); border-color: var(--color-retrieved);"></div>
+          <span>Retrieved Context (&gamma;)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: var(--color-generated-light); border-color: var(--color-generated);"></div>
+          <span>Generated Context (&varrho;)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: var(--color-reader-light); border-color: var(--color-reader);"></div>
+          <span>Reader LLM (&phi;)</span>
+        </div>
+      </div>
+      <div style="font-weight: 600; font-size: 11px;">
+        AIR: Answer In Retrieved &nbsp;|&nbsp; AIG: Answer In Generated
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SVG Marker Definitions for Arrows -->
+  <svg width="0" height="0">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#cbd5e1" />
+      </marker>
+    </defs>
+  </svg>
+
+</body>
+</html>

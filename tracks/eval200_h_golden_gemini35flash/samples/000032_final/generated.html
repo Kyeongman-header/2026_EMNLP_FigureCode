@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mixture of Concepts Framework</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f9f9f9;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 2fr; /* Left column for Concept Proposal, Right for Hypothesis Generation */
+            gap: 20px;
+            width: 1200px; /* Overall width of the figure */
+            padding: 20px;
+            box-sizing: border-box;
+            position: relative;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .column.left {
+            padding-right: 20px;
+            border-right: 1px dashed #ccc;
+        }
+
+        .column.right {
+            padding-left: 20px;
+        }
+
+        .section-title {
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            color: #333;
+        }
+
+        .box {
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 10px;
+            text-align: center;
+            background-color: #fff;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            font-size: 0.9em;
+            color: #555;
+        }
+
+        .train-box {
+            background-color: #e0f7fa;
+            border-color: #00bcd4;
+            font-weight: bold;
+        }
+
+        .proposer-box {
+            background-color: #e3f2fd;
+            border-color: #2196f3;
+            font-weight: bold;
+        }
+
+        .concepts-container {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding: 5px;
+            border: 1px dashed #aaa;
+            border-radius: 6px;
+            background-color: #f5f5f5;
+        }
+
+        .concept-item {
+            padding: 5px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: white;
+            text-align: left;
+        }
+
+        .concept-item.c1 { background-color: #ef5350; } /* Red */
+        .concept-item.c2 { background-color: #ab47bc; } /* Purple */
+        .concept-item.c3 { background-color: #66bb6a; } /* Green */
+        .concept-item.c4 { background-color: #26a69a; } /* Teal */
+
+        .workflow-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .workflow-row:last-of-type {
+            margin-bottom: 0;
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75em;
+            font-weight: bold;
+            color: white;
+            white-space: nowrap;
+        }
+
+        .badge.train {
+            background-color: #00bcd4;
+        }
+
+        .generator-box {
+            background-color: #e8f5e9;
+            border-color: #4caf50;
+            font-weight: bold;
+            flex-shrink: 0;
+            width: 80px; /* Fixed width for generator */
+        }
+
+        .hypothesis-box {
+            flex-grow: 1;
+            text-align: left;
+            padding: 8px;
+            position: relative;
+            min-height: 60px;
+        }
+
+        .hypothesis-box.collapsed {
+            min-height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f0f0f0;
+            border-style: dashed;
+            color: #888;
+            font-style: italic;
+        }
+
+        .hypothesis-box .title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .hypothesis-box .code-container {
+            background-color: #f8f8f8;
+            border: 1px solid #eee;
+            padding: 5px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8em;
+            white-space: pre-wrap;
+            word-break: break-all;
+            margin-top: 5px;
+        }
+
+        .validation-badge {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            padding: 3px 6px;
+            border-radius: 3px;
+            font-size: 0.7em;
+            font-weight: bold;
+            color: white;
+        }
+
+        .validation-badge.fail {
+            background-color: #ef5350;
+        }
+
+        .validation-badge.success {
+            background-color: #4caf50;
+        }
+
+        .submit-code-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 20px;
+            font-weight: bold;
+            color: #3f51b5;
+            font-size: 0.9em;
+        }
+
+        .test-pipeline {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+        }
+
+        .test-box {
+            background-color: #e0f2f7;
+            border-color: #03a9f4;
+            font-weight: bold;
+            width: 120px;
+            flex-shrink: 0;
+        }
+
+        .arrow-label {
+            font-size: 0.8em;
+            font-weight: bold;
+            color: #666;
+            text-align: center;
+            margin: 0 5px;
+        }
+
+        /* SVG for arrows */
+        .svg-connections {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible; /* Allow arrows to extend slightly */
+        }
+
+        .arrow {
+            stroke: #666;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .arrow.dashed {
+            stroke-dasharray: 4 4;
+        }
+
+        .arrow-label-text {
+            font-family: 'Arial', sans-serif;
+            font-size: 10px;
+            fill: #666;
+            font-weight: bold;
+            text-anchor: middle;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="column left">
+            <div class="section-title">Stage 1: Concept Proposal</div>
+            <div class="box train-box" id="train-examples-box-left">Train examples</div>
+            <div class="box proposer-box" id="proposer-llm">Proposer (LLM)</div>
+            <div class="concepts-container" id="concepts-output">
+                <div class="concept-item c1" id="concept-1">1. Arithmetic operations</div>
+                <div class="concept-item c2" id="concept-2">2. Conditional logic</div>
+                <div class="concept-item c3" id="concept-3">3. Aggregation functions</div>
+                <div class="concept-item c4" id="concept-4">4. Counting or length-based operations</div>
+            </div>
+        </div>
+
+        <div class="column right">
+            <div class="section-title">Stage 2: Hypothesis Generation</div>
+
+            <div class="workflow-row" id="workflow-row-1">
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 5px;">
+                    <div class="badge c1">Concept 1</div>
+                    <div class="badge train">Train examples</div>
+                </div>
+                <div class="box generator-box" id="generator-llm-1">Generator (LLM)</div>
+                <div class="box hypothesis-box" id="hypothesis-1">
+                    <div class="title">Hypothesis: Sum of elements</div>
+                    <div class="code-container">def solve(l):<br>&nbsp;&nbsp;&nbsp;&nbsp;return sum(l)</div>
+                    <div class="validation-badge fail">Fail</div>
+                </div>
+            </div>
+
+            <div class="workflow-row" id="workflow-row-2">
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 5px;">
+                    <div class="badge c2">Concept 2</div>
+                    <div class="badge train">Train examples</div>
+                </div>
+                <div class="box generator-box" id="generator-llm-2">Generator (LLM)</div>
+                <div class="box hypothesis-box collapsed" id="hypothesis-2">
+                    ... (collapsed)
+                </div>
+            </div>
+
+            <div class="workflow-row" id="workflow-row-3">
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 5px;">
+                    <div class="badge c3">Concept 3</div>
+                    <div class="badge train">Train examples</div>
+                </div>
+                <div class="box generator-box" id="generator-llm-3">Generator (LLM)</div>
+                <div class="box hypothesis-box collapsed" id="hypothesis-3">
+                    ... (collapsed)
+                </div>
+            </div>
+
+            <div class="workflow-row" id="workflow-row-4">
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 5px;">
+                    <div class="badge c4">Concept 4</div>
+                    <div class="badge train">Train examples</div>
+                </div>
+                <div class="box generator-box" id="generator-llm-4">Generator (LLM)</div>
+                <div class="box hypothesis-box" id="hypothesis-4">
+                    <div class="title">Hypothesis: Length of list</div>
+                    <div class="code-container">def solve(l):<br>&nbsp;&nbsp;&nbsp;&nbsp;return len(l)</div>
+                    <div class="validation-badge success">Pass</div>
+                </div>
+            </div>
+
+            <div class="submit-code-row" id="submit-code-trigger">
+                <span style="margin-right: 10px;"></span>
+            </div>
+
+            <div class="test-pipeline">
+                <div class="box test-box" id="test-input-box">Test input</div>
+                <div class="arrow-label"></div>
+                <div class="box test-box" id="test-output-box">Test output</div>
+            </div>
+        </div>
+
+        <svg class="svg-connections">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#666" />
+                </marker>
+            </defs>
+
+            <!-- Connection 1: Train Examples Box to Proposer LLM -->
+            <line class="arrow" x1="0" y1="0" x2="0" y2="0" id="conn-1" />
+
+            <!-- Connection 2: Generator LLM (Lane 1) to Hypothesis & Code Evaluator (Lane 1) -->
+            <line class="arrow dashed" x1="0" y1="0" x2="0" y2="0" id="conn-2" />
+
+            <!-- Connection 3: Generator LLM (Lane 2) to Hypothesis & Code Evaluator (Lane 2) -->
+            <line class="arrow dashed" x1="0" y1="0" x2="0" y2="0" id="conn-3" />
+
+            <!-- Connection 4: Generator LLM (Lane 3) to Hypothesis & Code Evaluator (Lane 3) -->
+            <line class="arrow dashed" x1="0" y1="0" x2="0" y2="0" id="conn-4" />
+
+            <!-- Connection 5: Generator LLM (Lane 4) to Hypothesis & Code Evaluator (Lane 4) -->
+            <line class="arrow dashed" x1="0" y1="0" x2="0" y2="0" id="conn-5" />
+
+            <!-- Connection 6: Hypothesis & Code Evaluator (Lane 4) to Code Submission Trigger -->
+            <line class="arrow" x1="0" y1="0" x2="0" y2="0" id="conn-6" />
+            <text class="arrow-label-text" id="conn-6-label">submit code</text>
+
+            <!-- Connection 7: Test Input Box to Test Output Box via Execution Engine -->
+            <line class="arrow" x1="0" y1="0" x2="0" y2="0" id="conn-7" />
+            <text class="arrow-label-text" id="conn-7-label">execute</text>
+        </svg>
+    </div>
+
+    <script>
+        function getElementCenter(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return { x: 0, y: 0 };
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.container').getBoundingClientRect();
+            return {
+                x: rect.left + rect.width / 2 - containerRect.left,
+                y: rect.top + rect.height / 2 - containerRect.top
+            };
+        }
+
+        function getElementRightMiddle(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return { x: 0, y: 0 };
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.container').getBoundingClientRect();
+            return {
+                x: rect.right - containerRect.left,
+                y: rect.top + rect.height / 2 - containerRect.top
+            };
+        }
+
+        function getElementLeftMiddle(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return { x: 0, y: 0 };
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.container').getBoundingClientRect();
+            return {
+                x: rect.left - containerRect.left,
+                y: rect.top + rect.height / 2 - containerRect.top
+            };
+        }
+
+        function getElementBottomCenter(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return { x: 0, y: 0 };
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.container').getBoundingClientRect();
+            return {
+                x: rect.left + rect.width / 2 - containerRect.left,
+                y: rect.bottom - containerRect.top
+            };
+        }
+
+        function getElementTopCenter(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return { x: 0, y: 0 };
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.container').getBoundingClientRect();
+            return {
+                x: rect.left + rect.width / 2 - containerRect.left,
+                y: rect.top - containerRect.top
+            };
+        }
+
+        function connectElements() {
+            // Connection 1: Train Examples Box to Proposer LLM
+            const trainBoxBottom = getElementBottomCenter('train-examples-box-left');
+            const proposerTop = getElementTopCenter('proposer-llm');
+            const conn1 = document.getElementById('conn-1');
+            conn1.setAttribute('x1', trainBoxBottom.x);
+            conn1.setAttribute('y1', trainBoxBottom.y + 5); // Offset slightly below box
+            conn1.setAttribute('x2', proposerTop.x);
+            conn1.setAttribute('y2', proposerTop.y - 5); // Offset slightly above box
+
+            // Connections from Generator LLM to Hypothesis & Code Evaluator (Lanes 1-4)
+            for (let i = 1; i <= 4; i++) {
+                const generatorRight = getElementRightMiddle(`generator-llm-${i}`);
+                const hypothesisLeft = getElementLeftMiddle(`hypothesis-${i}`);
+                const conn = document.getElementById(`conn-${i + 1}`); // conn-2 to conn-5
+                conn.setAttribute('x1', generatorRight.x + 5);
+                conn.setAttribute('y1', generatorRight.y);
+                conn.setAttribute('x2', hypothesisLeft.x - 5);
+                conn.setAttribute('y2', hypothesisLeft.y);
+            }
+
+            // Connection 6: Hypothesis & Code Evaluator (Lane 4) to Code Submission Trigger
+            const hypothesis4Bottom = getElementBottomCenter('hypothesis-4');
+            const submitTriggerTop = getElementTopCenter('submit-code-trigger');
+            const conn6 = document.getElementById('conn-6');
+            conn6.setAttribute('x1', hypothesis4Bottom.x);
+            conn6.setAttribute('y1', hypothesis4Bottom.y + 5);
+            conn6.setAttribute('x2', submitTriggerTop.x);
+            conn6.setAttribute('y2', submitTriggerTop.y - 5);
+
+            const conn6Label = document.getElementById('conn-6-label');
+            conn6Label.setAttribute('x', (hypothesis4Bottom.x + submitTriggerTop.x) / 2);
+            conn6Label.setAttribute('y', (hypothesis4Bottom.y + submitTriggerTop.y) / 2 + 10); // Adjust label position
+
+            // Connection 7: Test Input Box to Test Output Box via Execution Engine
+            const testInputRight = getElementRightMiddle('test-input-box');
+            const testOutputLeft = getElementLeftMiddle('test-output-box');
+            const conn7 = document.getElementById('conn-7');
+            conn7.setAttribute('x1', testInputRight.x + 5);
+            conn7.setAttribute('y1', testInputRight.y);
+            conn7.setAttribute('x2', testOutputLeft.x - 5);
+            conn7.setAttribute('y2', testOutputLeft.y);
+
+            const conn7Label = document.getElementById('conn-7-label');
+            conn7Label.setAttribute('x', (testInputRight.x + testOutputLeft.x) / 2);
+            conn7Label.setAttribute('y', testInputRight.y - 10); // Adjust label position
+        }
+
+        window.addEventListener('load', connectElements);
+        window.addEventListener('resize', connectElements);
+    </script>
+</body>
+</html>

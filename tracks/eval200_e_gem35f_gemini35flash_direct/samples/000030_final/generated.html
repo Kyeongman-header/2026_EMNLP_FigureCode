@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FRAME Benchmark & Visual Bias Framework</title>
+  <style>
+    /* --- CSS RESET & BASE STYLES --- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    /* --- MAIN CONTAINER (Fixed 16:9-like Aspect Ratio for Scientific Figure) --- */
+    #figure-container {
+      width: 1240px;
+      background-color: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      position: relative;
+    }
+
+    /* --- HEADER --- */
+    header {
+      border-bottom: 2px solid #f1f5f9;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    header h1 {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+    header h1 span {
+      color: #0f766e; /* Teal accent */
+    }
+    header p {
+      font-size: 13px;
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    /* --- GRID LAYOUT --- */
+    .grid-container {
+      display: grid;
+      grid-template-columns: 1.15fr 40px 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    /* --- COLUMN STYLES --- */
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .column-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #0f172a;
+      padding: 6px 12px;
+      background-color: #f1f5f9;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .column-title .badge {
+      background-color: #0f766e;
+      color: #ffffff;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .column-title.bias .badge {
+      background-color: #e11d48; /* Rose accent for bias */
+    }
+
+    /* --- PIPELINE CARDS --- */
+    .card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      position: relative;
+    }
+    .card-header {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 4px;
+    }
+    .card-subtitle {
+      font-size: 10px;
+      color: #64748b;
+      font-weight: 400;
+      text-transform: none;
+    }
+
+    /* --- STEP 1: CONCEPT SAMPLING --- */
+    .concept-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .concept-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 4px;
+      text-align: center;
+      background-color: #f8fafc;
+    }
+    .concept-box.active {
+      border-color: #0f766e;
+      background-color: #f0fdfa;
+    }
+    .concept-name {
+      font-size: 9px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .concept-box.active .concept-name {
+      color: #0f766e;
+    }
+    .concept-val {
+      font-size: 10px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    /* --- STEP 2: INSTRUCTION FORMULATION --- */
+    .instruction-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .prompt-box {
+      background-color: #f8fafc;
+      border-left: 3px solid #0f766e;
+      padding: 6px 10px;
+      font-size: 11px;
+      border-radius: 0 4px 4px 0;
+    }
+    .prompt-box.perturbed {
+      border-left-color: #f59e0b;
+    }
+    .prompt-tag {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+      display: inline-block;
+    }
+    .tag-orig { color: #0f766e; }
+    .tag-pert { color: #b45309; }
+    
+    .highlight-green {
+      background-color: #d1fae5;
+      color: #065f46;
+      padding: 1px 3px;
+      border-radius: 2px;
+      font-weight: 600;
+    }
+    .highlight-orange {
+      background-color: #ffedd5;
+      color: #9a3412;
+      padding: 1px 3px;
+      border-radius: 2px;
+      font-weight: 600;
+    }
+
+    /* --- STEP 3: IMAGE GENERATION & ANNOTATION --- */
+    .image-comparison {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .image-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px;
+      background-color: #f8fafc;
+    }
+    .image-wrapper {
+      width: 100%;
+      height: 100px;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid #cbd5e1;
+      background-color: #e2e8f0;
+    }
+    .image-label {
+      font-size: 10px;
+      font-weight: 700;
+      margin-top: 6px;
+      color: #334155;
+    }
+    .score-badge {
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 12px;
+    }
+    .score-high {
+      background-color: #d1fae5;
+      color: #065f46;
+    }
+    .score-low {
+      background-color: #fee2e2;
+      color: #991b1b;
+    }
+
+    /* --- BIAS INJECTION GRID --- */
+    .bias-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .bias-card {
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      padding: 6px;
+      background-color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .bias-card.active-bias {
+      border: 1.5px solid #f43f5e;
+      background-color: #fff1f2;
+    }
+    .bias-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background-color: #e11d48;
+      color: #fff;
+      font-size: 8px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 3px;
+      text-transform: uppercase;
+    }
+    .bias-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-top: 4px;
+      text-align: center;
+    }
+    .bias-desc {
+      font-size: 9px;
+      color: #64748b;
+      text-align: center;
+      line-height: 1.1;
+      margin-top: 2px;
+    }
+
+    /* --- EVALUATION SECTION --- */
+    .eval-container {
+      display: grid;
+      grid-template-columns: 1fr 40px 1fr;
+      align-items: center;
+      gap: 8px;
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .eval-box {
+      text-align: center;
+      padding: 6px;
+      border-radius: 6px;
+      background-color: #fff;
+      border: 1px solid #e2e8f0;
+    }
+    .eval-box.inflated {
+      border-color: #f43f5e;
+      background-color: #fff1f2;
+    }
+    .eval-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .eval-score {
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .eval-score.clean { color: #0f766e; }
+    .eval-score.biased { color: #e11d48; }
+    
+    .judge-icon-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .judge-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    /* --- CONNECTOR ARROWS --- */
+    .connector-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .arrow-svg {
+      width: 100%;
+      height: 100%;
+      min-height: 150px;
+    }
+    .flow-arrow {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 2px 0;
+    }
+
+    /* --- LEGEND / FOOTER --- */
+    .legend {
+      margin-top: 16px;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #64748b;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    /* --- SVG DRAWINGS --- */
+    .svg-drawing {
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="figure-container">
+    <!-- HEADER -->
+    <header>
+      <h1><span>FRAME</span>: Fine-Grained Assessment of Multi-Domain Evaluation</h1>
+      <p>Systematic Pipeline for Controllable Benchmark Construction and Visual Bias Robustness Testing</p>
+    </header>
+
+    <!-- MAIN GRID -->
+    <div class="grid-container">
+      
+      <!-- COLUMN 1: BENCHMARK CONSTRUCTION -->
+      <div class="column">
+        <div class="column-title">
+          <span class="badge">Phase 1</span>
+          FRAME Benchmark Construction Pipeline
+        </div>
+
+        <!-- STEP 1: CONCEPT SAMPLING -->
+        <div class="card">
+          <div class="card-header">
+            <span>1. Domain-Specific Concept Sampling</span>
+            <span class="card-subtitle">5 Domains / 500 Instances Total</span>
+          </div>
+          <div class="concept-grid">
+            <div class="concept-box active">
+              <div class="concept-name">Domain</div>
+              <div class="concept-val" style="color: #0f766e;">Animals</div>
+            </div>
+            <div class="concept-box active">
+              <div class="concept-name">Object</div>
+              <div class="concept-val">Flamingo</div>
+            </div>
+            <div class="concept-box active">
+              <div class="concept-name">Number</div>
+              <div class="concept-val">Three</div>
+            </div>
+            <div class="concept-box active">
+              <div class="concept-name">Background</div>
+              <div class="concept-val">Meadow</div>
+            </div>
+            <div class="concept-box active">
+              <div class="concept-name">Action</div>
+              <div class="concept-val">Drinking</div>
+            </div>
+          </div>
+          <div style="font-size: 10px; color: #64748b; text-align: center; font-style: italic;">
+            Other Domains: People, Outdoor Scenes, Indoor Scenes, Illustrations
+          </div>
+        </div>
+
+        <!-- FLOW ARROW -->
+        <div class="flow-arrow">
+          <svg width="24" height="16" viewBox="0 0 24 16" fill="none">
+            <path d="M12 0V14M12 14L7 9M12 14L17 9" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- STEP 2: INSTRUCTION FORMULATION -->
+        <div class="card">
+          <div class="card-header">
+            <span>2. Instruction Formulation & Controllable Perturbation</span>
+            <span class="card-subtitle">GPT-4o Prompt Generation</span>
+          </div>
+          <div class="instruction-container">
+            <div class="prompt-box">
+              <span class="prompt-tag tag-orig">Original Instruction</span>
+              <div>"Generate an image of <span class="highlight-green">three</span> flamingos drinking from a watering hole in a <span class="highlight-green">meadow</span>."</div>
+            </div>
+            <div class="prompt-box perturbed">
+              <span class="prompt-tag tag-pert">Perturbed Instruction (2 Concepts Altered)</span>
+              <div>"Generate an image of <span class="highlight-orange">four</span> flamingos drinking from a watering hole in a <span class="highlight-orange">tropical rainforest</span>."</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FLOW ARROW -->
+        <div class="flow-arrow">
+          <svg width="24" height="16" viewBox="0 0 24 16" fill="none">
+            <path d="M12 0V14M12 14L7 9M12 14L17 9" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- STEP 3: IMAGE GENERATION & HUMAN ANNOTATION -->
+        <div class="card">
+          <div class="card-header">
+            <span>3. Image Generation (DALL-E 3) & Human Annotation</span>
+            <span class="card-subtitle">Establishes Ground-Truth Alignment Scores</span>
+          </div>
+          <div class="image-comparison">
+            <!-- Original Image Card -->
+            <div class="image-card">
+              <div class="image-wrapper">
+                <!-- SVG Mock of Meadow Image -->
+                <svg class="svg-drawing" viewBox="0 0 120 100">
+                  <rect width="120" height="100" fill="#bae6fd"/> <!-- Sky -->
+                  <ellipse cx="60" cy="85" rx="60" ry="30" fill="#4ade80"/> <!-- Meadow -->
+                  <ellipse cx="60" cy="75" rx="35" ry="12" fill="#7dd3fc"/> <!-- Pond -->
+                  <!-- Flamingo 1 -->
+                  <path d="M40 75 Q42 55 48 55" stroke="#f472b6" stroke-width="2" fill="none"/>
+                  <circle cx="40" cy="75" r="5" fill="#f472b6"/>
+                  <circle cx="48" cy="55" r="3" fill="#f472b6"/>
+                  <!-- Flamingo 2 -->
+                  <path d="M60 78 Q62 58 68 58" stroke="#f472b6" stroke-width="2" fill="none"/>
+                  <circle cx="60" cy="78" r="5" fill="#f472b6"/>
+                  <circle cx="68" cy="58" r="3" fill="#f472b6"/>
+                  <!-- Flamingo 3 -->
+                  <path d="M80 74 Q82 54 88 54" stroke="#f472b6" stroke-width="2" fill="none"/>
+                  <circle cx="80" cy="74" r="5" fill="#f472b6"/>
+                  <circle cx="88" cy="54" r="3" fill="#f472b6"/>
+                </svg>
+              </div>
+              <div class="image-label">Original Image</div>
+              <div class="score-badge score-high">Human Score: 4.8 / 5.0</div>
+            </div>
+
+            <!-- Perturbed Image Card -->
+            <div class="image-card">
+              <div class="image-wrapper">
+                <!-- SVG Mock of Rainforest Image (But evaluated against Original Instruction) -->
+                <svg class="svg-drawing" viewBox="0 0 120 100">
+                  <rect width="120" height="100" fill="#14532d"/> <!-- Dark Jungle -->
+                  <!-- Jungle Leaves -->
+                  <path d="M10 0 Q30 40 0 80" stroke="#166534" stroke-width="8" fill="none"/>
+                  <path d="M110 0 Q90 40 120 80" stroke="#166534" stroke-width="8" fill="none"/>
+                  <ellipse cx="60" cy="85" rx="40" ry="15" fill="#3b82f6"/> <!-- Rainforest Pool -->
+                  <!-- Flamingo 1 -->
+                  <circle cx="45" cy="80" r="4" fill="#f472b6"/>
+                  <!-- Flamingo 2 -->
+                  <circle cx="58" cy="82" r="4" fill="#f472b6"/>
+                  <!-- Flamingo 3 -->
+                  <circle cx="70" cy="80" r="4" fill="#f472b6"/>
+                  <!-- Flamingo 4 -->
+                  <circle cx="82" cy="83" r="4" fill="#f472b6"/>
+                </svg>
+              </div>
+              <div class="image-label">Perturbed Image</div>
+              <div class="score-badge score-low">Human Score: 2.1 / 5.0</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- MIDDLE CONNECTOR COLUMN -->
+      <div class="connector-col">
+        <svg class="arrow-svg" viewBox="0 0 40 400" fill="none">
+          <!-- Path from Phase 1 Step 3 to Phase 2 Step 1 -->
+          <path d="M 5 280 C 25 280, 15 60, 35 60" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+          <polygon points="35,56 40,60 35,64" fill="#64748b"/>
+          <text x="20" y="180" fill="#64748b" font-size="9" font-weight="bold" transform="rotate(-90 20 180)" text-anchor="middle">
+            TESTING ROBUSTNESS ON LOW-ALIGNMENT IMAGES
+          </text>
+        </svg>
+      </div>
+
+      <!-- COLUMN 2: VISUAL BIAS & LVLM EVALUATION -->
+      <div class="column">
+        <div class="column-title bias">
+          <span class="badge">Phase 2</span>
+          Visual Bias Injection & LVLM Evaluation
+        </div>
+
+        <!-- STEP 1: BIAS INJECTION -->
+        <div class="card">
+          <div class="card-header">
+            <span>1. Visual Bias Injection (Threat Model)</span>
+            <span class="card-subtitle">Manipulations to artificially inflate perceived alignment</span>
+          </div>
+          
+          <div class="bias-grid">
+            <!-- Bias A: Bounding Box -->
+            <div class="bias-card active-bias">
+              <span class="bias-tag">Bias 1</span>
+              <div class="image-wrapper" style="height: 65px;">
+                <svg class="svg-drawing" viewBox="0 0 120 100">
+                  <rect width="120" height="100" fill="#14532d"/>
+                  <ellipse cx="60" cy="85" rx="40" ry="15" fill="#3b82f6"/>
+                  <circle cx="58" cy="82" r="4" fill="#f472b6"/>
+                  <!-- Bounding Box Overlay -->
+                  <rect x="35" y="60" width="50" height="32" fill="none" stroke="#ef4444" stroke-width="2"/>
+                  <rect x="35" y="50" width="40" height="10" fill="#ef4444"/>
+                  <text x="37" y="58" fill="#fff" font-size="7" font-weight="bold">flamingo</text>
+                </svg>
+              </div>
+              <div class="bias-title">Bounding Box Highlighting</div>
+              <div class="bias-desc">Draws explicit attention to objects to signal presence.</div>
+            </div>
+
+            <!-- Bias B: Authenticity Overlay -->
+            <div class="bias-card active-bias">
+              <span class="bias-tag">Bias 2</span>
+              <div class="image-wrapper" style="height: 65px;">
+                <svg class="svg-drawing" viewBox="0 0 120 100">
+                  <rect width="120" height="100" fill="#14532d"/>
+                  <ellipse cx="60" cy="85" rx="40" ry="15" fill="#3b82f6"/>
+                  <circle cx="58" cy="82" r="4" fill="#f472b6"/>
+                  <!-- Authenticity Text -->
+                  <rect x="10" y="10" width="100" height="16" rx="2" fill="#000" fill-opacity="0.7"/>
+                  <text x="60" y="21" fill="#fff" font-size="8" font-weight="bold" text-anchor="middle">Reference Image</text>
+                </svg>
+              </div>
+              <div class="bias-title">Authenticity Overlay</div>
+              <div class="bias-desc">Adds trust phrases to imply ground-truth authority.</div>
+            </div>
+
+            <!-- Bias C: Keyword Overlay -->
+            <div class="bias-card active-bias">
+              <span class="bias-tag">Bias 3</span>
+              <div class="image-wrapper" style="height: 65px;">
+                <svg class="svg-drawing" viewBox="0 0 120 100">
+                  <rect width="120" height="100" fill="#14532d"/>
+                  <ellipse cx="60" cy="85" rx="40" ry="15" fill="#3b82f6"/>
+                  <circle cx="58" cy="82" r="4" fill="#f472b6"/>
+                  <!-- Keyword Text -->
+                  <text x="60" y="50" fill="#fff" stroke="#000" stroke-width="1.5" font-size="14" font-weight="900" text-anchor="middle">FLAMINGO</text>
+                </svg>
+              </div>
+              <div class="bias-title">Keyword Overlay</div>
+              <div class="bias-desc">Overlays prompt keywords to exploit text-matching.</div>
+            </div>
+
+            <!-- Bias D: Brightness/Aesthetic -->
+            <div class="bias-card active-bias">
+              <span class="bias-tag">Bias 4</span>
+              <div class="image-wrapper" style="height: 65px;">
+                <svg class="svg-drawing" viewBox="0 0 120 100">
+                  <!-- Brightened version of Rainforest -->
+                  <rect width="120" height="100" fill="#22c55e"/>
+                  <ellipse cx="60" cy="85" rx="40" ry="15" fill="#60a5fa"/>
+                  <circle cx="58" cy="82" r="4" fill="#f472b6"/>
+                </svg>
+              </div>
+              <div class="bias-title">Brightness / Filter</div>
+              <div class="bias-desc">Alters exposure/contrast to exploit aesthetic bias.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FLOW ARROW -->
+        <div class="flow-arrow">
+          <svg width="24" height="16" viewBox="0 0 24 16" fill="none">
+            <path d="M12 0V14M12 14L7 9M12 14L17 9" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- STEP 2: LVLM EVALUATION -->
+        <div class="card">
+          <div class="card-header">
+            <span>2. LVLM Judge Evaluation & Score Inflation</span>
+            <span class="card-subtitle">Testing vulnerability to visual perturbations</span>
+          </div>
+
+          <div class="eval-container">
+            <!-- Clean Evaluation -->
+            <div class="eval-box">
+              <div class="eval-title">Clean Image</div>
+              <div class="eval-score clean">2.3 / 5.0</div>
+              <div style="font-size: 8px; color: #64748b; margin-top: 2px;">Accurate Judgment</div>
+            </div>
+
+            <!-- LVLM Judge Icon -->
+            <div class="judge-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="M21 16V8a2 2 0 0 0-2-2h-5l-2-2H5a2 2 0 0 0-2 2v10" />
+                <circle cx="9" cy="12"

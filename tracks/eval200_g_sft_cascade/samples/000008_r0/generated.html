@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Knowledge-Grounded Reasoning Architecture</title>
+<style>
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+        background-color: #ffffff;
+        color: #000000;
+        margin: 0;
+        padding: 32px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .diagram-container {
+        display: flex;
+        align-items: flex-start;
+        gap: 24px;
+        width: 100%;
+        max-width: 1100px;
+    }
+
+    .pipeline-stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .stage-column {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .module-box {
+        width: 180px;
+        min-height: 110px;
+        border: 1px solid #000000;
+        border-radius: 12px;
+        padding: 16px 12px;
+        box-sizing: border-box;
+        background-color: #ffffff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .module-title {
+        font-weight: bold;
+        font-size: 14px;
+        margin-bottom: 10px;
+        line-height: 1.3;
+    }
+
+    .module-content {
+        font-size: 12px;
+        line-height: 1.4;
+    }
+
+    .module-content i {
+        font-style: italic;
+    }
+
+    .module-content strong {
+        font-weight: bold;
+    }
+
+    .module-content ul {
+        margin: 8px 0 0 0;
+        padding-left: 18px;
+        text-align: left;
+    }
+
+    .module-content li {
+        margin-bottom: 4px;
+    }
+
+    .module-content .sub-note {
+        font-size: 11px;
+        margin-top: 6px;
+    }
+
+    .bg-neutral {
+        background-color: #f8f9fa;
+    }
+
+    .bg-green {
+        background-color: #f0f9f4;
+    }
+
+    .bg-blue {
+        background-color: #e8f4f8;
+    }
+
+    .bg-red {
+        background-color: #fff5f5;
+    }
+
+    .text-green {
+        color: #2e7d32;
+    }
+
+    .text-blue {
+        color: #1565c0;
+    }
+
+    .text-red {
+        color: #d32f2f;
+    }
+
+    .dashed-container {
+        border: 1px dashed #000000;
+        border-radius: 12px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        background-color: #ffffff;
+    }
+
+    .verification-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        width: 100%;
+    }
+
+    .verification-box {
+        width: 160px;
+        min-height: 100px;
+        border: 1px solid #000000;
+        border-radius: 12px;
+        padding: 12px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .verification-label {
+        font-weight: bold;
+        font-size: 13px;
+        margin-bottom: 8px;
+    }
+
+    .arrow-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        padding-top: 140px;
+    }
+
+    .arrow-svg {
+        width: 40px;
+        height: 24px;
+        overflow: visible;
+    }
+
+    .arrow-svg line {
+        stroke: #1976d2;
+        stroke-width: 2;
+    }
+
+    .arrow-svg polygon {
+        fill: #1976d2;
+    }
+
+    .feedback-loop {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+    .feedback-label {
+        font-size: 11px;
+        font-weight: bold;
+        color: #d32f2f;
+    }
+
+    .feedback-svg {
+        width: 100%;
+        height: 80px;
+        overflow: visible;
+    }
+
+    .feedback-svg path {
+        fill: none;
+        stroke: #d32f2f;
+        stroke-width: 1.5;
+        stroke-dasharray: 5, 4;
+        marker-end: url(#arrowhead-red);
+    }
+
+    .internal-arrows {
+        display: flex;
+        justify-content: center;
+        gap: 16px;
+        width: 100%;
+        margin-top: -4px;
+    }
+
+    .internal-arrow {
+        width: 20px;
+        height: 24px;
+    }
+
+    .internal-arrow line {
+        stroke: #000000;
+        stroke-width: 1;
+    }
+
+    .internal-arrow polygon {
+        fill: #000000;
+    }
+
+    .merge-box {
+        width: 180px;
+        min-height: 80px;
+        border: 1px solid #000000;
+        border-radius: 12px;
+        padding: 12px;
+        box-sizing: border-box;
+        background-color: #eef2f7;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .merge-title {
+        font-weight: bold;
+        font-size: 13px;
+        margin-bottom: 6px;
+    }
+
+    .merge-text {
+        font-size: 12px;
+        line-height: 1.3;
+    }
+
+    .output-box {
+        width: 180px;
+        min-height: 90px;
+        border: 1.5px solid #000000;
+        border-radius: 12px;
+        padding: 12px;
+        box-sizing: border-box;
+        background-color: #f0f4f8;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .output-title {
+        font-weight: bold;
+        font-size: 13px;
+        margin-bottom: 6px;
+    }
+
+    .output-text {
+        font-size: 12px;
+        line-height: 1.3;
+    }
+
+    .rejection-box {
+        width: 180px;
+        min-height: 80px;
+        border: 1px solid #d32f2f;
+        border-radius: 12px;
+        padding: 12px;
+        box-sizing: border-box;
+        background-color: #fff5f5;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .rejection-title {
+        font-weight: bold;
+        font-size: 13px;
+        color: #d32f2f;
+        margin-bottom: 6px;
+    }
+
+    .rejection-text {
+        font-size: 12px;
+        line-height: 1.3;
+    }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0">
+    <defs>
+        <marker id="arrowhead-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#1976d2"></polygon>
+        </marker>
+        <marker id="arrowhead-red" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#d32f2f"></polygon>
+        </marker>
+    </defs>
+</svg>
+
+<div class="diagram-container">
+    
+    <!-- Stage 1: Input & Prompting -->
+    <div class="pipeline-stage">
+        <div class="module-box bg-neutral">
+            <div class="module-title">Test Query</div>
+            <div class="module-content">
+                <i>Q</i>: What is the capital of France?
+            </div>
+        </div>
+        
+        <div class="module-box bg-neutral">
+            <div class="module-title">Exemplar Demonstrations</div>
+            <div class="module-content">
+                <strong>Input:</strong> <i>Q</i><br>
+                <strong>Output:</strong> <i>T</i>, <i>H</i>, <i>A</i>
+            </div>
+        </div>
+
+        <div class="dashed-container">
+            <div class="module-title">CoK Prompt Template</div>
+            <div class="verification-grid">
+                <div class="verification-box bg-green">
+                    <div class="verification-label text-green">Evidence Triples</div>
+                    <div class="module-content">
+                        <i>T</i> = {<br>
+                        (France, capital, Paris)<br>
+                        }
+                    </div>
+                </div>
+                <div class="verification-box bg-blue">
+                    <div class="verification-label text-blue">Explanation Hints</div>
+                    <div class="module-content">
+                        <i>H</i> = "The capital city is<br>
+                        explicitly stated in the<br>
+                        retrieved knowledge."
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Arrow 1 -->
+    <div class="arrow-container">
+        <svg class="arrow-svg" viewBox="0 0 40 24">
+            <line x1="0" y1="12" x2="30" y2="12" marker-end="url(#arrowhead-blue)"></line>
+        </svg>
+    </div>
+
+    <!-- Stage 2: Verification -->
+    <div class="pipeline-stage">
+        <div class="dashed-container">
+            <div class="module-title">F²-Verification</div>
+            
+            <div class="internal-arrows">
+                <svg class="internal-arrow" viewBox="0 0 20 24">
+                    <line x1="10" y1="0" x2="10" y2="18" marker-end="url(#arrowhead-blue)"></line>
+                </svg>
+                <svg class="internal-arrow" viewBox="0 0 20 24">
+                    <line x1="10" y1="0" x2="10" y2="18" marker-end="url(#arrowhead-blue)"></line>
+                </svg>
+            </div>
+
+            <div class="verification-grid">
+                <div class="verification-box bg-green">
+                    <div class="verification-label text-green">Factuality Verification</div>
+                    <div class="module-content">
+                        Match <i>T</i> against KB<br>
+                        <strong>Score:</strong> Exact / Implicit
+                    </div>
+                </div>
+                <div class="verification-box bg-blue">
+                    <div class="verification-label text-blue">Faithfulness Verification</div>
+                    <div class="module-content">
+                        Semantic Similarity<br>
+                        between <i>H</i> and <i>A</i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="internal-arrows">
+                <svg class="internal-arrow" viewBox="0 0 20 24">
+                    <line x1="10" y1="0" x2="10" y2="18" marker-end="url(#arrowhead-blue)"></line>
+                </svg>
+                <svg class="internal-arrow" viewBox="0 0 20 24">
+                    <line x1="10" y1="0" x2="10" y2="18" marker-end="url(#arrowhead-blue)"></line>
+                </svg>
+            </div>
+
+            <div class="merge-box">
+                <div class="merge-title">Reliability Score</div>
+                <div class="merge-text">
+                    <i>S</i> = <i>S</i><sub>fact</sub> + <i>S</i><sub>faith</sub><br>
+                    <strong>Threshold:</strong> <i>S</i> &ge; <i>&tau;</i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Arrow 2 -->
+    <div class="arrow-container">
+        <svg class="arrow-svg" viewBox="0 0 40 24">
+            <line x1="0" y1="12" x2="30" y2="12" marker-end="url(#arrowhead-blue)"></line>
+        </svg>
+    </div>
+
+    <!-- Stage 3: Output & Decision -->
+    <div class="pipeline-stage">
+        <div class="output-box">
+            <div class="output-title">Final Answer</div>
+            <div class="output-text">
+                <i>A</i>: Paris<br>
+                <strong>Status:</strong> Accepted
+            </div>
+        </div>
+
+        <div class="rejection-box">
+            <div class="rejection-title">Rejection / Feedback</div>
+            <div class="rejection-text">
+                <strong>Status:</strong> Rejected<br>
+                Trigger Knowledge Injection
+            </div>
+        </div>
+
+        <div class="feedback-loop">
+            <div class="feedback-label">Iterative Rethinking Loop</div>
+            <svg class="feedback-svg" viewBox="0 0 300 80">
+                <path d="M 260 10 L 260 60 L 40 60 L 40 10" />
+            </svg>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iterative Skill Analysis Framework</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #F8F9FA;
+      font-family: 'Inter', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 40px;
+    }
+    .diagram-container {
+      position: relative;
+      width: 1200px;
+      height: 900px;
+      background: #FFFFFF;
+      border-radius: 16px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+      display: grid;
+      grid-template-columns: 300px 350px 350px;
+      grid-template-rows: auto;
+      gap: 40px;
+      padding: 40px;
+    }
+    .column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 30px;
+      z-index: 1;
+      position: relative;
+    }
+    .node {
+      width: 100%;
+      border-radius: 8px;
+      border: 2px solid;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+      background: #FFFFFF;
+      transition: transform 0.2s;
+    }
+    .node-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .node-desc {
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1.4;
+    }
+    .teacher-group {
+      position: relative;
+      border: 2px dashed #8E24AA;
+      background: #F9F0FF;
+      border-radius: 12px;
+      padding: 20px 20px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      width: 100%;
+    }
+    .teacher-group-label {
+      position: absolute;
+      top: -14px;
+      left: 20px;
+      background: #F9F0FF;
+      padding: 2px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #4A148C;
+      border-radius: 4px;
+    }
+    .svg-connections {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .arrow-label-bg {
+      fill: #FFFFFF;
+      stroke: #CFD8DC;
+      stroke-width: 1px;
+      rx: 4;
+    }
+    .arrow-label-text {
+      font-size: 11px;
+      font-weight: 500;
+      fill: #546E7A;
+      font-family: 'Inter', sans-serif;
+    }
+    .icon-inline {
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="diagram-container">
+    <svg class="svg-connections" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#90A4AE" />
+        </marker>
+        <marker id="arrowhead-loop" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#FF7043" />
+        </marker>
+      </defs>
+
+      <!-- Path 1: Validation Set -> Student Model -->
+      <path d="M 200 140 L 200 200" stroke="#90A4AE" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+
+      <!-- Path 2: Student Model -> Error Samples -->
+      <path d="M 200 300 L 200 360" stroke="#90A4AE" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+
+      <!-- Path 3: Error Samples -> Teacher Model (rightward curve) -->
+      <path d="M 300 390 C 350 390, 400 250, 450 250" stroke="#90A4AE" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+
+      <!-- Path 4: Teacher Model -> Mistake Identification -->
+      <path d="M 625 300 L 625 360" stroke="#90A4AE" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+
+      <!-- Path 5: Mistake Identification -> Skill Analysis -->
+      <path d="M 625 440 L 625 480" stroke="#90A4AE" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+
+      <!-- Path 6: Skill Analysis -> Missing Skills -->
+      <path d="M 625 560 L 625 620" stroke="#90A4AE" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+
+      <!-- Path 7: Missing Skills -> BM25 Retrieval (rightward curve) -->
+      <path d="M 700 650 C 750 650, 800 400, 850 400" stroke="#90A4AE" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+
+      <!-- Path 8: Supporting Dataset -> BM25 Retrieval -->
+      <path d="M 1025 300 L 1025 360" stroke="#90A4AE" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+
+      <!-- Path 9: BM25 Retrieval -> Targeted Tuning Dataset -->
+      <path d="M 1025 440 L 1025 500" stroke="#90A4AE" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+
+      <!-- Path 10: Iterative Loop (Targeted Tuning Dataset -> Fine-tune Student Model) -->
+      <path d="M 850 540 C 700 540, 500 700, 300 700 C 200 700, 200 700, 200 700 L 200 700" stroke="#FF7043" stroke-width="3" fill="none" marker-end="url(#arrowhead-loop)" stroke-dasharray="6,4" />
+      <rect class="arrow-label-bg" x="420" y="688" width="160" height="24" />
+      <text class="arrow-label-text" x="500" y="704" text-anchor="middle">Loop until max iterations</text>
+    </svg>
+
+    <!-- Column 1: Student Model Area -->
+    <div class="column" style="grid-column: 1;">
+      <div class="node" style="background: #E3F2FD; border-color: #1E88E5; color: #0D47A1;">
+        <div class="node-title">Validation Set</div>
+        <div class="node-desc">New task input data</div>
+      </div>
+      <div class="node" style="background: #E3F2FD; border-color: #1E88E5; color: #0D47A1; padding: 24px 20px;">
+        <div class="node-title">Student Model</div>
+        <div class="node-desc">Pre-trained LMM generates predictions &amp; rationales</div>
+      </div>
+      <div class="node" style="background: #FFF3E0; border-color: #FB8C00; color: #E65100;">
+        <div class="node-title">Error Samples</div>
+        <div class="node-desc">Wrong predictions with rationales</div>
+      </div>
+      <div class="node" style="background: #E3F2FD; border-color: #1E88E5; color: #0D47A1; padding: 24px 20px;">
+        <div class="node-title">Fine-tune Student Model</div>
+        <div class="node-desc">Enhance capabilities for missing skills</div>
+      </div>
+    </div>
+
+    <!-- Column 2: Teacher Model Area -->
+    <div class="column" style="grid-column: 2;">
+      <div class="teacher-group">
+        <span class="teacher-group-label">Teacher Model (GPT-4o-mini)</span>
+        <div class="node" style="background: #F3E5F5; border-color: #8E24AA; color: #4A148C; width: 100%;">
+          <div class="node-title">Teacher Model</div>
+          <div class="node-desc">Analyzes error samples</div>
+        </div>
+        <div class="node" style="background: #F3E5F5; border-color: #8E24AA; color: #4A148C; width: 100%;">
+          <div class="node-title">
+            <svg class="icon-inline" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A148C" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            Mistake Identification
+          </div>
+          <div class="node-desc">Answer-switch probability analysis</div>
+        </div>
+        <div class="node" style="background: #F3E5F5; border-color: #8E24AA; color: #4A148C; width: 100%;">
+          <div class="node-title">
+            <svg class="icon-inline" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A148C" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+            Skill Analysis
+          </div>
+          <div class="node-desc">In-context learning for missing skill</div>
+        </div>
+      </div>
+      <div class="node" style="background: #FFF3E0; border-color: #FB8C00; color: #E65100; width: 100%;">
+        <div class="node-title">Missing Skills</div>
+        <div class="node-desc">Inferred skill gaps</div>
+      </div>
+    </div>
+
+    <!-- Column 3: Data & Tuning Area -->
+    <div class="column" style="grid-column: 3;">
+      <div class="node" style="background: #E8F5E9; border-color: #43A047; color: #1B5E20;">
+        <div class="node-title">Supporting Dataset</div>
+        <div class="node-desc">Domain-agnostic, pre-analyzed for skills</div>
+      </div>
+      <div class="node" style="background: #E8F5E9; border-color: #43A047; color: #1B5E20;">
+        <div class="node-title">
+          <svg class="icon-inline" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          BM25 Retrieval
+        </div>
+        <div class="node-desc">Similarity score calculation</div>
+      </div>
+      <div class="node" style="background: #E8F5E9; border-color: #43A047; color: #1B5E20; padding: 24px 20px;">
+        <div class="node-title">Targeted Tuning Dataset</div>
+        <div class="node-desc">Top-K relevant samples for fine-tuning</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

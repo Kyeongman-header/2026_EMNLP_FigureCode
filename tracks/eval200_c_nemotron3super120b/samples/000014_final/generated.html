@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>EvolvingQA System Diagram</title>
+<style>
+  body {
+    margin: 0;
+    background: #fafafa;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+  }
+  .container {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+    border-radius: 8px;
+  }
+  .preproc-block {
+    background: #E3F2FD;
+    border: 2px solid #1565C0;
+  }
+  .eval-block {
+    background: #FAFAFA;
+    border: 2px solid #9E9E9E;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 30px 20px;
+    padding: 20px;
+  }
+  .pipe-block {
+    background: #F3E5F5;
+    border: 2px solid #6A1B9A;
+  }
+  .unchanged-box {
+    background: #E0F2F1;
+    border: 2px solid #00695C;
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .new-box {
+    background: #E8F5E9;
+    border: 2px solid #2E7D32;
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .edited-box {
+    background: #FFF3E0;
+    border: 2px solid #EF6C00;
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .step-box {
+    background: #FFFFFF;
+    border: 1px solid #CCCCCC;
+    border-radius: 4px;
+    padding: 12px 8px;
+    font-size: 14px;
+    color: #212121;
+  }
+  .step-box:hover {
+    background: #F5F5F5;
+    border-color: #90A4AE;
+  }
+  .container-title {
+    font-size: 18px;
+    font-weight: bold;
+    color: #212121;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .arrow {
+    marker-end: url(#arrowhead);
+  }
+  .feedback-arrow {
+    stroke: #D32F2F;
+    stroke-dasharray: 6,4;
+  }
+</style>
+</head>
+<body>
+<svg width="1200" height="900" style="position:relative; display:block;">
+  <defs>
+    <marker id="arrowhead" markerWidth="6" markerHeight="4" refX="3" refY="2" orient="auto">
+      <path d="M0,0 L0,4 L6,2 z" fill="#424242"/>
+    </marker>
+  </defs>
+
+  <!-- Preproc Block -->
+  <g class="preproc-block container" transform="translate(40,40)">
+    <text class="container-title" x="560" y="20" text-anchor="middle">Continual Pre‑training Corpus</text>
+    <rect x="0" y="30" width="1120" height="220" rx="8" ry="8" fill="#E3F2FD" stroke="#1565C0"/>
+    <g class="step-box" transform="translate(100,80)">
+      <rect width="1060" height="40" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+      <text x="530" y="26" text-anchor="middle" font-size="14px" fill="#212121">Collect consecutive Wikipedia snapshots</text>
+    </g>
+    <g class="step-box" transform="translate(100,140)">
+      <rect width="1060" height="40" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+      <text x="530" y="26" text-anchor="middle" font-size="14px" fill="#212121">Heuristic filtering (exclude <500‑char updates)</text>
+    </g>
+    <g class="step-box" transform="translate(100,200)">
+      <rect width="1060" height="40" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+      <text x="530" y="26" text-anchor="middle" font-size="14px" fill="#212121">Form CHANGED set</text>
+    </g>
+    <g class="step-box" transform="translate(100,260)">
+      <rect width="1060" height="40" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+      <text x="530" y="26" text-anchor="middle" font-size="14px" fill="#212121">Apply T5 salient‑span masking (mask entities/dates)</text>
+    </g>
+  </g>
+
+  <!-- Eval Block -->
+  <g class="eval-block container" transform="translate(40,320)">
+    <text class="container-title" x="560" y="20" text-anchor="middle">Evaluation Benchmark</text>
+    <rect x="0" y="30" width="1120" height="230" rx="8" ry="8" fill="#FAFAFA" stroke="#9E9E9E"/>
+    
+    <!-- UNCHANGED -->
+    <g class="unchanged-box" transform="translate(0,50)">
+      <rect width="340" height="180" rx="8" ry="8" fill="#E0F2F1" stroke="#00695C"/>
+      <text x="170" y="20" text-anchor="middle" font-size="16px" fill="#212121" font-weight="bold">UNCHANGED</text>
+      <g class="step-box" transform="translate(20,40)">
+        <rect width="300" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+        <text x="150" y="20" text-anchor="middle" font-size="14px" fill="#212121">Extract unmodified Wikipedia parts</text>
+      </g>
+      <g class="step-box" transform="translate(20,80)">
+        <rect width="300" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+        <text x="150" y="20" text-anchor="middle" font-size="14px" fill="#212121">Prompt GPT‑3.5 (answer from masked entities)</text>
+      </g>
+      <g class="step-box" transform="translate(20,120)">
+        <rect width="300" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+        <text x="150" y="20" text-anchor="middle" font-size="14px" fill="#212121">Fine‑tune on 80K unchanged QA (optional)</text>
+      </g>
+    </g>
+
+    <!-- NEW -->
+    <g class="new-box" transform="translate(370,50)">
+      <rect width="340" height="180" rx="8" ry="8" fill="#E8F5E9" stroke="#2E7D32"/>
+      <text x="170" y="20" text-anchor="middle" font-size="16px" fill="#212121" font-weight="bold">NEW</text>
+      <g class="step-box" transform="translate(20,40)">
+        <rect width="300" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+        <text x="150" y="20" text-anchor="middle" font-size="14px" fill="#212121">Extract from CHANGED set (time‑step)</text>
+      </g>
+      <g class="step-box" transform="translate(20,80)">
+        <rect width="300" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+        <text x="150" y="20" text-anchor="middle" font-size="14px" fill="#212121">Prompt GPT‑3.5 (answer from entities)</text>
+      </g>
+    </g>
+
+    <!-- EDITED -->
+    <g class="edited-box" transform="translate(740,50)">
+      <rect width="340" height="180" rx="8" ry="8" fill="#FFF3E0" stroke="#EF6C00"/>
+      <text x="170" y="20" text-anchor="middle" font-size="16px" fill="#212121" font-weight="bold">EDITED</text>
+      <g class="step-box" transform="translate(20,40)">
+        <rect width="300" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+        <text x="150" y="20" text-anchor="middle" font-size="14px" fill="#212121">Extract original (outdated) part</text>
+      </g>
+      <g class="step-box" transform="translate(20,80)">
+        <rect width="300" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+        <text x="150" y="20" text-anchor="middle" font-size="14px" fill="#212121">Extract revised (updated) part</text>
+      </g>
+      <g class="step-box" transform="translate(20,120)">
+        <rect width="300" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+        <text x="150" y="20" text-anchor="middle" font-size="14px" fill="#212121">Prompt GPT‑3.5 with one‑shot (Fig 3)</text>
+      </g>
+      <g class="step-box" transform="translate(20,160)">
+        <rect width="300" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+        <text x="150" y="20" text-anchor="middle" font-size="14px" fill="#212121">Condition on factual update (system command)</text>
+      </g>
+      <g class="step-box" transform="translate(20,200)">
+        <rect width="300" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+        <text x="150" y="20" text-anchor="middle" font-size="14px" fill="#212121">Condition answer to be provided entity</text>
+      </g>
+      <g class="step-box" transform="translate(20,240)">
+        <rect width="300" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+        <text x="150" y="20" text-anchor="middle" font-size="14px" fill="#212121">Filter hallucination/bias (Kadavath et al. 2022)</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Pipe Block -->
+  <g class="pipe-block container" transform="translate(40,610)">
+    <text class="container-title" x="560" y="20" text-anchor="middle">Construction Pipeline (EDITED)</text>
+    <rect x="0" y="30" width="1120" height="320" rx="8" ry="8" fill="#F3E5F5" stroke="#6A1B9A"/>
+    <g class="step-box" transform="translate(100,80)">
+      <rect width="1060" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+      <text x="530" y="20" text-anchor="middle" font-size="14px" fill="#212121">Extract original & revised Wikipedia parts</text>
+    </g>
+    <g class="step-box" transform="translate(100,130)">
+      <rect width="1060" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+      <text x="530" y="20" text-anchor="middle" font-size="14px" fill="#212121">Prompt GPT‑3.5 with one‑shot example (Fig 3)</text>
+    </g>
+    <g class="step-box" transform="translate(100,180)">
+      <rect width="1060" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+      <text x="530" y="20" text-anchor="middle" font-size="14px" fill="#212121">Condition on factual update (system command)</text>
+    </g>
+    <g class="step-box" transform="translate(100,230)">
+      <rect width="1060" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+      <text x="530" y="20" text-anchor="middle" font-size="14px" fill="#212121">Condition answer to be a provided entity</text>
+    </g>
+    <g class="step-box" transform="translate(100,280)">
+      <rect width="1060" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+      <text x="530" y="20" text-anchor="middle" font-size="14px" fill="#212121">Filter hallucination/bias (Kadavath et al. 2022)</text>
+    </g>
+    <g class="step-box" transform="translate(100,330)">
+      <rect width="1060" height="30" rx="4" ry="4" fill="#FFFFFF" stroke="#CCCCCC"/>
+      <text x="530" y="20" text-anchor="middle" font-size="14px" fill="#212121">Output QA triplet (question, outdated answer, updated answer)</text>
+    </g>
+  </g>
+
+  <!-- Arrows -->
+  <!-- Preproc to Eval (vertical) -->
+  <path class="arrow" d="M400 290 V320" stroke="#424242" stroke-width="2"/>
+  <path class="arrow" d="M600 290 V320" stroke="#424242" stroke-width="2"/>
+  <path class="arrow" d="M800 290 V320" stroke="#424242" stroke-width="2"/>
+  
+  <!-- Eval to Pipe (from EDITED column) -->
+  <path class="arrow" d="M910 580 V610" stroke="#424242" stroke-width="2"/>
+  
+  <!-- Feedback Loop -->
+  <path class="feedback-arrow" d="M910 810 C910 850, 710 500, 600 40" stroke="#D32F2F" stroke-width="2" fill="none"/>
+</svg>
+</body>
+</html>

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AdaRewriter Framework</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .container {
+    width: 1200px; height: 720px;
+    display: grid; grid-template-columns: 37% 63%;
+    border: 2px solid #333; border-radius: 8px; overflow: hidden;
+    position: relative;
+  }
+  .left-panel {
+    background: #f8f9fa; padding: 16px;
+    display: flex; flex-direction: column; align-items: center;
+    border-right: 2px solid #333; position: relative;
+  }
+  .right-panel {
+    display: flex; flex-direction: column;
+  }
+  .section {
+    padding: 12px 16px; position: relative;
+    display: flex; align-items: center;
+  }
+  .section.training {
+    flex: 1; background: #e8f0fe; border-bottom: 2px solid #333;
+  }
+  .section.inference {
+    flex: 1; background: #fef3e8;
+  }
+  .section-title {
+    position: absolute; top: 6px; left: 12px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.5px; color: #555;
+  }
+  .dialogue-box {
+    background: #fff; border: 1.5px solid #666; border-radius: 8px;
+    padding: 8px 12px; width: 90%; text-align: center;
+    font-size: 11px; line-height: 1.4; color: #333;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .dialogue-box .turn-label {
+    font-size: 9px; font-weight: 700; color: #888;
+    text-transform: uppercase; margin-bottom: 2px;
+  }
+  .dialogue-box.current {
+    border-color: #d45500; background: #fff8f0;
+  }
+  .dialogue-stack {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0; width: 100%;
+  }
+  .dotted-arrow {
+    width: 2px; height: 18px;
+    border-left: 2px dotted #999;
+    margin: 2px 0;
+  }
+  .bottom-layout {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px; width: 100%; margin-top: 8px;
+  }
+  .bottom-col {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .llm-box, .reward-model-box {
+    background: #4a6fa5; color: #fff; border-radius: 6px;
+    padding: 6px 10px; font-size: 10px; font-weight: 600;
+    text-align: center; width: 85%;
+  }
+  .reward-model-box { background: #2e7d32; }
+  .reform-text-box {
+    border-radius: 6px; padding: 6px 8px; font-size: 9.5px;
+    text-align: center; width: 95%; line-height: 1.35;
+    position: relative;
+  }
+  .reform-text-box.fail {
+    background: #fde8e8; border: 1.5px solid #d32f2f; color: #b71c1c;
+  }
+  .reform-text-box.success {
+    background: #e8f5e9; border: 1.5px solid #388e3c; color: #1b5e20;
+  }
+  .badge-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 50%;
+    font-size: 11px; font-weight: 700; margin-left: 4px;
+    vertical-align: middle;
+  }
+  .badge-icon.red { background: #d32f2f; color: #fff; }
+  .badge-icon.green { background: #388e3c; color: #fff; }
+  .pipeline {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; position: relative;
+  }
+  .flow-node {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 3px; z-index: 2;
+  }
+  .node-label {
+    font-size: 9px; font-weight: 600; color: #444;
+    text-align: center; white-space: nowrap;
+  }
+  .node-icon {
+    width: 48px; height: 48px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: #fff;
+    text-align: center; line-height: 1.2; padding: 4px;
+  }
+  .node-icon.cylinder {
+    background: #5c6bc0; border-radius: 6px;
+  }
+  .node-icon.llm { background: #4a6fa5; }
+  .node-icon.assessment { background: #7b1fa2; }
+  .node-icon.reward { background: #2e7d32; }
+  .node-icon.output { background: #e65100; }
+  .brace-group {
+    display: flex; align-items: center; gap: 4px;
+  }
+  .brace-svg { flex-shrink: 0; }
+  .s-stack {
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .s-box {
+    background: #fff; border: 1.5px solid #666; border-radius: 4px;
+    padding: 3px 8px; font-size: 9px; font-weight: 600;
+    color: #333; text-align: center; white-space: nowrap;
+  }
+  .s-box.top { border-color: #2e7d32; background: #e8f5e9; }
+  .s-box.bottom { border-color: #d32f2f; background: #fde8e8; }
+  .assessment-stack {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .bar-chart {
+    display: flex; align-items: flex-end; gap: 3px; height: 30px;
+  }
+  .bar {
+    width: 8px; border-radius: 2px 2px 0 0;
+  }
+  .retrieval-icon {
+    width: 36px; height: 24px; background: #5c6bc0; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 8px; font-weight: 600;
+  }
+  .left-panel-title {
+    font-size: 11px; font-weight: 700; color: #555;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 8px; text-align: center;
+  }
+  .right-header {
+    background: #333; color: #fff; text-align: center;
+    padding: 6px; font-size: 13px; font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .arrow-svg {
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; z-index: 1;
+  }
+  .arrow-svg line, .arrow-svg path {
+    stroke: #555; stroke-width: 1.5; fill: none;
+  }
+  .arrow-svg .arrow-head {
+    fill: #555;
+  }
+  .solid-arrow { stroke: #555; stroke-width: 1.5; }
+  .dashed-arrow { stroke: #999; stroke-width: 1.5; stroke-dasharray: 4,3; }
+  .left-arrow-svg {
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; z-index: 1;
+  }
+  .search-icon {
+    display: inline-block; width: 14px; height: 14px;
+    vertical-align: middle; margin-right: 2px;
+  }
+  .verification-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 4px; width: 100%;
+  }
+  .section-divider {
+    width: 100%; height: 1px; background: #ccc; margin: 4px 0;
+  }
+  .bottom-section-label {
+    font-size: 9px; font-weight: 700; color: #888;
+    text-transform: uppercase; margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- LEFT PANEL: Dialogue & Verification Flow -->
+  <div class="left-panel">
+    <div class="left-panel-title">Conversational Context &amp; Verification</div>
+    
+    <div class="dialogue-stack">
+      <div class="dialogue-box">
+        <div class="turn-label">Turn 1</div>
+        "When was the United States Mint established?"
+      </div>
+      <div class="dotted-arrow"></div>
+      <div class="dialogue-box">
+        <div class="turn-label">Turn 2</div>
+        "What is Fort Knox and the Mint's relation?"
+      </div>
+      <div class="dotted-arrow"></div>
+      <div class="dialogue-box">
+        <div class="turn-label">Turn 3</div>
+        "Is it a building or fort?"
+      </div>
+      <div class="dotted-arrow"></div>
+      <div class="dialogue-box current">
+        <div class="turn-label">Current Query q</div>
+        "Does it have a high school in its premises?"
+      </div>
+    </div>
+
+    <div class="bottom-section-label">Test-Time Adaptation</div>
+    <div class="bottom-layout">
+      <div class="bottom-col">
+        <div class="llm-box">LLM Generator</div>
+        <div style="height:10px;"></div>
+        <div class="reform-text-box fail">
+          "Does United States Mint have a high school?"
+          <span class="badge-icon red">✕</span>
+        </div>
+      </div>
+      <div class="bottom-col">
+        <div class="reward-model-box">Reward Model g<sub>θ</sub></div>
+        <div style="height:10px;"></div>
+        <div class="reform-text-box success">
+          "Does Fort Knox have a high school?"
+          <span class="badge-icon green">✓</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SVG arrows for left panel -->
+    <svg class="left-arrow-svg" viewBox="0 0 444 720" preserveAspectRatio="none">
+      <!-- LLM to Reward Model arrow (vertical, between the two columns) -->
+      <line x1="222" y1="540" x2="222" y2="570" class="solid-arrow" marker-end="url(#arrowhead-left)"/>
+      <!-- Reward Model to success reformulation (horizontal right) -->
+      <line x1="330" y1="585" x2="370" y2="585" class="solid-arrow" marker-end="url(#arrowhead-left)"/>
+      <defs>
+        <marker id="arrowhead-left" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <!-- RIGHT PANEL: Algorithmic Architecture -->
+  <div class="right-panel">
+    <div class="right-header">AdaRewriter Framework</div>
+    
+    <!-- TRAINING SECTION -->
+    <div class="section training">
+      <div class="section-title">§3.1 Reward Model Training</div>
+      <div class="pipeline" id="training-pipeline">
+        <!-- Node 1: Samples -->
+        <div class="flow-node" id="tr-samples">
+          <div class="node-icon cylinder">{q, H}</div>
+          <div class="node-label">Session Samples</div>
+        </div>
+        
+        <!-- Node 2: LLM -->
+        <div class="flow-node" id="tr-llm">
+          <div class="node-icon llm">LLM</div>
+          <div class="node-label">Candidate Generation</div>
+        </div>
+        
+        <!-- Node 3: Unsorted Candidates -->
+        <div class="flow-node" id="tr-candidates">
+          <div class="brace-group">
+            <svg class="brace-svg" width="12" height="60" viewBox="0 0 12 60">
+              <path d="M10,0 C6,0 2,5 2,15 C2,25 6,30 6,30 C6,30 2,35 2,45 C2,55 6,60 10,60" stroke="#666" stroke-width="1.5" fill="none"/>
+            </svg>
+            <div class="s-stack">
+              <div class="s-box">S<sub>1</sub></div>
+              <div class="s-box">S<sub>2</sub></div>
+              <div class="s-box" style="opacity:0.5;">⋯</div>
+              <div class="s-box">S<sub>n</sub></div>
+            </div>
+          </div>
+          <div class="node-label">Candidates</div>
+        </div>
+        
+        <!-- Node 4: Ranking Assessment -->
+        <div class="flow-node" id="tr-assessment">
+          <div class="assessment-stack">
+            <div class="bar-chart">
+              <div class="bar" style="height:26px; background:#2e7d32;"></div>
+              <div class="bar" style="height:20px; background:#66bb6a;"></div>
+              <div class="bar" style="height:14px; background:#ef5350;"></div>
+              <div class="bar" style="height:8px; background:#d32f2f;"></div>
+            </div>
+            <div class="retrieval-icon">Retrieval</div>
+          </div>
+          <div class="node-label">Ranking Assessment</div>
+        </div>
+        
+        <!-- Node 5: Sorted Candidates -->
+        <div class="flow-node" id="tr-sorted">
+          <div class="brace-group">
+            <svg class="brace-svg" width="12" height="60" viewBox="0 0 12 60">
+              <path d="M10,0 C6,0 2,5 2,15 C2,25 6,30 6,30 C6,30 2,35 2,45 C2,55 6,60 10,60" stroke="#666" stroke-width="1.5" fill="none"/>
+            </svg>
+            <div class="s-stack">
+              <div class="s-box top">S<sub>(1)</sub></div>
+              <div class="s-box">S<sub>(2)</sub></div>
+              <div class="s-box" style="opacity:0.5;">⋯</div>
+              <div class="s-box bottom">S<sub>(n)</sub></div>
+            </div>
+          </div>
+          <div class="node-label">Sorted Candidates</div>
+        </div>
+        
+        <!-- Node 6: Reward Model -->
+        <div class="flow-node" id="tr-reward">
+          <div class="node-icon reward">g<sub>θ</sub></div>
+          <div class="node-label">Reward Model<br><span style="font-size:8px;">Contrastive Loss</span></div>
+        </div>
+      </div>
+      
+      <!-- SVG arrows for training pipeline -->
+      <svg class="arrow-svg" viewBox="0 0 756 350" preserveAspectRatio="none">
+        <line x1="80" y1="175" x2="155" y2="175" class="solid-arrow" marker-end="url(#arrowhead-tr)"/>
+        <line x1="210" y1="175" x2="280" y2="175" class="solid-arrow" marker-end="url(#arrowhead-tr)"/>
+        <line x1="340" y1="175" x2="410" y2="175" class="solid-arrow" marker-end="url(#arrowhead-tr)"/>
+        <line x1="470" y1="175" x2="540" y2="175" class="solid-arrow" marker-end="url(#arrowhead-tr)"/>
+        <line x1="600" y1="175" x2="670" y2="175" class="solid-arrow" marker-end="url(#arrowhead-tr)"/>
+        <defs>
+          <marker id="arrowhead-tr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+    
+    <!-- INFERENCE SECTION -->
+    <div class="section inference">
+      <div class="section-title">§3.2 Best-of-N Inference</div>
+      <div class="pipeline" id="inference-pipeline">
+        <!-- Node 1: Samples -->
+        <div class="flow-node" id="inf-samples">
+          <div class="node-icon cylinder">{q, H}</div>
+          <div class="node-label">Session Input</div>
+        </div>
+        
+        <!-- Node 2: LLM -->
+        <div class="flow-node" id="inf-llm">
+          <div class="node-icon llm">LLM</div>
+          <div class="node-label">Generate N Candidates</div>
+        </div>
+        
+        <!-- Node 3: Candidates -->
+        <div class="flow-node" id="inf-candidates">
+          <div class="brace-group">
+            <svg class="brace-svg" width="12" height="60" viewBox="0 0 12 60">
+              <path d="M10,0 C6,0 2,5 2,15 C2,25 6,30 6,30 C6,30 2,35 2,45 C2,55 6,60 10,60" stroke="#666" stroke-width="1.5" fill="none"/>
+            </svg>
+            <div class="s-stack">
+              <div class="s-box">S<sub>1</sub></div>
+              <div class="s-box">S<sub>2</sub></div>
+              <div class="s-box" style="opacity:0.5;">⋯</div>
+              <div class="s-box">S<sub>N</sub></div>
+            </div>
+          </div>
+          <div class="node-label">Candidates</div>
+        </div>
+        
+        <!-- Node 4: Reward Model Selector -->
+        <div class="flow-node" id="inf-reward">
+          <div class="node-icon reward">g<sub>θ</sub></div>
+          <div class="node-label">Reward Model<br><span style="font-size:8px;">argmax Selection</span></div>
+        </div>
+        
+        <!-- Node 5: Selected Output -->
+        <div class="flow-node" id="inf-output">
+          <div class="node-icon output">S</div>
+          <div class="node-label">Selected<br>Reformulation</div>
+        </div>
+      </div>
+      
+      <!-- SVG arrows for inference pipeline -->
+      <svg class="arrow-svg" viewBox="0 0 756 350" preserveAspectRatio="none">
+        <line x1="80" y1="175" x2="155" y2="175" class="solid-arrow" marker-end="url(#arrowhead-inf)"/>
+        <line x1="210" y1="175" x2="280" y2="175" class="solid-arrow" marker-end="url(#arrowhead-inf)"/>
+        <line x1="340" y1="175" x2="410" y2="175" class="solid-arrow" marker-end="url(#arrowhead-inf)"/>
+        <line x1="470" y1="175" x2="540" y2="175" class="solid-arrow" marker-end="url(#arrowhead-inf)"/>
+        <defs>
+          <marker id="arrowhead-inf" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+</div>
+</body>
+</html>

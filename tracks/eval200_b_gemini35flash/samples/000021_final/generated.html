@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Multi-Hop Reasoning in LLMs</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    background-color: #f9f9f9;
+    color: #333;
+  }
+
+  .container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 40px;
+    padding: 30px;
+    background-color: #fff;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  }
+
+  .section-title {
+    font-size: 1.6em;
+    font-weight: bold;
+    color: #2c3e50;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .process-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    padding: 25px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    background-color: #fdfdfd;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    width: 380px;
+    text-align: center;
+  }
+
+  .step-label {
+    font-weight: bold;
+    font-size: 1.1em;
+    color: #34495e;
+    margin-bottom: 8px;
+  }
+
+  .step-content {
+    font-size: 0.95em;
+    line-height: 1.5;
+    color: #555;
+  }
+
+  .metric-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 15px 20px;
+    border: 2px solid #3498db;
+    border-radius: 8px;
+    background-color: #eaf6fd;
+    margin-top: 15px;
+    width: fit-content;
+    box-shadow: 0 2px 6px rgba(52, 152, 219, 0.2);
+  }
+
+  .metric-name {
+    font-weight: bold;
+    color: #2980b9;
+    font-size: 1.05em;
+    margin-bottom: 5px;
+  }
+
+  .metric-formula {
+    font-family: 'Times New Roman', serif;
+    font-size: 1.1em;
+    color: #333;
+  }
+
+  .arrow-container {
+    position: relative;
+    width: 100%;
+    height: 0; /* SVG will define height */
+  }
+
+  .arrow {
+    stroke: #7f8c8d;
+    stroke-width: 2;
+    fill: none;
+    marker-end: url(#arrowhead);
+  }
+
+  .arrow-label {
+    font-size: 0.85em;
+    fill: #555;
+    text-anchor: middle;
+  }
+
+  .flow-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .horizontal-flow {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+  }
+
+  .llm-box {
+    padding: 15px 25px;
+    border: 2px dashed #9b59b6;
+    border-radius: 10px;
+    background-color: #f5eef8;
+    font-weight: bold;
+    color: #8e44ad;
+    font-size: 1.2em;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(155, 89, 182, 0.2);
+  }
+
+  .question-box {
+    padding: 10px 15px;
+    border: 1px solid #f39c12;
+    border-radius: 5px;
+    background-color: #fef5e7;
+    font-size: 0.9em;
+    font-style: italic;
+    color: #e67e22;
+    margin-top: 10px;
+  }
+
+  .example-text {
+    font-style: italic;
+    font-size: 0.85em;
+    color: #666;
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="section-title">Investigating Latent Multi-Hop Reasoning in LLMs</div>
+
+  <div class="llm-box">
+    Large Language Model (LLM)
+  </div>
+
+  <div class="flow-group">
+    <div class="process-step">
+      <div class="step-label">Input: Two-Hop Prompt (τ<sub>2H</sub>)</div>
+      <div class="step-content">
+        e.g., "The mother of the singer of 'Superstition' is"
+        <br>
+        (r<sub>2</sub>(r<sub>1</sub>(e<sub>1</sub>)))
+      </div>
+      <div class="question-box">
+        RQ1: How often does LLM perform the first hop of reasoning?
+      </div>
+    </div>
+
+    <svg class="arrow-container" width="20" height="40">
+      <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#7f8c8d" />
+        </marker>
+      </defs>
+      <line x1="10" y1="0" x2="10" y2="40" class="arrow" />
+      <text x="10" y="20" class="arrow-label" dominant-baseline="middle" text-anchor="middle" transform="translate(0, -10)">Processing</text>
+    </svg>
+
+    <div class="process-step">
+      <div class="step-label">First Hop Reasoning: Recall Bridge Entity (e<sub>2</sub>)</div>
+      <div class="step-content">
+        LLM's internal recall of e<sub>2</sub> (e.g., Stevie Wonder) from descriptive mention (e.g., "the singer of 'Superstition'")
+      </div>
+      <div class="metric-box">
+        <div class="metric-name">ENTREC (Internal Entity Recall Score)</div>
+        <div class="metric-formula">
+          ENTREC<sub>l</sub>(e<sub>2</sub>, τ<sub>2H</sub>) = log softmax(LayerNorm(x<sub>l</sub>)W<sub>U</sub>)<sub>index(e<sub>2</sub><sup>(0)</sup>)</sub>
+        </div>
+      </div>
+      <div class="example-text">
+        Compare ENTREC for τ<sub>2H</sub> vs. τ<sub>2H</sub>' (altered prompt)
+      </div>
+    </div>
+
+    <svg class="arrow-container" width="20" height="40">
+      <line x1="10" y1="0" x2="10" y2="40" class="arrow" />
+      <text x="10" y="20" class="arrow-label" dominant-baseline="middle" text-anchor="middle" transform="translate(0, -10)">Output of First Hop</text>
+    </svg>
+
+    <div class="process-step">
+      <div class="step-label">Second Hop Reasoning: Utilize Bridge Entity Knowledge</div>
+      <div class="step-content">
+        LLM's utilization of e<sub>2</sub>'s attribute (e.g., Stevie Wonder's mother) to answer τ<sub>2H</sub>.
+      </div>
+      <div class="question-box">
+        RQ2: How often does LLM perform the second hop of reasoning?
+      </div>
+      <div class="metric-box">
+        <div class="metric-name">CNSTSCORE (Consistency Score)</div>
+        <div class="metric-formula">
+          CNSTSCORE(τ<sub>2H</sub>, τ<sub>1H</sub>) = -0.5H(p<sub>τ2H</sub>, p<sub>τ1H</sub>) - 0.5H(p<sub>τ1H</sub>, p<sub>τ2H</sub>)
+        </div>
+      </div>
+      <div class="example-text">
+        Examine if increasing ENTREC leads to increasing CNSTSCORE.
+      </div>
+    </div>
+
+    <svg class="arrow-container" width="20" height="40">
+      <line x1="10" y1="0" x2="10" y2="40" class="arrow" />
+      <text x="10" y="20" class="arrow-label" dominant-baseline="middle" text-anchor="middle" transform="translate(0, -10)">Output of Second Hop</text>
+    </svg>
+
+    <div class="process-step">
+      <div class="step-label">Output: Answer (e<sub>3</sub>)</div>
+      <div class="step-content">
+        e.g., "Lula"
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

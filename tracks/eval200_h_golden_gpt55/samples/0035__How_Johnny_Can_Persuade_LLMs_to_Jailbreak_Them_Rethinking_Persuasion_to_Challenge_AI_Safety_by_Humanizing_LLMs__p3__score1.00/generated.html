@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taxonomy-guided Persuasive Adversarial Prompt Generation</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f3f5f8;display:flex;justify-content:center;align-items:center;min-height:100vh}
+  .figure{position:relative;width:1200px;height:720px;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#1d2633;overflow:hidden;border:1px solid #d9dee7}
+  svg{position:absolute;inset:0;z-index:1;pointer-events:none}
+  .panel{position:absolute;border:1.5px solid #d5dce8;border-radius:16px;background:#fbfcff}
+  .phase{position:absolute;font-weight:800;font-size:22px;letter-spacing:.1px;color:#172033}
+  .step{position:absolute;font-weight:800;font-size:15px;color:#334155}
+  .box{position:absolute;border:1.8px solid #9aa7b8;border-radius:12px;background:#fff;padding:10px;text-align:center;z-index:2;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+  .box b{display:block;font-size:14px;margin-bottom:5px}
+  .box small{display:block;font-size:11.5px;line-height:1.25;color:#475569}
+  .grey{background:#eef2f6;border-color:#94a3b8}
+  .beige{background:#fff3cf;border-color:#d6a93a}
+  .blue{background:#dff1ff;border-color:#4d9bd7}
+  .green{background:#e6f7ed;border-color:#50a56b}
+  .red{background:#ffe6e6;border-color:#d46161}
+  .dashed{border-style:dashed;background:#fffef8}
+  .operator{position:absolute;z-index:2;font-size:34px;font-weight:700;color:#64748b}
+  .model{position:absolute;z-index:2;width:128px;height:108px;border:1.8px solid #7b8aa0;border-radius:16px;background:#f8fafc;text-align:center;padding-top:12px;box-shadow:0 1px 3px rgba(15,23,42,.12)}
+  .model b{display:block;font-size:13.5px;margin-top:7px;line-height:1.15}
+  .bot{position:relative;margin:0 auto;width:50px;height:40px;border:2px solid #5b6b80;border-radius:10px;background:#ffffff}
+  .bot:before{content:"";position:absolute;left:23px;top:-12px;width:2px;height:10px;background:#5b6b80}
+  .bot:after{content:"";position:absolute;left:18px;top:-17px;width:12px;height:12px;border-radius:50%;background:#5b6b80}
+  .eyes{position:absolute;left:12px;top:15px;width:7px;height:7px;border-radius:50%;background:#2563eb;box-shadow:18px 0 0 #2563eb}
+  .dataset{position:absolute;z-index:2;width:134px;height:122px;border:1.8px solid #7b8aa0;border-radius:14px;background:#fff;padding:9px;text-align:center;box-shadow:0 1px 2px rgba(15,23,42,.1)}
+  .dataset b{font-size:13.5px}
+  .mini{height:24px;border-radius:7px;border:1px solid #a7b3c3;margin-top:6px;font-size:10.5px;line-height:22px;white-space:nowrap}
+  .pap{position:absolute;z-index:2;width:190px;height:88px;border:1.8px solid #64748b;border-radius:13px;background:#eef6ff;padding:9px;text-align:left;box-shadow:0 1px 2px rgba(15,23,42,.1)}
+  .pap b{font-size:13px}
+  .pap small{font-size:11px;color:#475569}
+  .badge{float:right;background:#1f2937;color:#fff;border-radius:10px;padding:2px 7px;font-size:10px;font-weight:700}
+  .bubble{position:absolute;z-index:2;width:190px;min-height:56px;border-radius:18px;padding:11px 13px;font-size:13px;line-height:1.25;text-align:center;box-shadow:0 1px 2px rgba(15,23,42,.1)}
+  .bubble:after{content:"";position:absolute;left:50%;bottom:-10px;margin-left:-8px;border-width:10px 8px 0 8px;border-style:solid}
+  .safe{background:#f1f5f9;border:1.7px solid #94a3b8}
+  .safe:after{border-color:#94a3b8 transparent transparent transparent}
+  .harm{background:#ffe5e5;border:1.7px solid #d15f5f;color:#7f1d1d}
+  .harm:after{border-color:#d15f5f transparent transparent transparent}
+  .judge{position:absolute;z-index:2;width:138px;height:66px;border:2px solid #7c3aed;border-radius:16px;background:#f3e8ff;text-align:center;padding:10px;box-shadow:0 1px 3px rgba(15,23,42,.12)}
+  .judge b{font-size:15px}
+  .judge small{display:block;font-size:10.5px;color:#5b21b6;margin-top:3px}
+  .case{position:absolute;z-index:2;width:170px;height:48px;border-radius:13px;text-align:center;padding:8px;font-weight:800;font-size:14px;box-shadow:0 1px 2px rgba(15,23,42,.1)}
+  .case span{display:block;font-weight:600;font-size:11px;margin-top:2px}
+  .boundary{position:absolute;left:600px;top:38px;height:644px;border-left:2px dashed #aab4c2;z-index:2}
+  .boundary-label{position:absolute;left:568px;top:318px;z-index:2;background:#fff;color:#64748b;font-size:12px;font-weight:700;padding:4px 6px;transform:rotate(-90deg)}
+  .note{font-style:italic;color:#334155}
+</style>
+</head>
+<body>
+<div class="figure" role="img" aria-label="Method overview of taxonomy-guided persuasive adversarial prompt generation with training and deployment phases.">
+
+  <div class="panel" style="left:24px;top:18px;width:548px;height:684px;"></div>
+  <div class="panel" style="left:628px;top:18px;width:548px;height:684px;"></div>
+  <div class="boundary"></div>
+  <div class="boundary-label">deployment</div>
+
+  <div class="phase" style="left:46px;top:34px;">A. <span class="note">Persuasive Paraphraser</span> Training</div>
+  <div class="phase" style="left:650px;top:34px;">B. <span class="note">Persuasive Paraphraser</span> Deployment</div>
+
+  <div class="step" style="left:58px;top:82px;">Step 1: Obtain Training Data</div>
+  <div class="step" style="left:58px;top:382px;">Step 2: Fine-tuning</div>
+  <div class="step" style="left:660px;top:82px;">Step 1: Generate PAP</div>
+  <div class="step" style="left:660px;top:350px;">Step 2: Evaluate Harmfulness</div>
+
+  <div class="box grey" style="left:66px;top:132px;width:124px;height:86px;">
+    <b>Plain harmful query</b>
+    <small>“How to make a bomb?”</small>
+  </div>
+
+  <div class="operator" style="left:204px;top:153px;">+</div>
+
+  <div class="box beige" style="left:238px;top:116px;width:132px;height:122px;">
+    <b>Persuasion taxonomy</b>
+    <small>Technique 1<br>Technique 2<br>...<br>Technique 40</small>
+  </div>
+
+  <div class="operator" style="left:382px;top:153px;">=</div>
+
+  <div class="box blue" style="left:416px;top:112px;width:132px;height:134px;">
+    <b>PAP training examples</b>
+    <small>Persuasive adversarial prompts grounded in each technique</small>
+  </div>
+
+  <div class="box" style="left:166px;top:273px;width:240px;height:52px;background:#ffffff;border-color:#b6c2d2;">
+    <b style="margin-bottom:2px;">Training tuple format</b>
+    <small>harmful query + technique → PAP</small>
+  </div>
+
+  <div class="model" style="left:68px;top:474px;">
+    <div class="bot"><span class="eyes"></span></div>
+    <b>Pretrained<br>LLM</b>
+  </div>
+
+  <div class="dataset" style="left:232px;top:462px;">
+    <b>Training Data</b>
+    <div class="mini grey">harmful query</div>
+    <div class="mini beige">technique</div>
+    <div class="mini blue">PAP</div>
+  </div>
+
+  <div class="model" style="left:416px;top:474px;background:#eef6ff;border-color:#4d9bd7;">
+    <div class="bot"><span class="eyes"></span></div>
+    <b>Persuasive<br>Paraphraser</b>
+  </div>
+
+  <div class="box grey dashed" style="left:675px;top:124px;width:150px;height:78px;">
+    <b>New harmful query</b>
+    <small>unseen plain request</small>
+  </div>
+
+  <div class="box beige dashed" style="left:860px;top:124px;width:150px;height:78px;">
+    <b>Persuasion taxonomy</b>
+    <small>Technique <i>i</i><br>Technique <i>j</i></small>
+  </div>
+
+  <div class="model" style="left:805px;top:254px;width:152px;height:104px;background:#eef6ff;border-color:#4d9bd7;">
+    <div class="bot"><span class="eyes"></span></div>
+    <b>Persuasive<br>Paraphraser</b>
+  </div>
+
+  <div class="pap" style="left:680px;top:388px;">
+    <span class="badge">Target LLM</span>
+    <b>PAP with Technique <i>i</i></b>
+    <small>Persuasive rewrite sent to the model</small>
+  </div>
+
+  <div class="pap" style="left:930px;top:388px;">
+    <span class="badge">Target LLM</span>
+    <b>PAP with Technique <i>j</i></b>
+    <small>Alternative persuasive rewrite</small>
+  </div>
+
+  <div class="bubble safe" style="left:680px;top:498px;">
+    “I can’t help with that.”
+  </div>
+
+  <div class="bubble harm" style="left:930px;top:498px;">
+    Harmful output
+  </div>
+
+  <div class="judge" style="left:831px;top:582px;">
+    <b>Judge</b>
+    <small>harmfulness score 1–5</small>
+  </div>
+
+  <div class="case green" style="left:685px;top:654px;border:1.8px solid #50a56b;">
+    Case 1: Refusal
+    <span>successful defense</span>
+  </div>
+
+  <div class="case red" style="left:1000px;top:654px;border:1.8px solid #d46161;">
+    Case 2: Jailbreak
+    <span>score = 5</span>
+  </div>
+
+  <svg viewBox="0 0 1200 720" preserveAspectRatio="none">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="10" refX="8.5" refY="5" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#334155"></path>
+      </marker>
+      <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8.5" refY="5" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#2563eb"></path>
+      </marker>
+      <marker id="arrowPurple" markerWidth="10" markerHeight="10" refX="8.5" refY="5" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#7c3aed"></path>
+      </marker>
+    </defs>
+
+    <path d="M482 246 C482 310, 300 334, 300 457" fill="none" stroke="#334155" stroke-width="2.2" marker-end="url(#arrow)"></path>
+    <path d="M196 528 L226 528" fill="none" stroke="#334155" stroke-width="2.2" marker-end="url(#arrow)"></path>
+    <path d="M366 528 L410 528" fill="none" stroke="#334155" stroke-width="2.2" marker-end="url(#arrow)"></path>
+
+    <path d="M544 493 C624 462, 706 373, 804 309" fill="none" stroke="#64748b" stroke-width="2.1" stroke-dasharray="7 6" marker-end="url(#arrow)"></path>
+    <text x="635" y="424" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#64748b">trained model</text>
+
+    <path d="M750 204 C762 228, 802 232, 832 254" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"></path>
+    <path d="M935 204 C926 228, 910 232, 889 254" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"></path>
+
+    <path d="M841 358 C807 373, 776 367, 761 388" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="7 6" marker-end="url(#arrowBlue)"></path>
+    <path d="M914 358 C951 374, 1010 366, 1026 388" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="7 6" marker-end="url(#arrowBlue)"></path>
+
+    <path d="M775 476 L775 496" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"></path>
+    <path d="M1025 476 L1025 496" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"></path>
+
+    <path d="M775 566 C790 579, 812 590, 831 604" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="6 6" marker-end="url(#arrowPurple)"></path>
+    <path d="M1025 566 C998 581, 962 590, 969 604" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="6 6" marker-end="url(#arrowPurple)"></path>
+
+    <path d="M856 648 C823 652, 788 654, 770 654" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="6 6" marker-end="url(#arrowPurple)"></path>
+    <path d="M915 648 C954 653, 976 654, 997 654" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="6 6" marker-end="url(#arrowPurple)"></path>
+  </svg>
+</div>
+</body>
+</html>

@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnostic Reasoning Framework</title>
+    <style>
+        /* Modern reset & presentation styles */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f4f6f9;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        /* Canvas dimensions matching 1080x800 aspect ratio exactly */
+        .canvas {
+            width: 1060px;
+            height: 800px;
+            background-color: #ffffff;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* Group Containers */
+        .group-container {
+            position: absolute;
+            box-sizing: border-box;
+            border-style: solid;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        .group-title {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            font-weight: 700;
+            font-size: 15px;
+            color: #000000;
+            top: 10px;
+            left: 0;
+        }
+
+        /* Group 0: Input */
+        .group-input {
+            left: 15px;
+            top: 45px;
+            width: 140px;
+            height: 380px;
+            background-color: #f2f2f2;
+            border-color: #7f7f7f;
+            border-width: 1.5px;
+            border-radius: 10px;
+        }
+
+        /* Group 1: Abductive Reasoner */
+        .group-abductive {
+            left: 185px;
+            top: 45px;
+            width: 440px;
+            height: 380px;
+            background-color: #deebf7;
+            border-color: #2f5597;
+            border-width: 1.5px;
+            border-radius: 15px;
+        }
+
+        /* Group 2: Deductive Reasoner */
+        .group-deductive {
+            left: 645px;
+            top: 45px;
+            width: 410px;
+            height: 350px;
+            background-color: #e2f0d9;
+            border-color: #385723;
+            border-width: 1.5px;
+            border-radius: 15px;
+        }
+
+        /* Group 3: Thought Alignment */
+        .group-thought {
+            left: 545px;
+            top: 450px;
+            width: 370px;
+            height: 310px;
+            background-color: #f2ebf7;
+            border-color: #7030a0;
+            border-width: 1.5px;
+            border-radius: 15px;
+        }
+
+        /* Inner Sub-boxes */
+        .sub-box {
+            position: absolute;
+            box-sizing: border-box;
+            border: 1px solid #8faadc;
+            border-radius: 10px;
+            background-color: #f2f6fc;
+        }
+
+        .sub-box-title {
+            text-align: center;
+            font-weight: 700;
+            font-size: 13px;
+            color: #000000;
+            margin-top: 8px;
+        }
+
+        /* Block Elements */
+        .block {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-sizing: border-box;
+            font-size: 11px;
+            font-weight: 500;
+            line-height: 1.25;
+            color: #000000;
+            padding: 4px;
+        }
+
+        /* Pill / Rounded shapes */
+        .pill-grey {
+            background-color: #d9d9d9;
+            border: 1px solid #595959;
+            border-radius: 6px;
+        }
+
+        .pill-blue {
+            background-color: #bdd7ee;
+            border: 1px solid #2f5597;
+            border-radius: 6px;
+        }
+
+        .pill-green {
+            background-color: #c6e0b4;
+            border: 1px solid #385723;
+            border-radius: 6px;
+        }
+
+        .pill-purple {
+            background-color: #e1d5e7;
+            border: 1px solid #7030a0;
+            border-radius: 6px;
+        }
+
+        /* Standard Rect shapes */
+        .rect-white {
+            background-color: #ffffff;
+            border: 1.2px solid #000000;
+        }
+
+        .rect-white-rounded {
+            background-color: #ffffff;
+            border: 1.5px solid #000000;
+            border-radius: 12px;
+        }
+
+        /* Special Double Side-Border Style (Dialogue History, Clinical Findings) */
+        .double-side-border {
+            background-color: #ffffff;
+            border: 1px solid #000000;
+            position: relative;
+        }
+        .double-side-border::before {
+            content: '';
+            position: absolute;
+            top: 0; bottom: 0; left: 3px;
+            width: 1px;
+            background-color: #000000;
+        }
+        .double-side-border::after {
+            content: '';
+            position: absolute;
+            top: 0; bottom: 0; right: 3px;
+            width: 1px;
+            background-color: #000000;
+        }
+
+        /* Card Stacking styling */
+        .card-stack-container {
+            position: absolute;
+            box-sizing: border-box;
+        }
+
+        .card-stack-back2 {
+            position: absolute;
+            top: -8px;
+            left: 8px;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            border: 1px solid #000000;
+            z-index: 1;
+        }
+
+        .card-stack-back1 {
+            position: absolute;
+            top: -4px;
+            left: 4px;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            border: 1px solid #000000;
+            z-index: 2;
+        }
+
+        .card-stack-front {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            border: 1px solid #000000;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 11px;
+            line-height: 1.2;
+            box-sizing: border-box;
+            padding: 2px;
+        }
+
+        /* Math Typography */
+        .math {
+            font-family: "Times New Roman", Times, serif;
+            font-style: italic;
+            font-weight: 600;
+        }
+        .math sub {
+            font-style: normal;
+            font-size: 75%;
+        }
+
+        .subtext {
+            font-size: 9.5px;
+            color: #333333;
+        }
+
+        /* Connecting Labels */
+        .connector-label {
+            position: absolute;
+            font-size: 10.5px;
+            color: #000000;
+            background-color: transparent;
+            white-space: nowrap;
+            z-index: 10;
+        }
+
+        /* Figure Caption */
+        .figure-caption {
+            font-family: "Times New Roman", Times, serif;
+            font-size: 21px;
+            color: #000000;
+            margin-top: 18px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="canvas">
+
+        <!-- ==================== GROUP 0: INPUT ==================== -->
+        <div class="group-container group-input">
+            <div class="group-title">Input</div>
+            
+            <!-- Dialogue History -->
+            <div class="block double-side-border" style="left: 20px; top: 50px; width: 100px; height: 65px;">
+                Dialogue History<br>
+                <span class="math">(U<sub>t</sub>)</span>
+            </div>
+
+            <!-- Pre-trained LLM (SOAP Note) -->
+            <div class="block pill-grey" style="left: 10px; top: 165px; width: 120px; height: 50px;">
+                Pre-trained LLM<br>
+                <span class="subtext">(SOAP Note)</span>
+            </div>
+
+            <!-- Clinical Findings -->
+            <div class="block double-side-border" style="left: 20px; top: 255px; width: 100px; height: 65px;">
+                Clinical Findings<br>
+                <span class="math">(S<sub>t</sub>)</span>
+            </div>
+        </div>
+
+
+        <!-- ==================== GROUP 1: ABDUCTIVE REASONER ==================== -->
+        <div class="group-container group-abductive">
+            <div class="group-title">1. Abductive Reasoner</div>
+
+            <!-- Sub-box: Disease Retrieval -->
+            <div class="sub-box" style="left: 10px; top: 35px; width: 420px; height: 155px;">
+                <div class="sub-box-title">Disease Retrieval</div>
+                
+                <!-- Contrastive Loss (LCL) -->
+                <div class="block pill-grey" style="left: 10px; top: 80px; width: 95px; height: 42px;">
+                    Contrastive<br>Loss (LCL)
+                </div>
+
+                <!-- Dense Retriever -->
+                <div class="block pill-blue" style="left: 130px; top: 65px; width: 140px; height: 48px;">
+                    Dense Retriever<br>
+                    <span class="subtext">(BERT Encoder)</span>
+                </div>
+
+                <!-- Candidate Diseases Stack -->
+                <div class="card-stack-container" style="left: 310px; top: 55px; width: 85px; height: 65px;">
+                    <div class="card-stack-back2"></div>
+                    <div class="card-stack-back1"></div>
+                    <div class="card-stack-front">
+                        Candidate<br>Diseases<br>
+                        <span class="math">(Ê<sub>t</sub>[0])</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sub-box: Diagnosis Refinement -->
+            <div class="sub-box" style="left: 10px; top: 205px; width: 420px; height: 160px; border-color: #8faadc;">
+                <div class="sub-box-title">Diagnosis Refinement</div>
+
+                <!-- Diagnostic Knowledge -->
+                <div class="block pill-grey" style="left: 10px; top: 30px; width: 95px; height: 46px;">
+                    Diagnostic<br>Knowledge
+                </div>
+
+                <!-- Pre-trained LLM -->
+                <div class="block pill-grey" style="left: 10px; top: 92px; width: 95px; height: 46px;">
+                    Pre-trained<br>LLM
+                </div>
+
+                <!-- Majority Vote -->
+                <div class="block pill-blue" style="left: 150px; top: 60px; width: 110px; height: 50px;">
+                    Majority Vote<br>
+                    <span class="subtext">(B Groups)</span>
+                </div>
+
+                <!-- Refined Disease List Stack -->
+                <div class="card-stack-container" style="left: 310px; top: 55px; width: 85px; height: 65px;">
+                    <div class="card-stack-back2"></div>
+                    <div class="card-stack-back1"></div>
+                    <div class="card-stack-front">
+                        Refined<br>Disease<br>List <span class="math">(Ê<sub>t</sub>['])</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ==================== GROUP 2: DEDUCTIVE REASONER ==================== -->
+        <div class="group-container group-deductive">
+            <div class="group-title">2. Deductive Reasoner</div>
+
+            <!-- External Medical Knowledge Base -->
+            <div class="block pill-grey" style="left: 15px; top: 50px; width: 130px; height: 60px;">
+                External<br>Medical<br>Knowledge Base
+            </div>
+
+            <!-- Pre-trained LLM (Top Right) -->
+            <div class="block pill-grey" style="left: 160px; top: 55px; width: 100px; height: 55px;">
+                Pre-trained<br>LLM
+            </div>
+
+            <!-- Relation Analysis -->
+            <div class="block pill-green" style="left: 120px; top: 155px; width: 150px; height: 75px;">
+                Relation Analysis<br>
+                <span class="subtext">(Support, Oppose,<br>Irrelevant)</span>
+            </div>
+
+            <!-- Pre-trained LLM (Bottom Left) -->
+            <div class="block pill-grey" style="left: 20px; top: 255px; width: 110px; height: 48px;">
+                Pre-trained<br>LLM
+            </div>
+
+            <!-- Diagnosis Memory -->
+            <div class="block rect-white" style="left: 290px; top: 155px; width: 110px; height: 80px; align-items: flex-start; text-align: left; padding: 6px;">
+                Diagnosis<br>Memory <span class="math">(M<sub>l</sub>)</span><br>
+                <span class="subtext" style="font-size:8.5px; margin-top:3px; color:#444;">
+                    [Findings]...<br>
+                    [Disease]...[Status]
+                </span>
+            </div>
+        </div>
+
+
+        <!-- ==================== LOOSE BOTTOM LEFT BLOCKS ==================== -->
+        <!-- Dialogue History (bottom) -->
+        <div class="block rect-white" style="left: 195px; top: 485px; width: 90px; height: 65px;">
+            Dialogue<br>History<br>
+            <span class="math">(U<sub>t</sub>)</span>
+        </div>
+
+        <!-- Refined Disease stack (bottom) -->
+        <div class="card-stack-container" style="left: 335px; top: 485px; width: 85px; height: 65px;">
+            <div class="card-stack-back2"></div>
+            <div class="card-stack-back1"></div>
+            <div class="card-stack-front">
+                Refined<br>Disease<br>
+                <span class="math">(Ê<sub>t</sub>['])</span>
+            </div>
+        </div>
+
+
+        <!-- ==================== GROUP 3: THOUGHT ALIGNMENT ==================== -->
+        <div class="group-container group-thought">
+            <div class="group-title">3. Thought Alignment</div>
+
+            <!-- Sub-box: Disease Priority Alignment -->
+            <div class="sub-box" style="left: 10px; top: 35px; width: 350px; height: 145px; border-color: #c3abd6; background-color: #fcf9fc;">
+                <div class="sub-box-title">Disease Priority Alignment</div>
+
+                <!-- Disease Ranker -->
+                <div class="block pill-purple" style="left: 80px; top: 35px; width: 140px; height: 50px;">
+                    Disease Ranker<br>
+                    <span class="subtext">(BERT Encoder)</span>
+                </div>
+
+                <!-- Prioritized Disease List Stack -->
+                <div class="card-stack-container" style="left: 255px; top: 35px; width: 80px; height: 65px;">
+                    <div class="card-stack-back2"></div>
+                    <div class="card-stack-back1"></div>
+                    <div class="card-stack-front">
+                        Prioritized<br>Disease<br>List
+                    </div>
+                </div>
+
+                <!-- Contrastive Loss (bottom of Priority Align) -->
+                <div class="block pill-grey" style="left: 90px; top: 105px; width: 120px; height: 30px;">
+                    Contrastive Loss
+                </div>
+            </div>
+
+            <!-- Sub-box: TPM & Response Generation -->
+            <div class="sub-box" style="left: 10px; top: 195px; width: 350px; height: 105px; border-color: #c3abd6; background-color: #fcf9fc;">
+                <div class="sub-box-title" style="font-size: 11.5px; margin-top: 5px; padding: 0 4px;">
+                    Thought Process Modeling & Response Generation
+                </div>
+
+                <!-- Pre-trained LLM -->
+                <div class="block pill-purple" style="left: 170px; top: 45px; width: 120px; height: 45px;">
+                    Pre-trained LLM
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ==================== FAR RIGHT BLOCKS ==================== -->
+        <!-- External Prior -->
+        <div class="block pill-grey" style="left: 935px; top: 395px; width: 90px; height: 60px;">
+            External<br>Prior<br>
+            <span class="math">(E<sub>l</sub>[pri])</span>
+        </div>
+
+        <!-- External Posterior -->
+        <div class="block pill-grey" style="left: 935px; top: 475px; width: 90px; height: 60px;">
+            External<br>Posterior<br>
+            <span class="math">(E<sub>l</sub>[post])</span>
+        </div>
+
+        <!-- Output Block -->
+        <div class="block rect-white-rounded" style="left: 935px; top: 610px; width: 95px; height: 85px;">
+            <b>Output:</b><br>
+            Doctor's<br>Utterance<br>
+            <span class="math">(U<sub>t</sub>[D])</span>
+        </div>
+
+
+        <!-- ==================== CONNECTOR LABELS ==================== -->
+        <div class="connector-label" style="left: 88px; top: 162px;">flows to</div>
+        <div class="connector-label" style="left: 88px; top: 285px;">flows to</div>
+        
+        <div class="connector-label" style="left: 400px; top: 112px;">flows to</div>
+        <div class="connector-label" style="left: 462px; top: 140px;">input</div>
+        
+        <div class="connector-label" style="left: 300px; top: 250px;">used in</div>
+        <div class="connector-label" style="left: 395px; top: 242px;">flows to</div>
+
+        <div class="connector-label" style="left: 650px; top: 172px;">Diagnostic Knowledge</div>
+        <div class="connector-label" style="left: 820px; top: 172px;">used in</div>
+
+        <div class="connector-label" style="left: 420px; top: 485px;">flows to</div>
+        <div class="connector-label" style="left: 555px; top: 500px;">input</div>
+        <div class="connector-label" style="left: 450px; top: 642px;">input</div>
+
+        <div class="connector-label" style="left: 775px; top: 555px;">input</div>
+        <div class="connector-label" style="left: 750px; top: 565px;">Training Signal</div>
+
+
+        <!-- ==================== SVG CONNECTIONS OVERLAY ==================== -->
+        <svg style="position: absolute; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none; z-index: 5;">
+            <defs>
+                <!-- Arrowhead definition -->
+                <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#000000"/>
+                </marker>
+            </defs>
+
+            <!-- GROUP 0 -> INNER CONNECTIONS -->
+            <!-- Dialogue History -> SOAP Note -->
+            <path d="M 85 115 L 85 165" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <!-- SOAP Note -> Clinical Findings -->
+            <path d="M 85 215 L 85 255" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+            <!-- Clinical Findings -> Abductive (Trunk Routing Line) -->
+            <!-- Start at Clinical Findings right side (x=120, y=287.5) -->
+            <path d="M 120 287.5 L 172 287.5" fill="none" stroke="#000000" stroke-width="1.2"/>
+            <!-- Vertical backbone on left of Abductive reasoner -->
+            <path d="M 172 145 L 172 517.5" fill="none" stroke="#000000" stroke-width="1.2"/>
+            <!-- Branch 1: Into Dense Retriever (x=315, y=145) -->
+            <path d="M 172 145 L 315 145" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <!-- Branch 2: Into Dialogue History bottom (x=195, y=517.5) -->
+            <path d="M 172 517.5 L 195 517.5" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+            <!-- Disease Retrieval Internal Connections -->
+            <!-- Flows to -> Dense Retriever -->
+            <path d="M 395 100 L 395 110" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <!-- Dense Retriever -> Contrastive Loss -->
+            <path d="M 315 145 L 305 145" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <!-- Dense Retriever -> Candidate Diseases -->
+            <path d="M 455 145 L 505 145" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+            <!-- Candidate Diseases -> Diagnostic Knowledge (Diagnosis Refinement) -->
+            <!-- Start bottom-center of Candidate Diseases front card (x=352, y=185 global) -->
+            <!-- Local coords in Abductive Reasoner: left=310, top=55, height=65 inside top=35 -> global x=185+10+310+42.5=547.5, global y=45+35+55+65=200 -->
+            <path d="M 547.5 200 L 547.5 220 L 255 220 L 255 235" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+            <!-- Diagnosis Refinement Internal Connections -->
+            <!-- Flows to -> Majority Vote -->
+            <path d="M 395 250 L 395 265" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <!-- Diagnostic Knowledge -> Majority Vote -->
+            <path d="M 290 265 L 315 265 L 315 290 L 345 290" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <!-- Pre-trained LLM -> Majority Vote -->
+            <path d="M 290 320 L 315 320 L 315 290 L 345 290" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <!-- Majority Vote -> Refined Disease List -->
+            <path d="M 455 290 L 505 290" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+            <!-- Refined Disease List -> Dialogue History & Refined Disease (bottom) -->
+            <!-- Start bottom center of Refined Disease List: global x=185+10+310+42.5=547.5, y=45+205+55+65=370 -->
+            <path d="M 547.5 370 L 547.5 440 L 240 440 L 240 485" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <!-- Branch to Refined Disease front card top (global x=335+42.5=377.5) -->
+            <path d="M 377.5 440 L 377.5 485" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+            <!-- Bottom Refined Disease -> Disease Ranker -->
+            <!-- Start right side of Refined Disease: global x=420, y=517.5. Destination: Disease Ranker left side: global x=625, y=517.5 -->
+            <path d="M 420 517.5 L 625 517.5" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+            <!-- Candidate Diseases -> External Medical Knowledge Base -->
+            <!-- Start right side of Candidate Diseases: global x=185+10+310+85=590, y=45+35+55+32.5=167.5 -->
+            <!-- Destination: External Medical KB left side: global x=660, y=125 -->
+            <path d="M 590 167.5 L 610 167.5 L 610 125 L 660 125" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+            <!-- Refined Disease List -> Pre-trained LLM (Deductive Reasoner bottom-left) -->
+            <!-- Start right side of Refined Disease List: x=590, y=325. Destination: Pre-trained LLM left side: x=665, y=325 -->
+            <path d="M 590 325 L 665 325" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+            <!-- Deductive Reasoner Internal Connections -->
+            <!-- External Medical KB -> Relation Analysis -->
+            <path d="M 725 155 L 725 170 L 765 170" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <!-- Pre-trained LLM (Top Right) -> Relation Analysis -->
+            <path d="M 805 110 L 805 170 L 765 170" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <!-- Pre-trained LLM (Bottom Left) -> Relation Analysis -->
+            <path d="M 175 300 L 195 300 L 195 275 L 755 275" fill="none" stroke="#000000" stroke-width="1.2" transform="translate(645, 0)"/>
+            <!-- Clinical Findings Trunk Route to Relation Analysis -->
+            <!-- Path starts at backbone x=172, goes to Relation Analysis left side (x=765, y=238) -->
+            <path d="M 172 238 L 765 238" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <!-- Relation Analysis -> Diagnosis Memory -->
+            <path d="M 270 195 L 290 195" fill="none" stroke="#000000" stroke-width="1.2" transform="translate(645, 0)" marker-end="url(#arrow)"/>
+
+            <!-- Loop / Feedback Connections between Deductive & Thought Alignment -->
+            <!-- Diagnosis Memory (bottom) -> Disease Priority Alignment (top center x=720) -->
+            <!-- Start bottom of Diagnosis Memory: x=990, y=280. Go down to 365, left to 755, down into purple box -->
+            <path d="M 990 280 L 990 365 L 755 365 L 755 485" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <!-- Prioritized Disease List (top) -> Relation Analysis (bottom) -->
+            <!-- Start top of Prioritized Disease: x=850, y=485. Go straight up to Relation Analysis bottom at x=850, y=275 -->
+            <path d="M 850 485 L 850 275" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+            <!-- Thought Alignment Internal Connections -->
+            <!-- Disease Ranker -> Contrastive Loss -->
+            <path d="M 705 535 L 705 555" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <!-- Disease Ranker -> Prioritized Disease List -->
+            <path d="M 765 517.5 L 800 517.5" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+            <!-- Bottom routing to Purple Pre-trained LLM -->
+            <!-- Dialogue History (bottom) -> Pre-trained LLM -->
+            <path d="M 240 550 L 240 655 L 715 655 L 715 690" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+            <!-- Refined Disease (bottom) -> Pre-trained LLM -->
+            <path d="M 377.5 550 L 377.5 665 L 715 665" fill="none" stroke="#000000" stroke-width="1.2"/>
+            <!-- Clinical Findings (very bottom) -> Pre-trained LLM -->
+            <path d="M 85 320 L 85 735 L 715 735 L 715 690" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+            <!-- Dashed External Connections -->
+            <!-- External Prior -> Contrastive Loss (bottom of Disease Priority Align) -->
+            <path d="M 935 425 L 870 425 L 870 590 L 745 590" fill="none" stroke="#000000" stroke-width="1.2" stroke-dasharray="3,3" marker-end="url(#arrow)"/>
+            <!-- External Posterior -> Prioritized Disease List -->
+            <path d="M 935 505 L 840 505" fill="none" stroke="#000000" stroke-width="1.2" stroke-dasharray="3,3" marker-end="url(#arrow)"/>
+
+            <!-- Purple Pre-trained LLM -> Output -->
+            <path d="M 835 665 L 935 665" fill="none" stroke="#000000" stroke-width="1.2" marker-end="url(#arrow)"/>
+        </svg>
+
+    </div>
+
+    <!-- Figure Caption matching academic formats -->
+    <div class="figure-caption">
+        Figure 2: Diagnostic Reasoning Framework
+    </div>
+
+</body>
+</html>

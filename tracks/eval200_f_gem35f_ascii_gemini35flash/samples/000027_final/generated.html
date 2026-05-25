@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FaST: Feature-aware Sampling and Tuning</title>
+  <style>
+    /* --- Base Styles & Container --- */
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: #f3f4f6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .figure-wrapper {
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      width: 1080px;
+      height: 610px;
+      position: relative;
+      box-sizing: border-box;
+      border: 1px solid #e5e7eb;
+      overflow: hidden;
+    }
+
+    /* --- Header --- */
+    .figure-header {
+      margin-bottom: 15px;
+    }
+    .figure-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1e293b;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .figure-title .badge {
+      background: #3b82f6;
+      color: white;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .figure-subtitle {
+      font-size: 12px;
+      color: #64748b;
+      margin: 2px 0 0 0;
+    }
+
+    /* --- Phase Panels --- */
+    .panel {
+      position: absolute;
+      border-radius: 12px;
+      box-sizing: border-box;
+      padding: 12px;
+    }
+
+    /* User-Agnostic Phase (Left) */
+    .panel-agnostic {
+      left: 20px;
+      top: 75px;
+      width: 470px;
+      height: 475px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* User-Specific Phase (Right - Red Dashed Box) */
+    .panel-specific {
+      left: 505px;
+      top: 75px;
+      width: 555px;
+      height: 475px;
+      background: #fffafb;
+      border: 2px dashed #fca5a5;
+    }
+
+    .panel-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .panel-agnostic .panel-label {
+      color: #475569;
+      background: #e2e8f0;
+    }
+    .panel-specific .panel-label {
+      color: #dc2626;
+      background: #ffe4e6;
+    }
+
+    /* --- Step Headers --- */
+    .step-header {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e293b;
+      position: absolute;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .step-badge {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: bold;
+    }
+
+    /* --- Cards / Nodes --- */
+    .card {
+      position: absolute;
+      background: #ffffff;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+      padding: 10px 12px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 2px;
+    }
+    .card-desc {
+      font-size: 10px;
+      color: #64748b;
+      line-height: 1.2;
+    }
+
+    /* Color Coding for Cards */
+    .card-blue { border-left: 4px solid #3b82f6; }
+    .card-cyan { border-left: 4px solid #06b6d4; }
+    .card-rose { border-left: 4px solid #f43f5e; }
+    .card-orange { border-left: 4px solid #f97316; }
+
+    /* --- Specific Card Positions --- */
+    /* Step A */
+    #card-questionnaire { left: 35px; top: 135px; width: 200px; height: 65px; }
+    #card-discovery-llm { left: 35px; top: 245px; width: 200px; height: 65px; }
+    #card-features { left: 35px; top: 355px; width: 200px; height: 65px; }
+
+    /* Step B */
+    #card-scoring-llm { left: 255px; top: 245px; width: 200px; height: 65px; }
+    #card-scores { left: 255px; top: 355px; width: 200px; height: 65px; }
+
+    /* Step C */
+    #card-preferences { left: 520px; top: 135px; width: 210px; height: 65px; }
+    #card-weight-learning { left: 520px; top: 245px; width: 210px; height: 65px; }
+    #card-farm { left: 520px; top: 355px; width: 210px; height: 85px; }
+
+    /* Formula styling inside FaRM */
+    .formula {
+      font-family: "Cambria", "Times New Roman", serif;
+      font-style: italic;
+      background: #fff1f2;
+      padding: 3px 6px;
+      border-radius: 4px;
+      margin-top: 4px;
+      color: #9f1239;
+      font-size: 11px;
+      text-align: center;
+      border: 1px solid #ffe4e6;
+    }
+
+    /* --- Step D: Sampling & Tuning Loop Container --- */
+    .loop-container {
+      position: absolute;
+      left: 750px;
+      top: 135px;
+      width: 290px;
+      height: 305px;
+      border: 1px solid #fed7aa;
+      background: #fffdfa;
+      border-radius: 10px;
+      box-sizing: border-box;
+      padding: 10px;
+    }
+    .loop-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #c2410c;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    /* Loop Nodes */
+    .loop-node {
+      position: absolute;
+      background: #ffffff;
+      border: 1.5px solid #f97316;
+      border-radius: 6px;
+      padding: 6px 10px;
+      box-sizing: border-box;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(249, 115, 22, 0.08);
+    }
+    .loop-node-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #7c2d12;
+    }
+    .loop-node-desc {
+      font-size: 9px;
+      color: #9a3412;
+    }
+
+    #node-llm { left: 90px; top: 35px; width: 110px; height: 45px; }
+    #node-candidates { left: 165px; top: 155px; width: 110px; height: 45px; }
+    #node-ranked { left: 15px; top: 155px; width: 110px; height: 45px; }
+
+    /* --- SVG Overlay for Connections --- */
+    .svg-overlay {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* --- Caption --- */
+    .figure-caption {
+      position: absolute;
+      bottom: 15px;
+      left: 24px;
+      right: 24px;
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.4;
+      border-top: 1px solid #f1f5f9;
+      padding-top: 8px;
+    }
+    .figure-caption strong {
+      color: #334155;
+    }
+  </style>
+</head>
+<body>
+
+<div class="figure-wrapper">
+  <!-- Header -->
+  <div class="figure-header">
+    <h1 class="figure-title">
+      FaST: Feature-aware Sampling and Tuning
+      <span class="badge">Framework Overview</span>
+    </h1>
+    <p class="figure-subtitle">Two-stage alignment: learning a Feature-aware Reward Model (FaRM) and iterative generation model fine-tuning.</p>
+  </div>
+
+  <!-- ================= USER-AGNOSTIC PHASE ================= -->
+  <div class="panel panel-agnostic">
+    <span class="panel-label">User-Agnostic Phase</span>
+    
+    <!-- Step (a) Header -->
+    <div class="step-header" style="left: 15px; top: 35px;">
+      <div class="step-badge" style="background: #3b82f6;">a</div>
+      <span>Feature Discovery</span>
+    </div>
+
+    <!-- Step (b) Header -->
+    <div class="step-header" style="left: 235px; top: 35px;">
+      <div class="step-badge" style="background: #06b6d4;">b</div>
+      <span>Feature-wise Scoring</span>
+    </div>
+  </div>
+
+  <!-- Step (a) Cards -->
+  <div class="card card-blue" id="card-questionnaire">
+    <span class="card-title">Questionnaire Data</span>
+    <span class="card-desc">Contexts &amp; candidate responses (user-agnostic).</span>
+  </div>
+  <div class="card card-blue" id="card-discovery-llm">
+    <span class="card-title">Prompted LLM (GPT-4o)</span>
+    <span class="card-desc">Discovers global features characterizing responses.</span>
+  </div>
+  <div class="card card-blue" id="card-features">
+    <span class="card-title">F Global Features</span>
+    <span class="card-desc">Interpretable dimensions (e.g., humor, formality).</span>
+  </div>
+
+  <!-- Step (b) Cards -->
+  <div class="card card-cyan" id="card-scoring-llm">
+    <span class="card-title">Feature Functions φ<sub>f</sub></span>
+    <span class="card-desc">Small LLMs scoring single features in one forward pass.</span>
+  </div>
+  <div class="card card-cyan" id="card-scores">
+    <span class="card-title">Feature Scores</span>
+    <span class="card-desc">Probability-weighted average scores for uncertainty.</span>
+  </div>
+
+
+  <!-- ================= USER-SPECIFIC PHASE ================= -->
+  <div class="panel panel-specific">
+    <span class="panel-label">User-Specific Steps (Highlighted)</span>
+
+    <!-- Step (c) Header -->
+    <div class="step-header" style="left: 15px; top: 35px;">
+      <div class="step-badge" style="background: #f43f5e;">c</div>
+      <span>Feature Weight Learning</span>
+    </div>
+
+    <!-- Step (d) Header -->
+    <div class="step-header" style="left: 245px; top: 35px;">
+      <div class="step-badge" style="background: #f97316;">d</div>
+      <span>Sampling &amp; Tuning Loop</span>
+    </div>
+  </div>
+
+  <!-- Step (c) Cards -->
+  <div class="card card-rose" id="card-preferences">
+    <span class="card-title">User Preferences</span>
+    <span class="card-desc">Expressed choices on the questionnaire.</span>
+  </div>
+  <div class="card card-rose" id="card-weight-learning">
+    <span class="card-title">Weight Learning</span>
+    <span class="card-desc">Convex optimization via MLE gradient descent.</span>
+  </div>
+  <div class="card card-rose" id="card-farm">
+    <span class="card-title">FaRM (Reward Model)</span>
+    <span class="card-desc">Weighted average of feature functions:</span>
+    <div class="formula">R(q,r) = &sum; &lambda;<sub>f</sub> &phi;<sub>f</sub>(q,r)</div>
+  </div>
+
+  <!-- Step (d) Loop Container -->
+  <div class="loop-container">
+    <div class="loop-title">Iterative Optimization</div>
+    
+    <!-- Loop Nodes -->
+    <div class="loop-node" id="node-llm">
+      <span class="loop-node-title">Generator LLM</span>
+      <span class="loop-node-desc">Current Policy &pi;<sub>&theta;</sub></span>
+    </div>
+
+    <div class="loop-node" id="node-candidates">
+      <span class="loop-node-title">Candidates</span>
+      <span class="loop-node-desc">S Samples Drawn</span>
+    </div>
+
+    <div class="loop-node" id="node-ranked">
+      <span class="loop-node-title">Ranked Samples</span>
+      <span class="loop-node-desc">Sorted by FaRM</span>
+    </div>
+  </div>
+
+
+  <!-- ================= SVG CONNECTIONS & ARROWS ================= -->
+  <svg class="svg-overlay">
+    <defs>
+      <!-- Arrow Markers -->
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#3b82f6" />
+      </marker>
+      <marker id="arrow-cyan" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#06b6d4" />
+      </marker>
+      <marker id="arrow-rose" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#f43f5e" />
+      </marker>
+      <marker id="arrow-orange" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#f97316" />
+      </marker>
+      <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+    </defs>
+
+    <!-- Step A Flow -->
+    <path d="M 135 200 L 135 237" stroke="#3b82f6" stroke-width="2" fill="none" marker-end="url(#arrow-blue)" />
+    <path d="M 135 310 L 135 347" stroke="#3b82f6" stroke-width="2" fill="none" marker-end="url(#arrow-blue)" />
+
+    <!-- Step A to Step B Connection (Features used by Feature Functions) -->
+    <path d="M 235 387 C 280 387, 355 355, 355 318" stroke="#06b6d4" stroke-width="2" fill="none" stroke-dasharray="4 3" marker-end="url(#arrow-cyan)" />
+
+    <!-- Step B Flow -->
+    <path d="M 355 310 L 355 347" stroke="#06b6d4" stroke-width="2" fill="none" marker-end="url(#arrow-cyan)" />
+
+    <!-- Step C Flow -->
+    <path d="M 625 200 L 625 237" stroke="#f43f5e" stroke-width="2" fill="none" marker-end="url(#arrow-rose)" />
+    <path d="M 625 310 L 625 347" stroke="#f43f5e" stroke-width="2" fill="none" marker-end="url(#arrow-rose)" />
+
+    <!-- Step B to Step C Connection (Feature Scores used in Weight Learning) -->
+    <path d="M 455 387 C 485 387, 495 277, 512 277" stroke="#f43f5e" stroke-width="2" fill="none" stroke-dasharray="4 3" marker-end="url(#arrow-rose)" />
+
+    <!-- Step D: Loop Internal Arrows -->
+    <!-- (i) Sample: LLM -> Candidates -->
+    <path d="M 895 215 Q 935 235, 940 282" stroke="#f97316" stroke-width="2" fill="none" marker-end="url(#arrow-orange)" />
+    <rect x="915" y="228" width="55" height="16" fill="#fffdfa" rx="3" stroke="#fed7aa" stroke-width="1" />
+    <text x="942" y="240" font-size="9" font-weight="bold" fill="#c2410c" text-anchor="middle">(i) Sample</text>
+
+    <!-- (ii) Rank: Candidates -> Ranked Samples -->
+    <path d="M 910 317 L 883 317" stroke="#f97316" stroke-width="2" fill="none" marker-end="url(#arrow-orange)" />
+    <rect x="883" y="324" width="45" height="16" fill="#fffdfa" rx="3" stroke="#fed7aa" stroke-width="1" />
+    <text x="905" y="336" font-size="9" font-weight="bold" fill="#c2410c" text-anchor="middle">(ii) Rank</text>
+
+    <!-- (iii) SFT / DPO: Ranked Samples -> LLM -->
+    <path d="M 800 290 Q 805 235, 837 218" stroke="#f97316" stroke-width="2" fill="none" marker-end="url(#arrow-orange)" />
+    <rect x="765" y="228" width="65" height="16" fill="#fffdfa" rx="3" stroke="#fed7aa" stroke-width="1" />
+    <text x="797" y="240" font-size="9" font-weight="bold" fill="#c2410c" text-anchor="middle">(iii) SFT/DPO</text>
+
+    <!-- FaRM to Loop Connection (Scoring the candidates) -->
+    <path d="M 730 397 C 775 397, 820 375, 820 343" stroke="#f43f5e" stroke-width="2" fill="none" marker-end="url(#arrow-rose)" />
+    <text x="775" y="385" font-size="10" font-weight="bold" fill="#e11d48" text-anchor="middle">Scores &amp; Ranks</text>
+  </svg>
+
+  <!-- Caption -->
+  <div class="figure-caption">
+    <strong>Figure 1: Overview of the proposed FaST approach.</strong> The red-dashed box highlights the user-specific steps. 
+    The process begins with user-agnostic feature discovery (a) and scoring (b), followed by learning personalized feature weights (c) 
+    to construct the Feature-aware Reward Model (FaRM). Finally, the generator LLM is optimized via an iterative sampling and tuning loop (d).
+  </div>
+</div>
+
+</body>
+</html>

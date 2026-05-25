@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KnowAda Methodology Figure</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, Helvetica, sans-serif; background: #fff; color: #222; display: flex; justify-content: center; padding: 24px; }
+  .fig-wrap { width: 960px; }
+  .fig-title { text-align: center; font-size: 13px; font-weight: 600; margin-bottom: 14px; color: #333; }
+  .pipeline { display: flex; align-items: flex-start; justify-content: center; gap: 0; position: relative; }
+  .stage { display: flex; flex-direction: column; align-items: center; width: 260px; flex-shrink: 0; }
+  .stage-label { font-size: 11px; font-weight: 700; color: #555; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+  .box { border: 2px solid #3b7dd8; border-radius: 8px; padding: 10px 12px; background: #f0f5fc; width: 100%; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 12px; line-height: 1.45; color: #1a1a1a; position: relative; }
+  .box.llm { border-color: #e07b2e; background: #fef6ee; }
+  .box.vlm { border-color: #2ea87e; background: #eef9f4; }
+  .box.result { border-color: #8e44ad; background: #f6eefb; }
+  .box-caption { font-size: 10.5px; color: #555; margin-top: 4px; font-style: italic; }
+  .icon { font-size: 18px; margin-bottom: 2px; }
+  .arrow-col { width: 60px; display: flex; align-items: center; justify-content: center; height: 80px; flex-shrink: 0; }
+  .sub-row { display: flex; gap: 8px; width: 100%; margin-top: 8px; }
+  .sub-box { flex: 1; border: 1.5px solid #aaa; border-radius: 6px; padding: 6px 8px; background: #fafafa; font-size: 10.5px; text-align: center; line-height: 1.35; }
+  .sub-box.known { border-color: #2ea87e; background: #eef9f4; }
+  .sub-box.unknown { border-color: #c0392b; background: #fdecea; }
+  .badge { display: inline-block; font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 3px; color: #fff; margin-bottom: 3px; }
+  .badge-llm { background: #e07b2e; }
+  .badge-vlm { background: #2ea87e; }
+  .badge-res { background: #8e44ad; }
+  .connector-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .pipeline > * { z-index: 1; }
+  .detail-text { font-size: 10px; color: #666; margin-top: 3px; }
+  .eq { font-family: 'Cambria Math', 'Times New Roman', serif; font-style: italic; font-size: 11px; color: #333; margin-top: 4px; }
+  .highlight { background: #ffeaa7; padding: 0 2px; border-radius: 2px; }
+  .strike { text-decoration: line-through; color: #c0392b; }
+</style>
+</head>
+<body>
+<div class="fig-wrap">
+  <div class="fig-title">Figure 2: KnowAda Pipeline — Caption Adaptation via VLM Knowledge Probing</div>
+
+  <div class="pipeline">
+
+    <!-- STAGE 1: Generate Questions -->
+    <div class="stage">
+      <div class="stage-label">Stage 1</div>
+      <div class="box llm">
+        <span class="badge badge-llm">LLM</span>
+        <div class="icon">❓</div>
+        <strong>Generate Visual Questions</strong>
+        <div class="box-caption">From each dense caption d ∈ D, generate n questions Q = {q₁, q₂, …, qₙ}</div>
+      </div>
+      <div class="sub-row">
+        <div class="sub-box" style="border-color:#3b7dd8;background:#f0f5fc;">
+          <strong>Input Caption</strong><br>
+          "The image features a few ducks swimming… There are at least <span class="highlight">four ducks</span>… The atmosphere is <span class="highlight">peaceful and tranquil</span>."
+        </div>
+      </div>
+      <div class="sub-row">
+        <div class="sub-box">
+          Q₁: "How many ducks are visible?"<br>
+          Q₂: "What is the atmosphere?"
+        </div>
+      </div>
+    </div>
+
+    <!-- ARROW 1→2 -->
+    <div class="arrow-col">
+      <svg width="50" height="30" viewBox="0 0 50 30">
+        <defs><marker id="ah1" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3b7dd8"/></marker></defs>
+        <line x1="2" y1="15" x2="42" y2="15" stroke="#3b7dd8" stroke-width="2" marker-end="url(#ah1)"/>
+      </svg>
+    </div>
+
+    <!-- STAGE 2: Probe VLM -->
+    <div class="stage">
+      <div class="stage-label">Stage 2</div>
+      <div class="box vlm">
+        <span class="badge badge-vlm">VLM</span>
+        <div class="icon">🔍</div>
+        <strong>Probe VLM Knowledge</strong>
+        <div class="box-caption">Sample m answers per question; compute difficulty score</div>
+        <div class="eq">dfᵢ = |Iᵢ| / (|Cᵢ| + |Iᵢ|)</div>
+      </div>
+      <div class="sub-row">
+        <div class="sub-box known">
+          <strong>Known</strong><br>
+          Q₂: "What is the atmosphere?"<br>
+          df = 0.3 &lt; T ✓
+        </div>
+        <div class="sub-box unknown">
+          <strong>Unknown</strong><br>
+          Q₁: "How many ducks?"<br>
+          df = 0.7 &gt; T ✗
+        </div>
+      </div>
+      <div class="detail-text">Threshold T classifies each question as known or unknown</div>
+    </div>
+
+    <!-- ARROW 2→3 -->
+    <div class="arrow-col">
+      <svg width="50" height="30" viewBox="0 0 50 30">
+        <defs><marker id="ah2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#8e44ad"/></marker></defs>
+        <line x1="2" y1="15" x2="42" y2="15" stroke="#8e44ad" stroke-width="2" marker-end="url(#ah2)"/>
+      </svg>
+    </div>
+
+    <!-- STAGE 3: Rewrite Caption -->
+    <div class="stage">
+      <div class="stage-label">Stage 3</div>
+      <div class="box llm">
+        <span class="badge badge-llm">LLM</span>
+        <div class="icon">✏️</div>
+        <strong>Adapt Caption</strong>
+        <div class="box-caption">Edit out unknown parts; keep known details intact</div>
+      </div>
+      <div class="sub-row">
+        <div class="sub-box result">
+          <strong>Adapted Caption</strong><br>
+          "The image features ducks swimming in a body of water. The atmosphere is <span class="highlight">peaceful and tranquil</span>."<br>
+          <span class="strike">at least four ducks</span> → removed
+        </div>
+      </div>
+      <div class="detail-text">Unknown Q₁ → "four ducks" edited out<br>Known Q₂ → "peaceful and tranquil" retained</div>
+    </div>
+
+  </div>
+
+  <!-- Bottom flow summary -->
+  <div style="display:flex; justify-content:center; margin-top:18px; gap:6px; align-items:center;">
+    <svg width="860" height="50" viewBox="0 0 860 50">
+      <defs>
+        <marker id="ah3" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#555"/></marker>
+      </defs>
+      <!-- Stage boxes -->
+      <rect x="10" y="12" width="180" height="26" rx="5" fill="#fef6ee" stroke="#e07b2e" stroke-width="1.5"/>
+      <text x="100" y="29" text-anchor="middle" font-size="11" font-weight="600" fill="#e07b2e">① LLM: Generate Qs</text>
+
+      <line x1="195" y1="25" x2="245" y2="25" stroke="#555" stroke-width="1.5" marker-end="url(#ah3)"/>
+
+      <rect x="250" y="12" width="220" height="26" rx="5" fill="#eef9f4" stroke="#2ea87e" stroke-width="1.5"/>
+      <text x="360" y="29" text-anchor="middle" font-size="11" font-weight="600" fill="#2ea87e">② VLM: Probe &amp; Classify</text>
+
+      <line x1="475" y1="25" x2="525" y2="25" stroke="#555" stroke-width="1.5" marker-end="url(#ah3)"/>
+
+      <rect x="530" y="12" width="200" height="26" rx="5" fill="#fef6ee" stroke="#e07b2e" stroke-width="1.5"/>
+      <text x="630" y="29" text-anchor="middle" font-size="11" font-weight="600" fill="#e07b2e">③ LLM: Rewrite Caption</text>
+
+      <line x1="735" y1="25" x2="785" y2="25" stroke="#555" stroke-width="1.5" marker-end="url(#ah3)"/>
+
+      <rect x="790" y="12" width="60" height="26" rx="5" fill="#f6eefb" stroke="#8e44ad" stroke-width="1.5"/>
+      <text x="820" y="29" text-anchor="middle" font-size="11" font-weight="700" fill="#8e44ad">KnowAda</text>
+    </svg>
+  </div>
+</div>
+</body>
+</html>

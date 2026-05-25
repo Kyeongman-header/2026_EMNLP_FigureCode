@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Diffusion-EAGS Framework: D-cMRF</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f5f7fa;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* Main Container */
+    .figure-container {
+      width: 1000px;
+      height: 620px;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .figure-header {
+      border-bottom: 1px solid #edf2f7;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .figure-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #1a202c;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .figure-title span.badge {
+      background: linear-gradient(135deg, #3182ce, #319795);
+      color: #ffffff;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .figure-subtitle {
+      font-size: 12px;
+      color: #718096;
+      margin-top: 4px;
+    }
+
+    /* Content Layout */
+    .figure-body {
+      display: flex;
+      flex: 1;
+      gap: 20px;
+    }
+
+    /* Panels */
+    .panel {
+      flex: 1;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    
+    /* Left Panel: Training */
+    .panel-training {
+      background-color: #f7fafc;
+      border: 1.5px solid #e2e8f0;
+    }
+    
+    /* Right Panel: Inference */
+    .panel-inference {
+      background-color: #f0fdf4;
+      border: 1.5px solid #d1fae5;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .panel-training .panel-title { color: #2b6cb0; }
+    .panel-inference .panel-title { color: #047857; }
+
+    /* Token Sequences */
+    .sequence-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #edf2f7;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .panel-inference .sequence-container {
+      border-color: #a7f3d0;
+    }
+
+    .sequence-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #4a5568;
+      display: flex;
+      justify-content: space-between;
+    }
+    .sequence-label span.step-idx {
+      font-family: monospace;
+      color: #718096;
+    }
+
+    .tokens {
+      display: flex;
+      gap: 4px;
+    }
+    .token {
+      flex: 1;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 4px;
+      border: 1px solid #cbd5e0;
+      background-color: #edf2f7;
+      color: #2d3748;
+      transition: all 0.2s;
+    }
+    .token.masked {
+      background-color: #4a5568;
+      color: #ffffff;
+      border-color: #2d3748;
+    }
+    .token.highlight-update {
+      background-color: #feebc8;
+      border-color: #dd6b20;
+      color: #dd6b20;
+      box-shadow: 0 0 0 2px rgba(2dd, 107, 32, 0.15);
+    }
+    .token.entropy-high {
+      background-color: #fed7d7;
+      border-color: #e53e3e;
+      color: #e53e3e;
+    }
+
+    /* Flow Connectors & Blocks */
+    .flow-arrow {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 8px 0;
+      height: 24px;
+    }
+    .flow-arrow svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .block-component {
+      background: #ffffff;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .panel-training .block-component {
+      border-color: #bee3f8;
+      background: #ebf8ff;
+    }
+    .panel-inference .block-component {
+      border-color: #c6f6d5;
+      background: #f0fff4;
+    }
+
+    .block-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #2d3748;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+    .block-desc {
+      font-size: 10px;
+      color: #718096;
+    }
+    .math-text {
+      font-family: "Times New Roman", Times, serif;
+      font-style: italic;
+      font-size: 12px;
+      color: #1a202c;
+      margin-top: 4px;
+    }
+
+    /* Specific Layout Elements */
+    .training-loop {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .inference-loop {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    /* Interactive Loop Arrow for Inference */
+    .loop-container {
+      position: relative;
+      border: 1px dashed #a7f3d0;
+      border-radius: 8px;
+      padding: 10px;
+      background: rgba(255,255,255,0.6);
+    }
+    .loop-badge {
+      position: absolute;
+      top: -8px;
+      right: 10px;
+      background: #059669;
+      color: white;
+      font-size: 9px;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-weight: bold;
+    }
+
+    /* Energy Curve Visualization */
+    .energy-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .energy-graph {
+      width: 80px;
+      height: 30px;
+    }
+
+    /* Legend / Footer Info */
+    .figure-footer {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #edf2f7;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #718096;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid #cbd5e0;
+    }
+
+    /* Connection lines overlay */
+    .connector-axis {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 10;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title">
+        Diffusion-EAGS: Diffusion-based Constrained Markov Random Fields (D-cMRF)
+        <span class="badge">Methodology Overview</span>
+      </div>
+      <div class="figure-subtitle">
+        Bridging Masked Language Models (MLMs) and Discrete Diffusion (DDLMs) via Entropy-Adaptive Gibbs Sampling
+      </div>
+    </div>
+
+    <!-- Body -->
+    <div class="figure-body">
+      
+      <!-- Left Panel: Training (Forward Process) -->
+      <div class="panel panel-training">
+        <div class="panel-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+          Training: Entropy-based Noise Scheduling (ENS)
+        </div>
+        
+        <div class="training-loop">
+          
+          <!-- Ground Truth Sequence -->
+          <div class="sequence-container">
+            <div class="sequence-label">
+              <span>Original Sequence X</span>
+              <span class="step-idx">t = 0</span>
+            </div>
+            <div class="tokens">
+              <div class="token">The</div>
+              <div class="token">cat</div>
+              <div class="token">sat</div>
+              <div class="token">on</div>
+              <div class="token">the</div>
+              <div class="token">mat</div>
+            </div>
+          </div>
+
+          <!-- Flow Arrow -->
+          <div class="flow-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#4a5568" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <polyline points="19 12 12 19 5 12"></polyline>
+            </svg>
+          </div>
+
+          <!-- ENS Block -->
+          <div class="block-component">
+            <div class="block-title">Entropy-based Noise Scheduling (ENS)</div>
+            <div class="block-desc">Masks lower-entropy tokens first to mirror generation</div>
+            <div class="math-text">q(X<sup>(t)</sup> | X<sup>(t-1)</sup>)</div>
+          </div>
+
+          <!-- Flow Arrow -->
+          <div class="flow-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#4a5568" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <polyline points="19 12 12 19 5 12"></polyline>
+            </svg>
+          </div>
+
+          <!-- Masked Sequence -->
+          <div class="sequence-container">
+            <div class="sequence-label">
+              <span>Masked Sequence X<sup>(t)</sup></span>
+              <span class="step-idx">Step t</span>
+            </div>
+            <div class="tokens">
+              <div class="token">The</div>
+              <div class="token masked">[M]</div>
+              <div class="token">sat</div>
+              <div class="token">on</div>
+              <div class="token masked">[M]</div>
+              <div class="token">mat</div>
+            </div>
+          </div>
+
+          <!-- Flow Arrow -->
+          <div class="flow-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#4a5568" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <polyline points="19 12 12 19 5 12"></polyline>
+            </svg>
+          </div>
+
+          <!-- Loss Block -->
+          <div class="block-component" style="border-color: #feb2b2; background: #fff5f5;">
+            <div class="block-title" style="color: #c53030;">Cross-Entropy Diffusion Loss</div>
+            <div class="block-desc">Optimizes MLM parameters θ to predict masked tokens</div>
+            <div class="math-text">L<sub>CE</sub> = - ∑ log p<sub>θ</sub>(x<sub>i</sub> | X<sup>(t)</sup>)</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Right Panel: Inference (Backward Process) -->
+      <div class="panel panel-inference">
+        <div class="panel-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          Inference: Entropy-Adaptive Gibbs Sampling (EAGS)
+        </div>
+
+        <div class="inference-loop">
+          
+          <!-- Condition Y & Fully Masked Start -->
+          <div class="sequence-container" style="background: #f0fff4; border-color: #c6f6d5;">
+            <div class="sequence-label">
+              <span>Input Condition Y + Fully Masked X<sup>(T)</sup></span>
+              <span class="step-idx">t = T</span>
+            </div>
+            <div class="tokens">
+              <div class="token masked">[M]</div>
+              <div class="token masked">[M]</div>
+              <div class="token masked">[M]</div>
+              <div class="token masked">[M]</div>
+              <div class="token masked">[M]</div>
+              <div class="token masked">[M]</div>
+            </div>
+          </div>
+
+          <!-- Flow Arrow -->
+          <div class="flow-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <polyline points="19 12 12 19 5 12"></polyline>
+            </svg>
+          </div>
+
+          <!-- Iterative Loop Container -->
+          <div class="loop-container">
+            <span class="loop-badge">Iterative Denoising Loop</span>
+            
+            <!-- Step t State -->
+            <div class="sequence-container">
+              <div class="sequence-label">
+                <span>Current Sequence X<sup>(t)</sup></span>
+                <span class="step-idx">Step t</span>
+              </div>
+              <div class="tokens">
+                <div class="token">The</div>
+                <div class="token entropy-high">cat*</div>
+                <div class="token">sat</div>
+                <div class="token">on</div>
+                <div class="token entropy-high">the*</div>
+                <div class="token">mat</div>
+              </div>
+              <div style="display: flex; justify-content: space-between; margin-top: 4px; font-size: 9px; color: #e53e3e; font-weight: bold;">
+                <span></span>
+                <span>H<sub>i</sub> &ge; &tau;<sub>t</sub> (High Entropy)</span>
+                <span></span>
+                <span></span>
+                <span>H<sub>i</sub> &ge; &tau;<sub>t</sub></span>
+                <span></span>
+              </div>
+            </div>
+
+            <!-- Flow Arrow -->
+            <div class="flow-arrow" style="margin: 6px 0; height: 18px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2">
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+                <polyline points="17 16 12 21 7 16"></polyline>
+              </svg>
+            </div>
+
+            <!-- EAGS Selection & Sampling Block -->
+            <div class="block-component">
+              <div class="block-title" style="color: #047857;">Gibbs Sampling on M<sub>t</sub></div>
+              <div class="block-desc">Select high-uncertainty positions &amp; sample from cMRF</div>
+              <div class="math-text">M<sub>t</sub> = { i | H<sub>i</sub>(X<sup>(t)</sup>) &ge; &tau;<sub>t</sub> }</div>
+            </div>
+
+            <!-- Flow Arrow -->
+            <div class="flow-arrow" style="margin: 6px 0; height: 18px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2">
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+                <polyline points="17 16 12 21 7 16"></polyline>
+              </svg>
+            </div>
+
+            <!-- Step t-1 State -->
+            <div class="sequence-container">
+              <div class="sequence-label">
+                <span>Refined Sequence X<sup>(t-1)</sup></span>
+                <span class="step-idx">Step t-1</span>
+              </div>
+              <div class="tokens">
+                <div class="token">The</div>
+                <div class="token highlight-update">dog</div>
+                <div class="token">sat</div>
+                <div class="token">on</div>
+                <div class="token highlight-update">the</div>
+                <div class="token">mat</div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Flow Arrow -->
+          <div class="flow-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <polyline points="19 12 12 19 5 12"></polyline>
+            </svg>
+          </div>
+
+          <!-- Final Reconstructed Output -->
+          <div class="sequence-container" style="background: #e6fffa; border-color: #319795;">
+            <div class="sequence-label">
+              <span style="color: #234e52; font-weight: bold;">Final Coherent Sequence X<sup>(0)</sup></span>
+              <span class="step-idx" style="color: #234e52;">t = 0</span>
+            </div>
+            <div class="tokens">
+              <div class="token" style="background:#fff; border-color:#319795;">The</div>
+              <div class="token" style="background:#fff; border-color:#319795;">dog</div>
+              <div class="token" style="background:#fff; border-color:#319795;">sat</div>
+              <div class="token" style="background:#fff; border-color:#319795;">on</div>
+              <div class="token" style="background:#fff; border-color:#319795;">the</div>
+              <div class="token" style="background:#fff; border-color:#319795;">mat</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Energy Minimization Guarantee Footer Panel -->
+    <div class="energy-card">
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <span style="font-size: 11px; font-weight: 700; color: #2d3748; text-transform: uppercase;">D-cMRF Theoretical Guarantee</span>
+        <span style="font-size: 10px; color: #4a5568;">Progressive Energy Reduction ensures stable convergence to low-entropy states.</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 15px;">
+        <div class="math-text" style="font-size: 13px; font-weight: bold; color: #2b6cb0;">
+          E<sub>&theta;</sub>(X<sup>(0)</sup>; Y) &le; &hellip; &le; E<sub>&theta;</sub>(X<sup>(t)</sup>; Y) &le; E<sub>&theta;</sub>(X<sup>(T)</sup>; Y)
+        </div>
+        <div style="display: flex; align-items: center; gap: 4px; background: #ebf8ff; padding: 4px 8px; border-radius: 4px; border: 1px solid #bee3f8;">
+          <span style="font-size: 9px; font-weight: bold; color: #2b6cb0; text-transform: uppercase;">Energy Curve</span>
+          <svg class="energy-graph" viewBox="0 0 80 30">
+            <path d="M 5 5 Q 40 8, 75 25" fill="none" stroke="#3182ce" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="5" cy="5" r="3" fill="#e53e3e"/>
+            <circle cx="75" cy="25" r="3" fill="#319795"/>
+            <text x="8" y="12" font-size="7" font-family="sans-serif" fill="#e53e3e" font-weight="bold">High E</text>
+            <text x="48" y="28" font-size="7" font-family="sans-serif" fill="#319795" font-weight="bold">Low E</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="figure-footer">
+      <div style="display: flex; gap: 16px;">
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #4a5568;"></div>
+          <span>[M] Masked Token</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #fed7d7; border-color: #e53e3e;"></div>
+          <span>High Entropy Token (H<sub>i</sub> &ge; &tau;<sub>t</sub>)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #feebc8; border-color: #dd6b20;"></div>
+          <span>Denoised / Sampled Token</span>
+        </div>
+      </div>
+      <div>Figure 2: Overview of the training (forward) and inference (backward) processes in Diffusion-EAGS.</div>
+    </div>
+
+  </div>
+
+</body>
+</html>
+```

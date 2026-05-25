@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mixture of Concepts Framework</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #fff; }
+
+.moc-diagram-container {
+  position: relative;
+  width: 1200px;
+  height: 900px;
+  background: #ffffff;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+/* Typography */
+.stage-header { font-size: 16px; font-weight: 700; color: #111827; }
+.subheader { font-size: 13px; font-weight: 600; color: #4b5563; }
+.body-text { font-size: 12px; color: #374151; }
+
+/* Stage containers */
+.stage {
+  position: absolute;
+  border-radius: 12px;
+  padding: 16px;
+}
+.stage[data-stage="proposal"] {
+  background: #eff6ff;
+  border: 1px solid #d1d5db;
+}
+.stage[data-stage="generation"] {
+  background: #f0fdf4;
+  border: 1px solid #d1d5db;
+}
+
+/* LLM Processor nodes */
+.llm-node {
+  background: #4f46e5;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Concept proposal output nodes */
+.concept-output {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-size: 13px;
+  border-radius: 6px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px;
+}
+.concept-output::before {
+  content: "JSON";
+  position: absolute;
+  top: -8px;
+  right: 8px;
+  background: #1e293b;
+  color: #10b981;
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* JSON visualization */
+.json-array {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: monospace;
+  font-size: 12px;
+}
+.json-brackets { color: #6b7280; }
+.json-string { color: #10b981; }
+
+/* Hypothesis branches */
+.hypothesis-branch {
+  background: #ffffff;
+  border: 2px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.concept-label {
+  width: 100%;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b5563;
+  padding: 8px;
+  background: #f9fafb;
+  border-radius: 6px;
+}
+.processor-node {
+  width: 180px;
+  height: 60px;
+}
+
+/* Code blocks */
+.code-block {
+  background: #1e2937;
+  color: #e5e7eb;
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 12px;
+  border-radius: 6px;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.code-block::before {
+  content: "Python";
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  background: #3776ab;
+  color: white;
+  font-size: 9px;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+/* Validation gate */
+.validation-node {
+  background: #dcfce7;
+  border: 2px solid #22c55e;
+  color: #166534;
+  font-weight: 600;
+  border-radius: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Final output */
+.final-output {
+  background: #f8fafc;
+  border: 2px solid #3b82f6;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+/* Input node */
+.input-node {
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-family: monospace;
+  font-size: 12px;
+  color: #374151;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+/* SVG connections */
+.connections {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  pointer-events: none;
+}
+.connections path {
+  fill: none;
+  stroke: #6b7280;
+  stroke-width: 2px;
+  stroke-linecap: round;
+}
+
+/* Layout helpers */
+.concepts-row {
+  display: flex;
+  gap: 20px;
+  margin-top: 24px;
+  justify-content: center;
+}
+.hypothesis-grid {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+}
+</style>
+</head>
+<body>
+<div class="moc-diagram-container">
+
+<!-- SVG Connections Layer -->
+<svg class="connections">
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="6" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <!-- Input to Stage 1 -->
+  <path d="M 600,100 L 600,140" marker-end="url(#arrowhead)"/>
+  <!-- Stage 1 LLM to concepts distribution -->
+  <path d="M 540,235 L 540,260 M 540,235 L 660,235 L 660,260" stroke="none"/>
+  <!-- Concepts to Stage 2 branches -->
+  <path d="M 415,300 L 415,360 L 230,360 L 230,380" marker-end="url(#arrowhead)"/>
+  <path d="M 545,300 L 545,330 L 505,330 L 505,380" marker-end="url(#arrowhead)"/>
+  <path d="M 675,300 L 675,330 L 780,330 L 780,380" marker-end="url(#arrowhead)"/>
+  <path d="M 805,300 L 805,360 L 1055,360 L 1055,380" marker-end="url(#arrowhead)"/>
+  <!-- Stage 2 to Validation -->
+  <path d="M 230,660 L 230,700 L 500,700 L 500,720" marker-end="url(#arrowhead)"/>
+  <path d="M 505,660 L 505,690 L 550,690 L 550,720" marker-end="url(#arrowhead)"/>
+  <path d="M 780,660 L 780,690 L 650,690 L 650,720" marker-end="url(#arrowhead)"/>
+  <path d="M 1055,660 L 1055,700 L 700,700 L 700,720" marker-end="url(#arrowhead)"/>
+  <!-- Validation to Final Output -->
+  <path d="M 600,770 L 600,810" marker-end="url(#arrowhead)"/>
+</svg>
+
+<!-- Input Observations -->
+<div class="input-node" style="position:absolute;left:500px;top:40px;width:200px;height:60px;">
+  <span>[2,4,6]→3</span>
+  <span>[1,3,5]→2</span>
+</div>
+
+<!-- Stage 1: Concept Proposal -->
+<section class="stage" data-stage="proposal" style="left:320px;top:140px;width:560px;height:180px;">
+  <div style="text-align:center;margin-bottom:8px;">
+    <div class="stage-header">Stage 1: Concept Proposal</div>
+    <div class="subheader">LLM generates K diverse concepts</div>
+  </div>
+  <div class="llm-node" style="width:120px;height:50px;margin:0 auto;">LLM</div>
+  <div class="concepts-row">
+    <div class="concept-output" style="width:110px;height:40px;" data-concept-id="1">
+      <span class="json-array"><span class="json-brackets">"</span><span class="json-string">Arithmetic</span><span class="json-brackets">"</span></span>
+    </div>
+    <div class="concept-output" style="width:110px;height:40px;" data-concept-id="2">
+      <span class="json-array"><span class="json-brackets">"</span><span class="json-string">Aggregation</span><span class="json-brackets">"</span></span>
+    </div>
+    <div class="concept-output" style="width:110px;height:40px;" data-concept-id="3">
+      <span class="json-array"><span class="json-brackets">"</span><span class="json-string">Counting</span><span class="json-brackets">"</span></span>
+    </div>
+    <div class="concept-output" style="width:110px;height:40px;" data-concept-id="4">
+      <span class="json-array"><span class="json-brackets">"</span><span class="json-string">Set Theory</span><span class="json-brackets">"</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- Stage 2: Hypothesis Generation -->
+<section class="stage" data-stage="generation" style="left:100px;top:360px;width:1000px;height:320px;">
+  <div style="text-align:center;margin-bottom:8px;">
+    <div class="stage-header">Stage 2: Hypothesis Generation</div>
+    <div class="subheader">Parallel generation conditioned on each concept</div>
+  </div>
+  <div class="hypothesis-grid">
+    <article class="hypothesis-branch" data-concept-id="1" style="width:220px;height:280px;">
+      <header class="concept-label">Arithmetic operations</header>
+      <div class="llm-node processor-node">LLM</div>
+      <div style="width:100%;">
+        <div class="body-text" style="margin-bottom:8px;padding:8px;background:#f9fafb;border-radius:4px;">Sum divided by count</div>
+        <pre class="code-block">def solve(arr):
+    return sum(arr)/len(arr)</pre>
+      </div>
+    </article>
+    <article class="hypothesis-branch" data-concept-id="2" style="width:220px;height:280px;">
+      <header class="concept-label">Aggregation functions</header>
+      <div class="llm-node processor-node">LLM</div>
+      <div style="width:100%;">
+        <div class="body-text" style="margin-bottom:8px;padding:8px;background:#f9fafb;border-radius:4px;">Mean of elements</div>
+        <pre class="code-block">def solve(arr):
+    return statistics.mean(arr)</pre>
+      </div>
+    </article>
+    <article class="hypothesis-branch" data-concept-id="3" style="width:220px;height:280px;">
+      <header class="concept-label">Counting patterns</header>
+      <div class="llm-node processor-node">LLM</div>
+      <div style="width:100%;">
+        <div class="body-text" style="margin-bottom:8px;padding:8px;background:#f9fafb;border-radius:4px;">Count even numbers</div>
+        <pre class="code-block">def solve(arr):
+    return len([x for x in arr 
+        if x % 2 == 0])</pre>
+      </div>
+    </article>
+    <article class="hypothesis-branch" data-concept-id="4" style="width:220px;height:280px;">
+      <header class="concept-label">Set Theory</header>
+      <div class="llm-node processor-node">LLM</div>
+      <div style="width:100%;">
+        <div class="body-text" style="margin-bottom:8px;padding:8px;background:#f9fafb;border-radius:4px;">Size of unique set</div>
+        <pre class="code-block">def solve(arr):
+    return len(set(arr))</pre>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- Validation Gate -->
+<div class="validation-node" style="position:absolute;left:500px;top:720px;width:200px;height:50px;">
+  <svg width="16" height="16" viewBox="0 0 16 16">
+    <path d="M3 8l3 3 7-7" stroke="#22c55e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <span>Validate & Select</span>
+</div>
+
+<!-- Final Output -->
+<div class="final-output" style="position:absolute;left:450px;top:810px;width:300px;height:60px;">
+  <div class="stage-header" style="font-size:14px;margin-bottom:4px;">Final Hypothesis</div>
+  <pre class="code-block" style="padding:8px;font-size:10px;">def solve(arr): return sum(arr)/len(arr)  # Mean</pre>
+</div>
+
+</div>
+</body>
+</html>

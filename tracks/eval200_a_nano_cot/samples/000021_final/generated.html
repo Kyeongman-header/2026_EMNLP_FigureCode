@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>K-best Tree Enumeration</title>
+  <style>
+    /* Absolute reset and center alignment */
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #f7f9fa;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Times New Roman', Times, Georgia, serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Fixed-size canvas matching original aspect ratio and layout */
+    .canvas {
+      width: 1020px;
+      height: 765px;
+      position: relative;
+      background-color: #ffffff;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+
+    /* Main Title Style */
+    .main-title {
+      font-size: 27px;
+      font-weight: bold;
+      text-align: center;
+      margin-top: 15px;
+      color: #000000;
+    }
+
+    /* Card Layouts */
+    .card {
+      position: absolute;
+      border: 3.5px solid #000000;
+      border-radius: 14px;
+      background-color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      width: 285px;
+      height: 325px;
+      box-sizing: border-box;
+    }
+
+    /* Specific Card Positions */
+    #card-1 { left: 5px; top: 55px; }
+    #card-2 { left: 240px; top: 420px; }
+    #card-3 { left: 495px; top: 55px; }
+    #card-4 { left: 730px; top: 420px; }
+
+    /* Card Header Styling */
+    .card-header {
+      font-size: 21px;
+      font-weight: bold;
+      text-align: center;
+      padding: 6px 0;
+      border-bottom: 3.5px solid #000000;
+    }
+
+    /* Card Footer Styling */
+    .card-footer {
+      font-size: 17.5px;
+      line-height: 1.25;
+      text-align: center;
+      padding: 6px 0;
+      border-top: 3.5px solid #000000;
+    }
+
+    /* Graph Area inside Card */
+    .graph-area {
+      flex-grow: 1;
+      position: relative;
+    }
+
+    /* Math style utility */
+    .math {
+      font-style: italic;
+    }
+
+    /* Edge label standard style */
+    .edge-label {
+      font-family: 'Times New Roman', Times, Georgia, serif;
+      font-style: italic;
+      font-weight: bold;
+    }
+
+    /* SVG Overlay spanning entire canvas for connecting paths */
+    .connecting-arrows-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="canvas">
+    <!-- Main Header Title -->
+    <div class="main-title">
+      K-best Tree Enumeration (Finding <span class="math">G</span><sup>(1)</sup> to <span class="math">G(K)</span> using Graph Subproblems)
+    </div>
+
+    <!-- CARD 1 (1st Best) -->
+    <div class="card" id="card-1">
+      <div class="card-header">
+        1<sup>st</sup> best, <span class="math">w</span> = 10.0
+      </div>
+      <div class="graph-area">
+        <svg width="278" height="210">
+          <defs>
+            <marker id="arrow-black" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+            </marker>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1262B3" />
+            </marker>
+            <marker id="arrow-gray" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#A0A0A0" />
+            </marker>
+          </defs>
+
+          <!-- Edges -->
+          <line x1="124" y1="39" x2="48" y2="104" stroke="#1262B3" stroke-width="2.5" marker-end="url(#arrow-blue)" />
+          <line x1="139" y1="44" x2="139" y2="79" stroke="#1262B3" stroke-width="2.5" marker-end="url(#arrow-blue)" />
+          <line x1="152" y1="38" x2="214" y2="85" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black)" />
+          <line x1="123" y1="98" x2="53" y2="112" stroke="#A0A0A0" stroke-width="2" marker-end="url(#arrow-gray)" />
+          <line x1="155" y1="95" x2="211" y2="95" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black)" />
+          <line x1="139" y1="111" x2="139" y2="159" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black)" />
+          <line x1="151" y1="106" x2="215" y2="164" stroke="#A0A0A0" stroke-width="2" marker-end="url(#arrow-gray)" />
+          <line x1="227" y1="111" x2="227" y2="159" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black)" />
+
+          <!-- Red Cross on AD -->
+          <g transform="translate(183, 135)">
+            <line x1="-7" y1="-7" x2="7" y2="7" stroke="#D32F2F" stroke-width="3" />
+            <line x1="7" y1="-7" x2="-7" y2="7" stroke="#D32F2F" stroke-width="3" />
+          </g>
+
+          <!-- Edge Labels -->
+          <text x="22" y="55" class="edge-label" fill="#1262B3" font-size="14">e<tspan font-size="10" baseline-shift="sub">1</tspan>, w=2.5</text>
+          <text x="186" y="52" class="edge-label" fill="#000000" font-size="14">w=3.0</text>
+          <text x="64" y="93" class="edge-label" fill="#A0A0A0" font-size="14">w=5.0</text>
+          <text x="175" y="90" class="edge-label" fill="#000000" font-size="14">w=3.5</text>
+          <text x="92" y="112" class="edge-label" fill="#000000" font-size="14">w=4.5</text>
+          <text x="185" y="112" class="edge-label" fill="#D32F2F" font-size="14">w=3.5</text>
+          <text x="233" y="138" class="edge-label" fill="#000000" font-size="14">w=2.5</text>
+
+          <!-- Nodes -->
+          <circle cx="139" cy="28" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="139" y="33" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">R</text>
+
+          <circle cx="139" cy="95" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="139" y="100" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">A</text>
+
+          <circle cx="227" cy="95" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="227" y="100" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">B</text>
+
+          <circle cx="35" cy="115" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+
+          <circle cx="139" cy="175" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="139" y="180" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">C</text>
+
+          <circle cx="227" cy="175" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="227" y="180" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">D</text>
+        </svg>
+      </div>
+      <div class="card-footer">
+        pivot <span class="math">e = e<sub>1</sub> (R&rarr;A)</span>,<br>
+        2<sup>nd</sup> best from <span class="math">G &minus; e<sub>1</sub></span>
+      </div>
+    </div>
+
+    <!-- CARD 2 (2nd Best) -->
+    <div class="card" id="card-2">
+      <div class="card-header">
+        2<sup>nd</sup> best, <span class="math">w</span> = 10.5
+      </div>
+      <div class="graph-area">
+        <svg width="278" height="210">
+          <defs>
+            <marker id="arrow-black2" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+            </marker>
+            <marker id="arrow-blue2" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1262B3" />
+            </marker>
+            <marker id="arrow-gray2" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#A0A0A0" />
+            </marker>
+          </defs>
+
+          <!-- Edges -->
+          <line x1="124" y1="39" x2="48" y2="104" stroke="#A0A0A0" stroke-width="2" marker-end="url(#arrow-gray2)" />
+          <line x1="139" y1="44" x2="139" y2="79" stroke="#A0A0A0" stroke-width="2" marker-end="url(#arrow-gray2)" />
+          <line x1="152" y1="38" x2="214" y2="85" stroke="#1262B3" stroke-width="2.5" marker-end="url(#arrow-blue2)" />
+          <line x1="47" y1="121" x2="123" y2="169" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black2)" />
+          <line x1="155" y1="95" x2="211" y2="95" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black2)" />
+          <line x1="139" y1="111" x2="139" y2="159" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black2)" />
+          <line x1="151" y1="106" x2="215" y2="164" stroke="#A0A0A0" stroke-width="2" marker-end="url(#arrow-gray2)" />
+          <line x1="227" y1="111" x2="227" y2="159" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black2)" />
+
+          <!-- Red Crosses -->
+          <g transform="translate(86, 71.5)">
+            <line x1="-7" y1="-7" x2="7" y2="7" stroke="#D32F2F" stroke-width="3" />
+            <line x1="7" y1="-7" x2="-7" y2="7" stroke="#D32F2F" stroke-width="3" />
+          </g>
+          <g transform="translate(139, 61.5)">
+            <line x1="-7" y1="-7" x2="7" y2="7" stroke="#D32F2F" stroke-width="3" />
+            <line x1="7" y1="-7" x2="-7" y2="7" stroke="#D32F2F" stroke-width="3" />
+          </g>
+          <g transform="translate(183, 135)">
+            <line x1="-7" y1="-7" x2="7" y2="7" stroke="#D32F2F" stroke-width="3" />
+            <line x1="7" y1="-7" x2="-7" y2="7" stroke="#D32F2F" stroke-width="3" />
+          </g>
+
+          <!-- Edge Labels -->
+          <text x="60" y="55" class="edge-label" fill="#A0A0A0" font-size="14">e<tspan font-size="10" baseline-shift="sub">1</tspan></text>
+          <text x="175" y="55" class="edge-label" fill="#1262B3" font-size="14">e<tspan font-size="10" baseline-shift="sub">2</tspan>, w=3.0</text>
+          <text x="44" y="160" class="edge-label" fill="#000000" font-size="14">w=5.0</text>
+          <text x="92" y="125" class="edge-label" fill="#000000" font-size="14">w=4.5</text>
+          <text x="233" y="138" class="edge-label" fill="#000000" font-size="14">w=2.5</text>
+
+          <!-- Nodes -->
+          <circle cx="139" cy="28" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="139" y="33" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">R</text>
+
+          <circle cx="139" cy="95" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="139" y="100" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">A</text>
+
+          <circle cx="227" cy="95" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="227" y="100" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">B</text>
+
+          <circle cx="35" cy="115" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+
+          <circle cx="139" cy="175" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="139" y="180" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">C</text>
+
+          <circle cx="227" cy="175" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="227" y="180" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">D</text>
+        </svg>
+      </div>
+      <div class="card-footer">
+        pivot <span class="math">e = e<sub>2</sub> (R&rarr;B)</span>,<br>
+        3<sup>rd</sup> best from <span class="math">G &minus; e<sub>2</sub></span>
+      </div>
+    </div>
+
+    <!-- CARD 3 (3rd Best) -->
+    <div class="card" id="card-3">
+      <div class="card-header">
+        3<sup>rd</sup> best, <span class="math">w</span> = 11.0
+      </div>
+      <div class="graph-area">
+        <svg width="278" height="210">
+          <defs>
+            <marker id="arrow-black3" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+            </marker>
+            <marker id="arrow-blue3" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1262B3" />
+            </marker>
+            <marker id="arrow-gray3" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#A0A0A0" />
+            </marker>
+            <marker id="arrow-green3" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#278838" />
+            </marker>
+          </defs>
+
+          <!-- Edges -->
+          <line x1="124" y1="39" x2="48" y2="104" stroke="#A0A0A0" stroke-width="2" marker-end="url(#arrow-gray3)" />
+          <line x1="139" y1="44" x2="139" y2="79" stroke="#A0A0A0" stroke-width="2" marker-end="url(#arrow-gray3)" />
+          <line x1="152" y1="38" x2="214" y2="85" stroke="#A0A0A0" stroke-width="2" marker-end="url(#arrow-gray3)" />
+          <line x1="123" y1="98" x2="53" y2="112" stroke="#A0A0A0" stroke-width="2" marker-end="url(#arrow-gray3)" />
+          <line x1="155" y1="95" x2="211" y2="95" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black3)" />
+          <line x1="139" y1="111" x2="139" y2="159" stroke="#1262B3" stroke-width="2.5" marker-end="url(#arrow-blue3)" />
+          <line x1="151" y1="106" x2="215" y2="164" stroke="#278838" stroke-width="2.5" marker-end="url(#arrow-green3)" />
+          <line x1="227" y1="111" x2="227" y2="159" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black3)" />
+
+          <!-- Red Crosses -->
+          <g transform="translate(86, 71.5)">
+            <line x1="-7" y1="-7" x2="7" y2="7" stroke="#D32F2F" stroke-width="3" />
+            <line x1="7" y1="-7" x2="-7" y2="7" stroke="#D32F2F" stroke-width="3" />
+          </g>
+          <g transform="translate(139, 61.5)">
+            <line x1="-7" y1="-7" x2="7" y2="7" stroke="#D32F2F" stroke-width="3" />
+            <line x1="7" y1="-7" x2="-7" y2="7" stroke="#D32F2F" stroke-width="3" />
+          </g>
+
+          <!-- Edge Labels -->
+          <text x="52" y="55" class="edge-label" fill="#A0A0A0" font-size="14">w=5.0</text>
+          <text x="175" y="52" class="edge-label" fill="#A0A0A0" font-size="14">w=3.0</text>
+          <text x="175" y="90" class="edge-label" fill="#000000" font-size="14">w=3.5</text>
+          <text x="75" y="150" class="edge-label" fill="#1262B3" font-size="14">e<tspan font-size="10" baseline-shift="sub">3</tspan>, w=4.5</text>
+          <text x="175" y="125" class="edge-label" fill="#278838" font-size="14">w=3.5</text>
+          <text x="233" y="138" class="edge-label" fill="#000000" font-size="14">w=2.5</text>
+
+          <!-- Nodes -->
+          <circle cx="139" cy="28" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="139" y="33" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">R</text>
+
+          <circle cx="139" cy="95" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="139" y="100" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">A</text>
+
+          <circle cx="227" cy="95" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="227" y="100" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">B</text>
+
+          <circle cx="35" cy="115" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+
+          <circle cx="139" cy="175" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="139" y="180" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">C</text>
+
+          <circle cx="227" cy="175" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="227" y="180" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">D</text>
+        </svg>
+      </div>
+      <div class="card-footer">
+        pivot <span class="math">e = e<sub>3</sub> (A&rarr;C)</span>,<br>
+        4<sup>th</sup> best from <span class="math">G &minus; e<sub>3</sub></span>
+      </div>
+    </div>
+
+    <!-- CARD 4 (4th Best) -->
+    <div class="card" id="card-4">
+      <div class="card-header">
+        4<sup>th</sup> best, <span class="math">w</span> = 11.5
+      </div>
+      <div class="graph-area">
+        <svg width="278" height="210">
+          <defs>
+            <marker id="arrow-black4" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+            </marker>
+            <marker id="arrow-blue4" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1262B3" />
+            </marker>
+            <marker id="arrow-gray4" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#A0A0A0" />
+            </marker>
+            <marker id="arrow-green4" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#278838" />
+            </marker>
+          </defs>
+
+          <!-- Edges -->
+          <line x1="124" y1="39" x2="48" y2="104" stroke="#A0A0A0" stroke-width="2" marker-end="url(#arrow-gray4)" />
+          <line x1="139" y1="44" x2="139" y2="79" stroke="#A0A0A0" stroke-width="2" marker-end="url(#arrow-gray4)" />
+          <line x1="152" y1="38" x2="214" y2="85" stroke="#A0A0A0" stroke-width="2" marker-end="url(#arrow-gray4)" />
+          <line x1="47" y1="121" x2="123" y2="169" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black4)" />
+          <line x1="123" y1="98" x2="53" y2="112" stroke="#A0A0A0" stroke-width="2" marker-end="url(#arrow-gray4)" />
+          <line x1="155" y1="95" x2="211" y2="95" stroke="#000000" stroke-width="2.5" marker-end="url(#arrow-black4)" />
+          <line x1="139" y1="111" x2="139" y2="159" stroke="#1262B3" stroke-width="2.5" marker-end="url(#arrow-blue4)" />
+          <line x1="151" y1="106" x2="215" y2="164" stroke="#1262B3" stroke-width="2.5" marker-end="url(#arrow-blue4)" />
+          <line x1="227" y1="111" x2="227" y2="159" stroke="#1262B3" stroke-width="2.5" marker-end="url(#arrow-blue4)" />
+          <line x1="153" y1="175" x2="211" y2="175" stroke="#278838" stroke-width="2.5" marker-end="url(#arrow-green4)" />
+
+          <!-- Red Crosses -->
+          <g transform="translate(86, 71.5)">
+            <line x1="-7" y1="-7" x2="7" y2="7" stroke="#D32F2F" stroke-width="3" />
+            <line x1="7" y1="-7" x2="-7" y2="7" stroke="#D32F2F" stroke-width="3" />
+          </g>
+          <g transform="translate(139, 61.5)">
+            <line x1="-7" y1="-7" x2="7" y2="7" stroke="#D32F2F" stroke-width="3" />
+            <line x1="7" y1="-7" x2="-7" y2="7" stroke="#D32F2F" stroke-width="3" />
+          </g>
+          <g transform="translate(183, 61.5)">
+            <line x1="-7" y1="-7" x2="7" y2="7" stroke="#D32F2F" stroke-width="3" />
+            <line x1="7" y1="-7" x2="-7" y2="7" stroke="#D32F2F" stroke-width="3" />
+          </g>
+
+          <!-- Edge Labels -->
+          <text x="60" y="55" class="edge-label" fill="#A0A0A0" font-size="14">e<tspan font-size="10" baseline-shift="sub">1</tspan></text>
+          <text x="185" y="55" class="edge-label" fill="#A0A0A0" font-size="14">e<tspan font-size="10" baseline-shift="sub">2</tspan></text>
+          <text x="73" y="112" class="edge-label" fill="#A0A0A0" font-size="14">w=3.5</text>
+          <text x="44" y="160" class="edge-label" fill="#000000" font-size="14">w=5.0</text>
+          <text x="148" y="152" class="edge-label" fill="#1262B3" font-size="14">w=3.5</text>
+          <text x="148" y="125" class="edge-label" fill="#1262B3" font-size="14">w=3.5</text>
+          <text x="233" y="145" class="edge-label" fill="#1262B3" font-size="14">w=2.5</text>
+          <text x="156" y="196" class="edge-label" fill="#278838" font-size="14">w=3.5</text>
+
+          <!-- Nodes -->
+          <circle cx="139" cy="28" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="139" y="33" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">R</text>
+
+          <circle cx="139" cy="95" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="139" y="100" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">A</text>
+
+          <circle cx="227" cy="95" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="227" y="100" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">B</text>
+
+          <circle cx="35" cy="115" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+
+          <circle cx="139" cy="175" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="139" y="180" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">C</text>
+
+          <circle cx="227" cy="175" r="14" fill="#ffffff" stroke="#000000" stroke-width="2.5" />
+          <text x="227" y="180" text-anchor="middle" font-style="italic" font-weight="bold" font-size="16">D</text>
+        </svg>
+      </div>
+      <div class="card-footer">
+        pivot <span class="math">e = e<sub>4</sub> (B&rarr;D)</span>,<br>
+        5<sup>th</sup> best from <span class="math">G &minus; e<sub>4</sub></span>
+      </div>
+    </div>
+
+    <!-- Outer Connecting Arrows Canvas Overlay -->
+    <svg class="connecting-arrows-overlay" width="1020" height="765">
+      <!-- Arrow Styles / Polygons -->
+      <g stroke="#000000" stroke-width="11" fill="none" stroke-linecap="square">
+        <!-- 1st Best to 2nd Best Branch -->
+        <!-- Curved Upper segment pointing to Red Cross + Arrow -->
+        <path d="M 148 380 L 148 450 Q 148 495 185 495 L 225 495" />
+        <!-- Curved Lower segment pointing to -e1 -->
+        <path d="M 148 450 L 148 565 Q 148 595 180 595 L 225 595" />
+
+        <!-- 2nd Best to 3rd Best Branch -->
+        <path d="M 383 420 L 383 225 Q 383 210 398 210 L 480 210" />
+
+        <!-- 3rd Best to 4th Best Branch -->
+        <path d="M 638 380 L 638 450 Q 638 495 675 495 L 715 495" />
+        <path d="M 638 450 L 638 565 Q 638 595 670 595 L 715 595" />
+
+        <!-- 3rd Best Right Side down to 4th Best Top -->
+        <path d="M 780 210 L 865 210 Q 880 210 880 225 L 880 405" />
+      </g>
+
+      <!-- Fill Solid Large Arrowheads -->
+      <polygon points="220,482 220,508 238,495" fill="#000000" />
+      <polygon points="220,582 220,608 238,595" fill="#000000" />
+      <polygon points="475,197 475,223 493,210" fill="#000000" />
+      <polygon points="710,482 710,508 728,495" fill="#000000" />
+      <polygon points="710,582 710,608 728,595" fill="#000000" />
+      <polygon points="867,400 893,400 880,418" fill="#000000" />
+
+      <!-- Red Crosses on Outer Arrows -->
+      <!-- 1st to 2nd branch (upper) -->
+      <g transform="translate(193, 495)">
+        <line x1="-12" y1="-12" x2="12" y2="12" stroke="#D32F2F" stroke-width="5" />
+        <line x1="12" y1="-12" x2="-12" y2="12" stroke="#D32F2F" stroke-width="5" />
+      </g>
+      <!-- 2nd to 3rd branch (top) -->
+      <g transform="translate(423, 210)">
+        <line x1="-12" y1="-12" x2="12" y2="12" stroke="#D32F2F" stroke-width="5" />
+        <line x1="12" y1="-12" x2="-12" y2="12" stroke="#D32F2F" stroke-width="5" />
+      </g>
+      <!-- 3rd to 4th branch (upper) -->
+      <g transform="translate(683, 495)">
+        <line x1="-12" y1="-12" x2="12" y2="12" stroke="#D32F2F" stroke-width="5" />
+        <line x1="12" y1="-12" x2="-12" y2="12" stroke="#D32F2F" stroke-width="5" />
+      </g>
+
+      <!-- Labels on Outer Channels -->
+      <!-- Branch offset 1 -->
+      <text x="135" y="480" text-anchor="end" font-family="'Times New Roman', Times, Georgia, serif" font-weight="bold" font-size="22">Branch</text>
+      <text x="135" y="505" text-anchor="end" font-family="'Times New Roman', Times, Georgia, serif" font-weight="bold" font-size="22">offset</text>
+
+      <!-- +e1 include (Left) -->
+      <text x="193" y="445" text-anchor="middle" font-family="'Times New Roman', Times, Georgia, serif" font-weight="bold" font-size="22">+e<tspan font-size="14" baseline-shift="sub">1</tspan></text>
+      <text x="193" y="470" text-anchor="middle" font-family="'Times New Roman', Times, Georgia, serif" font-size="18">(include)</text>
+
+      <!-- -e1 exclude -->
+      <text x="193" y="635" text-anchor="middle" font-family="'Times New Roman', Times, Georgia, serif" font-weight="bold" font-size="22">-e<tspan font-size="14" baseline-shift="sub">1</tspan></text>
+      <text x="193" y="660" text-anchor="middle" font-family="'Times New Roman', Times, Georgia, serif" font-size="18">(exclude)</text>
+
+      <!-- +e1 include (Middle Top) -->
+      <text x="423" y="155" text-anchor="middle" font-family="'Times New Roman', Times, Georgia, serif" font-weight="bold" font-size="22">+e<tspan font-size="14" baseline-shift="sub">1</tspan></text>
+      <text x="423" y="180" text-anchor="middle" font-family="'Times New Roman', Times, Georgia, serif" font-size="18">(include)</text>
+
+      <!-- -e2 exclude -->
+      <text x="445" y="315" text-anchor="middle" font-family="'Times New Roman', Times, Georgia, serif" font-weight="bold" font-size="22">-e<tspan font-size="14" baseline-shift="sub">2</tspan></text>
+      <text x="445" y="340" text-anchor="middle" font-family="'Times New Roman', Times, Georgia, serif" font-size="18">(exclude)</text>
+
+      <!-- Branch offset 2 -->
+      <text x="625" y="480" text-anchor="end" font-family="'Times New Roman', Times, Georgia, serif" font-weight="bold" font-size="22">Branch</text>
+      <text x="625" y="505" text-anchor="end" font-family="'Times New Roman', Times, Georgia, serif" font-weight="bold" font-size="22">offset</text>
+
+      <!-- +e3 include -->
+      <text x="683" y="445" text-anchor="middle" font-family="'Times New Roman', Times, Georgia, serif" font-weight="bold" font-size="22">+e<tspan font-size="14" baseline-shift="sub">3</tspan></text>
+      <text x="683" y="470" text-anchor="middle" font-family="'Times New Roman', Times, Georgia, serif" font-size="18">(include)</text>
+
+      <!-- -e3 exclude (Bottom Right) -->
+      <text x="683" y="635" text-anchor="middle" font-family="'Times New Roman', Times, Georgia, serif" font-weight="bold" font-size="22">-e<tspan font-size="14" baseline-shift="sub">3</tspan></text>
+      <text x="683" y="660" text-anchor="middle" font-family="'Times New Roman', Times, Georgia, serif" font-size="18">(exclude)</text>
+
+      <!-- -e3 exclude (Far Right) -->
+      <text x="945" y="315" text-anchor="middle" font-family="'Times New Roman', Times, Georgia, serif" font-weight="bold" font-size="22">-e<tspan font-size="14" baseline-shift="sub">3</tspan></text>
+      <text x="945" y="340" text-anchor="middle" font-family="'Times New Roman', Times, Georgia, serif" font-size="18">(exclude)</text>
+    </svg>
+  </div>
+
+</body>
+</html>

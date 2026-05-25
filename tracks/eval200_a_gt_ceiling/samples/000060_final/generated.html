@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MARVEL Encoders Architecture</title>
+  <style>
+    body {
+      background-color: #f8f9fa;
+      margin: 0;
+      padding: 20px 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-canvas {
+      width: 610px;
+      background-color: #ffffff;
+      padding: 25px;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+      box-sizing: border-box;
+      position: relative;
+    }
+
+    /* Top Inputs Row */
+    .top-inputs {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 15px;
+    }
+
+    .input-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .icon-box {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .border-orange { border: 3px solid #f25f22; }
+    .border-yellow { border: 3px solid #f4a236; }
+    .border-blue   { border: 3px solid #57bcf2; }
+
+    .input-label {
+      display: flex;
+      align-items: center;
+      margin-top: 8px;
+      font-weight: 700;
+      font-size: 14.5px;
+      color: #000;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      margin-right: 6px;
+      display: inline-block;
+    }
+    .bg-yellow { background-color: #f4a236; }
+    .bg-blue   { background-color: #57bcf2; }
+
+    /* Arrows */
+    .down-arrow-container {
+      display: flex;
+      justify-content: center;
+      margin: 6px 0;
+    }
+
+    /* Main Encoders Container */
+    .marvel-encoders-box {
+      border: 2.5px dashed #7f7f7f;
+      border-radius: 24px;
+      padding: 18px 20px;
+      position: relative;
+      background: #ffffff;
+    }
+
+    .marvel-title {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: #000;
+      position: absolute;
+      top: 15px;
+      left: 20px;
+    }
+
+    /* Row 1 & 2 Layout */
+    .row-1 {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-top: 15px;
+      margin-bottom: 12px;
+    }
+
+    .row-2 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 15px;
+    }
+
+    .left-flow-width {
+      width: 370px;
+    }
+
+    .right-flow-width {
+      width: 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .center-arrow-width {
+      width: 40px;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* MS MARCO -> Pretrain -> Query Flow */
+    .pretrain-flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ms-marco-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .ms-marco-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #000;
+      margin-top: 6px;
+    }
+
+    .pretrain-arrow-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: -15px;
+    }
+
+    .pretrain-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #000;
+      margin-bottom: 4px;
+    }
+
+    .encoder-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .encoder-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: #000;
+      margin-bottom: 6px;
+    }
+
+    .network-container {
+      border-radius: 16px;
+      padding: 6px 8px;
+      background: #fff;
+    }
+
+    .border-query-net { border: 2.5px solid #f25f22; }
+    .border-doc-net   { border: 2.5px solid #9b80f2; }
+
+    /* Divider */
+    .horizontal-dashed-divider {
+      border-top: 2.5px dashed #7f7f7f;
+      margin: 0 -20px;
+    }
+
+    /* Contrastive Training Box */
+    .contrastive-training-container {
+      border: 2.5px solid #17afb6;
+      border-radius: 12px;
+      padding: 8px 12px 10px 12px;
+      background: #fff;
+    }
+
+    .ct-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      color: #000;
+      margin-bottom: 8px;
+    }
+
+    .ct-content {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ct-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .ct-label {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #000;
+      margin-top: 4px;
+    }
+
+    /* Image Stack */
+    .image-stack {
+      position: relative;
+      width: 110px;
+      height: 75px;
+    }
+
+    .image-card {
+      position: absolute;
+      width: 94px;
+      height: 58px;
+      border: 2px solid #f4a236;
+      border-radius: 4px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .img-card-3 {
+      top: 14px;
+      left: 14px;
+      z-index: 1;
+      opacity: 0.5;
+    }
+
+    .img-card-2 {
+      top: 7px;
+      left: 7px;
+      z-index: 2;
+      opacity: 0.8;
+    }
+
+    .img-card-1 {
+      top: 0;
+      left: 0;
+      z-index: 3;
+    }
+
+    /* Text Stack */
+    .text-stack {
+      position: relative;
+      width: 65px;
+      height: 75px;
+    }
+
+    .text-card {
+      position: absolute;
+      width: 48px;
+      height: 62px;
+      border: 2px solid #57bcf2;
+      border-radius: 4px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .txt-card-2 {
+      top: 4px;
+      left: 8px;
+      z-index: 1;
+      transform: rotate(5deg);
+      opacity: 0.7;
+    }
+
+    .txt-card-1 {
+      top: 0;
+      left: 0;
+      z-index: 2;
+    }
+
+    /* Align Label and Arrow */
+    .align-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: -10px;
+    }
+
+    .align-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #000;
+      margin-bottom: 2px;
+    }
+
+    /* Vision Module and Plug */
+    .vision-module-box {
+      border: 2.5px solid #000;
+      border-radius: 4px;
+      background: #fff;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #000;
+      text-align: center;
+      width: 90px;
+      z-index: 2;
+    }
+
+    .avatar-wrapper {
+      margin-top: 6px;
+    }
+
+    /* Connecting Cable */
+    .cable-connector {
+      position: absolute;
+      top: 102px;
+      right: 83px;
+      width: 6px;
+      height: 72px;
+      background: #1a1a1a;
+      z-index: 1;
+    }
+
+    .cable-connector::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: -6px;
+      width: 18px;
+      height: 12px;
+      background: #1a1a1a;
+      border-radius: 2px;
+    }
+
+    /* Bottom Section */
+    .down-arrow-left-align {
+      margin-left: 78px;
+      margin-top: -3px;
+      margin-bottom: 3px;
+    }
+
+    .bottom-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+    }
+
+    .knn-search-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: -15px;
+    }
+
+    .knn-label {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #000;
+      margin-bottom: 4px;
+    }
+
+    /* Ranking List Card */
+    .ranking-list-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .ranking-card {
+      border: 2.5px solid #555;
+      border-radius: 18px;
+      width: 94px;
+      height: 125px;
+      background: #fff;
+      padding: 10px 8px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ranking-pill {
+      width: 100%;
+      height: 14px;
+      border-radius: 7px;
+    }
+
+    .pill-blue   { background-color: #57bcf2; }
+    .pill-yellow { background-color: #f4a236; }
+
+    .ellipsis-dots {
+      font-weight: 800;
+      font-size: 16px;
+      color: #333;
+      line-height: 6px;
+      margin-bottom: 2px;
+    }
+
+    .ranking-label {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #000;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-canvas">
+
+    <!-- Top Row: Inputs -->
+    <div class="top-inputs">
+      <!-- Queries -->
+      <div class="input-item">
+        <div class="icon-box border-orange">
+          <svg width="44" height="44" viewBox="0 0 50 50" fill="none">
+            <path d="M 10,43 C 10,31 40,31 40,43" stroke="#000" stroke-width="5" stroke-linecap="round" fill="none" />
+            <circle cx="25" cy="18" r="9" stroke="#000" stroke-width="5" fill="#fff" />
+            <circle cx="25" cy="35" r="7.5" fill="#fff" stroke="#000" stroke-width="1.5" />
+            <text x="25" y="39.5" font-family="sans-serif" font-weight="900" font-size="12" fill="#000" text-anchor="middle">?</text>
+          </svg>
+        </div>
+        <div class="input-label">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="#f25f22" style="margin-right: 4px;">
+            <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+          </svg>
+          Queries
+        </div>
+      </div>
+
+      <!-- Image Docs -->
+      <div class="input-item" style="margin-left: 15px;">
+        <div class="icon-box border-yellow">
+          <svg width="44" height="44" viewBox="0 0 50 50" fill="none">
+            <rect x="6" y="8" width="38" height="34" rx="4" stroke="#000" stroke-width="3" fill="none" />
+            <circle cx="34" cy="17" r="3.5" fill="#000" />
+            <path d="M 6,36 L 20,20 L 32,31 L 38,25 L 44,31" stroke="#000" stroke-width="3" stroke-linejoin="round" fill="none" />
+          </svg>
+        </div>
+        <div class="input-label">
+          <span class="dot bg-yellow"></span>
+          Image Docs
+        </div>
+      </div>
+
+      <!-- Text Docs -->
+      <div class="input-item">
+        <div class="icon-box border-blue">
+          <svg width="44" height="44" viewBox="0 0 50 50" fill="none">
+            <rect x="10" y="7" width="30" height="36" rx="4" stroke="#000" stroke-width="3.5" fill="none" />
+            <text x="25" y="31" font-family="sans-serif" font-weight="900" font-size="12" fill="#000" text-anchor="middle" letter-spacing="0.5">TXT</text>
+            <path d="M 28,7 L 40,19" stroke="#000" stroke-width="2.5" />
+          </svg>
+        </div>
+        <div class="input-label">
+          <span class="dot bg-blue"></span>
+          Text Docs
+        </div>
+      </div>
+    </div>
+
+    <!-- Down Arrow -->
+    <div class="down-arrow-container">
+      <svg width="24" height="28" viewBox="0 0 30 45" fill="none" stroke="#666" stroke-width="2.5">
+        <path d="M 10,2 L 10,20 L 3,20 L 15,38 L 27,20 L 20,20 L 20,2 Z" fill="#fff" stroke-linejoin="round" />
+      </svg>
+    </div>
+
+    <!-- Main Encoders Container -->
+    <div class="marvel-encoders-box">
+      <div class="marvel-title">MARVEL Encoders</div>
+
+      <!-- Cable Connector -->
+      <div class="cable-connector"></div>
+
+      <!-- Row 1: MS MARCO & Query & Document -->
+      <div class="row-1">
+        <!-- Left Side: Pretrain Flow -->
+        <div class="left-flow-width pretrain-flow">
+          <div class="ms-marco-wrapper">
+            <!-- Wireframe Node Lattice -->
+            <svg width="90" height="65" viewBox="0 0 100 80">
+              <line x1="10" y1="35" x2="40" y2="20" stroke="#000" stroke-width="1.8" />
+              <line x1="40" y1="20" x2="70" y2="35" stroke="#000" stroke-width="1.8" />
+              <line x1="10" y1="65" x2="40" y2="50" stroke="#000" stroke-width="1.8" />
+              <line x1="40" y1="50" x2="70" y2="65" stroke="#000" stroke-width="1.8" />
+              <line x1="10" y1="35" x2="10" y2="65" stroke="#000" stroke-width="1.8" />
+              <line x1="40" y1="20" x2="40" y2="50" stroke="#000" stroke-width="1.8" />
+              <line x1="70" y1="35" x2="70" y2="65" stroke="#000" stroke-width="1.8" />
+              <line x1="30" y1="45" x2="60" y2="30" stroke="#000" stroke-width="1.8" />
+              <line x1="60" y1="30" x2="90" y2="45" stroke="#000" stroke-width="1.8" />
+              <line x1="30" y1="75" x2="60" y2="60" stroke="#000" stroke-width="1.8" />
+              <line x1="60" y1="60" x2="90" y2="75" stroke="#000" stroke-width="1.8" />
+              <line x1="30" y1="45" x2="30" y2="75" stroke="#000" stroke-width="1.8" />
+              <line x1="60" y1="30" x2="60" y2="60" stroke="#000" stroke-width="1.8" />
+              <line x1="90" y1="45" x2="90" y2="75" stroke="#000" stroke-width="1.8" />
+              <line x1="10" y1="35" x2="30" y2="45" stroke="#000" stroke-width="1.8" />
+              <line x1="40" y1="20" x2="60" y2="30" stroke="#000" stroke-width="1.8" />
+              <line x1="70" y1="35" x2="90" y2="45" stroke="#000" stroke-width="1.8" />
+              <line x1="10" y1="65" x2="30" y2="75" stroke="#000" stroke-width="1.8" />
+              <line x1="40" y1="50" x2="60" y2="60" stroke="#000" stroke-width="1.8" />
+              <line x1="70" y1="65" x2="90" y2="75" stroke="#000" stroke-width="1.8" />
+              <circle cx="10" cy="35" r="3.5" fill="#000" />
+              <circle cx="40" cy="20" r="3.5" fill="#000" />
+              <circle cx="70" cy="35" r="3.5" fill="#000" />
+              <circle cx="10" cy="65" r="3.5" fill="#000" />
+              <circle cx="40" cy="50" r="3.5" fill="#000" />
+              <circle cx="70" cy="65" r="3.5" fill="#000" />
+              <circle cx="30" cy="45" r="3.5" fill="#000" />
+              <circle cx="60" cy="30" r="3.5" fill="#000" />
+              <circle cx="90" cy="45" r="3.5" fill="#000" />
+              <circle cx="30" cy="75" r="3.5" fill="#000" />
+              <circle cx="60" cy="60" r="3.5" fill="#000" />
+              <circle cx="90" cy="75" r="3.5" fill="#000" />
+            </svg>
+            <div class="ms-marco-label">MS MARCO</div>
+          </div>
+
+          <div class="pretrain-arrow-wrapper">
+            <span class="pretrain-label">Pretrain</span>
+            <svg width="34" height="24" viewBox="0 0 45 30" fill="none" stroke="#666" stroke-width="2.5">
+              <path d="M 5,10 L 25,10 L 25,3 L 40,15 L 25,27 L 25,20 L 5,20 Z" fill="#fff" stroke-linejoin="round" />
+            </svg>
+          </div>
+
+          <!-- Query Net -->
+          <div class="encoder-wrapper">
+            <span class="encoder-label">Query</span>
+            <div class="network-container border-query-net">
+              <svg width="115" height="58" viewBox="0 0 140 75">
+                <line x1="35" y1="18" x2="20" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="35" y1="18" x2="50" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="35" y1="18" x2="90" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="35" y1="18" x2="120" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="70" y1="18" x2="20" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="70" y1="18" x2="50" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="70" y1="18" x2="90" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="70" y1="18" x2="120" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="105" y1="18" x2="20" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="105" y1="18" x2="50" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="105" y1="18" x2="90" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="105" y1="18" x2="120" y2="57" stroke="#111" stroke-width="1.5" />
+                <circle cx="35" cy="18" r="6.5" fill="#ccc" stroke="#333" stroke-width="1.5" />
+                <circle cx="70" cy="18" r="6.5" fill="#ccc" stroke="#333" stroke-width="1.5" />
+                <circle cx="105" cy="18" r="6.5" fill="#ccc" stroke="#333" stroke-width="1.5" />
+                <circle cx="20" cy="57" r="6.5" fill="#ccc" stroke="#333" stroke-width="1.5" />
+                <circle cx="50" cy="57" r="6.5" fill="#ccc" stroke="#333" stroke-width="1.5" />
+                <circle cx="90" cy="57" r="6.5" fill="#ccc" stroke="#333" stroke-width="1.5" />
+                <circle cx="120" cy="57" r="6.5" fill="#ccc" stroke="#333" stroke-width="1.5" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center Spacer -->
+        <div class="center-arrow-width"></div>
+
+        <!-- Right Side: Document Net -->
+        <div class="right-flow-width">
+          <div class="encoder-wrapper">
+            <span class="encoder-label">Document</span>
+            <div class="network-container border-doc-net">
+              <svg width="115" height="58" viewBox="0 0 140 75">
+                <line x1="35" y1="18" x2="20" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="35" y1="18" x2="50" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="35" y1="18" x2="90" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="35" y1="18" x2="120" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="70" y1="18" x2="20" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="70" y1="18" x2="50" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="70" y1="18" x2="90" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="70" y1="18" x2="120" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="105" y1="18" x2="20" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="105" y1="18" x2="50" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="105" y1="18" x2="90" y2="57" stroke="#111" stroke-width="1.5" />
+                <line x1="105" y1="18" x2="120" y2="57" stroke="#111" stroke-width="1.5" />
+                <circle cx="35" cy="18" r="6.5" fill="#ccc" stroke="#333" stroke-width="1.5" />
+                <circle cx="70" cy="18" r="6.5" fill="#ccc" stroke="#333" stroke-width="1.5" />
+                <circle cx="105" cy="18" r="6.5" fill="#ccc" stroke="#333" stroke-width="1.5" />
+                <circle cx="20" cy="57" r="6.5" fill="#ccc" stroke="#333" stroke-width="1.5" />
+                <circle cx="50" cy="57" r="6.5" fill="#ccc" stroke="#333" stroke-width="1.5" />
+                <circle cx="90" cy="57" r="6.5" fill="#ccc" stroke="#333" stroke-width="1.5" />
+                <circle cx="120" cy="57" r="6.5" fill="#ccc" stroke="#333" stroke-width="1.5" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Horizontal Divider -->
+      <div class="horizontal-dashed-divider"></div>
+
+      <!-- Row 2: Contrastive Training & Vision Module -->
+      <div class="row-2">
+        <!-- Left Side: Contrastive Training Box -->
+        <div class="left-flow-width">
+          <div class="contrastive-training-container">
+            <div class="ct-title">Contrastive Training</div>
+            <div class="ct-content">
+              <!-- Stacked Images -->
+              <div class="ct-item">
+                <div class="image-stack">
+                  <div class="image-card img-card-3"></div>
+                  <div class="image-card img-card-2"></div>
+                  <div class="image-card img-card-1">
+                    <svg viewBox="0 0 100 62" width="100%" height="100%">
+                      <defs>
+                        <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stop-color="#4aa1e8" />
+                          <stop offset="100%" stop-color="#0a5496" />
+                        </linearGradient>
+                      </defs>
+                      <rect width="100" height="62" fill="url(#skyGrad)" />
+                      <ellipse cx="50" cy="50" rx="25" ry="3" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="1" />
+                      <!-- Flying bird path -->
+                      <path d="M 35,28 Q 45,22 58,26 Q 66,24 72,18 Q 66,28 54,30 Q 45,34 35,28 Z" fill="#041a30" />
+                      <path d="M 46,26 Q 40,14 32,10 Q 40,18 47,24 Z" fill="#082b4e" />
+                      <path d="M 50,27 Q 56,38 62,42 Q 56,34 50,28 Z" fill="#03101d" />
+                      <path d="M 35,42 Q 45,44 58,42 Q 66,43 72,46 Q 66,39 54,39 Q 45,37 35,42 Z" fill="#fff" fill-opacity="0.15" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="ct-label">Images</div>
+              </div>
+
+              <!-- Align Arrow -->
+              <div class="align-wrapper">
+                <span class="align-label">Align</span>
+                <svg width="48" height="24" viewBox="0 0 60 30">
+                  <path d="M 8,15 L 52,15 M 16,7 L 6,15 L 16,23 M 44,7 L 54,15 L 44,23" fill="none" stroke="#12b2b6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+
+              <!-- Stacked Texts -->
+              <div class="ct-item">
+                <div class="text-stack">
+                  <div class="text-card txt-card-2"></div>
+                  <div class="text-card txt-card-1">
+                    <svg viewBox="0 0 44 58" width="100%" height="100%">
+                      <rect x="4" y="4" width="36" height="50" rx="2" fill="#fff" stroke="#333" stroke-width="1.8" />
+                      <line x1="8" y1="12" x2="36" y2="12" stroke="#222" stroke-width="2.5" />
+                      <line x1="8" y1="20" x2="32" y2="20" stroke="#555" stroke-width="1.8" />
+                      <line x1="8" y1="28" x2="36" y2="28" stroke="#555" stroke-width="1.8" />
+                      <line x1="8" y1="36" x2="28" y2="36" stroke="#555" stroke-width="1.8" />
+                      <line x1="8" y1="44" x2="34" y2="44" stroke="#555" stroke-width="1.8" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="ct-label" style="margin-top: 5px;">Texts</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Arrow in Middle of Row 2 -->
+        <div class="center-arrow-width">
+          <svg width="34" height="24" viewBox="0 0 45 30" fill="none" stroke="#666" stroke-width="2.5">
+            <path d="M 5,10 L 25,10 L 25,3 L 40,15 L 25,27 L 25,20 L 5,20 Z" fill="#fff" stroke-linejoin="round" />
+          </svg>
+        </div>
+
+        <!-- Right Side: Vision Module -->
+        <div class="right-flow-width" style="position: relative;">
+          <div class="vision-module-box">
+            Vision<br>Module
+          </div>
+          <!-- VR Head Avatar -->
+          <div class="avatar-wrapper">
+            <svg width="58" height="58" viewBox="0 0 80 80">
+              <path d="M 22,46 C 22,62 34,71 40,71 C 46,71 58,62 58,46" fill="none" stroke="#000" stroke-width="2.5" />
+              <path d="M 22,41 C 18,24 35,13 40,13 C 45,13 62,24 58,41" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M 22,44 C 20,44 20,49 22,49" fill="none" stroke="#000" stroke-width="2.2" />
+              <path d="M 58,44 C 60,44 60,49 58,49" fill="none" stroke="#000" stroke-width="2.2" />
+              <path d="M 40,51 L 40,55 L 43,55" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" />
+              <path d="M 35,62 Q 40,66 45,62" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" />
+              <!-- VR Headset -->
+              <rect x="16" y="32" width="48" height="15" rx="5" fill="#fff" stroke="#000" stroke-width="2.8" />
+              <line x1="16" y1="39" x2="64" y2="39" stroke="#000" stroke-width="1.5" />
+              <circle cx="28" cy="39" r="2.2" fill="#000" />
+              <circle cx="52" cy="39" r="2.2" fill="#000" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Down Arrow from Box to Plot -->
+    <div class="down-arrow-left-align">
+      <svg width="24" height="28" viewBox="0 0 30 45" fill="none" stroke="#666" stroke-width="2.5">
+        <path d="M 10,2 L 10,20 L 3,20 L 15,38 L 27,20 L 20,20 L 20,2 Z" fill="#fff" stroke-linejoin="round" />
+      </svg>
+    </div>
+
+    <!-- Bottom Row: Coordinates & Ranking List -->
+    <div class="bottom-row">
+      <!-- 3D coordinate system -->
+      <div style="width: 200px;">
+        <svg width="190" height="140" viewBox="0 0 200 150" style="overflow: visible;">
+          <!-- Axes -->
+          <!-- Y Axis -->
+          <path d="M 30,120 L 30,15" fill="none" stroke="#000" stroke-width="1.8" />
+          <path d="M 26,24 L 30,15 L 34,24" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round" />
+          <!-- X Axis -->
+          <path d="M 30,120 L 175,120" fill="none" stroke="#000" stroke-width="1.8" />
+          <path d="M 166,116 L 175,120 L 166,124" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round" />
+          <!-- Z Axis -->
+          <path d="M 30,120 L 5,145" fill="none" stroke="#000" stroke-width="1.8" />
+          <path d="M 13,143 L 5,145 L 7,137" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round" />
+
+          <!-- Plotted points -->
+          <!-- Yellow circles (Image docs) -->
+          <circle cx="56" cy="40" r="10" fill="#f4a236" />
+          <circle cx="43" cy="81" r="10" fill="#f4a236" />
+
+          <!-- Blue circles (Text docs) -->
+          <circle cx="138" cy="48" r="10" fill="#57bcf2" />
+          <circle cx="111" cy="94" r="10" fill="#57bcf2" />
+          <circle cx="85" cy="133" r="10" fill="#57bcf2" />
+
+          <!-- Orange Query Star -->
+          <g transform="translate(73, 50)">
+            <path d="M 12 17.27 L 18.18 21.5 L 16.54 14.47 L 22 9.74 L 14.81 9.13 L 12 2.5 L 9.19 9.13 L 2 9.74 L 7.46 14.47 L 5.82 21.5 Z" fill="#e85624" stroke="#e85624" stroke-width="1" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- KNN Search Arrow -->
+      <div class="knn-search-wrapper">
+        <span class="knn-label">KNN Search</span>
+        <svg width="34" height="24" viewBox="0 0 45 30" fill="none" stroke="#666" stroke-width="2.5">
+          <path d="M 5,10 L 25,10 L 25,3 L 40,15 L 25,27 L 25,20 L 5,20 Z" fill="#fff" stroke-linejoin="round" />
+        </svg>
+      </div>
+
+      <!-- Ranking List -->
+      <div class="ranking-list-wrapper">
+        <div class="ranking-card">
+          <div class="ranking-pill pill-blue"></div>
+          <div class="ranking-pill pill-yellow"></div>
+          <div class="ranking-pill pill-blue"></div>
+          <div class="ranking-pill pill-yellow"></div>
+          <div class="ellipsis-dots">...</div>
+        </div>
+        <div class="ranking-label">Ranking List</div>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

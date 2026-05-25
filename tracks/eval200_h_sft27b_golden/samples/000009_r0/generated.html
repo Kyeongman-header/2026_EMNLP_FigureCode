@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Context-Conflicting Dataset Construction Framework</title>
+<style>
+    :root {
+        --color-bg: #ffffff;
+        --color-text: #000000;
+        --color-border: #000000;
+        --color-blue: #e6f0fa;
+        --color-green: #e8f5e9;
+        --color-orange: #fff3e0;
+        --color-pink: #fce4ec;
+        --color-grey: #f5f5f5;
+        --color-red: #ffcdd2;
+        --font-main: 'Times New Roman', Times, serif;
+        --font-sans: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        background-color: var(--color-bg);
+        font-family: var(--font-main);
+        color: var(--color-text);
+    }
+
+    .diagram-container {
+        width: 100%;
+        max-width: 1000px;
+        display: grid;
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
+        gap: 0;
+        position: relative;
+    }
+
+    .diagram-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+        width: 100%;
+        height: 100%;
+        position: relative;
+        z-index: 2;
+    }
+
+    .svg-layer {
+        grid-column: 1 / -1;
+        grid-row: 1 / -1;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+        overflow: visible;
+    }
+
+    .node {
+        border: 1px solid var(--color-border);
+        background: var(--color-bg);
+        padding: 8px;
+        font-size: 14px;
+        line-height: 1.3;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .node-box {
+        border-radius: 4px;
+    }
+
+    .node-cylinder {
+        border-radius: 50%;
+        background: var(--color-blue);
+        border: 1px solid var(--color-border);
+        display: grid;
+        place-items: center;
+        font-weight: bold;
+    }
+
+    .node-trash {
+        border-radius: 50%;
+        background: var(--color-grey);
+        border: 1px solid var(--color-border);
+        display: grid;
+        place-items: center;
+        font-weight: bold;
+    }
+
+    .node-blue { background: var(--color-blue); }
+    .node-green { background: var(--color-green); }
+    .node-orange { background: var(--color-orange); }
+    .node-pink { background: var(--color-pink); }
+    .node-red { background: var(--color-red); }
+
+    .math {
+        font-style: italic;
+    }
+
+    .sub {
+        font-size: 0.75em;
+        vertical-align: sub;
+    }
+
+    .sup {
+        font-size: 0.75em;
+        vertical-align: super;
+    }
+
+    .bold {
+        font-weight: bold;
+    }
+
+    .sans {
+        font-family: var(--font-sans);
+    }
+
+    .step-label {
+        font-weight: bold;
+        font-size: 14px;
+        margin-bottom: 4px;
+    }
+
+    .prompt-box {
+        border: 1px dashed var(--color-border);
+        padding: 10px;
+        font-size: 13px;
+        background: #fafafa;
+    }
+
+    .bottom-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 20px;
+        padding: 10px 0 20px 0;
+        z-index: 2;
+    }
+
+    .callout {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .callout-title {
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .formula-box {
+        border: 1px solid var(--color-border);
+        padding: 10px;
+        text-align: center;
+        font-size: 15px;
+    }
+
+    /* Grid Placements */
+    .col-1 { grid-column: 1; }
+    .col-2 { grid-column: 2; }
+    .col-3 { grid-column: 3; }
+    .row-1 { grid-row: 1; }
+    .row-2 { grid-row: 2; }
+
+    /* Specific Node Placements */
+    .corpus {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: start;
+        justify-self: start;
+        width: 80px;
+        height: 80px;
+        margin: 10px 0 0 10px;
+    }
+
+    .question {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: start;
+        justify-self: start;
+        width: 120px;
+        margin: 100px 0 0 10px;
+    }
+
+    .retriever {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: start;
+        justify-self: end;
+        width: 100px;
+        margin: 10px 10px 0 0;
+    }
+
+    .generator {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: start;
+        justify-self: end;
+        width: 100px;
+        margin: 100px 10px 0 0;
+    }
+
+    .retrieved-context {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: start;
+        justify-self: end;
+        width: 140px;
+        margin: 10px 0 0 10px;
+    }
+
+    .generated-context {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: start;
+        justify-self: end;
+        width: 140px;
+        margin: 100px 0 0 10px;
+    }
+
+    .reader-top {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: start;
+        justify-self: center;
+        width: 120px;
+        margin: 10px 0 0 0;
+    }
+
+    .reader-bottom {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: start;
+        justify-self: center;
+        width: 120px;
+        margin: 100px 0 0 0;
+    }
+
+    .trash-step2 {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: start;
+        justify-self: center;
+        width: 60px;
+        height: 60px;
+        margin: 160px 0 0 0;
+    }
+
+    .em-module {
+        grid-column: 3;
+        grid-row: 1;
+        align-self: start;
+        justify-self: center;
+        width: 100px;
+        margin: 10px 0 0 0;
+    }
+
+    .golden-answer {
+        grid-column: 3;
+        grid-row: 1;
+        align-self: start;
+        justify-self: center;
+        width: 120px;
+        margin: 100px 0 0 0;
+    }
+
+    .trash-step3 {
+        grid-column: 3;
+        grid-row: 1;
+        align-self: start;
+        justify-self: center;
+        width: 60px;
+        height: 60px;
+        margin: 160px 0 0 0;
+    }
+
+    .dataset-air {
+        grid-column: 3;
+        grid-row: 1;
+        align-self: start;
+        justify-self: end;
+        width: 120px;
+        margin: 10px 10px 0 0;
+    }
+
+    .dataset-aig {
+        grid-column: 3;
+        grid-row: 1;
+        align-self: start;
+        justify-self: end;
+        width: 120px;
+        margin: 100px 10px 0 0;
+    }
+
+    .callout-step1 {
+        grid-column: 1;
+        justify-self: center;
+    }
+
+    .callout-step2 {
+        grid-column: 2;
+        justify-self: center;
+    }
+
+    .callout-step3 {
+        grid-column: 3;
+        justify-self: center;
+    }
+
+    .shared-label {
+        font-size: 12px;
+        font-weight: bold;
+        background: white;
+        padding: 0 4px;
+    }
+</style>
+</head>
+<body>
+
+<div class="diagram-container">
+    <div class="diagram-grid">
+        
+        <!-- SVG Layer for Connections -->
+        <svg class="svg-layer" viewBox="0 0 1000 400" preserveAspectRatio="none">
+            <defs>
+                <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L0,6 L9,3 z" fill="#000" />
+                </marker>
+                <marker id="arrow-dashed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L0,6 L9,3 z" fill="#000" />
+                </marker>
+            </defs>
+
+            <!-- Step 1 Connections -->
+            <path d="M 80 40 L 180 40" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 130 120 L 180 40" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 130 120 L 180 120" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 280 40 L 340 40" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 280 120 L 340 120" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+
+            <!-- Step 2 Connections -->
+            <path d="M 340 40 L 420 40" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 340 120 L 420 120" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 130 120 C 130 200, 380 200, 420 40" stroke="#000" stroke-width="1.2" stroke-dasharray="5,5" marker-end="url(#arrow-dashed)" />
+            <path d="M 130 120 C 130 250, 380 250, 420 120" stroke="#000" stroke-width="1.2" stroke-dasharray="5,5" marker-end="url(#arrow-dashed)" />
+            <path d="M 480 40 C 520 40, 520 180, 450 180" stroke="#000" stroke-width="1.2" stroke-dasharray="5,5" marker-end="url(#arrow-dashed)" />
+            <path d="M 480 120 C 520 120, 520 180, 450 180" stroke="#000" stroke-width="1.2" stroke-dasharray="5,5" marker-end="url(#arrow-dashed)" />
+            <path d="M 480 40 L 580 40" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 480 120 L 580 120" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 420 40 C 400 80, 400 100, 420 120" stroke="#000" stroke-width="1.2" stroke-dasharray="5,5" marker-end="url(#arrow-dashed)" />
+            <path d="M 420 120 C 400 80, 400 60, 420 40" stroke="#000" stroke-width="1.2" stroke-dasharray="5,5" marker-end="url(#arrow-dashed)" />
+
+            <!-- Step 3 Connections -->
+            <path d="M 580 40 L 680 40" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 580 120 L 680 40" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 680 40 L 780 40" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 680 40 L 780 120" stroke="#000" stroke-width="1.5" marker-end="url(#arrow)" />
+            <path d="M 680 40 C 720 40, 720 180, 650 180" stroke="#000" stroke-width="1.2" stroke-dasharray="5,5" marker-end="url(#arrow-dashed)" />
+
+            <!-- Bottom Callout Lines -->
+            <path d="M 230 120 L 230 350" stroke="#000" stroke-width="1" stroke-dasharray="5,5" />
+            <path d="M 450 80 L 450 350" stroke="#000" stroke-width="1" stroke-dasharray="5,5" />
+            <path d="M 730 80 L 730 350" stroke="#000" stroke-width="1" stroke-dasharray="5,5" />
+        </svg>
+
+        <!-- Step 1 Nodes -->
+        <div class="node node-cylinder corpus">Corpus</div>
+        <div class="node node-box question">
+            <div class="sans">what is bermuda<br>competing in the<br>winter olympics?</div>
+        </div>
+        <div class="node node-box node-blue retriever">retriever</div>
+        <div class="node node-box node-green generator">generator</div>
+        <div class="node node-box node-blue retrieved-context">
+            <div class="sans">Bermuda was<br>represented by one<br>athlete,cross-country<br>skier Tucker Murph</div>
+        </div>
+        <div class="node node-box node-green generated-context">
+            <div class="sans">Athletes of Bermuda<br>representing the<br>country inskeleton</div>
+        </div>
+
+        <!-- Step 2 Nodes -->
+        <div class="node node-box node-orange reader-top">reader</div>
+        <div class="node node-box node-orange reader-bottom">reader</div>
+        <div class="node node-trash trash-step2">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2">
+                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+        </div>
+
+        <!-- Step 3 Nodes -->
+        <div class="node node-box node-pink em-module">EM</div>
+        <div class="node node-box golden-answer">golden answer</div>
+        <div class="node node-trash trash-step3">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2">
+                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+        </div>
+        <div class="node node-box node-red dataset-air">AIR</div>
+        <div class="node node-box node-red dataset-aig">AIG</div>
+
+        <!-- Shared Label -->
+        <div class="shared-label" style="grid-column: 2; grid-row: 1; align-self: start; justify-self: center; margin: 80px 0 0 10px;">shared</div>
+
+    </div>
+
+    <div class="bottom-row">
+        <div class="callout callout-step1">
+            <div class="callout-title">Generator</div>
+            <div class="prompt-box">
+                Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around <i>n</i> words
+            </div>
+        </div>
+        <div class="callout callout-step2">
+            <div class="callout-title">Reader</div>
+            <div class="prompt-box">
+                Refer to the context below and answer<br>the following question with just one<br>entity. context: {#contexts} question:<br>{#question} The answer is
+            </div>
+        </div>
+        <div class="callout callout-step3">
+            <div class="callout-title">Context-Conflicting Datasets</div>
+            <div class="formula-box">
+                (<i>q</i>, <i>d</i><sub>1</sub><sup><i>&gamma;</i></sup>, <i>d</i><sub>1</sub><sup><i>&rho;</i></sup>, <i>a</i><sub><i>&phi;</i></sub><sup><i>&gamma;</i></sup>, <i>a</i><sub><i>&phi;</i></sub><sup><i>&rho;</i></sup>)
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

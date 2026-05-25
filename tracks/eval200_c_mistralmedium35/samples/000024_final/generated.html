@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body{margin:0;font-family:Inter,sans-serif;background:#fff}
+  .diagram{width:1200px;height:800px;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(8,1fr);position:relative;background:#fff}
+  .phase{padding:10px;box-sizing:border-box}
+  .phase--locate{grid-column:1/7;grid-row:1/5;background:#F8F9FA;border-radius:8px}
+  .phase--evaluation{grid-column:7/13;grid-row:1/5;background:#E9F7FE;border-radius:8px}
+  .phase-title{text-align:center;font:bold 18px/1.2 Inter;color:#333;margin-bottom:15px}
+  .subphase-title{text-align:center;font:bold 16px/1.2 Inter;color:#444;margin-bottom:10px}
+  .model{width:140px;height:60px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:2px solid;box-shadow:0 2px 4px rgba(0,0,0,0.1);font:14px/1.2 Inter;color:#555;position:relative}
+  .model--base{border-color:#7B68EE;background:#fff}
+  .model--contaminated{border-color:#E94B3C;background:#fff}
+  .model--uncontaminated{border-color:#4A90E2;background:#fff}
+  .model--patched{border-color:#50C878;background:#fff}
+  .model:hover::after{content:attr(data-tooltip);position:absolute;bottom:-30px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:4px 8px;border-radius:4px;font-size:10px;white-space:nowrap;z-index:10}
+  .neuron{width:40px;height:40px;border-radius:50%;border:1px solid #A0A0A0;background:#fff;display:flex;align-items:center;justify-content:center;font:10px/1 Inter;color:#666;box-shadow:0 1px 2px rgba(0,0,0,0.05)}
+  .neuron--shortcut{border:2px solid #E94B3C;background:#FFE5E5}
+  .activation{width:100px;height:15px;border:1px solid #A0A0A0;border-radius:2px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,0.05)}
+  .score{padding:8px 12px;border-radius:4px;font:12px/1.2 Inter;color:#666;text-align:center;border:1px solid}
+  .score--comparative{border-color:#4A90E2;background:#fff}
+  .score--causal{border-color:#F5A623;background:#fff}
+  .input-prompt{width:280px;height:40px;border:1px solid #A0A0A0;border-radius:4px;background:#fff;padding:8px;font:12px/1.2 Inter;color:#333;box-shadow:0 1px 2px rgba(0,0,0,0.05)}
+  .metrics-table{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;grid-column:10/13;grid-row:1/5;align-items:center}
+  .metric-header{font:bold 12px/1.2 Inter;color:#333;text-align:center;padding:8px;background:#fff;border:1px solid #A0A0A0;border-radius:4px}
+  .metric-cell{font:12px/1.2 Inter;color:#000;text-align:center;padding:8px;background:#fff;border:1px solid #A0A0A0;border-radius:4px}
+  .metric--positive{color:#50C878}
+  .metric--negative{color:#E94B3C}
+  .legend{grid-column:1/13;grid-row:8;height:50px;display:flex;align-items:center;justify-content:center;gap:20px;font:12px/1.2 Inter;color:#666}
+  .legend-item{display:flex;align-items:center;gap:5px}
+  .legend-color{width:12px;height:12px;border-radius:2px}
+  .flow-label{font:italic 10px/1.2 Inter;color:#888;text-align:center}
+</style>
+</head>
+<body>
+<div class="diagram">
+  <!-- Phase 1: Locate -->
+  <div class="phase phase--locate">
+    <div class="phase-title">Locate Phase</div>
+
+    <!-- Comparative Analysis -->
+    <div style="grid-column:1/4;grid-row:2/5;display:grid;grid-template-rows:auto auto auto auto;gap:10px;align-items:center;justify-items:center">
+      <div style="grid-row:1;display:flex;gap:10px">
+        <div class="model model--contaminated" data-tooltip="Contaminated Model (M_con)" style="grid-column:1">M<sub>con</sub></div>
+        <div class="model model--uncontaminated" data-tooltip="Uncontaminated Model (M_un)" style="grid-column:2">M<sub>un</sub></div>
+      </div>
+      <div class="input-prompt" style="grid-row:2">Input Prompt (X)</div>
+      <div style="grid-row:3;display:flex;flex-direction:column;gap:5px">
+        <div class="activation" style="width:120px"></div>
+        <div class="activation" style="width:120px"></div>
+        <div style="font:10px/1 Inter;color:#666;text-align:center">Activations (a[l]<sub>i</sub>)</div>
+      </div>
+      <div class="score score--comparative" style="grid-row:4">S[l]<sub>i</sub></div>
+    </div>
+
+    <!-- Causal Analysis -->
+    <div style="grid-column:4/7;grid-row:2/5;display:grid;grid-template-rows:auto auto auto auto;gap:10px;align-items:center;justify-items:center">
+      <div style="grid-row:1;display:flex;gap:10px">
+        <div class="model model--base" data-tooltip="Base Model (M₀)" style="grid-column:1">M<sub>0</sub></div>
+        <div class="model model--contaminated" data-tooltip="Contaminated Model (M_con)" style="grid-column:2">M<sub>con</sub></div>
+        <div class="model model--uncontaminated" data-tooltip="Uncontaminated Model (M_un)" style="grid-column:3">M<sub>un</sub></div>
+      </div>
+      <div style="grid-row:2;display:flex;gap:10px">
+        <div class="neuron neuron--shortcut" style="grid-column:1">N<sub>1</sub></div>
+        <div class="neuron" style="grid-column:2">N<sub>2</sub></div>
+        <div class="neuron" style="grid-column:3">N<sub>3</sub></div>
+      </div>
+      <div style="grid-row:3;display:flex;gap:5px">
+        <div class="activation" style="width:80px"></div>
+        <div class="activation" style="width:80px"></div>
+      </div>
+      <div class="score score--causal" style="grid-row:4">C<sub>N</sub></div>
+    </div>
+  </div>
+
+  <!-- Phase 2: Trustworthy Evaluation -->
+  <div class="phase phase--evaluation">
+    <div class="phase-title">Trustworthy Evaluation Phase</div>
+
+    <!-- Patching Process -->
+    <div style="grid-column:1/4;grid-row:2/5;display:grid;grid-template-rows:auto auto auto;gap:10px;align-items:center;justify-items:center">
+      <div style="grid-row:1;display:flex;gap:10px">
+        <div class="neuron neuron--shortcut">Shortcut<br>Neurons</div>
+        <div class="model model--patched" data-tooltip="Patched Model (M_patched)">M<sub>patched</sub></div>
+      </div>
+      <div style="grid-row:2;display:flex;gap:5px">
+        <div class="activation" style="width:80px;background:#FFFACD"></div>
+        <div class="activation" style="width:80px;background:#FFFACD"></div>
+      </div>
+      <div class="input-prompt" style="grid-row:3;width:200px">Patched Output</div>
+    </div>
+
+    <!-- Evaluation Metrics -->
+    <div class="metrics-table">
+      <div class="metric-header" style="grid-column:1">Benchmark</div>
+      <div class="metric-header" style="grid-column:2">Ref Acc</div>
+      <div class="metric-header" style="grid-column:3">Ori.</div>
+      <div class="metric-header" style="grid-column:4">TE</div>
+      <div class="metric-cell" style="grid-column:1">GSM8K</div>
+      <div class="metric-cell" style="grid-column:2">85%</div>
+      <div class="metric-cell" style="grid-column:3">78%</div>
+      <div class="metric-cell metric--positive" style="grid-column:4">82%</div>
+      <div class="metric-cell" style="grid-column:1">MATH</div>
+      <div class="metric-cell" style="grid-column:2">72%</div>
+      <div class="metric-cell" style="grid-column:3">65%</div>
+      <div class="metric-cell metric--positive" style="grid-column:4">68%</div>
+      <div class="metric-cell" style="grid-column:1">GSM-i</div>
+      <div class="metric-cell" style="grid-column:2">90%</div>
+      <div class="metric-cell" style="grid-column:3">88%</div>
+      <div class="metric-cell metric--positive" style="grid-column:4">89%</div>
+      <div class="metric-header" style="grid-column:1">Δacc</div>
+      <div class="metric-header" style="grid-column:2"></div>
+      <div class="metric-header" style="grid-column:3"></div>
+      <div class="metric-header" style="grid-column:4"></div>
+      <div class="metric-cell" style="grid-column:1"></div>
+      <div class="metric-cell" style="grid-column:2"></div>
+      <div class="metric-cell" style="grid-column:3"></div>
+      <div class="metric-cell metric--positive" style="grid-column:4">+4%</div>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-color" style="background:#7B68EE"></div>
+      <span>M₀ (Base)</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background:#E94B3C"></div>
+      <span>M_con (Contaminated)</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background:#4A90E2"></div>
+      <span>M_un (Uncontaminated)</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background:#50C878"></div>
+      <span>M_patched</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background:#F5A623"></div>
+      <span>Causal Score</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background:#4A90E2"></div>
+      <span>Comparative Score</span>
+    </div>
+    <div class="legend-item">
+      <svg width="20" height="2"><path d="M0,1 L20,1" stroke="#4A90E2" stroke-width="2"/></svg>
+      <span>Uncontaminated Flow</span>
+    </div>
+    <div class="legend-item">
+      <svg width="20" height="2"><path d="M0,1 L20,1" stroke="#E94B3C" stroke-width="2"/></svg>
+      <span>Contaminated Flow</span>
+    </div>
+    <div class="legend-item">
+      <svg width="20" height="2"><path d="M0,1 L20,1" stroke="#50C878" stroke-width="2"/></svg>
+      <span>Patching Flow</span>
+    </div>
+  </div>
+
+  <!-- SVG Arrows -->
+  <svg style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none">
+    <defs>
+      <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#4A90E2"/>
+      </marker>
+      <marker id="arrowhead-red" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#E94B3C"/>
+      </marker>
+      <marker id="arrowhead-orange" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#F5A623"/>
+      </marker>
+      <marker id="arrowhead-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#50C878"/>
+      </marker>
+    </defs>
+
+    <!-- Phase 1 Arrows -->
+    <!-- M_con -> Activations -->
+    <path d="M120,180 L120,220" stroke="#4A90E2" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <path d="M270,180 L270,220" stroke="#4A90E2" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <!-- Activations -> S[l]_i -->
+    <path d="M180,280 L180,320" stroke="#4A90E2" stroke-width="1" stroke-dasharray="3,3" marker-end="url(#arrowhead)"/>
+    <!-- M0/M_con/M_un -> Dynamic Patching -->
+    <path d="M420,180 L420,220" stroke="#F5A623" stroke-width="2" marker-end="url(#arrowhead-orange)"/>
+    <path d="M570,180 L570,220" stroke="#F5A623" stroke-width="2" marker-end="url(#arrowhead-orange)"/>
+    <path d="M720,180 L720,220" stroke="#F5A623" stroke-width="2" marker-end="url(#arrowhead-orange)"/>
+    <!-- Dynamic Patching -> C_N -->
+    <path d="M600,280 L600,320" stroke="#F5A623" stroke-width="1" stroke-dasharray="3,3" marker-end="url(#arrowhead-orange)"/>
+
+    <!-- Phase 1 to Phase 2 -->
+    <path d="M750,150 L850,150" stroke="#E94B3C" stroke-width="3" marker-end="url(#arrowhead-red)"/>
+
+    <!-- Phase 2 Arrows -->
+    <!-- Shortcut Neurons -> M_patched -->
+    <path d="M820,180 L920,180" stroke="#50C878" stroke-width="2" marker-end="url(#arrowhead-green)"/>
+    <!-- M_patched -> Metrics -->
+    <path d="M990,250 L1050,250" stroke="#50C878" stroke-width="2" marker-end="url(#arrowhead-green)"/>
+  </svg>
+</div>
+</body>
+</html>

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iterative Error-Driven Tuning Framework</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', 'Roboto', sans-serif;
+            color: #333;
+            background-color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .system-architecture {
+            width: 1500px;
+            height: 900px;
+            position: relative;
+        }
+        .iteration-flow {
+            display: grid;
+            grid-template-columns: 400px 600px 400px;
+            grid-auto-rows: minmax(100px, auto);
+            gap: 40px;
+            height: 100%;
+            position: relative;
+        }
+        .step-section {
+            border: 1px dashed #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            position: relative;
+            background-color: #fafafa;
+        }
+        .step-title {
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        .component-box {
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 12px;
+            position: relative;
+            box-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+        }
+        .component-box .icon {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+        .component-label {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        .component-desc {
+            font-size: 11px;
+            font-style: italic;
+            color: #666;
+        }
+        .data-store {
+            background-color: #E3F2FD;
+        }
+        .model {
+            background-color: #F5F5F5;
+        }
+        .teacher-model {
+            background-color: #E8EAF6;
+        }
+        .process {
+            background-color: #FFF9C4;
+        }
+        .error {
+            background-color: #FFEBEE;
+        }
+        .skill {
+            background-color: #FFCC80;
+        }
+        .skill-light {
+            background-color: #FFF3E0;
+        }
+        .probability {
+            background-color: #E8F5E8;
+        }
+        .detection {
+            background-color: #FFE082;
+        }
+        .retrieval {
+            background-color: #D1C4E9;
+        }
+        .tuning-dataset {
+            background-color: #C8E6C9;
+        }
+        .fine-tune {
+            background-color: #BDBDBD;
+        }
+        .decision-diamond {
+            width: 100px;
+            height: 100px;
+            background-color: #FFF9C4;
+            border: 1px solid #ccc;
+            transform: rotate(45deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            margin: 0 auto;
+        }
+        .diamond-label {
+            transform: rotate(-45deg);
+            font-weight: bold;
+            font-size: 12px;
+            text-align: center;
+        }
+        .prompt-sequence {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .prompt-box {
+            width: 180px;
+            height: 40px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background-color: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            padding: 5px;
+        }
+        .plus-icon {
+            font-size: 16px;
+            color: #666;
+        }
+        .probability-timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-left: 20px;
+        }
+        .probability-box {
+            width: 120px;
+            height: 40px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background-color: #E8F5E8;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .mini-barchart {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 12px;
+            margin-top: 3px;
+        }
+        .bar {
+            height: 100%;
+        }
+        .bar-a {
+            background-color: #4CAF50;
+        }
+        .bar-b {
+            background-color: #2196F3;
+        }
+        .horizontal-flow {
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+        }
+        .vertical-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .connectors {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        .connectors svg {
+            width: 100%;
+            height: 100%;
+        }
+        .arrow {
+            fill: none;
+            stroke: #666;
+            stroke-width: 2;
+            marker-end: url(#arrowhead);
+        }
+        .cycle-arrow {
+            fill: none;
+            stroke: #666;
+            stroke-width: 3;
+            stroke-dasharray: 5,5;
+            marker-end: url(#arrowhead-dashed);
+        }
+    </style>
+</head>
+<body>
+    <div class="system-architecture">
+        <div class="iteration-flow">
+            <section class="step-section" style="grid-column: 1; grid-row: 1;">
+                <div class="step-title">Step 1: Error Collection</div>
+                <div class="vertical-stack">
+                    <div class="component-box data-store" style="width: 200px; height: 60px; align-self: center;">
+                        <svg class="icon" viewBox="0 0 16 16">
+                            <path d="M2 4h12v1H2zM2 7h12v1H2zM2 10h12v1H2z" fill="#333"/>
+                        </svg>
+                        <div>
+                            <div class="component-label">Validation Set (D_val)</div>
+                        </div>
+                    </div>
+                    <div class="component-box model" style="width: 220px; height: 80px; align-self: center;">
+                        <svg class="icon" viewBox="0 0 16 16">
+                            <circle cx="5" cy="5" r="2" fill="#333"/>
+                            <circle cx="11" cy="5" r="2" fill="#333"/>
+                            <circle cx="8" cy="11" r="2" fill="#333"/>
+                            <path d="M5 5l3 6M11 5l-3 6" stroke="#333" stroke-width="1" fill="none"/>
+                        </svg>
+                        <div>
+                            <div class="component-label">Student Model (LMM)</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-around; margin-top: 10px;">
+                        <div class="component-box skill-light" style="width: 150px; height: 50px;">
+                            <svg class="icon" viewBox="0 0 16 16">
+                                <circle cx="4" cy="4" r="1" fill="#333"/>
+                                <circle cx="4" cy="8" r="1" fill="#333"/>
+                                <circle cx="4" cy="12" r="1" fill="#333"/>
+                                <path d="M6 4h6M6 8h6M6 12h6" stroke="#333" stroke-width="1"/>
+                            </svg>
+                            <div>
+                                <div class="component-label">Rationale (r)</div>
+                            </div>
+                        </div>
+                        <div class="component-box skill-light" style="width: 150px; height: 50px;">
+                            <div>
+                                <div class="component-label">Predicted Answer (y)</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="decision-diamond">
+                        <div class="diamond-label">Compare with<br>Gold Answer</div>
+                    </div>
+                    <div class="component-box error" style="width: 250px; height: 70px; align-self: center;">
+                        <div>
+                            <div class="component-label">Error Samples</div>
+                            <div class="component-desc">(q, y, r, ỹ)</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="step-section" style="grid-column: 2; grid-row: 1;">
+                <div class="step-title">Step 2: Mistake Identification & Skill Analysis</div>
+                <div class="vertical-stack">
+                    <div class="horizontal-flow">
+                        <div class="component-box error" style="width: 200px; height: 60px;">
+                            <div>
+                                <div class="component-label">Error Sample</div>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center;">→</div>
+                        <div class="component-box teacher-model" style="width: 240px; height: 80px;">
+                            <svg class="icon" viewBox="0 0 16 16">
+                                <circle cx="5" cy="5" r="2" fill="#333"/>
+                                <circle cx="11" cy="5" r="2" fill="#333"/>
+                                <circle cx="8" cy="11" r="2" fill="#333"/>
+                                <path d="M5 5l3 6M11 5l-3 6" stroke="#333" stroke-width="1" fill="none"/>
+                            </svg>
+                            <div>
+                                <div class="component-label">Teacher Model</div>
+                                <div class="component-desc">(e.g., GPT-4o-mini)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin: 15px 0;">
+                        <div class="component-label" style="font-size: 12px; margin-bottom: 5px;">Iterative Prompt Expansion & Probability Tracking</div>
+                        <div class="prompt-sequence">
+                            <div class="prompt-box">Prompt: q + prior + r1</div>
+                            <div class="plus-icon">+</div>
+                            <div class="prompt-box">Prompt: q + prior + r1+r2</div>
+                            <div class="plus-icon">+</div>
+                            <div class="prompt-box">...</div>
+                        </div>
+                        <div class="probability-timeline">
+                            <div class="probability-box">
+                                <div style="font-size: 10px;">P(A)=0.6, P(B)=0.4</div>
+                                <div class="mini-barchart">
+                                    <div class="bar bar-a" style="width: 60px;"></div>
+                                    <div class="bar bar-b" style="width: 40px;"></div>
+                                </div>
+                            </div>
+                            <div class="probability-box">
+                                <div style="font-size: 10px;">P(A)=0.4, P(B)=0.6</div>
+                                <div class="mini-barchart">
+                                    <div class="bar bar-a" style="width: 40px;"></div>
+                                    <div class="bar bar-b" style="width: 60px;"></div>
+                                </div>
+                            </div>
+                            <div class="probability-box">
+                                <div style="font-size: 10px;">P(A)=0.2, P(B)=0.8</div>
+                                <div class="mini-barchart">
+                                    <div class="bar bar-a" style="width: 20px;"></div>
+                                    <div class="bar bar-b" style="width: 80px;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="horizontal-flow">
+                        <div class="component-box detection" style="width: 200px; height: 60px;">
+                            <div>
+                                <div class="component-label">Mistake Step Detection</div>
+                                <div class="component-desc">Apply δ, λ → identify rm</div>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center;">→</div>
+                        <div class="component-box" style="width: 200px; height: 60px; background-color: #E0F2F1;">
+                            <svg class="icon" viewBox="0 0 16 16">
+                                <path d="M8 2L9 5H12L9.5 7L10.5 10L8 8L5.5 10L6.5 7L4 5H7L8 2Z" fill="#333"/>
+                            </svg>
+                            <div>
+                                <div class="component-label">Skill Analysis (ICL)</div>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center;">→</div>
+                        <div class="component-box skill" style="width: 200px; height: 50px;">
+                            <div>
+                                <div class="component-label">Missing Skill s</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="step-section" style="grid-column: 3; grid-row: 1;">
+                <div class="step-title">Step 3: Targeted Tuning</div>
+                <div class="vertical-stack">
+                    <div style="display: flex; gap: 20px;">
+                        <div class="component-box skill" style="width: 220px; height: 60px;">
+                            <div>
+                                <div class="component-label">Missing Skills</div>
+                                <div class="component-desc">(from all errors)</div>
+                            </div>
+                        </div>
+                        <div class="component-box data-store" style="width: 220px; height: 60px;">
+                            <svg class="icon" viewBox="0 0 16 16">
+                                <path d="M2 4h12v1H2zM2 7h12v1H2zM2 10h12v1H2z" fill="#333"/>
+                            </svg>
+                            <div>
+                                <div class="component-label">Supporting Dataset</div>
+                                <div class="component-desc">(Pre-computed Skills)</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="component-box retrieval" style="width: 200px; height: 70px; align-self: center;">
+                        <svg class="icon" viewBox="0 0 16 16">
+                            <circle cx="7" cy="7" r="5" stroke="#333" stroke-width="1" fill="none"/>
+                            <path d="M11 11L14 14" stroke="#333" stroke-width="1"/>
+                        </svg>
+                        <div>
+                            <div class="component-label">Retrieval</div>
+                            <div class="component-desc">(BM25 Similarity)</div>
+                        </div>
+                    </div>
+                    <div class="component-box tuning-dataset" style="width: 250px; height: 70px; align-self: center;">
+                        <div>
+                            <div class="component-label">Targeted Tuning Dataset (D_train)</div>
+                            <div class="component-desc">Top-K Samples</div>
+                        </div>
+                    </div>
+                    <div class="component-box fine-tune" style="width: 200px; height: 60px; align-self: center;">
+                        <div>
+                            <div class="component-label">Fine-tune Student Model</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="connectors">
+            <svg>
+                <defs>
+                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#666"/>
+                    </marker>
+                    <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#666"/>
+                    </marker>
+                </defs>
+
+                <!-- Step 1 internal arrows -->
+                <path class="arrow" d="M200,120 L200,160"/>
+                <path class="arrow" d="M310,200 L350,200 L350,240"/>
+                <path class="arrow" d="M490,200 L350,200 L350,240"/>
+                <path class="arrow" d="M400,340 L400,380"/>
+
+                <!-- Step 1 to Step 2 -->
+                <path class="arrow" d="M400,450 L440,450 L440,200 L480,200"/>
+
+                <!-- Step 2 internal arrows -->
+                <path class="arrow" d="M880,200 L920,200"/>
+                <path class="arrow" d="M1160,200 L1200,200"/>
+                <path class="arrow" d="M1320,200 L1360,200"/>
+                <path class="arrow" d="M1040,350 L1040,400"/>
+                <path class="arrow" d="M1040,450 L1040,500"/>
+
+                <!-- Step 2 to Step 3 -->
+                <path class="arrow" d="M1480,200 L1520,200 L1520,300 L1560,300"/>
+
+                <!-- Step 3 internal arrows -->
+                <path class="arrow" d="M1800,380 L1800,430"/>
+                <path class="arrow" d="M1800,520 L1800,570"/>
+                <path class="arrow" d="M1800,670 L1800,720"/>
+
+                <!-- Cyclical return arrow -->
+                <path class="cycle-arrow" d="M1800,800 Q1700,900 400,900 L200,900 L200,200"/>
+            </svg>
+        </div>
+    </div>
+</body>
+</html>

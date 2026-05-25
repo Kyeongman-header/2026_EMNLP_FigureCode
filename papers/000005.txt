@@ -1,0 +1,111 @@
+**2** **Active-Prompt**
+
+
+The schematic illustrations of our proposed approach are illustrated in Figure 1. Given _l_ unlabeled training data _Dtr_ _q_ 1 _, q_ 2 _, ..., ql_ and
+“ t u
+_m_ test data _Dte_ _p_ 1 _, p_ 2 _, ..., pm_ with each
+“ t u
+_q_ and _p_ indicating the question without any answer or reasoning steps, our goal is to annotate
+
+
+
+1331
+
+
+only _n_ questions from _Dtr_ as few-shot exemplars by constructing a new exemplar set _E_ “
+_q_ 1 _, c_ 1 _, a_ 1 _,_ _q_ 2 _, c_ 2 _, a_ 2 _, ...,_ _qn, cn, an_ with reatp q p q p qu
+soning steps _c_ and the answer _a_ . Then, we use _E_ to
+prompt the test data _Dte_ and obtain the predictions.
+In this section, we explain how to select the _n_ most
+uncertain questions and annotate them.
+
+
+**2.1** **Uncertainty Estimation**
+
+To select a few questions from a large dataset,
+we need an unsupervised method. Previous studies (Gentile et al., 2022) demonstrate that reducing
+the model’s uncertainty helps improve the model’s
+performance. Therefore, we introduce the uncertainty of LLMs as a metric to select data. In the
+chain-of-thought setting, we first forward the LLM
+_k_ times to obtain _k_ answers for each question. Then
+the uncertainty of a question could be measured
+in different ways. In our work, we consider four
+potential uncertainty metrics, described below.
+
+**Disagreement** First, we consider measuring the
+uncertainty using the disagreement among _k_ generated answers _A_ _a_ 1 _, a_ 2 _, ..., ak_ . The disagree“ t u
+ment is calculating the unique answers in the predictions. The implementation is simple. We first
+count the unique answers by a set operation to remove duplicate items, obtaining _h_ unique items
+_A_ _a_ 1 _, a_ 2 _, ..., ah_ . Then, the disagreement is
+“ t u
+calculated by _u_ “ _h_ { _k_ .
+
+**Entropy** The uncertainty could also be characterized by entropy, which is calculated by
+
+
+
+_u_ “ arg max _i_ ´
+
+
+
+ÿ _k_
+
+_Pθ_ _aj_ _qi_ ln _Pθ_ _aj_ _qi_ _,_ (1)
+p | q p | q
+_j_ “1
+
+
+
+where _Pθ_ _aj_ _qi_ is the frequency of a certain prep | q
+dicted answer among all predictions. A larger entropy denotes greater uncertainty in the system,
+and a smaller entropy denotes smaller uncertainty.
+Therefore, in complex reasoning, questions with a
+relatively large entropy will be selected as candidates.
+
+**Variance** We further consider variance as a kind
+of uncertainty metric, which we hypothesize might
+be more suitable for arithmetic answers.
+
+
+
+ˇˇˇ _,_ (2)
+_q_ _qi_
+“
+
+
+
+some are large numbers (e.g., 10000). To mitigate
+the domination issue of large numbers, we propose
+to normalize the predictions by all the mentioned
+numbers in the question. For example, given a
+question _There_ _are_ _x_ 1 _people._ _Each_ _person_ _has_
+_x_ 2 _apples._ _How many apples are there altogether?_
+and a predicted answer ˆ _y_, we obtain ˆ _y_ _x_ 1 _x_ 2
+{p _|_ _|_ ` _|_ _|_ q
+after normalization.
+We first conduct a pilot study and find that
+disagreement-, entropy- and variance-based metrics perform competitively well, significantly outperforming self-confidence (Details are shown in
+Section 5.1). Therefore, in our experiments, we
+mainly apply disagreement and entropy for our approach, which are simple to implement.
+
+
+**2.2** **Selection and Annotation**
+
+After obtaining the uncertainty of each question,
+we can establish an uncertainty ranking according to the uncertainty of each question. Then, we
+will select the top- _n_ uncertain questions for annotation. If there are more than _n_ questions with
+the largest uncertainty, we will randomly select
+_n_ questions from them. These _n_ questions will
+be annotated with rationale chains and answers
+by human annotators to construct new exemplars
+_E_ _q_ 1 _, c_ 1 _, a_ 1 _, ...,_ _qn, cn, an_ . _E_ will replace
+“ tp q p qu
+the initial _E_ [ˆ] and we will use it for few-shot chainto-thought prompting.
+
+
+**2.3** **Inference**
+
+With the new annotated exemplars _E_, we prompt
+each question with them in the inference stage. In
+addition, we apply self-consistency (Wang et al.,
+2022) to infer a question _m_ times with a temperature _T_, and then select the most consistent answer.

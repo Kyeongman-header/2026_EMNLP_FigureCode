@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Overview of Shortcut Neuron Patching Method</title>
+<style>
+  body{margin:0;background:#fff;display:flex;justify-content:center;align-items:flex-start;padding:18px;font-family:Arial,Helvetica,sans-serif}
+  .figure{width:1000px;height:650px}
+  svg{width:100%;height:100%;display:block}
+  .panel{fill:#fafafa;stroke:#333;stroke-width:1.2}
+  .header{fill:#e9eef5;stroke:#333;stroke-width:1.2}
+  .subbox{fill:#fff;stroke:#333;stroke-width:1}
+  .soft{fill:#f8fbff;stroke:#7a8da6;stroke-width:1}
+  .token{fill:#fff7e6;stroke:#b98b32;stroke-width:1}
+  .model{fill:#ffffff;stroke:#404040;stroke-width:1.2}
+  .layer{fill:#eef3f8;stroke:#6f7d8a;stroke-width:.8}
+  .mlp{fill:#f6edf8;stroke:#9c6cad;stroke-width:.8}
+  .act{fill:#d9e8f6;stroke:#6b9ec8;stroke-width:.7}
+  .node{fill:#fff;stroke:#777;stroke-width:.8}
+  .arrow{stroke:#333;stroke-width:1.5;fill:none;marker-end:url(#arrow)}
+  .thin{stroke:#666;stroke-width:1;fill:none;marker-end:url(#arrow)}
+  .dash{stroke:#cc6b2c;stroke-width:1.4;stroke-dasharray:5 4;fill:none;marker-end:url(#orangeArrow)}
+  .loop{stroke:#555;stroke-width:1.4;fill:none;marker-end:url(#arrow)}
+  .label{font-size:13px;fill:#111}
+  .small{font-size:11px;fill:#111}
+  .tiny{font-size:9.5px;fill:#222}
+  .bold{font-weight:700}
+  .italic{font-style:italic}
+  .muted{fill:#666}
+  .barbase{fill:#78aedd}
+  .barcon{fill:#e55d52}
+  .barpara{fill:#f2b64b}
+  .barreal{fill:#8e72c7}
+  .barref{fill:#77b978}
+  .barpatch{fill:#8fcf8a}
+</style>
+</head>
+<body>
+<div class="figure">
+<svg viewBox="0 0 1000 650" role="img" aria-label="Overview of shortcut neuron identification and patching for trustworthy evaluation">
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#333"></polygon>
+    </marker>
+    <marker id="orangeArrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#cc6b2c"></polygon>
+    </marker>
+  </defs>
+
+  <rect x="4" y="4" width="992" height="642" rx="4" fill="#fff" stroke="#111" stroke-width="1.4"></rect>
+
+  <rect x="12" y="12" width="540" height="36" class="header"></rect>
+  <rect x="562" y="12" width="426" height="36" class="header"></rect>
+  <text x="282" y="35" text-anchor="middle" class="label bold">Calculate Comparative Score</text>
+  <text x="775" y="35" text-anchor="middle" class="label bold">Calculate Causal Score</text>
+
+  <rect x="12" y="48" width="540" height="314" class="panel"></rect>
+  <rect x="562" y="48" width="426" height="314" class="panel"></rect>
+
+  <g transform="translate(24,65)">
+    <text x="78" y="0" text-anchor="middle" class="small italic">GSM8K Samples</text>
+    <rect x="0" y="12" width="156" height="40" rx="5" class="token"></rect>
+    <text x="8" y="29" class="tiny">If James has a routine...?</text>
+    <text x="8" y="43" class="tiny bold">Answer is</text>
+    <rect x="8" y="44" width="156" height="40" rx="5" class="token" opacity=".9"></rect>
+    <text x="16" y="61" class="tiny">If James has a routine...?</text>
+    <text x="16" y="75" class="tiny bold">Answer is</text>
+    <rect x="16" y="76" width="156" height="40" rx="5" class="token" opacity=".8"></rect>
+    <text x="24" y="93" class="tiny">If James has a routine...?</text>
+    <text x="24" y="107" class="tiny bold">Answer is</text>
+  </g>
+
+  <path d="M190 110 C205 110 208 110 220 110" class="arrow"></path>
+  <path d="M190 146 C205 146 208 180 220 180" class="arrow"></path>
+  <path d="M190 110 C285 92 342 110 358 110" class="arrow"></path>
+  <path d="M190 146 C285 166 342 180 358 180" class="arrow"></path>
+
+  <g transform="translate(220,74)">
+    <rect x="0" y="0" width="128" height="174" rx="6" class="model"></rect>
+    <text x="64" y="18" text-anchor="middle" class="small bold">Contaminated Model</text>
+    <text x="108" y="36" class="tiny bold">× L</text>
+    <rect x="14" y="42" width="100" height="24" rx="3" class="layer"></rect>
+    <text x="64" y="58" text-anchor="middle" class="tiny">Multi-Head Attention</text>
+    <rect x="14" y="78" width="100" height="52" rx="3" class="mlp"></rect>
+    <text x="64" y="94" text-anchor="middle" class="tiny">MLP</text>
+    <circle cx="34" cy="110" r="5" class="node"></circle>
+    <circle cx="50" cy="110" r="5" class="node"></circle>
+    <circle cx="66" cy="110" r="5" class="node"></circle>
+    <circle cx="82" cy="110" r="5" fill="#e55d52" stroke="#944" stroke-width=".8"></circle>
+    <circle cx="98" cy="110" r="5" fill="#e55d52" stroke="#944" stroke-width=".8"></circle>
+    <rect x="14" y="140" width="100" height="22" rx="3" class="layer"></rect>
+    <text x="64" y="155" text-anchor="middle" class="tiny">Down Projection</text>
+  </g>
+
+  <g transform="translate(358,74)">
+    <rect x="0" y="0" width="128" height="174" rx="6" class="model"></rect>
+    <text x="64" y="18" text-anchor="middle" class="small bold">Uncontaminated Model</text>
+    <text x="108" y="36" class="tiny bold">× L</text>
+    <rect x="14" y="42" width="100" height="24" rx="3" class="layer"></rect>
+    <text x="64" y="58" text-anchor="middle" class="tiny">Multi-Head Attention</text>
+    <rect x="14" y="78" width="100" height="52" rx="3" class="mlp"></rect>
+    <text x="64" y="94" text-anchor="middle" class="tiny">MLP</text>
+    <circle cx="34" cy="110" r="5" class="node"></circle>
+    <circle cx="50" cy="110" r="5" class="node"></circle>
+    <circle cx="66" cy="110" r="5" fill="#78aedd" stroke="#4d7ea5" stroke-width=".8"></circle>
+    <circle cx="82" cy="110" r="5" class="node"></circle>
+    <circle cx="98" cy="110" r="5" class="node"></circle>
+    <rect x="14" y="140" width="100" height="22" rx="3" class="layer"></rect>
+    <text x="64" y="155" text-anchor="middle" class="tiny">Down Projection</text>
+  </g>
+
+  <path d="M284 248 L284 271" class="arrow"></path>
+  <path d="M422 248 L422 271" class="arrow"></path>
+  <text x="294" y="265" class="tiny muted">Activations</text>
+  <text x="432" y="265" class="tiny muted">Activations</text>
+
+  <g transform="translate(230,276)">
+    <rect x="0" y="0" width="108" height="22" rx="3" class="soft"></rect>
+    <rect x="8" y="5" width="13" height="12" class="act"></rect>
+    <rect x="25" y="5" width="13" height="12" class="act"></rect>
+    <rect x="42" y="5" width="13" height="12" class="act"></rect>
+    <rect x="59" y="5" width="13" height="12" fill="#f3afa9" stroke="#b85b55" stroke-width=".7"></rect>
+    <rect x="76" y="5" width="13" height="12" fill="#f3afa9" stroke="#b85b55" stroke-width=".7"></rect>
+  </g>
+  <g transform="translate(368,276)">
+    <rect x="0" y="0" width="108" height="22" rx="3" class="soft"></rect>
+    <rect x="8" y="5" width="13" height="12" class="act"></rect>
+    <rect x="25" y="5" width="13" height="12" class="act"></rect>
+    <rect x="42" y="5" width="13" height="12" class="act"></rect>
+    <rect x="59" y="5" width="13" height="12" class="act"></rect>
+    <rect x="76" y="5" width="13" height="12" class="act"></rect>
+  </g>
+
+  <path d="M284 298 C284 316 313 320 339 320" class="thin"></path>
+  <path d="M422 298 C422 316 393 320 367 320" class="thin"></path>
+  <rect x="267" y="316" width="170" height="30" rx="6" fill="#eef6e9" stroke="#64934f" stroke-width="1.1"></rect>
+  <text x="352" y="336" text-anchor="middle" class="small bold">Calculate Average Distance</text>
+
+  <g transform="translate(588,65)">
+    <rect x="0" y="0" width="202" height="42" rx="5" class="token"></rect>
+    <text x="10" y="17" class="tiny">If James has a routine...? Answer</text>
+    <text x="10" y="33" class="tiny italic">GSM8K Sample</text>
+    <text x="216" y="27" text-anchor="middle" class="label bold">+</text>
+    <rect x="234" y="8" width="42" height="28" rx="4" class="token"></rect>
+    <text x="255" y="27" text-anchor="middle" class="label bold">is</text>
+  </g>
+
+  <path d="M690 107 L690 126" class="arrow"></path>
+  <path d="M843 107 L843 126" class="arrow"></path>
+
+  <rect x="585" y="126" width="374" height="154" rx="7" fill="#fff" stroke="#333" stroke-width="1.1"></rect>
+  <g transform="translate(606,143)">
+    <rect x="0" y="0" width="130" height="115" rx="5" class="model"></rect>
+    <text x="65" y="17" text-anchor="middle" class="small bold">Base Model</text>
+    <text x="106" y="33" class="tiny bold">× L</text>
+    <rect x="16" y="36" width="98" height="22" rx="3" class="layer"></rect>
+    <text x="65" y="51" text-anchor="middle" class="tiny">Multi-Head Attention</text>
+    <rect x="16" y="70" width="98" height="30" rx="3" class="mlp"></rect>
+    <text x="65" y="89" text-anchor="middle" class="tiny">MLP</text>
+    <circle cx="44" cy="85" r="4.5" fill="#78aedd" stroke="#4d7ea5" stroke-width=".8"></circle>
+    <circle cx="64" cy="85" r="4.5" class="node"></circle>
+    <circle cx="84" cy="85" r="4.5" class="node"></circle>
+  </g>
+
+  <g transform="translate(794,143)">
+    <rect x="0" y="0" width="130" height="115" rx="5" class="model"></rect>
+    <text x="65" y="17" text-anchor="middle" class="small bold">Patched Model</text>
+    <text x="106" y="33" class="tiny bold">× L</text>
+    <rect x="16" y="36" width="98" height="22" rx="3" class="layer"></rect>
+    <text x="65" y="51" text-anchor="middle" class="tiny">Multi-Head Attention</text>
+    <rect x="16" y="70" width="98" height="30" rx="3" class="mlp"></rect>
+    <text x="65" y="89" text-anchor="middle" class="tiny">MLP</text>
+    <circle cx="44" cy="85" r="4.5" fill="#f3afa9" stroke="#b85b55" stroke-width=".8"></circle>
+    <circle cx="64" cy="85" r="4.5" class="node"></circle>
+    <circle cx="84" cy="85" r="4.5" class="node"></circle>
+  </g>
+
+  <path d="M690 228 C742 203 793 203 835 228" class="dash"></path>
+  <path d="M670 228 C735 240 795 240 858 228" class="dash"></path>
+  <text x="766" y="215" text-anchor="middle" class="tiny" fill="#a84f18">activation patching</text>
+
+  <path d="M924 211 C955 211 955 96 855 94" class="loop"></path>
+  <path d="M925 210 L958 210" class="arrow"></path>
+  <rect x="948" y="196" width="30" height="28" rx="4" class="token"></rect>
+  <text x="963" y="215" text-anchor="middle" class="small bold">is</text>
+
+  <g transform="translate(605,296)">
+    <text x="177" y="-6" text-anchor="middle" class="small bold">Patching Accuracy on GSM8K</text>
+    <rect x="0" y="0" width="115" height="48" rx="4" class="subbox"></rect>
+    <line x1="15" y1="38" x2="100" y2="38" stroke="#777" stroke-width=".8"></line>
+    <rect x="28" y="17" width="18" height="21" class="barbase"></rect>
+    <rect x="64" y="6" width="18" height="32" class="barcon"></rect>
+    <text x="37" y="47" text-anchor="middle" class="tiny">Base</text>
+    <text x="73" y="47" text-anchor="middle" class="tiny">Con</text>
+    <rect x="131" y="12" width="82" height="24" rx="12" fill="#f3f3f3" stroke="#777"></rect>
+    <text x="172" y="28" text-anchor="middle" class="small bold">Patching</text>
+    <path d="M213 24 L238 24" class="arrow"></path>
+    <rect x="248" y="0" width="115" height="48" rx="4" class="subbox"></rect>
+    <line x1="263" y1="38" x2="348" y2="38" stroke="#777" stroke-width=".8"></line>
+    <rect x="276" y="17" width="18" height="21" class="barbase"></rect>
+    <rect x="312" y="20" width="18" height="18" class="barpatch"></rect>
+    <text x="285" y="47" text-anchor="middle" class="tiny">Base</text>
+    <text x="321" y="47" text-anchor="middle" class="tiny">Con</text>
+  </g>
+
+  <rect x="12" y="374" width="976" height="34" class="header"></rect>
+  <text x="500" y="396" text-anchor="middle" class="label bold">Inference Phase</text>
+  <rect x="12" y="408" width="976" height="228" class="panel"></rect>
+
+  <g transform="translate(28,428)">
+    <text x="0" y="0" class="small bold">Models under test</text>
+    <rect x="0" y="18" width="14" height="14" class="barbase"></rect>
+    <text x="22" y="29" class="small">Clean / base model</text>
+    <rect x="0" y="44" width="14" height="14" class="barcon"></rect>
+    <text x="22" y="55" class="small">Contaminated model</text>
+    <rect x="0" y="70" width="14" height="14" class="barpara"></rect>
+    <text x="22" y="81" class="small">Paraphrase-contaminated</text>
+    <rect x="0" y="96" width="14" height="14" class="barreal"></rect>
+    <text x="22" y="107" class="small">Real-world model</text>
+    <rect x="0" y="132" width="154" height="42" rx="6" fill="#fff8f8" stroke="#c77"></rect>
+    <text x="77" y="150" text-anchor="middle" class="small bold">Shortcut neurons</text>
+    <text x="77" y="166" text-anchor="middle" class="tiny">located from scores above</text>
+  </g>
+
+  <g transform="translate(210,435)">
+    <rect x="0" y="0" width="175" height="170" rx="5" class="subbox"></rect>
+    <text x="87" y="18" text-anchor="middle" class="small bold">Original Benchmark</text>
+    <text x="87" y="33" text-anchor="middle" class="tiny muted">inflated by shortcuts</text>
+    <line x1="24" y1="136" x2="158" y2="136" stroke="#777" stroke-width="1"></line>
+    <line x1="24" y1="46" x2="24" y2="136" stroke="#777" stroke-width="1"></line>
+    <rect x="38" y="96" width="20" height="40" class="barbase"></rect>
+    <rect x="70" y="55" width="20" height="81" class="barcon"></rect>
+    <rect x="102" y="64" width="20" height="72" class="barpara"></rect>
+    <rect x="134" y="70" width="20" height="66" class="barreal"></rect>
+    <text x="48" y="151" text-anchor="middle" class="tiny">B</text>
+    <text x="80" y="151" text-anchor="middle" class="tiny">C</text>
+    <text x="112" y="151" text-anchor="middle" class="tiny">P</text>
+    <text x="144" y="151" text-anchor="middle" class="tiny">R</text>
+  </g>
+
+  <path d="M389 520 L424 520" class="arrow"></path>
+  <g transform="translate(426,486)">
+    <rect x="0" y="0" width="150" height="68" rx="10" fill="#eef6e9" stroke="#64934f" stroke-width="1.4"></rect>
+    <text x="75" y="24" text-anchor="middle" class="small bold">Shortcut Neuron</text>
+    <text x="75" y="42" text-anchor="middle" class="small bold">Patching</text>
+    <text x="75" y="58" text-anchor="middle" class="tiny muted">replace activations with M<tspan baseline-shift="sub">0</tspan></text>
+  </g>
+  <path d="M576 520 L611 520" class="arrow"></path>
+
+  <g transform="translate(612,435)">
+    <rect x="0" y="0" width="175" height="170" rx="5" class="subbox"></rect>
+    <text x="87" y="18" text-anchor="middle" class="small bold">Trustworthy Evaluation</text>
+    <text x="87" y="33" text-anchor="middle" class="tiny muted">after patching</text>
+    <line x1="24" y1="136" x2="158" y2="136" stroke="#777" stroke-width="1"></line>
+    <line x1="24" y1="46" x2="24" y2="136" stroke="#777" stroke-width="1"></line>
+    <rect x="38" y="96" width="20" height="40" class="barbase"></rect>
+    <rect x="70" y="92" width="20" height="44" class="barpatch"></rect>
+    <rect x="102" y="101" width="20" height="35" class="barpatch"></rect>
+    <rect x="134" y="82" width="20" height="54" class="barreal"></rect>
+    <text x="48" y="151" text-anchor="middle" class="tiny">B</text>
+    <text x="80" y="151" text-anchor="middle" class="tiny">C</text>
+    <text x="112" y="151" text-anchor="middle" class="tiny">P</text>
+    <text x="144" y="151" text-anchor="middle" class="tiny">R</text>
+  </g>
+
+  <text x="814" y="524" text-anchor="middle" class="label bold">VS</text>
+
+  <g transform="translate(835,435)">
+    <rect x="0" y="0" width="138" height="170" rx="5" class="subbox"></rect>
+    <text x="69" y="18" text-anchor="middle" class="small bold">Reference</text>
+    <text x="69" y="33" text-anchor="middle" class="small bold">Benchmark</text>
+    <line x1="18" y1="136" x2="124" y2="136" stroke="#777" stroke-width="1"></line>
+    <line x1="18" y1="46" x2="18" y2="136" stroke="#777" stroke-width="1"></line>
+    <rect x="31" y="96" width="18" height="40" class="barref"></rect>
+    <rect x="58" y="94" width="18" height="42" class="barref"></rect>
+    <rect x="85" y="101" width="18" height="35" class="barref"></rect>
+    <text x="40" y="151" text-anchor="middle" class="tiny">B</text>
+    <text x="67" y="151" text-anchor="middle" class="tiny">C</text>
+    <text x="94" y="151" text-anchor="middle" class="tiny">P</text>
+    <text x="69" y="164" text-anchor="middle" class="tiny muted">true capability</text>
+  </g>
+
+  <text x="500" y="626" text-anchor="middle" class="small">
+    Locate shortcut neurons with comparative and causal scores, then patch them to suppress contaminated shortcuts during evaluation.
+  </text>
+</svg>
+</div>
+</body>
+</html>

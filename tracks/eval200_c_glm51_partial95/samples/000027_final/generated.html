@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#fff;font-family:'Segoe UI',Arial,Helvetica,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px}
+.fig{width:1100px;position:relative}
+.title{text-align:center;font-size:15px;font-weight:600;margin-bottom:14px;color:#222}
+.stage-row{display:flex;gap:0;align-items:flex-start;position:relative}
+.stage{flex:1;min-width:0;position:relative}
+.stage-box{background:#f7f8fa;border:1.5px solid #bbb;border-radius:6px;padding:10px 12px 12px;margin:0 6px;min-height:180px;position:relative}
+.stage-label{position:absolute;top:-11px;left:14px;background:#f7f8fa;padding:0 6px;font-size:12.5px;font-weight:700;color:#444}
+.stage-title{text-align:center;font-size:12px;font-weight:700;color:#222;margin-bottom:8px;margin-top:2px}
+.sub-box{background:#fff;border:1px solid #ccc;border-radius:4px;padding:6px 8px;margin-bottom:6px;font-size:10.5px;color:#333;text-align:center;line-height:1.35}
+.sub-box.highlight{border-color:#c0392b;background:#fdf0ef}
+.sub-box.llm{background:#e8f0fe;border-color:#7baaf7}
+.icon-row{display:flex;align-items:center;justify-content:center;gap:4px;margin:4px 0}
+.arrow-label{font-size:9.5px;color:#666;font-style:italic}
+.user-box{border:2.5px dashed #c0392b;border-radius:8px;padding:6px 8px 6px;position:relative;margin-top:0}
+.user-label{position:absolute;top:-10px;right:12px;background:#c0392b;color:#fff;font-size:9px;padding:1px 6px;border-radius:3px;font-weight:600}
+.iter-box{display:flex;flex-direction:column;gap:4px;align-items:center}
+.iter-step{background:#eaf7ea;border:1px solid #7bc47b;border-radius:3px;padding:3px 8px;font-size:10px;color:#2d6a2d;text-align:center;width:90%}
+.iter-arrow{font-size:14px;color:#2d6a2d;line-height:1}
+svg.arrows{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.output-box{background:#fff3e0;border:1.5px solid #e6a54a;border-radius:5px;padding:5px 10px;font-size:11px;font-weight:600;color:#b5721a;text-align:center;margin-top:6px}
+.input-tag{display:inline-block;background:#e3e8ed;border:1px solid #9aa8b8;border-radius:3px;padding:2px 7px;font-size:10px;color:#3a4a5c;font-weight:600;margin:2px 1px}
+.eq{font-size:10px;color:#555;text-align:center;margin-top:4px;font-style:italic}
+</style>
+</head>
+<body>
+<div class="fig">
+<div class="title">Figure 1: Overview of the proposed FaST approach</div>
+
+<!-- SVG arrow layer -->
+<svg class="arrows" viewBox="0 0 1100 310" preserveAspectRatio="xMidYMid meet" style="position:relative;width:1100px;height:310px">
+<!-- Arrow from (a) to (b) -->
+<defs>
+<marker id="ah" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#555"/></marker>
+<marker id="ahg" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#2d6a2d"/></marker>
+</defs>
+<!-- (a)->(b) features -->
+<line x1="268" y1="100" x2="296" y2="100" stroke="#555" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="275" y="94" font-size="9" fill="#666" font-style="italic">Features</text>
+<!-- (b)->(c) scores -->
+<line x1="538" y1="100" x2="566" y2="100" stroke="#555" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="540" y="94" font-size="9" fill="#666" font-style="italic">Scores</text>
+<!-- (c)->(d) FaRM -->
+<line x1="808" y1="105" x2="836" y2="105" stroke="#555" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="808" y="98" font-size="9" fill="#666" font-style="italic">FaRM</text>
+<!-- Questionnaire input to (a) -->
+<line x1="30" y1="100" x2="56" y2="100" stroke="#555" stroke-width="1.5" marker-end="url(#ah)"/>
+<!-- User pref input to (c) -->
+<path d="M490,200 Q540,200 570,170" fill="none" stroke="#c0392b" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#ah)"/>
+<text x="498" y="212" font-size="9" fill="#c0392b" font-style="italic">User preferences</text>
+<!-- Base LLM input to (d) -->
+<path d="M870,260 L870,230" fill="none" stroke="#555" stroke-width="1.3" marker-end="url(#ah)"/>
+<text x="878" y="252" font-size="9" fill="#555">Base LLM</text>
+<!-- Iterative loop arrow in (d) -->
+<path d="M1020,145 Q1050,145 1050,200 Q1050,255 1020,255" fill="none" stroke="#2d6a2d" stroke-width="1.3" marker-end="url(#ahg)"/>
+<text x="1052" y="205" font-size="8.5" fill="#2d6a2d" font-style="italic">iterate</text>
+</svg>
+
+<div class="stage-row" style="position:relative;z-index:1;margin-top:-310px;padding-top:0">
+
+<!-- Input label -->
+<div style="position:absolute;left:2px;top:90px;z-index:3">
+<span class="input-tag" style="font-size:9.5px">Questionnaire</span>
+</div>
+
+<!-- (a) Feature Discovery -->
+<div class="stage">
+<div class="stage-box">
+<div class="stage-label">(a)</div>
+<div class="stage-title">Feature Discovery</div>
+<div class="sub-box llm">
+<div style="font-weight:600;font-size:10px">LLM</div>
+<div style="font-size:9.5px;color:#555;margin-top:2px">Prompt: questionnaire<br>→ discover F features</div>
+</div>
+<div style="font-size:9.5px;color:#777;text-align:center;margin-top:6px">User-agnostic</div>
+<div style="margin-top:6px">
+<span class="input-tag" style="font-size:9px">f₁: Humor</span>
+<span class="input-tag" style="font-size:9px">f₂: Formality</span>
+<span class="input-tag" style="font-size:9px">f₃: …</span>
+</div>
+</div>
+</div>
+
+<!-- (b) Feature-wise Response Scoring -->
+<div class="stage">
+<div class="stage-box">
+<div class="stage-label">(b)</div>
+<div class="stage-title">Feature-wise Response Scoring</div>
+<div class="sub-box llm">
+<div style="font-weight:600;font-size:10px">Feature Functions ϕ<sub>f</sub></div>
+<div style="font-size:9.5px;color:#555;margin-top:2px">Prompted LLM scores<br>each response per feature</div>
+</div>
+<div style="font-size:9.5px;color:#555;text-align:center;margin-top:5px">Probability-weighted avg<br>over score tokens</div>
+<div class="eq" style="margin-top:4px">ϕ<sub>f</sub>(r|q) ∈ [1, 5]</div>
+</div>
+</div>
+
+<!-- (c) Feature Weight Learning — user-specific -->
+<div class="stage">
+<div class="user-box" style="background:#f7f8fa;min-height:180px;border-radius:6px;position:relative;margin:0 6px">
+<div class="user-label">User-specific</div>
+<div class="stage-label" style="background:#fdf0ef">(c)</div>
+<div class="stage-title" style="margin-top:4px">Feature Weight Learning</div>
+<div class="sub-box highlight">
+<div style="font-weight:600;font-size:10px">Learn λ<sup>(u)</sup> ∈ ℝ<sup>F</sup></div>
+<div style="font-size:9.5px;color:#777;margin-top:2px">Conditional log-likelihood<br>optimization (convex)</div>
+</div>
+<div class="eq" style="margin-top:5px">R(r|q; λ<sup>(u)</sup>) = Σ<sub>f</sub> λ<sub>f</sub><sup>(u)</sup> · ϕ<sub>f</sub>(r|q)</div>
+<div style="font-size:9.5px;color:#c0392b;text-align:center;margin-top:5px;font-weight:600">→ FaRM</div>
+</div>
+</div>
+
+<!-- (d) Sampling & Tuning — user-specific -->
+<div class="stage">
+<div class="user-box" style="background:#f7f8fa;min-height:180px;border-radius:6px;position:relative;margin:0 6px">
+<div class="user-label">User-specific</div>
+<div class="stage-label" style="background:#fdf0ef">(d)</div>
+<div class="stage-title" style="margin-top:4px">Sampling &amp; Tuning</div>
+<div class="iter-box">
+<div class="iter-step">(i) Sample S candidates</div>
+<div class="iter-arrow">↓</div>
+<div class="iter-step">(ii) Rank with FaRM</div>
+<div class="iter-arrow">↓</div>
+<div class="iter-step">(iii) Fine-tune (SFT / DPO)</div>
+</div>
+<div class="output-box" style="margin-top:8px">Personalized LLM</div>
+</div>
+</div>
+
+</div><!-- end stage-row -->
+
+<div style="text-align:center;margin-top:18px;font-size:11px;color:#888">The <span style="color:#c0392b;font-weight:600">red-dashed</span> boxes highlight the user-specific steps.</div>
+
+</div><!-- end fig -->
+</body>
+</html>

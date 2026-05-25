@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Moral Emotion Analysis Framework</title>
+<style>
+:root {
+  --kor: #C53030; --kor-light: #FC8181; --kor-dark: #9B2C2C;
+  --uk: #2B6CB0; --uk-light: #63B3ED; --uk-dark: #2C5282;
+  --neutral: #4A5568; --neutral-light: #718096; --neutral-dark: #2D3748;
+  --oc: #E53E3E; --os: #DD6B20; --op: #38A169; --sc: #805AD5;
+  --bg: #FFFFFF; --bg-alt: rgba(247,250,252,0.5);
+  --shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--neutral-dark); }
+.container { width: 1200px; height: 800px; margin: 0 auto; position: relative; overflow: hidden; }
+.header { height: 50px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #E2E8F0; }
+.header h1 { font-size: 16px; font-weight: 700; color: #1A202C; letter-spacing: 0.05em; text-transform: uppercase; }
+.diagram { height: 750px; padding: 20px 40px; display: flex; gap: 30px; position: relative; }
+.stage { width: 200px; display: flex; flex-direction: column; position: relative; }
+.stage:nth-child(odd) { background: var(--bg-alt); border-radius: 8px; }
+.stage-title { font-size: 13px; font-weight: 700; color: #1A202C; text-transform: uppercase; letter-spacing: 0.05em; text-align: center; padding: 12px 8px; border-bottom: 2px solid #E2E8F0; margin-bottom: 16px; }
+.country-label { font-size: 12px; font-weight: 700; text-align: center; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.08em; }
+.country-label.kor { color: var(--kor); }
+.country-label.uk { color: var(--uk); }
+.box { border-radius: 6px; padding: 10px 12px; font-size: 11px; line-height: 1.4; position: relative; }
+.box-source { background: #F7FAFC; border: 1px solid #CBD5E0; }
+.box-process { background: #EDF2F7; border: 1px solid #A0AEC0; }
+.box-model { background: #EBF8FF; border: 1px solid #4299E1; text-align: center; font-weight: 600; }
+.box-ensemble { background: #FAF5FF; border: 2px solid var(--sc); text-align: center; font-weight: 700; }
+.box-output { background: #F0FFF4; border: 1px solid #48BB78; }
+.box-kor { border-left: 4px solid var(--kor); }
+.box-uk { border-left: 4px solid var(--uk); }
+.box-note { background: #FED7D7; border: 1px solid var(--kor-light); font-size: 10px; padding: 6px 8px; }
+.box-note.uk { background: #BEE3F8; border-color: var(--uk-light); }
+.divider { width: 180px; height: 1px; background: #E2E8F0; margin: 16px auto; }
+.track { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.track-gap { height: 24px; }
+.data-val { font-family: 'SF Mono', Monaco, monospace; font-size: 10px; color: var(--neutral-light); margin-top: 4px; }
+.arrow-label { position: absolute; font-size: 10px; color: var(--neutral-dark); background: rgba(255,255,255,0.9); padding: 2px 6px; border-radius: 4px; pointer-events: none; z-index: 10; }
+.mini-table { background: #F7FAFC; border: 1px solid #CBD5E0; border-radius: 6px; padding: 8px; font-size: 10px; text-align: center; width: 180px; }
+.mini-table th { font-weight: 600; color: var(--neutral); padding: 2px 6px; }
+.mini-table td { padding: 2px 6px; color: var(--neutral-light); }
+.filter-icon { width: 40px; height: 40px; border-radius: 50%; background: #48BB78; display: flex; align-items: center; center; justify-content: center; color: white; font-size: 18px; margin: 0 auto 8px; }
+.reg-box { padding: 8px 10px; border-radius: 4px; font-size: 10px; margin-bottom: 8px; }
+.reg-box .coef { font-family: monospace; font-weight: 600; }
+.reg-kor { background: rgba(197,48,48,0.08); border-left: 3px solid var(--kor); }
+.reg-uk { background: rgba(43,108,176,0.08); border-left: 3px solid var(--uk); }
+.sparkline-container { margin-top: 12px; text-align: center; }
+.sparkline-title { font-size: 10px; font-weight: 600; color: var(--neutral); margin-bottom: 6px; }
+svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header"><h1>Moral Emotion Analysis Framework</h1></div>
+<div class="diagram" id="diagram">
+
+<!-- Stage 1: Data Preparation -->
+<div class="stage">
+<div class="stage-title">Data Preparation</div>
+<div class="track">
+<div class="country-label kor">Korea</div>
+<div class="box box-source" style="width:160px;height:80px;">
+<div style="font-weight:600;">Korean Petition Archive</div>
+<div class="data-val">459,447 petitions<br>161.8M signatures</div>
+</div>
+<div class="box box-source" style="width:140px;height:50px;margin-top:4px;">
+<div style="font-weight:600;">Twitter Shares</div>
+<div class="data-val">251,245 tweets</div>
+</div>
+<div class="divider"></div>
+<div class="country-label uk">UK</div>
+<div class="box box-source" style="width:160px;height:80px;">
+<div style="font-weight:600;">UK Gov & Parliament</div>
+<div class="data-val">41,292 petitions<br>47.6M signatures</div>
+</div>
+<div class="box box-source" style="width:140px;height:50px;margin-top:4px;">
+<div style="font-weight:600;">Twitter Shares</div>
+<div class="data-val">853,222 tweets</div>
+</div>
+</div>
+</div>
+
+<!-- Stage 2: Data Annotation -->
+<div class="stage">
+<div class="stage-title">Data Annotation</div>
+<div class="track">
+<div class="country-label kor">Korea</div>
+<div class="box box-process box-kor" style="width:140px;height:60px;">
+<div style="font-weight:600;">Human Annotation</div>
+<div class="data-val">640 sentences<br>5 annotators</div>
+</div>
+<div style="height:20px;position:relative;">
+<svg style="position:absolute;width:30px;height:20px;left:50%;transform:translateX(-50%);"><line x1="15" y1="0" x2="15" y2="20" stroke="var(--kor)" stroke-width="2" marker-end="url(#arrow-kor)"/></svg>
+</div>
+<div class="box box-process box-kor" style="width:160px;height:70px;">
+<div style="font-weight:600;">LLM Annotation</div>
+<div class="data-val">49,930 sentences<br>Fine-tuned GPT-3.5</div>
+</div>
+<div class="box box-note" style="width:130px;height:40px;">
+<div style="font-weight:600;">Performance</div>
+<div class="data-val">F1: 0.8678 | Acc: 0.8618</div>
+</div>
+<div class="track-gap"></div>
+<div class="country-label uk">UK</div>
+<div class="box box-process box-uk" style="width:140px;height:60px;">
+<div style="font-weight:600;">Human Annotation</div>
+<div class="data-val">640 sentences<br>5 annotators</div>
+</div>
+<div style="height:20px;position:relative;">
+<svg style="position:absolute;width:30px;height:20px;left:50%;transform:translateX(-50%);"><line x1="15" y1="0" x2="15" y2="20" stroke="var(--uk)" stroke-width="2" marker-end="url(#arrow-uk)"/></svg>
+</div>
+<div class="box box-process box-uk" style="width:160px;height:70px;">
+<div style="font-weight:600;">LLM Annotation</div>
+<div class="data-val">49,896 sentences<br>Fine-tuned GPT-3.5</div>
+</div>
+<div class="box box-note uk" style="width:130px;height:40px;">
+<div style="font-weight:600;">Performance</div>
+<div class="data-val">F1: 0.7436 | Acc: 0.7500</div>
+</div>
+</div>
+<div class="mini-table" style="position:absolute;bottom:60px;left:10px;">
+<table style="width:100%;border-collapse:collapse;">
+<tr><th colspan="2">Inter-Annotator Agreement</th></tr>
+<tr><td>KOR (Krippendorff)</td><td>0.712</td></tr>
+<tr><td>UK (Krippendorff)</td><td>0.653</td></tr>
+</table>
+</div>
+</div>
+
+<!-- Stage 3: Constructing Train Dataset -->
+<div class="stage">
+<div class="stage-title">Constructing Train Dataset</div>
+<div class="track" style="margin-top:40px;">
+<div class="country-label kor">Korea</div>
+<div class="filter-icon">&#x25BD;</div>
+<div class="box box-process box-kor" style="width:150px;height:80px;">
+<div style="font-weight:600;">Curated Selection</div>
+<div class="data-val">30K &rarr; 20K &rarr; 49,930 final</div>
+<div style="font-size:9px;color:var(--neutral-light);margin-top:4px;">3-30 tokens, &ge;1 signature &amp; share</div>
+</div>
+<div class="track-gap"></div>
+<div class="country-label uk">UK</div>
+<div class="filter-icon">&#x25BD;</div>
+<div class="box box-process box-uk" style="width:150px;height:80px;">
+<div style="font-weight:600;">Curated Selection</div>
+<div class="data-val">30K &rarr; 20K &rarr; 49,896 final</div>
+<div style="font-size:9px;color:var(--neutral-light);margin-top:4px;">3-30 tokens, &ge;1 signature &amp; share</div>
+</div>
+</div>
+</div>
+
+<!-- Stage 4: Modeling & Inference -->
+<div class="stage">
+<div class="stage-title">Modeling & Inference</div>
+<div class="track" style="margin-top:20px;">
+<div class="country-label kor">Korea</div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center;">
+<div class="box box-model" style="width:90px;height:45px;">BERT</div>
+<div class="box box-model" style="width:90px;height:45px;">RoBERTa</div>
+<div class="box box-model" style="width:90px;height:45px;">ELECTRA</div>
+<div class="box box-ensemble" style="width:120px;height:55px;">
+<div style="font-size:11px;">Weighted Ensemble</div>
+<div class="data-val" style="font-size:9px;">Best F1 | 6-dim sigmoid [0,1]</div>
+</div>
+</div>
+<div class="track-gap"></div>
+<div class="country-label uk">UK</div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:center;">
+<div class="box box-model" style="width:90px;height:45px;">BERT</div>
+<div class="box box-model" style="width:90px;height:45px;">RoBERTa</div>
+<div class="box box-model" style="width:90px;height:45px;">ELECTRA</div>
+<div class="box box-ensemble" style="width:120px;height:55px;">
+<div style="font-size:11px;">Weighted Ensemble</div>
+<div class="data-val" style="font-size:9px;">Best F1 | 6-dim sigmoid [0,1]</div>
+</div>
+</div>
+</div>
+<div class="box box-output" style="position:absolute;bottom:40px;left:10px;width:180px;height:50px;text-align:center;">
+<div style="font-weight:600;font-size:11px;">Full Dataset Labeling</div>
+<div class="data-val">4,705,292 KOR | 210,304 UK</div>
+</div>
+</div>
+
+<!-- Stage 5: Analysis -->
+<div class="stage">
+<div class="stage-title">Analysis</div>
+<div class="track" style="margin-top:16px;">
+<div class="country-label kor">Korea</div>
+<div class="reg-box reg-kor">
+<div style="font-weight:600;">General Support (Signatures)</div>
+<div class="coef">Other-condemning: +0.42***</div>
+<div class="coef">Neutral: +0.18**</div>
+</div>
+<div class="reg-box reg-kor">
+<div style="font-weight:600;">Active Support (Shares)</div>
+<div class="coef">Other-condemning: +0.38***</div>
+<div class="coef">Other-praising: +0.15*</div>
+</div>
+<div class="track-gap"></div>
+<div class="country-label uk">UK</div>
+<div class="reg-box reg-uk">
+<div style="font-weight:600;">General Support (Signatures)</div>
+<div class="coef">Other-condemning: +0.35***</div>
+<div class="coef">Other-suffering: +0.12*</div>
+</div>
+<div class="reg-box reg-uk">
+<div style="font-weight:600;">Active Support (Shares)</div>
+<div class="coef">Other-condemning: +0.31***</div>
+<div class="coef">Self-conscious: +0.09*</div>
+</div>
+</div>
+<div class="sparkline-container">
+<div class="sparkline-title">Crossing Patterns (Korea)</div>
+<svg viewBox="0 0 180 100" style="position:relative;width:180px;height:100px;">
+<rect x="20" y="10" width="140" height="75" fill="none" stroke="#E2E8F0" stroke-width="1"/>
+<line x1="20" y1="85" x2="160" y2="85" stroke="#CBD5E0" stroke-width="1"/>
+<line x1="20" y1="10" x2="20" y2="85" stroke="#CBD5E0" stroke-width="1"/>
+<!-- General support (red) -->
+<polyline points="32,25 60,35 88,20 116,45 144,40" fill="none" stroke="var(--oc)" stroke-width="2"/>
+<!-- Active support (blue) -->
+<polyline points="32,40 60,30 88,50 116,35 144,25" fill="none" stroke="var(--uk)" stroke-width="2"/>
+<!-- Crossing highlights -->
+<circle cx="32" cy="25" r="3" fill="var(--oc)"/>
+<circle cx="32" cy="40" r="3" fill="var(--uk)"/>
+<circle cx="88" cy="20" r="3" fill="var(--oc)"/>
+<circle cx="88" cy="50" r="3" fill="var(--uk)"/>
+<!-- Labels -->
+<text x="32" y="95" font-size="8" text-anchor="middle" fill="var(--neutral-light)">OC</text>
+<text x="60" y="95" font-size="8" text-anchor="middle" fill="var(--neutral-light)">OS</text>
+<text x="88" y="95" font-size="8" text-anchor="middle" fill="var(--neutral-light)">OP</text>
+<text x="116" y="95" font-size="8" text-anchor="middle" fill="var(--neutral-light)">SC</text>
+<text x="144" y="95" font-size="8" text-anchor="middle" fill="var(--neutral-light)">N</text>
+<text x="10" y="50" font-size="8" text-anchor="middle" fill="var(--neutral-light)" transform="rotate(-90 10 50)">Margins</text>
+</svg>
+</div>
+</div>
+
+<!-- SVG Overlay for arrows -->
+<svg style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:100;">
+<defs>
+<marker id="arrow-kor" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+<polygon points="0 0, 8 3, 0 6" fill="var(--kor)"/>
+</marker>
+<marker id="arrow-uk" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+<polygon points="0 0, 8 3, 0 6" fill="var(--uk)"/>
+</marker>
+<marker id="arrow-shared" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+<polygon points="0 0, 8 3, 0 6" fill="var(--neutral)"/>
+</marker>
+</defs>
+<!-- Stage 1 to 2 arrows -->
+<line x1="230" y1="130" x2="260" y2="130" stroke="var(--kor)" stroke-width="2" marker-end="url(#arrow-kor)"/>
+<line x1="230" y1="570" x2="260" y2="570" stroke="var(--uk)" stroke-width="2" marker-end="url(#arrow-uk)"/>
+<!-- Stage 2 to 3 arrows -->
+<line x1="460" y1="180" x2="490" y2="180" stroke="var(--kor)" stroke-width="2" marker-end="url(#arrow-kor)"/>
+<line x1="460" y1="620" x2="490" y2="620" stroke="var(--uk)" stroke-width="2" marker-end="url(#arrow-uk)"/>
+<!-- Stage 3 to 4 arrows -->
+<line x1="690" y1="180" x2="720" y2="180" stroke="var(--kor)" stroke-width="2" marker-end="url(#arrow-kor)"/>
+<line x1="690" y1="620" x2="720" y2="620" stroke="var(--uk)" stroke-width="2" marker-end="url(#arrow-uk)"/>
+<!-- Stage 4 to 5 arrows -->
+<line x1="920" y1="180" x2="950" y2="180" stroke="var(--kor)" stroke-width="2" marker-end="url(#arrow-kor)"/>
+<line x1="920" y1="620" x2="950" y2="620" stroke="var(--uk)" stroke-width="2" marker-end="url(#arrow-uk)"/>
+<!-- Feedback loop: human annotation to LLM training -->
+<path d="M 320 100 Q 350 80 380 100" fill="none" stroke="var(--kor)" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrow-kor)"/>
+<path d="M 320 540 Q 350 520 380 540" fill="none" stroke="var(--uk)" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrow-uk)"/>
+<!-- Full dataset labeling arrows from ensemble -->
+<path d="M 840 280 Q 860 320 840 360" fill="none" stroke="var(--neutral)" stroke-width="1.5" stroke-dasharray="3,3" marker-end="url(#arrow-shared)"/>
+</svg>
+
+<!-- Arrow labels -->
+<div class="arrow-label" style="left:245px;top:118px;">raw data</div>
+<div class="arrow-label" style="left:245px;top:558px;">raw data</div>
+<div class="arrow-label" style="left:475px;top:168px;">640 &rarr; 49.9K</div>
+<div class="arrow-label" style="left:475px;top:608px;">640 &rarr; 49.9K</div>
+<div class="arrow-label" style="left:705px;top:168px;">curated</div>
+<div class="arrow-label" style="left:705px;top:608px;">curated</div>
+<div class="arrow-label" style="left:935px;top:168px;">predictions</div>
+<div class="arrow-label" style="left:935px;top:608px;">predictions</div>
+
+</div>
+</div>
+</body>
+</html>

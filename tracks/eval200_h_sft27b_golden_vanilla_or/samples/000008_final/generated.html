@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Figure 2: QA System Frameworks</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #fff; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .figure-wrapper { width: 1100px; height: 720px; position: relative; display: grid; grid-template-columns: 48% 52%; grid-template-rows: 50% 50%; gap: 12px; padding: 16px; }
+  .panel { position: relative; border: 1.5px solid #ccc; border-radius: 6px; background: #fafafa; overflow: visible; }
+  .panel-a { grid-column: 1; grid-row: 1; }
+  .panel-b { grid-column: 1; grid-row: 2; }
+  .panel-c { grid-column: 2; grid-row: 1 / 3; }
+  .panel-title { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: #444; white-space: nowrap; }
+  .q-box { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 140px; background: #fff; border: 1.5px solid #555; border-radius: 5px; padding: 6px 8px; z-index: 2; }
+  .q-box .q-label { font-size: 9px; font-weight: 700; color: #333; text-transform: uppercase; margin-bottom: 2px; }
+  .q-box .q-text { font-size: 10px; color: #222; line-height: 1.3; }
+  .corpus { position: absolute; left: 12px; top: 8px; width: 140px; z-index: 2; }
+  .corpus .c-label { font-size: 9px; font-weight: 700; color: #333; text-transform: uppercase; margin-bottom: 3px; }
+  .corpus-stack { display: flex; flex-direction: column; gap: 1px; }
+  .corpus-line { height: 6px; background: #d0d8e8; border-radius: 1px; }
+  .agent { position: absolute; width: 80px; height: 44px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+  .agent .a-icon { font-size: 16px; margin-bottom: 1px; }
+  .agent .a-label { font-size: 9px; font-weight: 700; color: #fff; text-transform: uppercase; }
+  .agent-retriever { background: #3b82c4; }
+  .agent-generator { background: #e08a3c; }
+  .agent-reader { background: #4a9e5c; }
+  .ctx-stack { position: absolute; z-index: 2; }
+  .ctx-title { font-size: 8px; font-weight: 700; color: #555; text-transform: uppercase; margin-bottom: 3px; text-align: center; }
+  .ctx-cards { position: relative; width: 155px; }
+  .ctx-card { position: absolute; width: 100%; border-radius: 4px; padding: 5px 7px; font-size: 8.5px; line-height: 1.3; }
+  .ctx-card-back { top: -4px; left: -3px; background: #e8ecf2; border: 1px solid #c8d0dc; z-index: 0; }
+  .ctx-card-mid { top: -2px; left: -1px; background: #dde3ed; border: 1px solid #c0c8d8; z-index: 1; }
+  .ctx-card-front { top: 0; left: 0; z-index: 2; }
+  .ctx-card-front.retrieved { background: #dce8f5; border: 1.5px solid #3b82c4; color: #222; }
+  .ctx-card-front.generated { background: #fde8d0; border: 1.5px solid #e08a3c; color: #222; }
+  .highlight { color: #d32f2f; font-weight: 700; }
+  .result { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 10px; font-weight: 600; color: #222; z-index: 2; background: #fff; border: 1.5px solid #888; border-radius: 5px; padding: 5px 10px; white-space: nowrap; }
+  .result .r-label { font-size: 8px; font-weight: 700; color: #666; text-transform: uppercase; display: block; margin-bottom: 1px; }
+  .svg-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  .svg-overlay line, .svg-overlay path { stroke: #666; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+  .svg-overlay .bypass { stroke-dasharray: 4,3; stroke: #888; }
+  .figure-caption { position: absolute; bottom: -28px; left: 0; width: 100%; text-align: center; font-size: 11px; color: #333; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="figure-wrapper">
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 9 5 L 0 9 z" fill="#666"/>
+      </marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 9 5 L 0 9 z" fill="#3b82c4"/>
+      </marker>
+      <marker id="arrow-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 9 5 L 0 9 z" fill="#e08a3c"/>
+      </marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 9 5 L 0 9 z" fill="#4a9e5c"/>
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Panel A: Retrieval-Augmented -->
+  <div class="panel panel-a">
+    <div class="q-box">
+      <div class="q-label">question</div>
+      <div class="q-text">what is bermuda competing in the winter olympics?</div>
+    </div>
+    <div class="corpus">
+      <div class="c-label">corpus</div>
+      <div class="corpus-stack">
+        <div class="corpus-line" style="width:100%"></div>
+        <div class="corpus-line" style="width:95%"></div>
+        <div class="corpus-line" style="width:90%"></div>
+        <div class="corpus-line" style="width:85%"></div>
+        <div class="corpus-line" style="width:80%"></div>
+      </div>
+    </div>
+    <div class="agent agent-retriever" style="left:170px; top:50%; transform:translateY(-50%)">
+      <div class="a-icon">🔍</div>
+      <div class="a-label">retriever</div>
+    </div>
+    <div class="ctx-stack" style="left:270px; top:50%; transform:translateY(-50%)">
+      <div class="ctx-title">retrieved contexts</div>
+      <div class="ctx-cards">
+        <div class="ctx-card ctx-card-back"></div>
+        <div class="ctx-card ctx-card-mid"></div>
+        <div class="ctx-card ctx-card-front retrieved">Bermuda was represented by one athlete, <span class="highlight">cross-country skier</span> Tucker Murphy…</div>
+      </div>
+    </div>
+    <div class="agent agent-reader" style="left:445px; top:50%; transform:translateY(-50%)">
+      <div class="a-icon">📖</div>
+      <div class="a-label">reader</div>
+    </div>
+    <div class="result">
+      <span class="r-label">answer</span>
+      cross-country skiing
+    </div>
+    <svg class="svg-overlay" viewBox="0 0 530 340" preserveAspectRatio="none">
+      <!-- corpus to retriever -->
+      <line x1="82" y1="52" x2="210" y2="170"/>
+      <!-- question to retriever -->
+      <line x1="152" y1="170" x2="170" y2="170"/>
+      <!-- retriever to contexts -->
+      <line x1="250" y1="170" x2="270" y2="170"/>
+      <!-- contexts to reader -->
+      <line x1="425" y1="170" x2="445" y2="170"/>
+      <!-- question bypass to reader -->
+      <path class="bypass" d="M 152 170 Q 300 260 445 170"/>
+      <!-- reader to result -->
+      <line x1="525" y1="170" x2="540" y2="170"/>
+    </svg>
+    <div class="panel-title">(a) Retrieval-Augmented Approach</div>
+  </div>
+
+  <!-- Panel B: Generation-Augmented -->
+  <div class="panel panel-b">
+    <div class="q-box">
+      <div class="q-label">question</div>
+      <div class="q-text">what is bermuda competing in the winter olympics?</div>
+    </div>
+    <div class="agent agent-generator" style="left:170px; top:50%; transform:translateY(-50%)">
+      <div class="a-icon">✏️</div>
+      <div class="a-label">generator</div>
+    </div>
+    <div class="ctx-stack" style="left:270px; top:50%; transform:translateY(-50%)">
+      <div class="ctx-title">generated contexts</div>
+      <div class="ctx-cards">
+        <div class="ctx-card ctx-card-back"></div>
+        <div class="ctx-card ctx-card-mid"></div>
+        <div class="ctx-card ctx-card-front generated">Athletes of Bermuda representing the country in <span class="highlight">skeleton</span>…</div>
+      </div>
+    </div>
+    <div class="agent agent-reader" style="left:445px; top:50%; transform:translateY(-50%)">
+      <div class="a-icon">📖</div>
+      <div class="a-label">reader</div>
+    </div>
+    <div class="result">
+      <span class="r-label">answer</span>
+      skeleton
+    </div>
+    <svg class="svg-overlay" viewBox="0 0 530 340" preserveAspectRatio="none">
+      <!-- question to generator -->
+      <line x1="152" y1="170" x2="170" y2="170"/>
+      <!-- generator to contexts -->
+      <line x1="250" y1="170" x2="270" y2="170"/>
+      <!-- contexts to reader -->
+      <line x1="425" y1="170" x2="445" y2="170"/>
+      <!-- question bypass to reader -->
+      <path class="bypass" d="M 152 170 Q 300 260 445 170"/>
+      <!-- reader to result -->
+      <line x1="525" y1="170" x2="540" y2="170"/>
+    </svg>
+    <div class="panel-title">(b) Generation-Augmented Approach</div>
+  </div>
+
+  <!-- Panel C: Hybrid Approach -->
+  <div class="panel panel-c">
+    <div class="q-box" style="top:50%; left:12px;">
+      <div class="q-label">question</div>
+      <div class="q-text">what is bermuda competing in the winter olympics?</div>
+    </div>
+
+    <!-- Upper branch: Retrieval -->
+    <div class="corpus" style="left:12px; top:12px;">
+      <div class="c-label">corpus</div>
+      <div class="corpus-stack">
+        <div class="corpus-line" style="width:100%"></div>
+        <div class="corpus-line" style="width:95%"></div>
+        <div class="corpus-line" style="width:90%"></div>
+        <div class="corpus-line" style="width:85%"></div>
+        <div class="corpus-line" style="width:80%"></div>
+      </div>
+    </div>
+    <div class="agent agent-retriever" style="left:170px; top:30%;">
+      <div class="a-icon">🔍</div>
+      <div class="a-label">retriever</div>
+    </div>
+    <div class="ctx-stack" style="left:270px; top:22%;">
+      <div class="ctx-title">retrieved contexts</div>
+      <div class="ctx-cards">
+        <div class="ctx-card ctx-card-back"></div>
+        <div class="ctx-card ctx-card-mid"></div>
+        <div class="ctx-card ctx-card-front retrieved">Bermuda was represented by one athlete, <span class="highlight">cross-country skier</span> Tucker Murphy…</div>
+      </div>
+    </div>
+
+    <!-- Lower branch: Generation -->
+    <div class="agent agent-generator" style="left:170px; top:68%;">
+      <div class="a-icon">✏️</div>
+      <div class="a-label">generator</div>
+    </div>
+    <div class="ctx-stack" style="left:270px; top:62%;">
+      <div class="ctx-title">generated contexts</div>
+      <div class="ctx-cards">
+        <div class="ctx-card ctx-card-back"></div>
+        <div class="ctx-card ctx-card-mid"></div>
+        <div class="ctx-card ctx-card-front generated">Athletes of Bermuda representing the country in <span class="highlight">skeleton</span>…</div>
+      </div>
+    </div>
+
+    <!-- Reader (center) -->
+    <div class="agent agent-reader" style="left:450px; top:50%; transform:translateY(-50%)">
+      <div class="a-icon">📖</div>
+      <div class="a-label">reader</div>
+    </div>
+    <div class="result" style="right:12px; top:50%; transform:translateY(-50%)">
+      <span class="r-label">answer</span>
+      skeleton
+    </div>
+
+    <svg class="svg-overlay" viewBox="0 0 560 680" preserveAspectRatio="none">
+      <!-- corpus to retriever -->
+      <line x1="82" y1="52" x2="210" y2="204"/>
+      <!-- question to retriever (upper split) -->
+      <line x1="152" y1="340" x2="170" y2="204"/>
+      <!-- question to generator (lower split) -->
+      <line x1="152" y1="340" x2="170" y2="462"/>
+      <!-- question bypass to reader (middle) -->
+      <line x1="152" y1="340" x2="450" y2="340"/>
+      <!-- retriever to retrieved contexts -->
+      <line x1="250" y1="204" x2="270" y2="150"/>
+      <!-- generator to generated contexts -->
+      <line x1="250" y1="462" x2="270" y2="420"/>
+      <!-- retrieved contexts to reader (converge down) -->
+      <path d="M 425 150 Q 440 250 450 340"/>
+      <!-- generated contexts to reader (converge up) -->
+      <path d="M 425 420 Q 440 400 450 340"/>
+      <!-- reader to result -->
+      <line x1="530" y1="340" x2="545" y2="340"/>
+    </svg>
+    <div class="panel-title">(c) Hybrid Approach</div>
+  </div>
+
+  <div class="figure-caption">Figure 2: The frameworks of retrieval-augmented, generation-augmented, and hybrid QA approaches.</div>
+</div>
+</body>
+</html>

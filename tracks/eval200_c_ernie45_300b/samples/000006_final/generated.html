@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>System Diagram</title>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .diagram-container {
+            width: 1400px;
+            height: 800px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .column-left { margin-right: 120px; }
+        .module {
+            background-color: #ffffff;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 24px;
+            width: 300px;
+            box-sizing: border-box;
+            position: relative;
+        }
+        .module-rounded { border-radius: 12px; }
+        .module-label {
+            font-family: 'Inter Bold', sans-serif;
+            font-size: 14px;
+            color: #212529;
+            margin-bottom: 12px;
+        }
+        .io-label {
+            font-size: 12px;
+            color: #212529;
+            margin: 4px 0;
+        }
+        .io-label.faint { color: #6c757d; }
+        .io-label.dotted { border: 1px dashed #dee2e6; padding: 2px 4px; border-radius: 4px; }
+        .formula-box {
+            background-color: #f1f3f5;
+            border: 1px solid #dee2e6;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: 'Fira Code Medium', monospace;
+            font-size: 13px;
+            color: #495057;
+            margin-top: 8px;
+        }
+        .formula-box.large { font-size: 15px; }
+        .formula-highlight { color: #fd7e14; }
+        .icon {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            font-size: 18px;
+            color: #495057;
+        }
+        .connector {
+            stroke: #6c757d;
+            stroke-width: 6;
+            marker-end: url(#arrowhead);
+        }
+        .connector-dashed {
+            stroke: #adb5bd;
+            stroke-width: 3;
+            stroke-dasharray: 6,3;
+            marker-end: url(#arrowhead-dashed);
+        }
+        .connector-feedback {
+            stroke: url(#gradient);
+            stroke-width: 8;
+            marker-end: url(#arrowhead);
+        }
+        .parameter-badge {
+            background-color: #ffffff;
+            border: 2px solid #6c757d;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .candidate-bubble {
+            display: inline-block;
+            background-color: #e9ecef;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            text-align: center;
+            line-height: 24px;
+            font-size: 12px;
+            margin: 0 2px;
+        }
+        .parameter-box {
+            display: inline-block;
+            background-color: #f1f3f5;
+            border: 1px solid #dee2e6;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-left: 4px;
+        }
+        @media (max-width: 1100px) {
+            .diagram-container {
+                transform: scale(0.8);
+            }
+        }
+    </style>
+    <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#6c757d"/>
+        </marker>
+        <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#adb5bd"/>
+        </marker>
+        <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#6c757d"/>
+            <stop offset="100%" stop-color="#adb5bd"/>
+        </linearGradient>
+    </defs>
+</head>
+<body>
+    <div class="diagram-container">
+        <!-- Training Column -->
+        <div class="column column-left">
+            <!-- Candidate Generation -->
+            <div class="module module-rounded" style="height: 180px;">
+                <span class="icon">📝</span>
+                <div class="module-label">Candidate Generation</div>
+                <div class="io-label">Inputs: Conversational session (q,H)</div>
+                <div class="io-label">Instructions (I), Examples (D)</div>
+                <div class="io-label">Output: <span class="candidate-bubble">S₁</span> <span class="candidate-bubble">S₂</span> ... <span class="candidate-bubble">Sₙ</span></div>
+            </div>
+
+            <!-- Ranking Assessment -->
+            <div class="module" style="height: 220px;">
+                <span class="icon">📊</span>
+                <div class="module-label">Ranking Assessment</div>
+                <div class="io-label">Inputs: Generated candidates</div>
+                <div class="io-label">Gold passage <span class="io-label dotted">p</span> <span class="io-label faint">(training only)</span></div>
+                <div class="io-label">Output: Fusion scores (r<sub>s</sub>, r<sub>d</sub>)</div>
+                <div class="formula-box">
+                    Eq. 4: r<sub>s</sub> = g<sub>θ</sub>(S<sub>i</sub>, p)<br>
+                    r<sub>d</sub> = g<sub>θ</sub>(S<sub>i</sub>, D)
+                </div>
+            </div>
+
+            <!-- Loss Calculation -->
+            <div class="module" style="height: 160px;">
+                <span class="icon">⚖️</span>
+                <div class="module-label">Loss Calculation</div>
+                <div class="io-label">Inputs: Ranked scores (r<sub>s</sub>, r<sub>d</sub>)</div>
+                <div class="io-label">Margin <span class="parameter-badge">λ</span></div>
+                <div class="io-label">Output: Contrastive ranking loss L</div>
+                <div class="formula-box">
+                    Eq. 2: L = max(0, λ - (r<sub>s</sub> - r<sub>d</sub>))
+                </div>
+            </div>
+        </div>
+
+        <!-- Connectors -->
+        <svg width="120" height="600" style="position: absolute; left: 50%; transform: translateX(-50%);">
+            <!-- Training flow -->
+            <line x1="0" y1="120" x2="0" y2="320" class="connector"/>
+            <line x1="0" y1="380" x2="0" y2="520" class="connector"/>
+
+            <!-- Feedback loop -->
+            <line x1="0" y1="360" x2="0" y2="440" class="connector-feedback"/>
+            <foreignObject x="-140" y="380" width="280" height="80">
+                <div class="parameter-box">Margin parameter λ influences loss calculation</div>
+            </foreignObject>
+
+            <!-- Inference flow -->
+            <line x1="1200" y1="120" x2="1200" y2="260" class="connector"/>
+            <line x1="1200" y1="320" x2="1200" y2="460" class="connector"/>
+
+            <!-- Cross-column connectors -->
+            <line x1="300" y1="100" x2="900" y2="100" class="connector-dashed"/>
+            <line x1="300" y1="340" x2="900" y2="340" class="connector-dashed"/>
+        </svg>
+
+        <!-- Inference Column -->
+        <div class="column">
+            <!-- Candidate Generation (reused) -->
+            <div class="module module-rounded" style="height: 180px;">
+                <span class="icon">📝</span>
+                <div class="module-label">Candidate Generation</div>
+                <div class="io-label">Inputs: Conversational session (q,H)</div>
+                <div class="io-label">Instructions (I), Examples (D)</div>
+                <div class="io-label">Output: <span class="candidate-bubble">S₁</span> <span class="candidate-bubble">S₂</span> ... <span class="candidate-bubble">Sₙ</span></div>
+            </div>
+
+            <!-- Reward Scoring -->
+            <div class="module" style="height: 140px;">
+                <span class="icon">🎯</span>
+                <div class="module-label">Reward Scoring</div>
+                <div class="io-label">Inputs: Generated candidates</div>
+                <div class="io-label">Trained model g<sub>θ</sub></div>
+                <div class="io-label">Output: Scores r<sub>1</sub>...r<sub>n</sub></div>
+            </div>
+
+            <!-- Output Selection -->
+            <div class="module" style="height: 140px;">
+                <span class="icon">✅</span>
+                <div class="module-label">Output Selection</div>
+                <div class="io-label">Inputs: Scores r<sub>1</sub>...r<sub>n</sub></div>
+                <div class="io-label">Budget parameter N<span class="parameter-box">N=3</span></div>
+                <div class="io-label">Output: Selected reformulation S*</div>
+                <div class="formula-box large">
+                    Eq. 6: S* = argmax<sub>S<sub>i</sub>∈{S₁...Sₙ}</sub> r<sub>i</sub>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

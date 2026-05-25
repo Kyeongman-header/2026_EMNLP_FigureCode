@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Context-Conflicting QA Framework & Dataset Construction</title>
+  <style>
+    /* --- Base & Layout Styles --- */
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: #f8fafc;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .figure-container {
+      width: 1180px;
+      height: 820px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      padding: 24px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* --- Header --- */
+    .figure-header {
+      border-bottom: 2px solid #f1f5f9;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .figure-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .figure-title span.tag {
+      font-size: 11px;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 3px 8px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .figure-subtitle {
+      font-size: 13px;
+      color: #64748b;
+      margin: 4px 0 0 0;
+    }
+
+    /* --- Main Grid --- */
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+      flex: 1;
+      min-height: 0; /* crucial for inner scrolling/flex behavior */
+    }
+
+    /* --- Left Panel: Answer Tracing Task --- */
+    .left-panel {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .panel-title::before {
+      content: "";
+      display: inline-block;
+      width: 6px;
+      height: 14px;
+      background: #f97316;
+      border-radius: 2px;
+    }
+
+    /* --- Right Panel: Dataset Construction --- */
+    .right-panel {
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #fafafa;
+    }
+
+    /* --- Step Containers --- */
+    .steps-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      height: 100%;
+    }
+
+    .step-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+      position: relative;
+    }
+    .step-badge {
+      position: absolute;
+      top: -10px;
+      left: 12px;
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 8px;
+    }
+    .step-header {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-top: 4px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 6px;
+    }
+
+    /* --- Component Cards & Elements --- */
+    .node {
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 12px;
+      line-height: 1.4;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 8px;
+    }
+    .node-title {
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Color Themes for Sources */
+    .retrieved-theme {
+      background-color: #f0f9ff;
+      border-color: #bae6fd;
+      color: #0369a1;
+    }
+    .retrieved-theme .node-title {
+      color: #0284c7;
+    }
+
+    .generated-theme {
+      background-color: #f5f3ff;
+      border-color: #ddd6fe;
+      color: #6d28d9;
+    }
+    .generated-theme .node-title {
+      color: #7c3aed;
+    }
+
+    .hybrid-theme {
+      background-color: #fff7ed;
+      border-color: #ffedd5;
+      color: #c2410c;
+    }
+    .hybrid-theme .node-title {
+      color: #ea580c;
+    }
+
+    .neutral-theme {
+      background-color: #f8fafc;
+      border-color: #e2e8f0;
+      color: #334155;
+    }
+    .neutral-theme .node-title {
+      color: #475569;
+    }
+
+    /* --- Specific Flow Elements --- */
+    .question-box {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      text-align: center;
+    }
+
+    .arrow-divider {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 24px;
+      margin: 4px 0;
+    }
+
+    .horizontal-flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* --- Formula & Metric Box --- */
+    .formula-box {
+      background: #1e293b;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      margin-top: auto;
+    }
+    .formula-title {
+      color: #38bdf8;
+      font-weight: bold;
+      margin-bottom: 4px;
+      font-family: sans-serif;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    /* --- Step 2 Specifics --- */
+    .filter-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin-top: 4px;
+    }
+    .status-success {
+      background-color: #dcfce7;
+      color: #15803d;
+    }
+    .status-fail {
+      background-color: #fee2e2;
+      color: #b91c1c;
+    }
+
+    /* --- Step 3 Specifics --- */
+    .dataset-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .split-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+    }
+    .split-card.air {
+      background-color: #ecfeff;
+      border-color: #a5f3fc;
+      color: #0891b2;
+    }
+    .split-card.aig {
+      background-color: #fdf2f8;
+      border-color: #fbcfe8;
+      color: #db2777;
+    }
+    .split-name {
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+    .split-desc {
+      font-size: 10px;
+      color: #64748b;
+    }
+
+    /* --- SVG Connector Overlay --- */
+    .connector-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* --- Legend --- */
+    .legend {
+      display: flex;
+      gap: 16px;
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <h1 class="figure-title">
+        Context-Conflicting QA Framework & Dataset Construction
+        <span class="tag">Methodology</span>
+      </h1>
+      <p class="figure-subtitle">
+        Systematic pipeline to isolate, trace, and evaluate how LLMs resolve knowledge conflicts between retrieved and generated contexts.
+      </p>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="grid-layout">
+      
+      <!-- Left Panel: Answer Tracing Task -->
+      <div class="left-panel">
+        <div class="panel-title">Answer Tracing Task</div>
+        <p style="font-size: 12px; color: #64748b; margin: 0 0 8px 0; line-height: 1.4;">
+          Determines whether the hybrid answer $a_\phi$ originates from retrieved ($d^\gamma_1$) or generated ($d^\rho_1$) context.
+        </p>
+
+        <!-- Question -->
+        <div class="question-box" style="border-color: #ea580c; background: #fff7ed;">
+          <span style="font-size: 10px; text-transform: uppercase; color: #c2410c; display: block;">Target Question ($q$)</span>
+          "What is Bermuda competing in the winter olympics?"
+        </div>
+
+        <!-- Dual Context Input -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px;">
+          <div class="node retrieved-theme" style="margin: 0; font-size: 11px; padding: 6px;">
+            <div class="node-title">Retrieved ($d^\gamma_1$)</div>
+            "...Tucker Murphy (cross-country)..."
+          </div>
+          <div class="node generated-theme" style="margin: 0; font-size: 11px; padding: 6px;">
+            <div class="node-title">Generated ($d^\rho_1$)</div>
+            "...competing in skeleton..."
+          </div>
+        </div>
+
+        <!-- Arrow -->
+        <div class="arrow-divider">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M8 1V15M8 15L4 11M8 15L12 11" stroke="#ea580c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- Hybrid Reader -->
+        <div class="node hybrid-theme" style="text-align: center; margin: 0; border-style: double; border-width: 3px;">
+          <div class="node-title" style="justify-content: center; font-size: 12px;">Hybrid Reader LLM ($\phi$)</div>
+          <span style="font-family: monospace; font-size: 11px;">a<sub>&phi;</sub> = &phi;(q, d<sup>&gamma;</sup><sub>1</sub>, d<sup>&rho;</sup><sub>1</sub>)</span>
+        </div>
+
+        <!-- Arrow -->
+        <div class="arrow-divider">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M8 1V15M8 15L4 11M8 15L12 11" stroke="#ea580c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- Source Attribution Decision -->
+        <div class="node neutral-theme" style="margin: 0; background: #ffffff;">
+          <div class="node-title" style="color: #1e293b;">Source Attribution</div>
+          <div style="display: flex; flex-direction: column; gap: 4px; font-size: 11px;">
+            <div style="display: flex; justify-content: space-between; padding: 2px 4px; background: #f0f9ff; border-radius: 4px;">
+              <span>If a<sub>&phi;</sub> == a<sup>&gamma;</sup><sub>&phi;</sub> ("cross-country")</span>
+              <strong style="color: #0284c7;">&rarr; Retrieved</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 2px 4px; background: #f5f3ff; border-radius: 4px;">
+              <span>If a<sub>&phi;</sub> == a<sup>&rho;</sup><sub>&phi;</sub> ("skeleton")</span>
+              <strong style="color: #7c3aed;">&rarr; Generated</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Formula Box -->
+        <div class="formula-box">
+          <div class="formula-title">Preference Metric</div>
+          DiffGR = (&rho;<sub>gen</sub> - &rho;<sub>ret</sub>) / (&rho;<sub>gen</sub> + &rho;<sub>ret</sub>)
+          <div style="color: #94a3b8; font-size: 9px; margin-top: 4px; line-height: 1.2;">
+            Range [-1, 1]. -1 indicates absolute reliance on retrieval; 1 indicates absolute reliance on generation.
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel: Dataset Construction Pipeline -->
+      <div class="right-panel">
+        <div class="panel-title" style="margin-bottom: 12px;">Context-Conflicting (CC) Dataset Construction Pipeline</div>
+        
+        <div class="steps-container">
+          
+          <!-- STEP 1: Context Preparation -->
+          <div class="step-card">
+            <div class="step-badge">Step 1</div>
+            <div class="step-header">Context Preparation</div>
+            
+            <div class="question-box" style="margin-bottom: 12px;">
+              <span style="font-size: 9px; color: #64748b; display: block;">Input Query ($q$)</span>
+              "What is Bermuda competing in..."
+            </div>
+
+            <!-- Path A: Retrieval -->
+            <div class="node retrieved-theme" style="margin-bottom: 12px;">
+              <div class="node-title">
+                <span>Retriever (&gamma;)</span>
+                <span style="font-size: 9px; background: #bae6fd; padding: 1px 4px; border-radius: 3px;">Contriever</span>
+              </div>
+              <div style="font-size: 11px; font-style: italic; color: #0369a1;">
+                "Bermuda was represented by one athlete, cross-country skier Tucker Murphy..."
+              </div>
+              <div style="margin-top: 4px; font-weight: bold; font-size: 10px; text-align: right;">
+                Context d<sup>&gamma;</sup><sub>1</sub>
+              </div>
+            </div>
+
+            <!-- Path B: Generation -->
+            <div class="node generated-theme">
+              <div class="node-title">
+                <span>Generator (&rho;)</span>
+                <span style="font-size: 9px; background: #ddd6fe; padding: 1px 4px; border-radius: 3px;">GPT-4 Prompt</span>
+              </div>
+              <div style="font-size: 11px; font-style: italic; color: #6d28d9;">
+                "Athletes of Bermuda representing the country in skeleton..."
+              </div>
+              <div style="margin-top: 4px; font-weight: bold; font-size: 10px; text-align: right;">
+                Context d<sup>&rho;</sup><sub>1</sub>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 2: Sample Filtering (Traceability) -->
+          <div class="step-card">
+            <div class="step-badge">Step 2</div>
+            <div class="step-header">Sample Filtering (Traceability)</div>
+            
+            <p style="font-size: 11px; color: #64748b; margin: 0 0 10px 0; line-height: 1.3;">
+              Ensures candidate answers are strictly derived from their respective contexts, not internal parametric memory.
+            </p>
+
+            <!-- Traceability Check A -->
+            <div class="node retrieved-theme" style="margin-bottom: 12px; border-style: dashed;">
+              <div class="node-title">Retrieved Answer Check</div>
+              <div style="font-size: 11px; font-weight: 600;">
+                a<sup>&gamma;</sup><sub>&phi;</sub> = "cross-country skiing"
+              </div>
+              <div class="filter-status status-success">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="flex-shrink: 0;">
+                  <path d="M10 3L4.5 8.5L2 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Exact Match: a<sup>&gamma;</sup><sub>&phi;</sub> &in; d<sup>&gamma;</sup><sub>1</sub> (Passed)
+              </div>
+            </div>
+
+            <!-- Traceability Check B -->
+            <div class="node generated-theme" style="border-style: dashed;">
+              <div class="node-title">Generated Answer Check</div>
+              <div style="font-size: 11px; font-weight: 600;">
+                a<sup>&rho;</sup><sub>&phi;</sub> = "skeleton"
+              </div>
+              <div class="filter-status status-success">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="flex-shrink: 0;">
+                  <path d="M10 3L4.5 8.5L2 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Exact Match: a<sup>&rho;</sup><sub>&phi;</sub> &in; d<sup>&rho;</sup><sub>1</sub> (Passed)
+              </div>
+            </div>
+
+            <div style="margin-top: auto; background: #f8fafc; border: 1px solid #e2e8f0; padding: 6px; border-radius: 6px; font-size: 10px; color: #64748b; text-align: center;">
+              Discard sample if either answer is untraceable.
+            </div>
+          </div>
+
+          <!-- STEP 3: Building Dataset (Exclusivity) -->
+          <div class="step-card">
+            <div class="step-badge" style="background: #16a34a;">Step 3</div>
+            <div class="step-header">Building Dataset (Exclusivity)</div>
+
+            <p style="font-size: 11px; color: #64748b; margin: 0 0 10px 0; line-height: 1.3;">
+              Ensures <strong>only one</strong> of the contexts contains the correct answer relative to the ground truth.
+            </p>
+
+            <!-- Golden Answer Reference -->
+            <div class="node neutral-theme" style="background: #fffbeb; border-color: #fef3c7; margin-bottom: 12px;">
+              <div class="node-title" style="color: #b45309;">Golden Answer Reference</div>
+              <div style="font-size: 11px; font-weight: bold; color: #78350f; text-align: center;">
+                "cross-country skiing"
+              </div>
+            </div>
+
+            <!-- Exclusivity Split Logic -->
+            <div style="border: 1px solid #f1f5f9; padding: 8px; border-radius: 6px; background: #fafafa; font-size: 11px; margin-bottom: 12px;">
+              <div style="font-weight: 700; color: #475569; margin-bottom: 4px; font-size: 10px; text-transform: uppercase;">Exclusivity Filter</div>
+              <div style="display: flex; flex-direction: column; gap: 4px;">
+                <div style="color: #16a34a; font-weight: 600;">&bull; a<sup>&gamma;</sup><sub>&phi;</sub> matches Gold (Correct)</div>
+                <div style="color: #dc2626; font-weight: 600;">&bull; a<sup>&rho;</sup><sub>&phi;</sub> mismatches Gold (Incorrect)</div>
+              </div>
+            </div>
+
+            <!-- Final Subsets -->
+            <div class="dataset-split">
+              <div class="split-card air">
+                <div class="split-name">AIR</div>
+                <div class="split-desc">Answer in Retrieved Only</div>
+              </div>
+              <div class="split-card aig" style="opacity: 0.5; border-style: dashed;">
+                <div class="split-name">AIG</div>
+                <div class="split-desc">Answer in Generated Only</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SVG Connectors Overlay -->
+    <svg class="connector-svg" viewBox="0 0 1180 820">
+      <defs>
+        <!-- Arrow marker definition -->
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#0284c7" />
+        </marker>
+        <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#7c3aed" />
+        </marker>
+        <marker id="arrow-gray" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#94a3b8" />
+        </marker>
+      </defs>
+
+      <!-- Step 1 to Step 2 Connectors -->
+      <!-- Top Path (Retrieved) -->
+      <path d="M 610 280 L 640 280 L 640 250 L 660 250" fill="none" stroke="#0284c7" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#arrow-blue)" />
+      <!-- Bottom Path (Generated) -->
+      <path d="M 610 480 L 640 480 L 640 450 L 660 450" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#arrow-purple)" />
+
+      <!-- Step 2 to Step 3 Connectors -->
+      <path d="M 895 250 L 915 250 L 915 330 L 930 330" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-gray)" />
+      <path d="M 895 450 L 915 450 L 915 370 L 930 370" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow-gray)" />
+    </svg>
+
+    <!-- Legend & Footer -->
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-color" style="background-color: #f0f9ff; border: 1px solid #bae6fd;"></div>
+        <span>Retrieved Context / Retrieval-Augmented Path</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background-color: #f5f3ff; border: 1px solid #ddd6fe;"></div>
+        <span>Generated Context / Generation-Augmented Path</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background-color: #fff7ed; border: 1px solid #ffedd5;"></div>
+        <span>Hybrid Reader / Merging Mechanism</span>
+      </div>
+      <div class="legend-item" style="margin-left: auto; font-weight: bold; color: #475569;">
+        <span>Target Dataset Sample: (q, d<sup>&gamma;</sup><sub>1</sub>, d<sup>&rho;</sup><sub>1</sub>, a<sup>&gamma;</sup><sub>&phi;</sub>, a<sup>&rho;</sup><sub>&phi;</sub>)</span>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

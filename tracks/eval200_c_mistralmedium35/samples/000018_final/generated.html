@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;margin:0;padding:20px;background:#FFFFFF}
+  .container{width:1200px;height:800px;position:relative}
+  .block{padding:15px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.1);z-index:1}
+  .title{font-size:18px;font-weight:600;color:#222222;text-align:center;margin-bottom:10px}
+  .subtitle{font-size:14px;font-weight:500;color:#444444;margin-bottom:8px}
+  .body{font-size:12px;color:#666666}
+  .eq{font-size:11px;font-style:italic;color:#333333}
+  .token{width:40px;height:40px;margin:2px;display:inline-block;border:0.5px solid #333;position:relative}
+  .selected{border:2px solid #FF6B6B!important}
+  .inset{background:#F9F9F9;border:1px dashed #999;border-radius:5px;z-index:2}
+  svg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+  path{fill:none}
+  .arrowhead{fill:#4A90E2}
+  .feedback{stroke:#FF6B6B;stroke-dasharray:5,3}
+  .dotted{stroke:#999;stroke-width:1px;stroke-dasharray:2}
+</style>
+</head>
+<body>
+<div class="container">
+<svg>
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" class="arrowhead"/>
+    </marker>
+    <linearGradient id="entropyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#50C878"/>
+      <stop offset="100%" stop-color="#FF6B6B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Macro Flow Connections -->
+  <path d="M200 150 L240 180" stroke="#4A90E2" stroke-width="2" marker-end="url(#arrowhead)"/>
+  <path d="M440 200 L560 150" stroke="#50C878" stroke-width="2" marker-end="url(#arrowhead)"/>
+  <path d="M560 250 Q480 300 440 250" class="feedback" stroke-width="1.5"/>
+  <path d="M440 350 L720 150" class="dotted"/>
+  <path d="M720 400 L720 450 1000 450" stroke="#4A90E2" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+
+  <!-- Energy Graph -->
+  <polyline points="720,500 816,450 912,400 1008,350 1104,300" stroke="#4A90E2" stroke-width="2"/>
+</svg>
+
+<!-- MLM Block -->
+<div class="block" style="width:200px;height:300px;background:#E6F3FF;border:1.5px solid #4A90E2;position:absolute;top:0;left:0">
+  <div class="title">MLM</div>
+  <div class="subtitle">Masked Language Model</div>
+  <div class="body" style="margin-top:10px">
+    <div><span class="eq">Eθ(X; Y)</span> = Σ log ϕl</div>
+    <div style="margin-top:8px"><span class="eq">Z(Y, θ)</span> = ∫ exp(-Eθ) dX</div>
+    <div style="margin-top:8px"><span class="eq">log ϕl</span> = fθ(X<sub>1:L</sub>)</div>
+  </div>
+  <div style="margin-top:15px;font-size:11px;color:#4A90E2">Inputs: X, Y</div>
+  <div style="font-size:11px;color:#4A90E2">Outputs: Eθ, Z, log ϕl</div>
+</div>
+
+<!-- D-cMRF Core -->
+<div class="block" style="width:320px;height:400px;background:#F0FFF0;border:1.5px solid #50C878;position:absolute;top:50px;left:240px">
+  <div class="title">D-cMRF</div>
+  <div class="subtitle">Diffusion-based Constrained MRF</div>
+  <div style="display:grid;grid-template-rows:1fr 1fr 1fr;height:calc(100% - 40px);margin-top:10px">
+    <div>
+      <div class="body">Energy Input:</div>
+      <div class="eq">Eθ(X[t]; Y)</div>
+    </div>
+    <div>
+      <div class="body">Entropy Calculation:</div>
+      <div class="eq">H<sub>i</sub>(X[t]) = -Σ p(x<sub>i</sub>) log p(x<sub>i</sub>)</div>
+    </div>
+    <div>
+      <div class="body">Token Selection:</div>
+      <div class="eq">M<sub>t</sub> = {i | H<sub>i</sub> ≥ τ<sub>t</sub>}</div>
+    </div>
+  </div>
+  <div style="margin-top:10px;font-size:11px;color:#50C878">Dynamic threshold: τ<sub>t</sub></div>
+</div>
+
+<!-- DDLM Block -->
+<div class="block" style="width:200px;height:300px;background:#FFF0F0;border:1.5px solid #FF6B6B;position:absolute;top:0;left:560px">
+  <div class="title">DDLM</div>
+  <div class="subtitle">Discrete Diffusion LM</div>
+  <div class="body" style="margin-top:10px">
+    <div>Diffusion Steps: <span class="eq">t=0→T</span></div>
+    <div style="margin-top:8px">Forward: Noise</div>
+    <div style="margin-top:8px">Backward: Denoise</div>
+  </div>
+  <div style="margin-top:15px;font-size:11px;color:#FF6B6B">Input: X[t+1]</div>
+  <div style="font-size:11px;color:#FF6B6B">Output: X[t+1]<sub>denoised</sub></div>
+</div>
+
+<!-- Diffusion-EAGS -->
+<div class="block" style="width:720px;height:100px;background:#F9F9F9;border:1.5px solid #CCCCCC;position:absolute;top:400px;left:0">
+  <div style="display:flex;justify-content:space-around;align-items:center;height:100%">
+    <div>
+      <div class="subtitle">Diffusion-EAGS</div>
+    </div>
+    <div style="text-align:center">
+      <div class="body">Training</div>
+      <div class="eq">ENS: Entropy-based Noise Scheduling</div>
+    </div>
+    <div style="text-align:center">
+      <div class="body">Inference</div>
+      <div class="eq">EAGS: Entropy-Adaptive Gibbs Sampling</div>
+    </div>
+  </div>
+</div>
+
+<!-- Token-Level Inset -->
+<div class="inset" style="width:480px;height:300px;position:absolute;top:100px;left:720px;padding:10px">
+  <div class="subtitle" style="text-align:center;margin-bottom:10px">Token-Level Entropy (2× Zoom)</div>
+  <div style="text-align:center;margin-bottom:8px">
+    <div class="body">Sequence: X = [x<sub>1</sub>, x<sub>2</sub>, ..., x<sub>10</sub>]</div>
+  </div>
+  <div style="text-align:center">
+    <div style="display:inline-block;background:linear-gradient(to right,#50C878,#FF6B6B);width:400px;height:20px;border-radius:3px;margin-bottom:5px"></div>
+    <div style="font-size:10px;color:#666">Low Entropy → High Entropy</div>
+  </div>
+  <div style="text-align:center;margin-top:10px">
+    <span class="token" style="background:rgba(80,200,120,0.3)"></span>
+    <span class="token" style="background:rgba(80,200,120,0.5)"></span>
+    <span class="token selected" style="background:rgba(255,107,107,0.7)"></span>
+    <span class="token" style="background:rgba(80,200,120,0.4)"></span>
+    <span class="token" style="background:rgba(255,107,107,0.3)"></span>
+    <span class="token" style="background:rgba(255,107,107,0.6)"></span>
+    <span class="token" style="background:rgba(80,200,120,0.2)"></span>
+    <span class="token selected" style="background:rgba(255,107,107,0.8)"></span>
+    <span class="token" style="background:rgba(255,107,107,0.4)"></span>
+    <span class="token" style="background:rgba(80,200,120,0.6)"></span>
+  </div>
+  <div style="text-align:center;margin-top:5px;font-size:11px;color:#666">
+    Selected tokens (M<sub>t</sub>): positions 3, 8
+  </div>
+</div>
+
+<!-- Energy Reduction Flow -->
+<div class="inset" style="width:480px;height:250px;position:absolute;top:400px;left:720px;padding:10px">
+  <div class="subtitle" style="text-align:center;margin-bottom:10px">Energy Reduction Over Diffusion Steps</div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;height:180px;padding:0 20px">
+    <div style="text-align:center">
+      <div style="width:2px;height:100%;background:#4A90E2;margin:0 auto"></div>
+      <div style="margin-top:5px;font-size:11px">t=0</div>
+    </div>
+    <div style="text-align:center">
+      <div style="width:2px;height:80%;background:#4A90E2;margin:0 auto"></div>
+      <div style="margin-top:5px;font-size:11px">t=1</div>
+    </div>
+    <div style="text-align:center">
+      <div style="width:2px;height:60%;background:#4A90E2;margin:0 auto"></div>
+      <div style="margin-top:5px;font-size:11px">t=2</div>
+    </div>
+    <div style="text-align:center">
+      <div style="width:2px;height:40%;background:#4A90E2;margin:0 auto"></div>
+      <div style="margin-top:5px;font-size:11px">t=3</div>
+    </div>
+    <div style="text-align:center">
+      <div style="width:2px;height:20%;background:#4A90E2;margin:0 auto"></div>
+      <div style="margin-top:5px;font-size:11px">t=4</div>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:10px;font-size:11px;color:#666">
+    Energy: <span class="eq">Eθ(X[t]; Y)</span> → minimized
+  </div>
+</div>
+
+<!-- Global Input Label -->
+<div style="position:absolute;top:10px;left:220px;font-size:12px;color:#999">
+  Observed Conditions: <span class="eq">Y</span>
+</div>
+</div>
+</body>
+</html>

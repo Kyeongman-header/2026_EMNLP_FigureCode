@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latent Multi-hop Reasoning Pipeline</title>
+<style>
+  :root{
+    --bg:#F7F8FB; --card:#fff; --border:#DCE3EE; --text:#111827; --sub:#4B5563; --muted:#6B7280;
+    --blue:#2563EB; --blue-fill:#DBEAFE; --blue-text:#1E3A8A;
+    --amber:#F59E0B; --amber-fill:#FEF3C7; --amber-text:#92400E;
+    --rose:#FB7185; --rose-fill:#FFE4E6; --rose-text:#9F1239;
+    --purple:#7C3AED; --purple-fill:#EDE9FE; --purple-text:#4C1D95;
+    --green:#22C55E; --green-fill:#DCFCE7; --green-text:#166534;
+    --slate:#64748B;
+  }
+  html,body{margin:0;background:#eef2f7;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);}
+  .canvas{position:relative;width:1600px;height:980px;margin:0 auto;background:var(--bg);overflow:hidden;}
+  .card{position:absolute;background:var(--card);border:1.25px solid var(--border);border-radius:18px;box-shadow:0 10px 28px rgba(31,45,61,.08);box-sizing:border-box;}
+  .title{position:absolute;font-size:18px;line-height:24px;font-weight:750;letter-spacing:-.01em;color:var(--text);}
+  .subtitle{position:absolute;font-size:13px;line-height:18px;color:var(--muted);}
+  .math{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;}
+  .node{position:absolute;border:1.3px solid #CBD5E1;border-radius:14px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;}
+  .node .cap{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:750;margin-bottom:4px;}
+  .node .name{font-size:14px;font-weight:750;color:var(--text);}
+  .bridge{background:var(--blue-fill);border-color:var(--blue);}
+  .bridge .cap,.bridge .name{color:var(--blue-text);}
+  .pill{position:absolute;border-radius:999px;border:1px solid #818CF8;background:#EEF2FF;color:#3730A3;font-size:12px;font-weight:750;display:flex;align-items:center;justify-content:center;box-sizing:border-box;}
+  .prompt{position:absolute;border:1px solid #D8E1EE;border-radius:14px;background:#FBFDFF;box-sizing:border-box;}
+  .chip{position:absolute;border-radius:10px;border:1px solid #CBD5E1;background:#F8FAFC;font-size:12px;font-weight:750;display:flex;align-items:center;justify-content:center;box-sizing:border-box;}
+  .promptText{position:absolute;font-size:15px;line-height:22px;color:var(--text);}
+  .mention{position:absolute;border:1.3px solid var(--amber);border-radius:10px;background:var(--amber-fill);color:var(--amber-text);font-size:12px;font-weight:750;display:flex;align-items:center;justify-content:center;box-sizing:border-box;}
+  .small{font-size:13px;line-height:18px;color:var(--sub);}
+  .tiny{font-size:12px;line-height:16px;color:var(--muted);}
+  .llm-layer{position:absolute;height:24px;border-radius:8px;border:1px solid #CBD5E1;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:12px;color:#475569;font-weight:650;}
+  .active{background:var(--purple-fill)!important;border-color:var(--purple);color:var(--purple-text);}
+  .token{position:absolute;height:28px;border:1px solid #CBD5E1;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:650;color:#334155;box-sizing:border-box;}
+  .dist{position:absolute;border-radius:12px;border:1px solid #CBD5E1;background:#F8FAFC;height:36px;box-sizing:border-box;display:flex;align-items:center;padding-left:14px;font-size:13px;font-weight:750;color:#0F172A;}
+  .metricbox{position:absolute;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:750;color:#334155;box-sizing:border-box;text-align:center;}
+  .freq{position:absolute;border:1px solid #CBD5E1;border-radius:14px;background:#F8FAFC;box-sizing:border-box;text-align:center;padding-top:10px;}
+  .freq .main{font-size:24px;font-weight:850;color:#0F172A;line-height:28px;}
+  .freq .sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .barline{position:absolute;width:110px;height:6px;border-radius:999px;background:#E5E7EB;left:20px;bottom:12px;}
+  .barfill{height:6px;width:68px;border-radius:999px;background:#10B981;}
+  .tick{position:absolute;left:55px;top:-4px;width:2px;height:14px;background:#111827;border-radius:2px;}
+  .accentTitle{border-left:4px solid var(--blue);padding-left:10px;}
+  .accentPurple{border-left-color:var(--purple);}
+  .svg{position:absolute;inset:0;pointer-events:none;}
+</style>
+</head>
+<body>
+<div class="canvas">
+  <svg class="svg" width="1600" height="980" viewBox="0 0 1600 980">
+    <defs>
+      <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#64748B"/></marker>
+      <marker id="arrowBlue" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#2563EB"/></marker>
+      <marker id="arrowRose" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#F43F5E"/></marker>
+      <marker id="arrowPurple" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#7C3AED"/></marker>
+      <marker id="arrowGreen" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#16A34A"/></marker>
+    </defs>
+    <path d="M470 144 L520 144" stroke="#64748B" stroke-width="2.2" fill="none" marker-end="url(#arrow)"/>
+    <path d="M740 390 L740 430" stroke="#64748B" stroke-width="2.2" fill="none" marker-end="url(#arrow)"/>
+    <path d="M960 648 C978 638 990 580 1010 548" stroke="#2563EB" stroke-width="2.2" fill="none" marker-end="url(#arrowBlue)"/>
+    <path d="M960 648 L986 648 L986 780 L1010 780" stroke="#7C3AED" stroke-width="2.5" fill="none" marker-end="url(#arrowPurple)"/>
+    <path d="M888 880 C930 880 960 860 1010 852" stroke="#16A34A" stroke-width="2.2" fill="none" marker-end="url(#arrowGreen)"/>
+    <path d="M932 288 L982 288 L982 594 L1010 594" stroke="#F43F5E" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#arrowRose)"/>
+    <path d="M178 151 L214 151" stroke="#2563EB" stroke-width="2.5" fill="none" marker-end="url(#arrowBlue)"/>
+    <path d="M346 151 L366 151" stroke="#2563EB" stroke-width="2.5" fill="none" marker-end="url(#arrowBlue)"/>
+    <path d="M1130 849 L1164 858" stroke="#16A34A" stroke-width="2.2" fill="none" marker-end="url(#arrowGreen)"/>
+    <path d="M1130 881 L1164 862" stroke="#16A34A" stroke-width="2.2" fill="none" marker-end="url(#arrowGreen)"/>
+  </svg>
+
+  <div class="card" style="left:48px;top:48px;width:422px;height:188px;"></div>
+  <div class="title" style="left:76px;top:70px;">Fact Composition</div>
+  <div class="subtitle" style="left:76px;top:96px;">Two facts connected by bridge entity <span class="math">e₂</span></div>
+  <div class="pill" style="left:168px;top:91px;width:94px;height:30px;">r₁: singer</div>
+  <div class="pill" style="left:316px;top:91px;width:94px;height:30px;">r₂: mother</div>
+  <div class="node" style="left:76px;top:122px;width:102px;height:58px;"><div class="cap">e₁</div><div class="name">Superstition</div></div>
+  <div class="node bridge" style="left:214px;top:122px;width:132px;height:58px;"><div class="cap">e₂ bridge</div><div class="name">Stevie Wonder</div></div>
+  <div class="node" style="left:366px;top:122px;width:82px;height:58px;"><div class="cap">e₃</div><div class="name">Lula</div></div>
+  <div class="math" style="position:absolute;left:76px;top:205px;font-size:18px;color:#111827;">r₂(r₁(e₁)) = e₃</div>
+
+  <div class="card" style="left:520px;top:48px;width:440px;height:342px;"></div>
+  <div class="title" style="left:548px;top:70px;">Prompt Templates <span class="math">τ(·)</span></div>
+  <div class="chip math" style="left:706px;top:76px;width:68px;height:34px;background:#EEF2FF;border-color:#818CF8;color:#3730A3;">τ(·)</div>
+  <div class="subtitle" style="left:548px;top:96px;">One-hop prompt and composed two-hop prompt</div>
+  <div class="chip math" style="left:566px;top:104px;width:58px;height:28px;color:#1E3A8A;background:#DBEAFE;border-color:#2563EB;">τ1H</div>
+  <div class="prompt" style="left:548px;top:120px;width:384px;height:72px;"></div>
+  <div class="promptText" style="left:568px;top:147px;">The mother of <b>Stevie Wonder</b> is</div>
+  <div class="chip math" style="left:566px;top:220px;width:58px;height:28px;color:#92400E;background:#FEF3C7;border-color:#F59E0B;">τ2H</div>
+  <div class="prompt" style="left:548px;top:236px;width:384px;height:104px;"></div>
+  <div class="promptText" style="left:568px;top:266px;">The mother of <span style="color:#92400E;font-weight:750;">the singer of ‘Superstition’</span> is</div>
+  <div class="mention math" style="left:666px;top:255px;width:218px;height:30px;">µ(r₁(e₁)) → e₂</div>
+  <div class="tiny" style="position:absolute;left:568px;top:306px;">descriptive mention of the bridge entity</div>
+
+  <div class="card" style="left:1010px;top:48px;width:542px;height:342px;"></div>
+  <div class="title" style="left:1038px;top:70px;">Problem Formulation &amp; Evidence Criteria</div>
+  <div class="small math" style="position:absolute;left:1038px;top:112px;width:215px;">e₂ = bridge entity</div>
+  <div class="small math" style="position:absolute;left:1038px;top:148px;width:215px;">µ(r₁(e₁)) = mention</div>
+  <div class="small math" style="position:absolute;left:1038px;top:184px;width:235px;">ENTREC = internal recall</div>
+  <div class="card" style="left:1268px;top:108px;width:238px;height:104px;border-radius:14px;background:#F8FAFC;box-shadow:none;"></div>
+  <div class="math" style="position:absolute;left:1292px;top:130px;font-size:15px;font-weight:800;color:#0F172A;">relative frequency</div>
+  <div style="position:absolute;left:1306px;top:158px;font-size:28px;font-weight:850;color:#0F172A;">&gt; 0.5</div>
+  <div class="tiny" style="position:absolute;left:1292px;top:190px;">above-random evidence</div>
+  <div class="tiny" style="position:absolute;left:1038px;top:224px;font-weight:800;color:#111827;">Color Key</div>
+  <div class="chip" style="left:1038px;top:238px;width:170px;height:24px;background:#DBEAFE;border-color:#2563EB;color:#1E3A8A;">bridge entity e₂</div>
+  <div class="chip" style="left:1220px;top:238px;width:178px;height:24px;background:#FEF3C7;border-color:#F59E0B;color:#92400E;">descriptive mention</div>
+  <div class="chip" style="left:1038px;top:268px;width:188px;height:24px;background:#FFE4E6;border-color:#FB7185;color:#9F1239;">perturbed τ2H′</div>
+  <div class="chip" style="left:1238px;top:268px;width:188px;height:24px;background:#EDE9FE;border-color:#7C3AED;color:#4C1D95;">ENTREC gradient</div>
+  <div class="chip" style="left:1038px;top:298px;width:225px;height:24px;background:#DCFCE7;border-color:#22C55E;color:#166534;">CNSTSCORE consistency</div>
+  <div class="small math" style="position:absolute;left:1288px;top:300px;width:218px;">CNSTSCORE: pτ2H ≈ pτ1H</div>
+
+  <div class="card" style="left:520px;top:430px;width:440px;height:490px;"></div>
+  <div class="title" style="left:548px;top:454px;">Transformer LLM Internal Processing</div>
+  <div class="token" style="left:548px;top:484px;width:44px;">The</div>
+  <div class="token" style="left:596px;top:484px;width:62px;">mother</div>
+  <div class="token" style="left:662px;top:484px;width:30px;">of</div>
+  <div class="token" style="left:696px;top:484px;width:154px;background:#FEF3C7;border-color:#F59E0B;color:#92400E;">the singer of ‘Superstition’</div>
+  <div class="token" style="left:854px;top:484px;width:36px;">is</div>
+  <div style="position:absolute;left:836px;top:518px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:10px solid #F59E0B;"></div>
+  <div style="position:absolute;left:886px;top:492px;height:348px;border-left:1.4px dashed #94A3B8;"></div>
+  <div class="llm-layer" style="left:620px;top:540px;width:240px;background:#F1F5F9;">Transformer layer 1</div>
+  <div class="llm-layer" style="left:620px;top:578px;width:240px;background:#E2E8F0;">Transformer layer 2</div>
+  <div class="llm-layer" style="left:620px;top:616px;width:240px;background:#F1F5F9;">Transformer layer 3</div>
+  <div class="llm-layer active" style="left:620px;top:654px;width:240px;">layer l: sampled hidden state</div>
+  <div class="llm-layer" style="left:620px;top:692px;width:240px;background:#F1F5F9;">Transformer layer l+1</div>
+  <div class="llm-layer" style="left:620px;top:730px;width:240px;background:#E2E8F0;">Transformer layer …</div>
+  <div class="llm-layer" style="left:620px;top:768px;width:240px;background:#F1F5F9;">Transformer layer n−1</div>
+  <div class="llm-layer" style="left:620px;top:806px;width:240px;background:#E2E8F0;">Transformer layer n</div>
+  <div class="math" style="position:absolute;left:666px;top:640px;font-size:13px;color:#4C1D95;font-weight:750;">x[l] @ last mention token</div>
+  <svg class="svg" width="1600" height="980" viewBox="0 0 1600 980">
+    <circle cx="880" cy="648" r="16" fill="rgba(124,58,237,.14)"/>
+    <circle cx="880" cy="648" r="8" fill="#fff" stroke="#7C3AED" stroke-width="3"/>
+    <circle cx="880" cy="648" r="3" fill="#7C3AED"/>
+  </svg>
+  <div class="dist math" style="left:572px;top:862px;width:142px;">pτ2H
+    <span style="position:absolute;left:72px;bottom:7px;width:8px;height:12px;background:#3B82F6;border-radius:2px;"></span>
+    <span style="position:absolute;left:84px;bottom:7px;width:8px;height:20px;background:#3B82F6;border-radius:2px;"></span>
+    <span style="position:absolute;left:96px;bottom:7px;width:8px;height:9px;background:#3B82F6;border-radius:2px;"></span>
+    <span style="position:absolute;left:108px;bottom:7px;width:8px;height:22px;background:#3B82F6;border-radius:2px;"></span>
+    <span style="position:absolute;left:120px;bottom:7px;width:8px;height:15px;background:#3B82F6;border-radius:2px;"></span>
+  </div>
+  <div class="dist math" style="left:746px;top:862px;width:142px;">pτ1H
+    <span style="position:absolute;left:72px;bottom:7px;width:8px;height:10px;background:#22C55E;border-radius:2px;"></span>
+    <span style="position:absolute;left:84px;bottom:7px;width:8px;height:21px;background:#22C55E;border-radius:2px;"></span>
+    <span style="position:absolute;left:96px;bottom:7px;width:8px;height:8px;background:#22C55E;border-radius:2px;"></span>
+    <span style="position:absolute;left:108px;bottom:7px;width:8px;height:20px;background:#22C55E;border-radius:2px;"></span>
+    <span style="position:absolute;left:120px;bottom:7px;width:8px;height:16px;background:#22C55E;border-radius:2px;"></span>
+  </div>
+
+  <div class="card" style="left:1010px;top:430px;width:542px;height:236px;"></div>
+  <div class="title accentTitle" style="left:1038px;top:454px;">RQ1: First Hop — Internal Entity Recall</div>
+  <div class="metricbox math" style="left:1038px;top:504px;width:82px;height:34px;color:#4C1D95;">x[l]</div>
+  <div class="metricbox math" style="left:1130px;top:504px;width:82px;height:34px;">LayerNorm</div>
+  <div class="metricbox math" style="left:1222px;top:504px;width:82px;height:34px;">W<tspan>U</tspan></div>
+  <div class="metricbox math" style="left:1314px;top:504px;width:82px;height:34px;">log softmax</div>
+  <div class="metricbox math" style="left:1406px;top:504px;width:118px;height:34px;color:#1E3A8A;">index(e₂⁽⁰⁾)</div>
+  <div class="card" style="left:1038px;top:558px;width:486px;height:58px;border-radius:12px;background:#FBFDFF;box-shadow:none;"></div>
+  <div class="math small" style="position:absolute;left:1054px;top:574px;color:#92400E;">τ2H</div>
+  <div class="math small" style="position:absolute;left:1054px;top:598px;color:#9F1239;">τ2H′</div>
+  <div class="math" style="position:absolute;left:1188px;top:580px;font-size:15px;font-weight:850;color:#1E3A8A;">ENTREC(τ2H) &gt; ENTREC(τ2H′)</div>
+  <div class="chip" style="left:1040px;top:626px;width:224px;height:28px;background:#FFE4E6;border-color:#FB7185;color:#9F1239;">entity: ‘Superstition’ → ‘Thriller’</div>
+  <div class="chip" style="left:1274px;top:626px;width:246px;height:28px;background:#FFE4E6;border-color:#FB7185;color:#9F1239;">relation: singer → plagiarist</div>
+  <div class="freq" style="left:1372px;top:462px;width:150px;height:78px;"><div class="main">freq &gt; 0.5</div><div class="sub">first-hop evidence</div><div class="barline"><div class="barfill"></div><div class="tick"></div></div></div>
+
+  <div class="card" style="left:1010px;top:700px;width:542px;height:220px;"></div>
+  <div class="title accentTitle accentPurple" style="left:1038px;top:724px;">RQ2: Second Hop — Utilization via Consistency</div>
+  <div class="freq" style="left:1372px;top:724px;width:150px;height:70px;"><div class="main">freq &gt; 0.5</div><div class="sub">second-hop evidence</div><div class="barline" style="bottom:8px;"><div class="barfill"></div><div class="tick"></div></div></div>
+  <div class="card" style="left:1038px;top:760px;width:486px;height:46px;border-radius:13px;background:#EDE9FE;border-color:#7C3AED;box-shadow:none;"></div>
+  <div class="math" style="position:absolute;left:1120px;top:774px;font-size:15px;font-weight:800;color:#4C1D95;">x̂[l](α) = x[l] + α∇ENTREC(x[l])</div>
+  <div style="position:absolute;left:1054px;top:771px;color:#7C3AED;font-size:24px;font-weight:900;">↗</div>
+  <div class="card" style="left:1038px;top:818px;width:302px;height:70px;border-radius:13px;background:#F0FDF4;border-color:#22C55E;box-shadow:none;"></div>
+  <div class="metricbox math" style="left:1058px;top:834px;width:72px;height:30px;background:#fff;color:#166534;">pτ2H</div>
+  <div class="metricbox math" style="left:1058px;top:866px;width:72px;height:30px;background:#fff;color:#166534;">pτ1H</div>
+  <div class="metricbox math" style="left:1164px;top:836px;width:154px;height:48px;background:#DCFCE7;border-color:#22C55E;color:#166534;font-size:11px;line-height:14px;">CNSTSCORE<br>−.5H(p₂,p₁) −.5H(p₁,p₂)</div>
+  <div class="card" style="left:1358px;top:818px;width:166px;height:70px;border-radius:13px;background:#F8F5FF;border-color:#C4B5FD;box-shadow:none;"></div>
+  <div class="math" style="position:absolute;left:1374px;top:829px;width:136px;text-align:center;font-size:13px;font-weight:850;color:#4C1D95;line-height:17px;">d CNSTSCORE(α)<br>/ dα |α=0 &gt; 0</div>
+  <div class="chip" style="left:1390px;top:872px;width:104px;height:24px;background:#EDE9FE;border-color:#7C3AED;color:#4C1D95;">positive gradient</div>
+</div>
+</body>
+</html>

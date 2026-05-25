@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>FaST Approach Overview</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f9f9f9;
+        }
+
+        .figure-container {
+            width: 1200px; /* Overall figure width */
+            height: 700px; /* Overall figure height */
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: auto 1fr; /* For labels and content */
+            gap: 20px;
+            position: relative;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .stage-label {
+            grid-row: 1;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1em;
+            padding-bottom: 10px;
+            color: #333;
+        }
+
+        .column-content {
+            grid-row: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+            height: 100%;
+        }
+
+        .card {
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px 15px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            font-size: 0.9em;
+            line-height: 1.4;
+            position: relative;
+            width: 90%;
+            box-sizing: border-box;
+        }
+
+        .card-purple {
+            background-color: #e0e0ff;
+            border-color: #a0a0ff;
+        }
+
+        .card-blue {
+            background-color: #e0f2f7;
+            border-color: #a0d9ed;
+        }
+
+        .card-pink {
+            background-color: #ffe0e0;
+            border-color: #ffa0a0;
+        }
+
+        .card-gray {
+            background-color: #f0f0f0;
+            border-color: #ccc;
+        }
+
+        .stack-container {
+            position: relative;
+            width: 90%;
+            margin-bottom: 10px;
+        }
+
+        .stack-base {
+            background-color: #f0f0f0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            padding: 10px;
+            text-align: left;
+            font-size: 0.85em;
+            line-height: 1.3;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            position: relative;
+            z-index: 1;
+        }
+
+        .stack-layer {
+            position: absolute;
+            top: -5px;
+            left: 5px;
+            width: calc(100% - 10px);
+            height: 100%;
+            background-color: #e8e8e8;
+            border: 1px solid #bbb;
+            border-radius: 5px;
+            z-index: 0;
+        }
+
+        .stack-main {
+            position: relative;
+            z-index: 2;
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            text-align: left;
+            font-size: 0.85em;
+            line-height: 1.3;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .stack-content {
+            margin-bottom: 5px;
+        }
+
+        .stack-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 3px;
+        }
+
+        .stack-item-label {
+            flex-grow: 1;
+        }
+
+        .checkbox-empty, .checkbox-green, .checkbox-red {
+            width: 14px;
+            height: 14px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            margin-left: 5px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.8em;
+            line-height: 1;
+        }
+
+        .checkbox-green {
+            background-color: #e6ffe6;
+            border-color: #4CAF50;
+            color: #4CAF50;
+        }
+
+        .checkbox-red {
+            background-color: #ffe6e6;
+            border-color: #f44336;
+            color: #f44336;
+        }
+
+        .math {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            font-size: 1.05em;
+        }
+
+        .user-specific-boundary {
+            position: absolute;
+            border: 2px dashed #f44336;
+            border-radius: 10px;
+            z-index: 0;
+        }
+
+        .svg-connectors {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .arrow {
+            stroke: #333;
+            stroke-width: 1.5;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .arrow-feedback {
+            stroke: #007bff;
+            stroke-width: 1.5;
+            fill: none;
+            marker-end: url(#arrowhead-blue);
+        }
+
+        .arrow-dashed {
+            stroke: #333;
+            stroke-width: 1.5;
+            fill: none;
+            stroke-dasharray: 4 2;
+            marker-end: url(#arrowhead);
+        }
+
+        .arrow-label {
+            font-size: 0.8em;
+            fill: #555;
+            text-anchor: middle;
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <div class="stage-label" style="grid-column: 1;">(a) Feature discovery</div>
+        <div class="stage-label" style="grid-column: 2;">(b) Feature-wise response scoring</div>
+        <div class="stage-label" style="grid-column: 3;">(c) Feature weight learning</div>
+        <div class="stage-label" style="grid-column: 4;">(d) Sampling & Tuning</div>
+
+        <div class="column-content" style="grid-column: 1;">
+            <div class="stack-container" id="questionnaire-stack" style="margin-top: 20px; height: 120px;">
+                <div class="stack-layer"></div>
+                <div class="stack-main">
+                    <div class="stack-content">
+                        <div class="stack-item">Q: "Tell me about X."</div>
+                        <div class="stack-item">R1: "..." <span class="checkbox-empty"></span></div>
+                        <div class="stack-item">R2: "..." <span class="checkbox-empty"></span></div>
+                    </div>
+                    <div style="text-align: center; font-size: 0.75em; color: #666;">(User-agnostic)</div>
+                </div>
+            </div>
+            <div class="card card-purple" id="prompted-gpt4o" style="height: 80px;">
+                Prompted GPT-4o<br>
+                (Feature Extractor)
+            </div>
+            <div class="card card-blue" id="discovered-features" style="height: 120px;">
+                Discovered Feature Set<br>
+                (e.g., humor, brevity, precision, technical_detail, visual_imagery)
+            </div>
+        </div>
+
+        <div class="column-content" style="grid-column: 2;">
+            <div class="card card-purple" id="feature-functions" style="margin-top: 150px; height: 80px;">
+                Feature Functions (<span class="math">&phi;</span>)<br>
+                (Prompted LLM)
+            </div>
+            <div class="stack-container" id="scored-questionnaire-stack" style="height: 150px;">
+                <div class="stack-layer"></div>
+                <div class="stack-main">
+                    <div class="stack-content">
+                        <div class="stack-item">Q: "Tell me about X."</div>
+                        <div class="stack-item">R1: <span class="math">&phi;</span><sub>humor</sub>=3.7, <span class="math">&phi;</span><sub>brevity</sub>=4.1</div>
+                        <div class="stack-item">R2: <span class="math">&phi;</span><sub>humor</sub>=1.2, <span class="math">&phi;</span><sub>brevity</sub>=2.5</div>
+                    </div>
+                    <div style="text-align: center; font-size: 0.75em; color: #666;">(User-agnostic)</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="column-content" style="grid-column: 3;">
+            <div class="card card-pink" id="user-u" style="margin-top: 20px; height: 60px;">
+                User (<span class="math">u</span>)
+            </div>
+            <div class="stack-container" id="user-labeled-preference-dataset" style="height: 120px;">
+                <div class="stack-layer"></div>
+                <div class="stack-main">
+                    <div class="stack-content">
+                        <div class="stack-item">Q: "Tell me about X."</div>
+                        <div class="stack-item">R1: "..." <span class="checkbox-red">&times;</span></div>
+                        <div class="stack-item">R2: "..." <span class="checkbox-green">&#10003;</span></div>
+                    </div>
+                    <div style="text-align: center; font-size: 0.75em; color: #666;">(User-specific)</div>
+                </div>
+            </div>
+            <div class="card card-gray" id="feature-weight-learning" style="height: 80px;">
+                Feature weight learning<br>
+                (Optimization)
+            </div>
+            <div class="card card-purple" id="farm" style="height: 100px;">
+                Feature-aware Reward Model (FaRM)<br>
+                <span class="math">R<sub>FaRM</sub><sup>(u)</sup> = &sum; &lambda;<sub>f</sub><sup>(u)</sup> &phi;<sub>f</sub></span>
+            </div>
+        </div>
+
+        <div class="column-content" style="grid-column: 4;">
+            <div class="card card-gray" id="llm-fine-tuning" style="margin-top: 20px; height: 80px;">
+                LLM Fine-tuning<br>
+                (SFT / DPO)
+            </div>
+            <div class="card card-purple" id="fine-tuned-llm" style="height: 80px;">
+                Fine-tuned LLM<br>
+                (Generator)
+            </div>
+            <div class="stack-container" id="response-sampling" style="height: 120px;">
+                <div class="stack-layer"></div>
+                <div class="stack-main">
+                    <div class="stack-content">
+                        <div class="stack-item">Q: "Tell me about X."</div>
+                        <div class="stack-item">R'1: "..." <span class="checkbox-empty"></span></div>
+                        <div class="stack-item">R'2: "..." <span class="checkbox-empty"></span></div>
+                    </div>
+                    <div style="text-align: center; font-size: 0.75em; color: #666;">(Candidate responses)</div>
+                </div>
+            </div>
+            <div class="stack-container" id="response-ranking" style="height: 120px;">
+                <div class="stack-layer"></div>
+                <div class="stack-main">
+                    <div class="stack-content">
+                        <div class="stack-item">Q: "Tell me about X."</div>
+                        <div class="stack-item">R'1: "..." <span class="checkbox-red">&times;</span></div>
+                        <div class="stack-item">R'2: "..." <span class="checkbox-green">&#10003;</span></div>
+                    </div>
+                    <div style="text-align: center; font-size: 0.75em; color: #666;">(Ranked by FaRM)</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="user-specific-boundary" style="
+            top: 0px;
+            left: calc(50% - 10px); /* Adjust based on column width and gap */
+            width: calc(50% + 10px);
+            height: 100%;
+        "></div>
+
+        <svg class="svg-connectors">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+                </marker>
+                <marker id="arrowhead-blue" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#007bff" />
+                </marker>
+            </defs>
+
+            <!-- Column 1 connections -->
+            <line class="arrow" x1="150" y1="180" x2="150" y2="240" /> <!-- Questionnaire to GPT-4o -->
+            <line class="arrow" x1="150" y1="320" x2="150" y2="380" /> <!-- GPT-4o to Discovered Features -->
+            <line class="arrow" x1="150" y1="180" x2="300" y2="300" /> <!-- Questionnaire to Feature Functions (diagonal) -->
+
+            <!-- Column 2 connections -->
+            <line class="arrow" x1="150" y1="440" x2="300" y2="300" /> <!-- Discovered Features to Feature Functions (diagonal) -->
+            <line class="arrow" x1="450" y1="340" x2="450" y2="400" /> <!-- Feature Functions to Scored Questionnaire -->
+
+            <!-- Column 3 connections -->
+            <line class="arrow" x1="450" y1="460" x2="600" y2="340" /> <!-- Scored Questionnaire to Feature Weight Learning (diagonal) -->
+            <line class="arrow" x1="750" y1="100" x2="750" y2="180" /> <!-- User (u) to User-labeled Dataset -->
+            <line class="arrow" x1="750" y1="300" x2="750" y2="340" /> <!-- User-labeled Dataset to Feature Weight Learning -->
+            <line class="arrow" x1="750" y1="420" x2="750" y2="480" /> <!-- Feature Weight Learning to FaRM -->
+
+            <!-- Column 4 connections -->
+            <line class="arrow" x1="750" y1="240" x2="900" y2="100" /> <!-- User-labeled Dataset to Fine-tuned LLM (diagonal) -->
+            <line class="arrow" x1="1050" y1="140" x2="1050" y2="180" /> <!-- LLM Fine-tuning to Fine-tuned LLM -->
+            <line class="arrow" x1="1050" y1="260" x2="1050" y2="320" /> <!-- Fine-tuned LLM to Response Sampling -->
+            <line class="arrow" x1="800" y1="530" x2="1000" y2="370" /> <!-- FaRM to Response Sampling (diagonal) -->
+            <line class="arrow" x1="1050" y1="440" x2="1050" y2="500" /> <!-- Response Sampling to Response Ranking -->
+            <line class="arrow-feedback" x1="1050" y1="620" x2="1050" y2="220" /> <!-- Response Ranking to LLM Fine-tuning (feedback loop) -->
+        </svg>
+    </div>
+
+    <script>
+        // Helper function to get the absolute position of an element
+        function getElementCenter(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return { x: 0, y: 0 };
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.figure-container').getBoundingClientRect();
+            return {
+                x: rect.left + rect.width / 2 - containerRect.left,
+                y: rect.top + rect.height / 2 - containerRect.top
+            };
+        }
+
+        function getElementBottomCenter(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return { x: 0, y: 0 };
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.figure-container').getBoundingClientRect();
+            return {
+                x: rect.left + rect.width / 2 - containerRect.left,
+                y: rect.bottom - containerRect.top
+            };
+        }
+
+        function getElementTopCenter(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return { x: 0, y: 0 };
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.figure-container').getBoundingClientRect();
+            return {
+                x: rect.left + rect.width / 2 - containerRect.left,
+                y: rect.top - containerRect.top
+            };
+        }
+
+        function getElementRightCenter(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return { x: 0, y: 0 };
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.figure-container').getBoundingClientRect();
+            return {
+                x: rect.right - containerRect.left,
+                y: rect.top + rect.height / 2 - containerRect.top
+            };
+        }
+
+        function getElementLeftCenter(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return { x: 0, y: 0 };
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.figure-container').getBoundingClientRect();
+            return {
+                x: rect.left - containerRect.left,
+                y: rect.top + rect.height / 2 - containerRect.top
+            };
+        }
+
+        function updateArrows() {
+            const svg = document.querySelector('.svg-connectors');
+            if (!svg) return;
+
+            // Clear existing lines
+            svg.innerHTML = `
+                <defs>
+                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+                    </marker>
+                    <marker id="arrowhead-blue" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#007bff" />
+                    </marker>
+                </defs>
+            `;
+
+            const connections = [
+                // Column 1 connections
+                { from: getElementBottomCenter('questionnaire-stack'), to: getElementTopCenter('prompted-gpt4o'), class: 'arrow' },
+                { from: getElementBottomCenter('prompted-gpt4o'), to: getElementTopCenter('discovered-features'), class: 'arrow' },
+                { from: getElementRightCenter('questionnaire-stack'), to: getElementLeftCenter('feature-functions'), class: 'arrow' },
+
+                // Column 2 connections
+                { from: getElementRightCenter('discovered-features'), to: getElementLeftCenter('feature-functions'), class: 'arrow' },
+                { from: getElementBottomCenter('feature-functions'), to: getElementTopCenter('scored-questionnaire-stack'), class: 'arrow' },
+
+                // Column 3 connections
+                { from: getElementRightCenter('scored-questionnaire-stack'), to: getElementLeftCenter('feature-weight-learning'), class: 'arrow' },
+                { from: getElementBottomCenter('user-u'), to: getElementTopCenter('user-labeled-preference-dataset'), class: 'arrow' },
+                { from: getElementBottomCenter('user-labeled-preference-dataset'), to: getElementTopCenter('feature-weight-learning'), class: 'arrow' },
+                { from: getElementBottomCenter('feature-weight-learning'), to: getElementTopCenter('farm'), class: 'arrow' },
+
+                // Column 4 connections
+                { from: getElementRightCenter('user-labeled-preference-dataset'), to: getElementLeftCenter('llm-fine-tuning'), class: 'arrow' },
+                { from: getElementBottomCenter('llm-fine-tuning'), to: getElementTopCenter('fine-tuned-llm'), class: 'arrow' },
+                { from: getElementBottomCenter('fine-tuned-llm'), to: getElementTopCenter('response-sampling'), class: 'arrow' },
+                { from: getElementRightCenter('farm'), to: getElementLeftCenter('response-sampling'), class: 'arrow' },
+                { from: getElementBottomCenter('response-sampling'), to: getElementTopCenter('response-ranking'), class: 'arrow' },
+                { from: getElementBottomCenter('response-ranking'), to: getElementTopCenter('llm-fine-tuning'), class: 'arrow-feedback' }
+            ];
+
+            connections.forEach(conn => {
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', conn.from.x);
+                line.setAttribute('y1', conn.from.y);
+                line.setAttribute('x2', conn.to.x);
+                line.setAttribute('y2', conn.to.y);
+                line.setAttribute('class', conn.class);
+                svg.appendChild(line);
+            });
+        }
+
+        // Update arrows on load and resize
+        window.addEventListener('load', updateArrows);
+        window.addEventListener('resize', updateArrows);
+    </script>
+</body>
+</html>

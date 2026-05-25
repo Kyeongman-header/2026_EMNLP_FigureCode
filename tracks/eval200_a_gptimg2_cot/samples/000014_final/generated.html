@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Diagnostic Reasoning Framework for Medical Dialogue Response Generation</title>
+  <style>
+    :root {
+      --stage-blue: #0b5ed7;
+      --patient-bg: #f1f3f4;
+      --patient-border: #dadce0;
+      --doctor-bg: #fef9e7;
+      --doctor-border: #f5d7a1;
+      --soap-border: #111111;
+      --green-success: #1e7e34;
+      --green-light: #f4faf6;
+      --purple-border: #6f42c1;
+      --blue-border: #0056b3;
+      --blue-light: #f0f8ff;
+      --red-border: #dc3545;
+      --text-dark: #212529;
+      --text-muted: #6c757d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text-dark);
+      background-color: #f9f9f9;
+      padding: 40px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .wrapper {
+      width: 1220px;
+      background: #ffffff;
+      padding: 30px 140px 30px 30px; /* Right padding makes space for the large loopback arrow */
+      position: relative;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    .header-title {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 25px;
+      color: #000;
+      letter-spacing: -0.3px;
+    }
+
+    /* Row Layout */
+    .stage-row {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 25px;
+      position: relative;
+    }
+
+    .stage-row:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Left Badge Column */
+    .stage-badge-column {
+      width: 170px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding-top: 10px;
+    }
+
+    .stage-badge {
+      width: 24px;
+      height: 24px;
+      background-color: var(--stage-blue);
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .stage-badge-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #000;
+    }
+
+    .stage-desc {
+      font-size: 13px;
+      color: #333;
+      line-height: 1.3;
+      margin-top: 3px;
+    }
+
+    /* Right Content Column */
+    .stage-content-column {
+      flex-grow: 1;
+      position: relative;
+    }
+
+    /* STAGE 1 ELEMENTS */
+    .dialogue-box {
+      background: #ffffff;
+      border: 1.5px solid #bdc3c7;
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+
+    .dialogue-turn {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .dialogue-turn:last-child {
+      margin-bottom: 0;
+    }
+
+    .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 12px;
+      margin-right: 12px;
+      flex-shrink: 0;
+    }
+
+    .avatar-p {
+      border: 1.5px solid #555;
+      background: #fff;
+      color: #333;
+    }
+
+    .avatar-d {
+      border: 1.5px solid #d4af37;
+      background: #fdd835;
+      color: #333;
+    }
+
+    .bubble {
+      position: relative;
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 13.5px;
+      line-height: 1.4;
+      flex-grow: 1;
+    }
+
+    .bubble::after {
+      content: "";
+      position: absolute;
+      left: -5px;
+      top: 50%;
+      margin-top: -5px;
+      width: 8px;
+      height: 8px;
+      transform: rotate(45deg);
+      border-left: 1px solid transparent;
+      border-bottom: 1px solid transparent;
+      background-color: inherit;
+    }
+
+    .bubble-p {
+      background-color: var(--patient-bg);
+      border: 1px solid var(--patient-border);
+      color: #111;
+    }
+
+    .bubble-p::after {
+      border-left: 1px solid var(--patient-border);
+      border-bottom: 1px solid var(--patient-border);
+    }
+
+    .bubble-d {
+      background-color: var(--doctor-bg);
+      border: 1px solid var(--doctor-border);
+      color: #111;
+    }
+
+    .bubble-d::after {
+      border-left: 1px solid var(--doctor-border);
+      border-bottom: 1px solid var(--doctor-border);
+    }
+
+    .turn-index {
+      width: 55px;
+      text-align: right;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #333;
+      margin-left: 12px;
+      flex-shrink: 0;
+    }
+
+    /* SOAP Box */
+    .soap-box {
+      border: 1.5px solid var(--soap-border);
+      border-radius: 8px;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ffffff;
+      width: 65%;
+      margin: 0 auto;
+    }
+
+    .soap-left {
+      font-size: 13.5px;
+      line-height: 1.4;
+      font-weight: bold;
+      color: #000;
+    }
+
+    .soap-left span {
+      font-weight: normal;
+      color: #333;
+    }
+
+    .soap-right {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 15px;
+      font-size: 13px;
+      color: var(--green-success);
+      font-weight: bold;
+      list-style: none;
+    }
+
+    .soap-right li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .soap-right li::before {
+      content: "•";
+      font-size: 16px;
+      color: var(--green-success);
+    }
+
+    /* Arrows */
+    .v-arrow-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 24px;
+    }
+
+    /* STAGE 2 ELEMENTS */
+    .stage2-container-wrapper {
+      display: flex;
+      align-items: center;
+    }
+
+    .kb-block {
+      width: 100px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-right: 10px;
+      flex-shrink: 0;
+    }
+
+    .kb-label {
+      font-size: 11px;
+      font-weight: bold;
+      line-height: 1.3;
+      color: #333;
+      margin-top: 6px;
+    }
+
+    .kb-arrow {
+      width: 32px;
+      height: 20px;
+      margin-right: 10px;
+      flex-shrink: 0;
+    }
+
+    .dashed-boundary {
+      border: 1.5px dashed var(--text-muted);
+      border-radius: 12px;
+      padding: 24px 15px 15px 15px;
+      position: relative;
+      background: #ffffff;
+      flex-grow: 1;
+    }
+
+    .boundary-title {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffffff;
+      padding: 0 10px;
+      font-weight: 800;
+      font-size: 15px;
+      color: #000;
+    }
+
+    .stage2-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1.15fr 1.15fr 0.75fr;
+      gap: 12px;
+    }
+
+    /* Card Panels */
+    .reasoner-card {
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      position: relative;
+    }
+
+    .reasoner-card-title {
+      font-size: 13px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 8px;
+      color: #000;
+    }
+
+    .abductive {
+      border: 1.5px solid var(--green-success);
+    }
+
+    .deductive {
+      border: 1.5px solid var(--purple-border);
+    }
+
+    .alignment-card {
+      border: 2px solid var(--blue-border);
+      background-color: var(--blue-light);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .alignment-card-title {
+      font-size: 13.5px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 8px;
+      color: #004085;
+    }
+
+    .gpt-card {
+      border: 1.5px dashed var(--blue-border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      position: relative;
+    }
+
+    /* Inner Card Components */
+    .reasoner-section {
+      text-align: center;
+      font-size: 11px;
+      line-height: 1.35;
+      color: #111;
+    }
+
+    .section-title {
+      font-weight: bold;
+      font-size: 11.5px;
+      margin-bottom: 4px;
+      color: #000;
+    }
+
+    .score-badge {
+      background: #f8f9fa;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 2px 6px;
+      display: inline-block;
+      margin-top: 4px;
+      font-family: "Courier New", Courier, monospace;
+      font-weight: bold;
+      font-size: 10.5px;
+    }
+
+    .refined-list-box {
+      border: 1.5px dashed var(--red-border);
+      border-radius: 6px;
+      padding: 6px;
+      background: #ffffff;
+      margin-top: auto;
+      position: relative;
+    }
+
+    .refined-title {
+      text-align: center;
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--red-border);
+      margin-bottom: 5px;
+    }
+
+    .pills-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      justify-content: center;
+    }
+
+    .pill-red {
+      border: 1px solid var(--red-border);
+      border-radius: 4px;
+      padding: 1px 4px;
+      font-size: 9.5px;
+      font-weight: bold;
+      color: var(--red-border);
+      background: #ffffff;
+      white-space: nowrap;
+    }
+
+    /* Table Deductive */
+    .deductive-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 6px;
+    }
+
+    .deductive-table td {
+      border: 1px solid #ddd;
+      padding: 3px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    .td-green {
+      color: var(--green-success);
+      font-weight: bold;
+    }
+
+    .td-red {
+      color: var(--red-border);
+      font-weight: bold;
+    }
+
+    .td-dots {
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #888;
+    }
+
+    .memory-box {
+      border: 1.5px solid #0056b3;
+      border-radius: 6px;
+      padding: 6px;
+      margin-top: auto;
+    }
+
+    .memory-title {
+      text-align: center;
+      font-size: 11px;
+      font-weight: bold;
+      color: #0056b3;
+      margin-bottom: 5px;
+    }
+
+    .pill-blue {
+      border: 1px solid #0d6efd;
+      border-radius: 4px;
+      padding: 1px 3px;
+      font-size: 9.5px;
+      font-weight: bold;
+      color: #0d6efd;
+      background: #ffffff;
+      flex: 1;
+      text-align: center;
+    }
+
+    /* Thought Alignment Items */
+    .align-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+
+    .align-item {
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1.5px solid var(--blue-border);
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+
+    .align-num {
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--blue-border);
+      border-right: 1.5px solid var(--blue-border);
+      padding-right: 6px;
+      margin-right: 6px;
+    }
+
+    .align-text {
+      font-size: 10.5px;
+      font-weight: bold;
+      color: var(--red-border);
+    }
+
+    .align-caption {
+      font-size: 9.5px;
+      font-style: italic;
+      color: #555;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .thought-process-text {
+      font-size: 10.5px;
+      line-height: 1.3;
+      color: #333;
+    }
+
+    /* GPT Card Components */
+    .gpt-title {
+      font-size: 10.5px;
+      font-weight: bold;
+      text-align: center;
+      color: var(--blue-border);
+      margin-bottom: 6px;
+    }
+
+    .gpt-box {
+      border: 1px solid #555;
+      border-radius: 5px;
+      padding: 4px;
+      font-size: 10px;
+      text-align: center;
+      width: 100%;
+      background: #ffffff;
+      line-height: 1.2;
+    }
+
+    .gpt-box strong {
+      font-size: 11px;
+    }
+
+    .gpt-plus {
+      font-size: 12px;
+      font-weight: bold;
+      margin: 2px 0;
+      color: #444;
+    }
+
+    /* Inter-column horizontal connectors */
+    .connector-right {
+      position: absolute;
+      right: -20px;
+      top: 68%;
+      transform: translateY(-50%);
+      width: 20px;
+      height: 16px;
+      z-index: 10;
+    }
+
+    .connector-left-dashed {
+      position: absolute;
+      left: -20px;
+      top: 35%;
+      width: 20px;
+      height: 16px;
+      z-index: 10;
+    }
+
+    /* STAGE 3 ELEMENTS */
+    .stage3-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .response-card {
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .aligned-response {
+      border: 1.5px solid var(--green-success);
+      background-color: var(--green-light);
+    }
+
+    .unaligned-response {
+      border: 1.5px solid var(--text-muted);
+      background-color: #f8f9fa;
+    }
+
+    .icon-circle {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .icon-success {
+      background-color: var(--green-success);
+    }
+
+    .icon-muted {
+      background-color: var(--text-muted);
+    }
+
+    .response-content {
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .response-title {
+      font-weight: bold;
+      font-size: 14px;
+      color: #000;
+      margin-bottom: 4px;
+    }
+
+    /* Large Loopback Feedback Arrow */
+    .feedback-loop-container {
+      position: absolute;
+      right: 0;
+      top: 100px;
+      bottom: 40px;
+      width: 130px;
+      pointer-events: none;
+    }
+
+    .feedback-label {
+      position: absolute;
+      right: 15px;
+      top: 36%;
+      transform: translateY(-50%);
+      font-size: 11px;
+      font-weight: bold;
+      line-height: 1.3;
+      text-align: center;
+      color: #000;
+      background: #ffffff;
+      padding: 4px 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- Main Title -->
+  <div class="header-title">
+    Diagnostic Reasoning Framework for Medical Dialogue Response Generation
+  </div>
+
+  <!-- STAGE 1 ROW -->
+  <div class="stage-row" style="margin-bottom: 12px;">
+    <div class="stage-badge-column">
+      <div class="stage-badge">1</div>
+      <div class="stage-badge-text">
+        <div class="stage-title">Stage 1</div>
+        <div class="stage-desc">Medical dialogue history up to turn <i>t</i></div>
+      </div>
+    </div>
+
+    <div class="stage-content-column">
+      <!-- Dialogue Box -->
+      <div class="dialogue-box">
+        <!-- Turn 1 -->
+        <div class="dialogue-turn">
+          <div class="avatar avatar-p">P</div>
+          <div class="bubble bubble-p">I've had a sore throat and fever for the past two days.</div>
+          <div class="turn-index"><i>U<sup>P</sup><sub>t-4</sub></i></div>
+        </div>
+        <!-- Turn 2 -->
+        <div class="dialogue-turn">
+          <div class="avatar avatar-d">D</div>
+          <div class="bubble bubble-d">Do you have cough, runny nose, or any rash?</div>
+          <div class="turn-index"><i>U<sup>D</sup><sub>t-3</sub></i></div>
+        </div>
+        <!-- Turn 3 -->
+        <div class="dialogue-turn">
+          <div class="avatar avatar-p">P</div>
+          <div class="bubble bubble-p">No cough or runny nose. No rash either.</div>
+          <div class="turn-index"><i>U<sup>P</sup><sub>t-2</sub></i></div>
+        </div>
+        <!-- Turn 4 -->
+        <div class="dialogue-turn">
+          <div class="avatar avatar-d">D</div>
+          <div class="bubble bubble-d">Any trouble swallowing or swollen lymph nodes?</div>
+          <div class="turn-index"><i>U<sup>D</sup><sub>t-1</sub></i></div>
+        </div>
+        <!-- Turn 5 -->
+        <div class="dialogue-turn">
+          <div class="avatar avatar-p">P</div>
+          <div class="bubble bubble-p">Yes, it hurts to swallow and my neck feels tender.</div>
+          <div class="turn-index"><i>U<sup>P</sup><sub>t</sub></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Arrow between Stage 1 Dialog and SOAP Box -->
+  <div class="v-arrow-container" style="margin-left: 170px; margin-bottom: 12px;">
+    <svg width="16" height="24" viewBox="0 0 16 24" fill="none">
+      <path d="M8 0V22M8 22L3 17M8 22L13 17" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <!-- SOAP Box Row -->
+  <div class="stage-row" style="margin-bottom: 15px;">
+    <div class="stage-badge-column"></div>
+    <div class="stage-content-column">
+      <div class="soap-box">
+        <div class="soap-left">
+          SOAP-style new clinical findings extraction<br>
+          <span>from recent utterances <i>U<sup>D</sup><sub>t-1</sub></i> and <i>U<sup>P</sup><sub>t</sub></i></span>
+        </div>
+        <ul class="soap-right">
+          <li>fever</li>
+          <li>sore throat</li>
+          <li>swollen tonsils</li>
+          <li>2-day onset</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Arrow between SOAP Box and Stage 2 -->
+  <div class="v-arrow-container" style="margin-left: 170px; margin-bottom: 15px;">
+    <svg width="16" height="24" viewBox="0 0 16 24" fill="none">
+      <path d="M8 0V22M8 22L3 17M8 22L13 17" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <!-- STAGE 2 ROW -->
+  <div class="stage-row">
+    <div class="stage-badge-column">
+      <div class="stage-badge">2</div>
+      <div class="stage-badge-text">
+        <div class="stage-title">Stage 2</div>
+        <div class="stage-desc">Diagnostic reasoning at turn <i>t</i></div>
+      </div>
+    </div>
+
+    <div class="stage-content-column stage2-container-wrapper">
+      
+      <!-- KB cylinder on left -->
+      <div class="kb-block">
+        <svg width="45" height="40" viewBox="0 0 45 40" fill="none">
+          <!-- Database cylinder -->
+          <path d="M4 10V30C4 35 41 35 41 30V10" fill="#f8f9fa" stroke="#333" stroke-width="1.5"/>
+          <ellipse cx="22.5" cy="10" rx="18.5" ry="6" fill="#ffffff" stroke="#333" stroke-width="1.5"/>
+          <ellipse cx="22.5" cy="20" rx="18.5" ry="6" fill="none" stroke="#333" stroke-width="1.5"/>
+          <!-- Overlapping document sheet drawings inside -->
+          <rect x="12" y="14" width="10" height="13" rx="1" fill="#ffffff" stroke="#333" stroke-width="1.2"/>
+          <line x1="15" y1="18" x2="19" y2="18" stroke="#333" stroke-width="1"/>
+          <line x1="15" y1="21" x2="19" y2="21" stroke="#333" stroke-width="1"/>
+          <rect x="18" y="18" width="10" height="13" rx="1" fill="#ffffff" stroke="#333" stroke-width="1.2"/>
+          <line x1="21" y1="22" x2="25" y2="22" stroke="#333" stroke-width="1"/>
+          <line x1="21" y1="25" x2="25" y2="25" stroke="#333" stroke-width="1"/>
+        </svg>
+        <div class="kb-label">External medical knowledge base</div>
+      </div>
+      
+      <div class="kb-arrow">
+        <svg width="32" height="20" viewBox="0 0 32 20" fill="none">
+          <path d="M2 10H28M28 10L20 4M28 10L20 16" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- Dashed Boundary Main container -->
+      <div class="dashed-boundary">
+        <div class="boundary-title">Diagnostic reasoning at turn <i>t</i></div>
+
+        <div class="stage2-grid">
+          
+          <!-- Column 1: Abductive Reasoner -->
+          <div class="reasoner-card abductive">
+            <div class="reasoner-card-title">Abductive Reasoner</div>
+            
+            <div class="reasoner-section">
+              <div class="section-title">1) Disease Retrieval</div>
+              Dense retriever over medical KB<br>
+              query = clinical findings<br>
+              Top-<i>K</i> candidate diseases<br>
+              <div class="score-badge">score = <i>h<sup>T</sup>h<sub>doc</sub></i></div>
+            </div>
+
+            <!-- Vertical Arrow -->
+            <div class="v-arrow-container" style="height: 20px; margin: 4px 0;">
+              <svg width="10" height="16" viewBox="0 0 10 16" fill="none">
+                <path d="M5 0V14M5 14L2 11M5 14L8 11" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <div class="reasoner-section" style="margin-bottom: 8px;">
+              <div class="section-title">2) Diagnosis refinement with LLM</div>
+              select diseases that explain findings<br>
+              + knowledge-grounded explanations<br>
+              majority vote across batches
+            </div>
+
+            <!-- Refined Disease List Box -->
+            <div class="refined-list-box">
+              <div class="refined-title">Refined disease list <i>Ê'<sub>t</sub></i></div>
+              <div class="pills-container">
+                <div class="pill-red">Streptococcal pharyngitis</div>
+                <div class="pill-red">Viral pharyngitis</div>
+                <div class="pill-red">Tonsillitis</div>
+              </div>
+              
+              <!-- Connection to Column 2 -->
+              <div class="connector-right">
+                <svg width="20" height="16" viewBox="0 0 20 16" fill="none">
+                  <path d="M0 8H16M16 8L10 3M16 8L10 13" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Column 2: Deductive Reasoner -->
+          <div class="reasoner-card deductive">
+            <div class="reasoner-card-title">Deductive Reasoner</div>
+            
+            <div class="reasoner-section" style="margin-bottom: 6px;">
+              Analyze relation between findings and diseases support / oppose / irrelevant with diagnostic knowledge
+            </div>
+
+            <!-- Table -->
+            <table class="deductive-table">
+              <tr>
+                <td class="td-green">fever</td>
+                <td>supports</td>
+                <td class="td-red">tonsillitis</td>
+              </tr>
+              <tr>
+                <td class="td-green">cough absent</td>
+                <td>opposes</td>
+                <td class="td-red">viral pharyngitis</td>
+              </tr>
+              <tr>
+                <td class="td-green">rash</td>
+                <td>irrelevant</td>
+                <td class="td-red">tonsillitis</td>
+              </tr>
+              <tr>
+                <td class="td-dots">⋮</td>
+                <td class="td-dots">⋮</td>
+                <td class="td-dots">⋮</td>
+              </tr>
+            </table>
+
+            <!-- Vertical Arrow -->
+            <div class="v-arrow-container" style="height: 18px; margin: 2px 0;">
+              <svg width="10" height="16" viewBox="0 0 10 16" fill="none">
+                <path d="M5 0V14M5 14L2 11M5 14L8 11" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <!-- Diagnosis Memory Box -->
+            <div class="memory-box">
+              <div class="memory-title">Diagnosis memory <i>M<sub>t</sub></i></div>
+              <div style="display: flex; gap: 4px;">
+                <div class="pill-blue">findings</div>
+                <div class="pill-blue">disease</div>
+                <div class="pill-blue">status</div>
+              </div>
+
+              <!-- Connection to Column 3 -->
+              <div class="connector-right">
+                <svg width="20" height="16" viewBox="0 0 20 16" fill="none">
+                  <path d="M0 8H16M16 8L10 3M16 8L10 13" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Column 3: Thought Alignment -->
+          <div class="alignment-card">
+            <div class="alignment-card-title">Thought Alignment</div>
+            
+            <div class="section-title" style="font-size:11.5px; margin-bottom: 5px; color: #000;">1) Disease priority alignment</div>
+            <div class="align-list">
+              <div class="align-item">
+                <span class="align-num">1</span>
+                <span class="align-text">streptococcal pharyngitis</span>
+              </div>
+              <div class="align-item">
+                <span class="align-num">2</span>
+                <span class="align-text" style="color: var(--red-border);">tonsillitis</span>
+              </div>
+              <div class="align-item">
+                <span class="align-num">3</span>
+                <span class="align-text">viral pharyngitis</span>
+              </div>
+            </div>
+            <div class="align-caption">ranker conditioned on dialogue history</div>
+
+            <!-- Vertical Arrow -->
+            <div class="v-arrow-container" style="height: 18px; margin: 2px 0;">
+              <svg width="10" height="16" viewBox="0 0 10 16" fill="none">
+                <path d="M5 0V14M5 14L2 11M5 14L8 11" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <div class="section-title" style="font-size:11.5px; margin-bottom: 2px; color: #000;">2) Clinician thought-process modeling</div>
+            <div class="thought-process-text">
+              align response with clinician preference<br>
+              what to ask, explain, and prioritize next
+            </div>
+          </div>
+
+          <!-- Column 4: Disease Annotation GPT -->
+          <div class="gpt-card">
+            <!-- Connection from GPT to Column 3 -->
+            <div class="connector-left-dashed">
+              <svg width="20" height="16" viewBox="0 0 20 16" fill="none">
+                <path d="M20 8H4M4 8L10 3M4 8L10 13" stroke="#0056b3" stroke-width="1.5" stroke-dasharray="3,3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <div class="gpt-title">Disease annotation<br>(GPT-4)</div>
+            
+            <div class="gpt-box">
+              <strong><i>E<sup>pri</sup><sub>t</sub></i></strong><br>
+              from history
+            </div>
+            
+            <div class="gpt-plus">+</div>
+
+            <div class="gpt-box">
+              <strong><i>E<sup>post</sup><sub>t</sub></i></strong><br>
+              from history +<br>gold response
+            </div>
+
+            <!-- Vertical Arrow -->
+            <div class="v-arrow-container" style="height: 18px; margin: 3px 0;">
+              <svg width="10" height="16" viewBox="0 0 10 16" fill="none">
+                <path d="M5 0V14M5 14L2 11M5 14L8 11" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <div class="gpt-box" style="width: 80%; padding: 6px;">
+              <strong><i>E<sub>t</sub></i></strong>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Arrow between Stage 2 and Stage 3 -->
+  <div class="v-arrow-container" style="margin-left: 170px; margin-bottom: 15px;">
+    <svg width="16" height="24" viewBox="0 0 16 24" fill="none">
+      <path d="M8 0V22M8 22L3 17M8 22L13 17" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <!-- STAGE 3 ROW -->
+  <div class="stage-row">
+    <div class="stage-badge-column">
+      <div class="stage-badge">3</div>
+      <div class="stage-badge-text">
+        <div class="stage-title">Stage 3</div>
+        <div class="stage-desc">Next doctor response generation</div>
+      </div>
+    </div>
+
+    <div class="stage-content-column">
+      <div class="stage3-grid">
+        
+        <!-- Aligned Response Card -->
+        <div class="response-card aligned-response">
+          <div class="icon-circle icon-success">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M2.5 6L5 8.5L9.5 3.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="response-content">
+            <div class="response-title" style="color: var(--green-success);">Aligned clinician-like response</div>
+            Your symptoms are most consistent with <strong><i>strep throat</i></strong> or <strong><i>tonsillitis</i></strong>. I'd like to ask about fever severity and examine your tonsils before discussing antibiotics.
+          </div>
+        </div>
+
+        <!-- Unaligned Response Card -->
+        <div class="response-card unaligned-response">
+          <div class="icon-circle icon-muted">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M3 3L9 9M9 3L3 9" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="response-content">
+            <div class="response-title" style="color: #495057;">Without thought alignment</div>
+            You may have an infection.<br>
+            <i>Drink water and rest.</i>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- LOOPBACK FEEDBACK ARROW -->
+  <div class="feedback-loop-container">
+    <svg width="130" height="100%" style="width: 100%; height: 100%;" fill="none">
+      <defs>
+        <marker id="feedback-arrow-head" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 10 1.5 L 0 5 L 10 8.5 z" fill="#000"/>
+        </marker>
+      </defs>
+      <!-- Draw loopback line from bottom-right of Stage 3 back up to dialogue of Stage 1 -->
+      <path d="M -10 590 
+               C 80 590, 110 590, 110 400 
+               L 110 150 
+               C 110 50, 80 50, -40 50" 
+            stroke="#111" stroke-width="1.8" fill="none" marker-end="url(#feedback-arrow-head)"/>
+    </svg>
+    <div class="feedback-label">
+      iterative<br>across<br>conversation<br>turns
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

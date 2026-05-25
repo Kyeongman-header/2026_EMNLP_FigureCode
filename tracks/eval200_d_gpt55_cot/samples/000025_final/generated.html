@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortcut Neuron Localization and Trustworthy Evaluation Pipeline</title>
+<style>
+  :root{
+    --bg:#F8FAFC; --text:#0F172A; --muted:#64748B; --sub:#475569;
+    --base:#7C3AED; --con:#F97316; --un:#0EA5E9; --patch:#16A34A; --shortcut:#DB2777;
+    --card:#FFFFFF; --border:#CBD5E1;
+  }
+  html,body{margin:0;background:#e5e7eb;font-family:Inter,Arial,sans-serif;color:var(--text);}
+  .diagram{width:1440px;height:900px;margin:0 auto;background:var(--bg);position:relative;overflow:hidden;}
+  .title{position:absolute;left:40px;top:26px;font-size:28px;font-weight:800;letter-spacing:-.02em;}
+  .subtitle{position:absolute;left:42px;top:66px;font-size:14px;color:var(--sub);font-weight:500;}
+  .phase{position:absolute;border-radius:22px;border:1.5px solid;box-shadow:0 12px 28px rgba(15,23,42,.08);}
+  .phase .phase-label{position:absolute;left:24px;top:16px;font-size:16px;font-weight:800;}
+  .locate{left:330px;top:96px;width:760px;height:620px;background:#EEF2FF;border-color:#C7D2FE;}
+  .evaluate{left:1120px;top:96px;width:280px;height:740px;background:#ECFDF5;border-color:#A7F3D0;}
+  .card,.module,.selector,.panel,.metric,.pill,.step,.mini{position:absolute;box-sizing:border-box;background:var(--card);border:1px solid var(--border);box-shadow:0 6px 16px rgba(15,23,42,.07);}
+  .card{border-radius:14px;overflow:hidden;padding:16px;}
+  .accent{position:absolute;left:0;right:0;top:0;height:6px;border-radius:14px 14px 0 0;}
+  .card-title{font-size:14px;font-weight:800;line-height:1.15;margin-top:8px;}
+  .math{font-family:Georgia,"Times New Roman",serif;font-size:15px;font-style:italic;color:#1E293B;}
+  .desc{font-size:12px;color:var(--sub);font-weight:500;line-height:1.25;margin-top:6px;}
+  .module{border-radius:18px;background:rgba(255,255,255,.88);padding:18px;}
+  .module-title{font-size:15px;font-weight:800;}
+  .badge{display:inline-flex;align-items:center;height:24px;border-radius:12px;background:#F1F5F9;border:1px solid #CBD5E1;color:#334155;padding:0 10px;font-size:11px;font-weight:800;}
+  .row{position:absolute;border-radius:12px;background:#F8FAFC;border:1px solid #CBD5E1;padding:9px 10px;box-sizing:border-box;}
+  .token{display:inline-block;width:34px;height:20px;border-radius:10px;background:#E2E8F0;margin-right:5px;vertical-align:middle;}
+  .token.last{background:#FDE68A;border:1.5px solid #F59E0B;box-sizing:border-box;}
+  .pill{border-radius:24px;background:#FFF7ED;border-color:#FDBA74;text-align:center;padding-top:8px;font-size:13px;font-weight:800;}
+  .formula{font-size:12px;color:var(--sub);font-weight:600;line-height:16px;}
+  .step{border-radius:12px;background:#FFFFFF;padding:10px;font-size:11px;font-weight:700;line-height:1.25;color:#334155;}
+  .mini{border-radius:10px;background:#F8FAFC;padding:9px 10px;font-size:11px;font-weight:800;color:#334155;}
+  .selector{border-radius:18px;background:#FFF7ED;border:3px solid #FB923C;box-shadow:0 0 0 6px rgba(249,115,22,.14),0 8px 18px rgba(15,23,42,.08);}
+  .selector-title{position:absolute;left:25px;top:17px;font-size:15px;font-weight:900;}
+  .selector-sub{position:absolute;left:25px;top:42px;font-size:12px;font-weight:600;color:#9A3412;}
+  .neuron{position:absolute;border-radius:50%;background:#CBD5E1;border:2px solid white;box-sizing:border-box;}
+  .neuron.sel{background:#F97316;width:18px!important;height:18px!important;}
+  .dataset{border-radius:14px;background:#FFFFFF;border:1px solid var(--border);box-shadow:0 6px 16px rgba(15,23,42,.07);overflow:hidden;}
+  .dataset:after{content:"";position:absolute;right:0;top:0;border-style:solid;border-width:0 22px 22px 0;border-color:transparent #E2E8F0 transparent transparent;}
+  .docline{height:6px;border-radius:3px;background:#CBD5E1;margin-top:8px;}
+  .patchop{position:absolute;width:72px;height:72px;border-radius:50%;background:#DCFCE7;border:3px solid #22C55E;box-sizing:border-box;box-shadow:0 8px 18px rgba(22,163,74,.15);}
+  .panel{border-radius:18px;background:#FFFFFF;padding:18px;}
+  .metric{border-radius:14px;box-shadow:none;padding:10px 12px;font-size:12px;font-weight:800;}
+  .metric small{display:block;color:var(--sub);font-weight:600;margin-top:4px;}
+  .legend{position:absolute;left:40px;top:745px;width:1040px;height:90px;border-radius:18px;background:rgba(255,255,255,.72);border:1px solid #E2E8F0;padding:18px 22px;box-sizing:border-box;}
+  .legend-title{font-size:12px;font-weight:900;color:#334155;margin-bottom:14px;}
+  .legend-item{display:inline-flex;align-items:center;margin-right:28px;font-size:12px;font-weight:700;color:#334155;}
+  .swatch{width:14px;height:14px;border-radius:50%;display:inline-block;margin-right:8px;}
+  svg{position:absolute;left:0;top:0;width:1440px;height:900px;pointer-events:none;}
+  .label{font-size:11px;font-weight:800;fill:#334155;}
+  .arrow-label{fill:#334155;font-size:11px;font-weight:800;}
+</style>
+</head>
+<body>
+<div class="diagram shortcut-neuron-method" role="img" aria-label="Shortcut neuron localization and trustworthy evaluation pipeline">
+  <div class="title">Shortcut Neuron Localization and Trustworthy Evaluation Pipeline</div>
+  <div class="subtitle">Comparative activation distance + causal dynamic patching → shortcut neuron set → patched evaluation.</div>
+
+  <div class="phase locate"><div class="phase-label">Phase 1 — Locate Shortcut Neurons</div></div>
+  <div class="phase evaluate"><div class="phase-label">Phase 2 — Trustworthy Evaluation</div></div>
+
+  <div class="card" style="left:60px;top:145px;width:210px;height:92px">
+    <div class="accent" style="background:#7C3AED"></div>
+    <div class="card-title">Base / Vanilla Model <span class="math">M<sub>0</sub></span></div>
+    <div class="desc">neutral source model</div>
+  </div>
+  <div class="card" style="left:60px;top:270px;width:210px;height:92px">
+    <div class="accent" style="background:#F97316"></div>
+    <div class="card-title">Contaminated Model <span class="math">M<sub>con</sub></span></div>
+    <div class="desc">fine-tuned with leaked benchmark shortcuts</div>
+  </div>
+  <div class="card" style="left:60px;top:395px;width:210px;height:92px">
+    <div class="accent" style="background:#0EA5E9"></div>
+    <div class="card-title">Uncontaminated Model <span class="math">M<sub>un</sub></span></div>
+    <div class="desc">fine-tuned without contamination</div>
+  </div>
+
+  <div class="dataset" style="position:absolute;left:60px;top:545px;width:240px;height:118px;padding:16px;box-sizing:border-box">
+    <div class="card-title" style="margin-top:0">Contaminated Benchmark <span class="math">D</span></div>
+    <div class="desc">GSM8K-style samples</div>
+    <div class="docline" style="width:176px"></div>
+    <div class="docline" style="width:142px"></div>
+    <div class="desc" style="font-size:11px">“If James has a routine… Answer is”</div>
+  </div>
+
+  <div class="module" style="left:370px;top:160px;width:330px;height:230px">
+    <div class="module-title">3.2 Comparative Analysis</div>
+    <div class="badge" style="position:absolute;left:20px;top:44px">last-token activations</div>
+    <div class="row" style="left:30px;top:66px;width:270px;height:44px">
+      <span style="font-size:11px;font-weight:800;color:#F97316;margin-right:8px">Mcon</span>
+      <span class="token"></span><span class="token"></span><span class="token"></span><span class="token"></span><span class="token last"></span>
+    </div>
+    <div class="row" style="left:30px;top:126px;width:270px;height:44px">
+      <span style="font-size:11px;font-weight:800;color:#0EA5E9;margin-right:12px">Mun</span>
+      <span class="token"></span><span class="token"></span><span class="token"></span><span class="token"></span><span class="token last"></span>
+    </div>
+    <div class="pill" style="left:40px;top:180px;width:250px;height:48px">
+      RMS activation distance <span class="math">S<sub>i</sub><sup>l</sup></span>
+      <div class="formula">compare final-token neuron states</div>
+    </div>
+  </div>
+
+  <div class="module" style="left:370px;top:425px;width:360px;height:300px">
+    <div class="module-title">3.3 Causal Analysis: Dynamic Patching</div>
+    <div class="step" style="left:22px;top:61px;width:145px;height:72px">Run <span class="math">M<sub>0</sub></span> on prompt <span class="math">X<sub>t</sub></span>; cache neuron activations.</div>
+    <div class="step" style="left:185px;top:61px;width:145px;height:72px">Run patched <span class="math">M<sub>con</sub></span> / <span class="math">M<sub>un</sub></span> on same prompt.</div>
+    <div class="step" style="left:22px;top:151px;width:145px;height:72px">Replace selected neuron activations only.</div>
+    <div class="step" style="left:185px;top:151px;width:145px;height:72px">Predict <span class="math">x<sub>t</sub></span> and append to prompt.</div>
+    <div class="mini" style="left:22px;top:241px;width:120px;height:36px">Source: <span class="math">M<sub>0</sub></span></div>
+    <div class="mini" style="left:160px;top:241px;width:170px;height:36px">Targets: <span class="math">M<sub>con</sub>, M<sub>un</sub></span></div>
+    <div class="badge" style="position:absolute;left:100px;top:283px;background:#ECFDF5;border-color:#86EFAC;color:#047857">Causal score <span class="math" style="font-size:13px;margin-left:4px">C<sub>N</sub></span></div>
+  </div>
+
+  <div class="selector" style="left:790px;top:315px;width:260px;height:160px">
+    <div class="selector-title">Shortcut Neuron Set <span class="math">N</span></div>
+    <div class="selector-sub">high divergence + causal impact</div>
+    <div class="neuron sel" style="left:45px;top:76px"></div><div class="neuron" style="left:75px;top:78px;width:14px;height:14px"></div><div class="neuron" style="left:105px;top:78px;width:14px;height:14px"></div><div class="neuron sel" style="left:135px;top:76px"></div><div class="neuron" style="left:165px;top:78px;width:14px;height:14px"></div><div class="neuron" style="left:195px;top:78px;width:14px;height:14px"></div>
+    <div class="neuron" style="left:52px;top:106px;width:14px;height:14px"></div><div class="neuron sel" style="left:82px;top:104px"></div><div class="neuron" style="left:112px;top:106px;width:14px;height:14px"></div><div class="neuron" style="left:142px;top:106px;width:14px;height:14px"></div><div class="neuron sel" style="left:172px;top:104px"></div><div class="neuron" style="left:202px;top:106px;width:14px;height:14px"></div>
+    <div class="neuron sel" style="left:67px;top:134px"></div><div class="neuron" style="left:97px;top:136px;width:14px;height:14px"></div><div class="neuron" style="left:127px;top:136px;width:14px;height:14px"></div><div class="neuron sel" style="left:157px;top:134px"></div><div class="neuron" style="left:187px;top:136px;width:14px;height:14px"></div><div class="neuron" style="left:217px;top:136px;width:14px;height:14px"></div>
+  </div>
+
+  <div class="card" style="left:1150px;top:170px;width:220px;height:72px">
+    <div class="accent" style="background:#7C3AED"></div>
+    <div class="card-title">Base activations</div>
+    <div class="desc">from <span class="math">M<sub>0</sub></span></div>
+  </div>
+  <div class="card" style="left:1150px;top:300px;width:220px;height:82px">
+    <div class="accent" style="background:#334155"></div>
+    <div class="card-title">Model under test <span class="math">M<sub>e</sub></span></div>
+    <div class="desc">real-world / contaminated / paraphrase-contaminated</div>
+  </div>
+  <div class="patchop" style="left:1224px;top:419px">
+    <svg viewBox="0 0 72 72" style="position:absolute;width:72px;height:72px">
+      <line x1="24" y1="36" x2="48" y2="36" stroke="#15803D" stroke-width="4" stroke-linecap="round"/>
+      <line x1="36" y1="24" x2="36" y2="48" stroke="#15803D" stroke-width="4" stroke-linecap="round"/>
+      <path d="M22 51 C34 60 47 59 55 48" fill="none" stroke="#15803D" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="20" cy="20" r="2.5" fill="#94A3B8"/><circle cx="52" cy="20" r="2.5" fill="#94A3B8"/>
+    </svg>
+  </div>
+  <div style="position:absolute;left:1196px;top:498px;width:128px;text-align:center;font-size:11px;font-weight:800;color:#15803D">replace shortcut activations</div>
+  <div class="card" style="left:1150px;top:530px;width:220px;height:76px">
+    <div class="accent" style="background:#16A34A"></div>
+    <div class="card-title">Patched Model</div>
+    <div class="desc">shortcuts suppressed; capability preserved</div>
+  </div>
+
+  <div class="panel" style="left:1120px;top:645px;width:280px;height:190px">
+    <div class="module-title">Evaluation Output</div>
+    <div class="metric" style="left:30px;top:59px;width:220px;height:54px;background:#FFF7ED;border:1px solid #FDBA74">
+      Original accuracy <span style="float:right;color:#F97316">⚠</span>
+      <small>may include shortcut inflation</small>
+    </div>
+    <div class="metric" style="left:30px;top:123px;width:220px;height:54px;background:#F0FDF4;border:1px solid #86EFAC">
+      Trustworthy accuracy <span style="float:right;color:#16A34A">✓</span>
+      <small>after neuron patching</small>
+    </div>
+    <div style="position:absolute;left:150px;top:76px;width:92px;height:30px;border-radius:15px;background:#FEE2E2;color:#B91C1C;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center">inflation ↓</div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-title">Legend</div>
+    <span class="legend-item"><span class="swatch" style="background:#7C3AED"></span>Base M0</span>
+    <span class="legend-item"><span class="swatch" style="background:#F97316"></span>Contaminated</span>
+    <span class="legend-item"><span class="swatch" style="background:#0EA5E9"></span>Uncontaminated</span>
+    <span class="legend-item"><span class="swatch" style="background:#DB2777"></span>Shortcut neurons</span>
+    <span class="legend-item"><span class="swatch" style="background:#16A34A"></span>Patched trustworthy output</span>
+  </div>
+
+  <svg aria-hidden="true">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#475569"/></marker>
+      <marker id="arrowCon" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#F97316"/></marker>
+      <marker id="arrowUn" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#0EA5E9"/></marker>
+      <marker id="arrowBase" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#7C3AED"/></marker>
+      <marker id="arrowPatch" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#16A34A"/></marker>
+      <marker id="arrowShort" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#DB2777"/></marker>
+      <marker id="arrowLoop" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 Z" fill="#10B981"/></marker>
+    </defs>
+
+    <path d="M165 237 L165 252 L165 270" fill="none" stroke="#64748B" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M165 252 C135 310 135 350 165 395" fill="none" stroke="#64748B" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="178" y="260" class="label">fine-tune with contamination</text>
+    <text x="178" y="376" class="label">fine-tune without contamination</text>
+
+    <path d="M270 316 C350 260 500 250 790 380" fill="none" stroke="#F97316" stroke-width="4" stroke-dasharray="8 8" opacity=".65" marker-end="url(#arrowCon)"/>
+
+    <path d="M270 316 C318 316 340 248 370 248" fill="none" stroke="#F97316" stroke-width="3" marker-end="url(#arrowCon)"/>
+    <path d="M270 441 C318 441 340 308 370 308" fill="none" stroke="#0EA5E9" stroke-width="3" marker-end="url(#arrowUn)"/>
+
+    <path d="M300 604 L350 604 C360 604 360 360 370 360" fill="none" stroke="#64748B" stroke-width="2" stroke-dasharray="4 6" marker-end="url(#arrow)"/>
+    <path d="M350 604 C360 604 360 575 370 575" fill="none" stroke="#64748B" stroke-width="2" stroke-dasharray="4 6" marker-end="url(#arrow)"/>
+    <rect x="306" y="586" width="116" height="18" rx="6" fill="#FFFFFF" opacity=".9"/>
+    <text x="314" y="599" class="arrow-label">benchmark prompts D</text>
+
+    <path d="M700 350 L790 350" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="714" y="332" width="112" height="18" rx="6" fill="#FFFFFF" opacity=".9"/>
+    <text x="721" y="345" class="arrow-label">comparative score</text>
+
+    <path d="M730 575 C765 575 760 430 790 430" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="716" y="545" width="82" height="18" rx="6" fill="#FFFFFF" opacity=".9"/>
+    <text x="724" y="558" class="arrow-label">causal score</text>
+
+    <path d="M504 558 C470 548 467 505 500 490 C548 469 610 492 598 540 C590 573 548 590 515 572" fill="none" stroke="#10B981" stroke-width="3" marker-end="url(#arrowLoop)"/>
+    <text x="472" y="470" fill="#047857" font-size="11" font-weight="800">repeat until generation finished</text>
+
+    <path d="M1050 395 C1102 395 1160 438 1224 455" fill="none" stroke="#DB2777" stroke-width="3" marker-end="url(#arrowShort)"/>
+    <rect x="1080" y="405" width="78" height="18" rx="6" fill="#FFFFFF" opacity=".9"/>
+    <text x="1088" y="418" class="arrow-label">locations N</text>
+
+    <path d="M1260 242 L1260 419" fill="none" stroke="#7C3AED" stroke-width="3" marker-end="url(#arrowBase)"/>
+    <rect x="1268" y="271" width="104" height="18" rx="6" fill="#FFFFFF" opacity=".9"/>
+    <text x="1274" y="284" class="arrow-label">activation source</text>
+
+    <path d="M1260 382 L1260 419" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="1160" y="410" class="arrow-label">patched target</text>
+
+    <path d="M1260 491 L1260 530" fill="none" stroke="#16A34A" stroke-width="3" marker-end="url(#arrowPatch)"/>
+
+    <path d="M1308 512 C1324 522 1324 522 1340 532" fill="none" stroke="#F97316" stroke-width="4" stroke-dasharray="8 8" opacity=".55"/>
+    <circle cx="1325" cy="522" r="17" fill="#FFF7ED" stroke="#F97316" stroke-width="2"/>
+    <line x1="1314" y1="533" x2="1336" y2="511" stroke="#C2410C" stroke-width="4" stroke-linecap="round"/>
+  </svg>
+</div>
+</body>
+</html>

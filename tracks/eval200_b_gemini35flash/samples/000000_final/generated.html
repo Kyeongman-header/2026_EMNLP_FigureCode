@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Framework Overview</title>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    background-color: #f9f9f9;
+  }
+  .container {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto auto auto auto;
+    gap: 20px 40px;
+    padding: 30px;
+    background-color: #fff;
+    border: 1px solid #ddd;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    position: relative;
+  }
+  .box {
+    border: 1px solid #ccc;
+    padding: 15px;
+    text-align: center;
+    background-color: #eef;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    min-width: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-size: 0.9em;
+  }
+  .llm-box {
+    background-color: #e0ffe0;
+    border-color: #a0d0a0;
+  }
+  .memory-box {
+    background-color: #fffacd;
+    border-color: #e0c080;
+  }
+  .input-box {
+    background-color: #f0f8ff;
+    border-color: #a0c0e0;
+  }
+  .output-box {
+    background-color: #ffe0e0;
+    border-color: #d0a0a0;
+  }
+  .label {
+    font-weight: bold;
+    margin-bottom: 5px;
+  }
+  .sub-label {
+    font-size: 0.8em;
+    color: #555;
+  }
+  .grid-span-2 {
+    grid-column: span 2;
+  }
+  .grid-span-3 {
+    grid-column: span 3;
+  }
+  .svg-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .arrow {
+    stroke: #333;
+    stroke-width: 2;
+    fill: none;
+    marker-end: url(#arrowhead);
+  }
+  .dashed-arrow {
+    stroke: #333;
+    stroke-width: 1;
+    fill: none;
+    stroke-dasharray: 4 2;
+    marker-end: url(#arrowhead-small);
+  }
+  .feedback-arrow {
+    stroke: #555;
+    stroke-width: 2;
+    fill: none;
+    marker-end: url(#arrowhead);
+  }
+  .text-label {
+    font-size: 0.75em;
+    fill: #333;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="box input-box" style="grid-column: 1; grid-row: 1;">
+    <div class="label">Inputs</div>
+    <div class="sub-label">c<sub>I</sub>, r<sub>I</sub>, s<sub>I</sub>, o<sub>I</sub>, E, i<sub>I</sub>, T</div>
+  </div>
+
+  <div class="box memory-box" style="grid-column: 3; grid-row: 1 / span 2;">
+    <div class="label">Memory (m)</div>
+    <div class="sub-label">Agent actions, Safety categories, Generated safety checks</div>
+  </div>
+
+  <div class="box llm-box" style="grid-column: 1; grid-row: 2;">
+    <div class="label">LLM (Analyzer)</div>
+    <div class="sub-label">Retrieves, Revises, Merges, Adds safety checks</div>
+  </div>
+
+  <div class="box llm-box" style="grid-column: 2; grid-row: 2;">
+    <div class="label">LLM (Executor)</div>
+    <div class="sub-label">Evaluates, Deletes, Blocks, Invokes tools, Self-reasoning</div>
+  </div>
+
+  <div class="box output-box" style="grid-column: 1 / span 3; grid-row: 3;">
+    <div class="label">Safety Status (S)</div>
+    <div class="sub-label">True / False (Action Execution / Blocked)</div>
+  </div>
+
+  <div class="svg-container">
+    <svg width="100%" height="100%">
+      <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+        </marker>
+        <marker id="arrowhead-small" markerWidth="8" markerHeight="5" refX="0" refY="2.5" orient="auto">
+          <polygon points="0 0, 8 2.5, 0 5" fill="#333" />
+        </marker>
+      </defs>
+
+      <!-- Input to Analyzer -->
+      <line x1="170" y1="100" x2="170" y2="180" class="arrow" />
+      <text x="180" y="140" class="text-label">Inputs</text>
+
+      <!-- Analyzer to Executor -->
+      <line x1="340" y1="210" x2="410" y2="210" class="arrow" />
+      <text x="350" y="200" class="text-label">Modified checks</text>
+
+      <!-- Analyzer to Memory (Retrieval) -->
+      <path d="M300 210 C 350 180, 450 180, 500 150" class="dashed-arrow" />
+      <text x="380" y="160" class="text-label">Retrieves m(t)</text>
+
+      <!-- Memory to Analyzer (Retrieval) -->
+      <path d="M500 150 C 450 120, 350 120, 300 150" class="dashed-arrow" />
+      <text x="380" y="130" class="text-label">m(t)</text>
+
+      <!-- Executor to Memory (Update) -->
+      <path d="M580 210 C 630 240, 730 240, 780 210" class="feedback-arrow" />
+      <text x="650" y="250" class="text-label">Updates m(t+1)</text>
+
+      <!-- Executor to Safety Status -->
+      <line x1="580" y1="240" x2="580" y2="320" class="arrow" />
+      <text x="590" y="280" class="text-label">Decision</text>
+
+      <!-- Safety Status to Inputs (Implicit feedback loop for next iteration) -->
+      <path d="M470 380 C 400 420, 200 420, 100 380" class="feedback-arrow" />
+      <text x="250" y="400" class="text-label">Iterative Refinement</text>
+
+    </svg>
+  </div>
+</div>
+
+</body>
+</html>

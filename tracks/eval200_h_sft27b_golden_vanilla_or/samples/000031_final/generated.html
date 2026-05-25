@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mixture of Concepts Framework</title>
+<style>
+    :root {
+        --bg-color: #ffffff;
+        --text-color: #333333;
+        --border-color: #e0e0e0;
+        --accent-blue: #3b82f6;
+        --accent-red: #ef4444;
+        --accent-green: #10b981;
+        --accent-purple: #8b5cf6;
+        --accent-orange: #f59e0b;
+        --font-main: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+        margin: 0;
+        padding: 20px;
+        font-family: var(--font-main);
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+    }
+
+    .figure-container {
+        width: 1000px;
+        max-width: 100%;
+        background: #fff;
+        padding: 20px;
+        box-sizing: border-box;
+        position: relative;
+    }
+
+    /* Header Section */
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid var(--text-color);
+        padding-bottom: 15px;
+        margin-bottom: 20px;
+    }
+
+    .header-title {
+        font-size: 1.2rem;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .header-content {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .grid-demo {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .grid-box {
+        width: 40px;
+        height: 40px;
+        border: 1px solid #ccc;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        gap: 1px;
+        background: #eee;
+    }
+
+    .grid-cell {
+        background: #fff;
+    }
+    .grid-cell.filled { background: var(--accent-blue); }
+    .grid-cell.filled-green { background: var(--accent-green); }
+    .grid-cell.filled-yellow { background: var(--accent-orange); }
+
+    .arrow-down {
+        font-size: 1.5rem;
+        color: var(--text-color);
+    }
+
+    .rule-text {
+        font-size: 0.9rem;
+        font-style: italic;
+        color: #555;
+        border-left: 3px solid var(--accent-purple);
+        padding-left: 10px;
+    }
+
+    /* Main Layout Grid */
+    .main-layout {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+        gap: 20px;
+        position: relative;
+    }
+
+    /* Column Headers */
+    .col-header {
+        text-align: center;
+        font-weight: bold;
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+        color: #666;
+        text-transform: uppercase;
+    }
+
+    /* Row Styles */
+    .row {
+        display: contents; /* Allows children to participate in grid */
+    }
+
+    .row-cell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 10px;
+        border: 1px solid transparent;
+        position: relative;
+    }
+
+    /* Specific Row Styling */
+    .row-standard .row-cell { border-bottom: 1px dashed #ccc; }
+    .row-high-temp .row-cell { border-bottom: 1px dashed #ccc; }
+    .row-moc .row-cell { border-bottom: 1px solid #eee; }
+
+    /* Component Styles */
+    .generator-box {
+        width: 80px;
+        height: 80px;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 0.8rem;
+        text-align: center;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        z-index: 2;
+    }
+
+    .gen-standard { background: #f3f4f6; border: 2px solid #9ca3af; }
+    .gen-high-temp { background: #fff7ed; border: 2px solid var(--accent-orange); }
+    .gen-moc { background: #f5f3ff; border: 2px solid var(--accent-purple); }
+
+    .fire-icon { color: var(--accent-orange); font-size: 1.2rem; margin-bottom: 5px; }
+    .abc-icon { color: var(--accent-purple); font-size: 1.2rem; margin-bottom: 5px; }
+
+    /* Distribution Curves (SVG) */
+    .dist-container {
+        width: 100%;
+        height: 80px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .dist-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .curve { fill: none; stroke-width: 2; }
+    .curve-peaked { stroke: #9ca3af; }
+    .curve-flat { stroke: var(--accent-orange); }
+    .curve-narrow { stroke: var(--accent-purple); }
+
+    /* Sampler Node */
+    .sampler-node {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: #fff;
+        border: 2px solid #333;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        font-weight: bold;
+        z-index: 2;
+    }
+
+    /* Hypothesis Pool */
+    .hypothesis-pool {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .hypothesis-item {
+        padding: 6px 10px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        text-align: center;
+        border: 1px solid #ddd;
+        background: #f9fafb;
+        position: relative;
+    }
+
+    .hypothesis-item.redundant { border-left: 3px solid #9ca3af; }
+    .hypothesis-item.degenerated { border-left: 3px solid var(--accent-red); color: var(--accent-red); font-family: monospace; }
+    .hypothesis-item.diverse { border-left: 3px solid var(--accent-green); }
+
+    /* MoC Specifics */
+    .moc-lanes {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+    }
+
+    .moc-lane {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #f8fafc;
+        padding: 5px;
+        border-radius: 4px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .moc-concept {
+        font-size: 0.7rem;
+        font-weight: bold;
+        color: var(--accent-purple);
+        background: #ede9fe;
+        padding: 2px 6px;
+        border-radius: 4px;
+        white-space: nowrap;
+    }
+
+    .moc-curve-mini {
+        width: 40px;
+        height: 30px;
+    }
+
+    .moc-hypothesis {
+        font-size: 0.7rem;
+        color: #333;
+        flex-grow: 1;
+        text-align: left;
+    }
+
+    /* SVG Connectors Layer */
+    .connectors-layer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .connector-line {
+        fill: none;
+        stroke: #999;
+        stroke-width: 1.5;
+        marker-end: url(#arrowhead);
+    }
+
+    .connector-dashed {
+        stroke-dasharray: 4, 4;
+    }
+
+    .connector-fork {
+        stroke: var(--accent-purple);
+    }
+
+    /* Labels */
+    .row-label {
+        position: absolute;
+        left: -10px;
+        top: 50%;
+        transform: translateY(-50%) rotate(-90deg);
+        font-size: 0.7rem;
+        color: #888;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        white-space: nowrap;
+    }
+
+    .stage-label {
+        position: absolute;
+        top: -25px;
+        font-size: 0.75rem;
+        color: #666;
+        font-weight: bold;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="figure-container">
+    
+    <!-- Header -->
+    <div class="header">
+        <div class="header-title">Inductive Reasoning Problem</div>
+        <div class="header-content">
+            <div class="grid-demo">
+                <!-- Input 1 -->
+                <div class="grid-box">
+                    <div class="grid-cell filled"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+                    <div class="grid-cell filled"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+                    <div class="grid-cell filled"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+                </div>
+                <div class="arrow-down">↓</div>
+                <!-- Output 1 -->
+                <div class="grid-box">
+                    <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell filled"></div>
+                    <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell filled"></div>
+                    <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell filled"></div>
+                </div>
+            </div>
+            <div class="rule-text">Target Rule: "Mirror Vertically"</div>
+        </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="main-layout">
+        
+        <!-- Column Headers -->
+        <div class="col-header">Generator State</div>
+        <div class="col-header">Output Distribution</div>
+        <div class="col-header">Sampling Mechanism</div>
+        <div class="col-header">Generated Hypotheses</div>
+
+        <!-- Row 1: Standard IID -->
+        <div class="row row-standard">
+            <div class="row-cell">
+                <div class="generator-box gen-standard">
+                    LLM<br>Standard
+                </div>
+            </div>
+            <div class="row-cell">
+                <div class="dist-container">
+                    <svg class="dist-svg" viewBox="0 0 100 50">
+                        <path class="curve curve-peaked" d="M10,50 Q50,0 90,50" />
+                        <text x="50" y="45" font-size="8" text-anchor="middle" fill="#666">Peaked</text>
+                    </svg>
+                </div>
+            </div>
+            <div class="row-cell">
+                <div class="sampler-node">Sample</div>
+            </div>
+            <div class="row-cell">
+                <div class="hypothesis-pool">
+                    <div class="hypothesis-item redundant">"drop objects"</div>
+                    <div class="hypothesis-item redundant">"drop boxes"</div>
+                    <div class="hypothesis-item redundant">"push objects down"</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 2: High-Temp IID -->
+        <div class="row row-high-temp">
+            <div class="row-cell">
+                <div class="generator-box gen-high-temp">
+                    <div class="fire-icon">🔥</div>
+                    LLM<br>High Temp
+                </div>
+            </div>
+            <div class="row-cell">
+                <div class="dist-container">
+                    <svg class="dist-svg" viewBox="0 0 100 50">
+                        <path class="curve curve-flat" d="M10,50 Q50,20 90,50" />
+                        <text x="50" y="45" font-size="8" text-anchor="middle" fill="#666">Flattened</text>
+                    </svg>
+                </div>
+            </div>
+            <div class="row-cell">
+                <div class="sampler-node">Sample</div>
+            </div>
+            <div class="row-cell">
+                <div class="hypothesis-pool">
+                    <div class="hypothesis-item redundant">"drop objects"</div>
+                    <div class="hypothesis-item diverse">"rotate clockwise"</div>
+                    <div class="hypothesis-item degenerated">#%..@#!...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 3: Mixture of Concepts (MoC) -->
+        <div class="row row-moc">
+            <div class="row-cell">
+                <div class="generator-box gen-moc">
+                    <div class="abc-icon">A B C</div>
+                    MoC<br>Generator
+                </div>
+            </div>
+            <div class="row-cell">
+                <!-- Parallel Lanes Start Here -->
+                <div class="moc-lanes">
+                    <div class="moc-lane">
+                        <div class="moc-concept">Transpose</div>
+                        <svg class="moc-curve-mini" viewBox="0 0 40 30">
+                            <path class="curve curve-narrow" d="M5,30 Q20,5 35,30" />
+                        </svg>
+                        <div class="moc-hypothesis">"transpose matrix"</div>
+                    </div>
+                    <div class="moc-lane">
+                        <div class="moc-concept">Rotation</div>
+                        <svg class="moc-curve-mini" viewBox="0 0 40 30">
+                            <path class="curve curve-narrow" d="M5,30 Q20,5 35,30" />
+                        </svg>
+                        <div class="moc-hypothesis">"rotate clockwise"</div>
+                    </div>
+                    <div class="moc-lane">
+                        <div class="moc-concept">Flip</div>
+                        <svg class="moc-curve-mini" viewBox="0 0 40 30">
+                            <path class="curve curve-narrow" d="M5,30 Q20,5 35,30" />
+                        </svg>
+                        <div class="moc-hypothesis">"flip vertically"</div>
+                    </div>
+                </div>
+            </div>
+            <div class="row-cell">
+                <!-- Empty or merged with previous for visual flow -->
+                <div style="font-size: 0.8rem; color: #888; text-align: center;">
+                    Parallel<br>Sampling
+                </div>
+            </div>
+            <div class="row-cell">
+                <div class="hypothesis-pool">
+                    <div class="hypothesis-item diverse">"transpose matrix"</div>
+                    <div class="hypothesis-item diverse">"rotate clockwise"</div>
+                    <div class="hypothesis-item diverse">"flip vertically"</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SVG Connectors Layer -->
+        <svg class="connectors-layer">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#999" />
+                </marker>
+                <marker id="arrowhead-purple" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#8b5cf6" />
+                </marker>
+            </defs>
+
+            <!-- Row 1 Connectors -->
+            <path class="connector-line" d="M 120 160 L 280 160" />
+            <path class="connector-line connector-dashed" d="M 420 160 L 580 140" />
+            <path class="connector-line connector-dashed" d="M 420 160 L 580 160" />
+            <path class="connector-line connector-dashed" d="M 420 160 L 580 180" />
+
+            <!-- Row 2 Connectors -->
+            <path class="connector-line" d="M 120 280 L 280 280" />
+            <path class="connector-line connector-dashed" d="M 420 280 L 580 260" />
+            <path class="connector-line connector-dashed" d="M 420 280 L 580 280" />
+            <path class="connector-line connector-dashed" d="M 420 280 L 580 300" />
+
+            <!-- Row 3 Connectors (MoC) -->
+            <!-- Fork from Generator to Lanes -->
+            <path class="connector-line connector-fork" marker-end="url(#arrowhead-purple)" d="M 120 400 L 200 400" />
+            <path class="connector-line connector-fork" marker-end="url(#arrowhead-purple)" d="M 200 400 L 200 380" />
+            <path class="connector-line connector-fork" marker-end="url(#arrowhead-purple)" d="M 200 400 L 200 400" />
+            <path class="connector-line connector-fork" marker-end="url(#arrowhead-purple)" d="M 200 400 L 200 420" />
+            
+            <!-- From Lanes to Final Pool -->
+            <path class="connector-line connector-dashed" stroke="#8b5cf6" d="M 600 380 L 750 380" />
+            <path class="connector-line connector-dashed" stroke="#8b5cf6" d="M 600 400 L 750 400" />
+            <path class="connector-line connector-dashed" stroke="#8b5cf6" d="M 600 420 L 750 420" />
+
+        </svg>
+
+    </div>
+</div>
+
+</body>
+</html>

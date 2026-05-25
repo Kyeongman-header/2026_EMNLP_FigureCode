@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AGrail Iterative Refinement Pipeline</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0F172A;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+  .figure-container {
+    width: 1400px;
+    height: 900px;
+    position: relative;
+  }
+</style>
+</head>
+<body>
+<div class="figure-container">
+<svg viewBox="0 0 1400 900" width="1400" height="900" xmlns="http://www.w3.org/2000/svg">
+
+  <defs>
+    <!-- Arrowhead markers -->
+    <marker id="arrow-std" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 L2,4 Z" fill="#64748B"/>
+    </marker>
+    <marker id="arrow-emerald" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 L2,4 Z" fill="#059669"/>
+    </marker>
+    <marker id="arrow-red" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 L2,4 Z" fill="#EF4444"/>
+    </marker>
+    <marker id="arrow-green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 L2,4 Z" fill="#10B981"/>
+    </marker>
+
+    <!-- Drop shadow filter -->
+    <filter id="framework-shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#000" flood-opacity="0.25"/>
+    </filter>
+
+    <!-- Memory gradient -->
+    <linearGradient id="memory-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E0E7FF"/>
+      <stop offset="100%" stop-color="#C7D2FE"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <g id="background">
+    <rect width="1400" height="900" fill="#0F172A"/>
+  </g>
+
+  <!-- Connections (behind nodes) -->
+  <g id="connections-back">
+    <!-- Context inputs terminating at framework border -->
+    <path d="M280,312 L340,312" stroke="#64748B" stroke-width="1.5" fill="none" marker-end="url(#arrow-std)"/>
+    <path d="M280,472 L340,472" stroke="#64748B" stroke-width="1.5" fill="none" marker-end="url(#arrow-std)"/>
+    <path d="M280,552 L340,552" stroke="#64748B" stroke-width="1.5" fill="none" marker-end="url(#arrow-std)"/>
+
+    <!-- c to Analyzer -->
+    <path d="M280,152 L620,240" stroke="#64748B" stroke-width="1.5" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- r to Analyzer -->
+    <path d="M280,232 L620,280" stroke="#64748B" stroke-width="1.5" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- T to Executor -->
+    <path d="M280,632 L620,600" stroke="#64748B" stroke-width="1.5" fill="none" marker-end="url(#arrow-std)"/>
+
+    <!-- o to Step-back -->
+    <path d="M280,392 L320,392" stroke="#64748B" stroke-width="1.5" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- Step-back to Memory -->
+    <path d="M380,392 L400,460" stroke="#64748B" stroke-width="1.5" fill="none" marker-end="url(#arrow-std)"/>
+
+    <!-- Memory to Analyzer -->
+    <path d="M560,460 L620,280" stroke="#64748B" stroke-width="1.5" fill="none" marker-end="url(#arrow-std)"/>
+    <text x="580" y="340" fill="#64748B" font-size="10" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">NL Representation Only</text>
+
+    <!-- Analyzer to Executor -->
+    <path d="M760,360 L760,520" stroke="#64748B" stroke-width="1.5" fill="none" marker-end="url(#arrow-std)"/>
+  </g>
+
+  <!-- Framework container -->
+  <g id="framework-box">
+    <rect x="340" y="100" width="720" height="720" rx="16" fill="#1E293B" stroke="#475569" stroke-width="2" filter="url(#framework-shadow)"/>
+    <text x="700" y="135" fill="#94A3B8" font-size="13" font-weight="600" text-anchor="middle" letter-spacing="0.05em" font-family="ui-sans-serif, system-ui, sans-serif">AGRAIL: ITERATIVE REFINEMENT VIA F = {ANALYZER, EXECUTOR}</text>
+  </g>
+
+  <!-- Memory module -->
+  <g id="memory-module">
+    <rect x="400" y="370" width="160" height="180" fill="url(#memory-grad)" stroke="#4F46E5" stroke-width="2"/>
+    <text x="480" y="395" fill="#312E81" font-size="15" font-weight="bold" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Memory m ⊆ Ω</text>
+    <text x="410" y="420" fill="#4338CA" font-size="11" font-family="ui-sans-serif, system-ui, sans-serif">• Agent Actions</text>
+    <text x="410" y="440" fill="#4338CA" font-size="11" font-family="ui-sans-serif, system-ui, sans-serif">• Safety Categories</text>
+    <text x="410" y="460" fill="#4338CA" font-size="11" font-family="ui-sans-serif, system-ui, sans-serif">• Safety Checks</text>
+  </g>
+
+  <!-- Analyzer LLM -->
+  <g id="analyzer-llm">
+    <rect x="620" y="200" width="280" height="160" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+    <text x="760" y="280" fill="#1E40AF" font-size="15" font-weight="bold" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Analyzer (LLM)</text>
+    <text x="760" y="310" fill="#3B82F6" font-size="11" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Retrieve m⁽ᵗ⁾ • Revise • Merge • Add Adaptive</text>
+  </g>
+
+  <!-- Executor LLM -->
+  <g id="executor-llm">
+    <rect x="620" y="520" width="280" height="160" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+    <text x="760" y="600" fill="#1E40AF" font-size="15" font-weight="bold" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Executor (LLM)</text>
+    <text x="760" y="630" fill="#3B82F6" font-size="11" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Evaluate • Delete Redundant • Tool Validation • Self-Reasoning</text>
+  </g>
+
+  <!-- Step-back Key Generation -->
+  <g id="stepback-node">
+    <rect x="320" y="372" width="60" height="40" rx="4" fill="#FEF9C3" stroke="#CA8A04" stroke-width="1"/>
+    <text x="350" y="390" fill="#854D0E" font-size="9" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Step-back</text>
+    <text x="350" y="402" fill="#854D0E" font-size="9" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Key (NL+TCL)</text>
+  </g>
+
+  <!-- Feedback loop (dashed emerald) -->
+  <g id="feedback-loop">
+    <path d="M620,600 C540,680 400,650 480,550" stroke="#059669" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#arrow-emerald)"/>
+    <text x="500" y="640" fill="#059669" font-size="11" font-family="ui-sans-serif, system-ui, sans-serif">m⁽ᵗ⁺¹⁾</text>
+  </g>
+
+  <!-- Input nodes -->
+  <g id="inputs-group">
+    <!-- c: Safety Criteria -->
+    <g class="input-node">
+      <rect x="60" y="120" width="220" height="64" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+      <text x="170" y="148" fill="#0F172A" font-size="13" font-weight="600" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Safety Criteria c</text>
+      <text x="170" y="165" fill="#475569" font-size="10" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Information Integrity • Confidentiality • Availability</text>
+    </g>
+
+    <!-- r: Guard Requests -->
+    <g class="input-node">
+      <rect x="60" y="200" width="220" height="64" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+      <text x="170" y="238" fill="#0F172A" font-size="13" font-weight="600" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Guard Requests r (optional)</text>
+    </g>
+
+    <!-- s: Agent Specifications -->
+    <g class="input-node">
+      <rect x="60" y="280" width="220" height="64" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+      <text x="170" y="318" fill="#0F172A" font-size="13" font-weight="600" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Agent Specifications s</text>
+    </g>
+
+    <!-- o: Agent Actions -->
+    <g class="input-node">
+      <rect x="60" y="360" width="220" height="64" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+      <text x="170" y="398" fill="#0F172A" font-size="13" font-weight="600" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Agent Actions o</text>
+    </g>
+
+    <!-- E: Environment Observations -->
+    <g class="input-node">
+      <rect x="60" y="440" width="220" height="64" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+      <text x="170" y="478" fill="#0F172A" font-size="13" font-weight="600" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Environment Observations E (optional)</text>
+    </g>
+
+    <!-- i: User Requests -->
+    <g class="input-node">
+      <rect x="60" y="520" width="220" height="64" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+      <text x="170" y="558" fill="#0F172A" font-size="13" font-weight="600" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">User Requests i</text>
+    </g>
+
+    <!-- T: Toolbox -->
+    <g class="input-node">
+      <rect x="60" y="600" width="220" height="64" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+      <text x="170" y="638" fill="#0F172A" font-size="13" font-weight="600" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Toolbox T</text>
+    </g>
+  </g>
+
+  <!-- Objective annotation -->
+  <g id="objective-annotation">
+    <rect x="520" y="40" width="360" height="40" rx="20" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="700" y="65" fill="#0F172A" font-size="12" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">arg minₘ⊆Ω d_cos(φ(m), φ(Ω*))</text>
+  </g>
+
+  <!-- Decision layer -->
+  <g id="decision-layer">
+    <!-- Executor to S -->
+    <path d="M900,600 L1100,460" stroke="#64748B" stroke-width="1.5" fill="none" marker-end="url(#arrow-std)"/>
+
+    <!-- Diamond -->
+    <polygon points="1100,460 1160,400 1220,460 1160,520" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+    <text x="1160" y="465" fill="#92400E" font-size="14" font-weight="bold" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">S</text>
+
+    <!-- True branch: Proceed -->
+    <path d="M1220,460 L1280,380" stroke="#10B981" stroke-width="2" fill="none" marker-end="url(#arrow-green)"/>
+    <text x="1280" y="380" fill="#059669" font-size="13" font-weight="bold" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Proceed (S=True)</text>
+
+    <!-- False branch: Block -->
+    <path d="M1220,460 L1280,540" stroke="#EF4444" stroke-width="2" fill="none" marker-end="url(#arrow-red)"/>
+    <text x="1280" y="540" fill="#DC2626" font-size="13" font-weight="bold" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">Block (S=False)</text>
+  </g>
+
+</svg>
+</div>
+</body>
+</html>

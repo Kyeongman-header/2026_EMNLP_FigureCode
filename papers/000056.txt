@@ -1,0 +1,198 @@
+**3** **Data**
+
+Our study builds upon the previous efforts and is
+aimed at addressing the limitations of existing approaches. We propose a step-by-step framework
+for linguistic reasoning that where LLMs learn lin
+guistic rules one at a time over a multi-round conversation. Unlike the original IOL puzzles, which
+involves processing multiple linguistic rules across
+different levels (semantics, phonology, morphology, syntax) at the same time, our framework is
+built upon puzzles that focus on one rule at a time.
+This allows LLMs to learn the patterns incrementally and also allows for a more detailed analysis
+of LLMs’ strengths and weaknesses in linguistic
+reasoning for unseen LR languages.
+
+**3.1** **Data Source**
+
+We collect language puzzles in "Rosetta Stone" format from IOL and its regional variants, including
+the UK Linguistic Olympiads, the North America Computational Linguistics Open Competition,
+and the Asia-Pacific Linguistics Olympiads. These
+competitions are held annually for secondary students around the world. They expose students to
+a diverse range of rarely known languages and
+linguistic phenomena with puzzles in various formats. Their educational value in linguistics has
+been widely appreciated (Derzhanski and Payne,
+2010).
+
+A typical Rosetta Stone puzzle provides testtakers with 10-15 pairs of sentences in a foreign
+language and their mother tongue. The task is to
+observe these sentences, map the vocabulary, derive grammar rules, and then apply these patterns
+to translate new sentences (Bozhanov and Derzhanski, 2013; Littell et al., 2013). A full example is
+provided in Appendix B. These puzzles generally
+adhere to a few design principles:
+
+
+  - **Genuine** : All puzzles use authentic linguistic
+data from natural human languages.
+
+
+  - **Self-contained** : Each puzzle provides all the
+necessary information, and only the necessary
+information for solution.
+
+
+  - **Reasoning** : Solutions require at least one intermediate step of reasoning and cannot be
+acquired by simple analogy or intuition alone.
+
+
+The original dataset collected from the above
+sources consist of 40 puzzles, representing 40 LR
+languages from 20 language families. A comprehensive list of languages is provided in Appendix
+D. The dataset includes a total of 525 training sentences and 335 testing sentences.
+
+**3.2** **A step-by-step approach**
+
+Inspired by the chain-of-thought strategy (Wei
+et al., 2022), we develop a step-by-step approach,
+where LLMs learn one linguistic rule in one round
+of conversation as a "step". In each step, LLMs receive a simplified version of Rosseta Stone puzzle,
+and its training sentences are designed specifically
+for this rule. For example, for a puzzle targeting
+tense, the training sentences may describe the same
+action occuring at different time. In a multi-round
+conversation, LLMs go through many such steps to
+learn a complex set of linguistic rules. These steps
+follow a specific order described below:
+
+
+1. **Lexical semantics and word order** : In the
+first step, puzzles involve goals of developing a vocabulary of the given language and
+understanding its basic syntax, such as word
+order. The training sentences consist of simple subject-verb-object sentences, and avoid
+variation in tense, person, etc. as much as
+possible.
+
+
+2. **Phonology** : The second step involves phonological rules such as vowel harmony, tone
+changes, and allomorph. We create training
+examples consisting of base and derived forms
+of words, and models must deduce the phonological rules behind these derivations.
+
+
+3. **Morpho-syntax** : This set of puzzles are concerned with rules about person, number, gender, agreement, tense, etc. Sentences are carefully constructed to provide sufficient information to represent the rules. Each puzzle
+focuses on only one particular rule or a few
+closely related rules.
+
+
+4. **Syntax** : This set consists of puzzles with
+more complicated syntactic structures, including negation, questions, and clauses. They
+require the combination of all that have been
+learned in the previous steps.
+
+
+We decompose each original IOL puzzle into
+4-5 smaller ones following this order and handcraft
+new training sentences for them. Compared with
+the original ones, they are equivalent in terms of linguistic difficulty, but are significantly less complex.
+They require LLMs to deduce the same set of rules
+with a similar amount of limited samples (around 56 sentences for each rule), but allow LLMs to learn
+each one separately without interference from other
+rules. Figure 1 illustrates the genral idea and a full
+example is provided in Appendix C.
+We also ensure that all the puzzles have only
+one possible solution. Sentences that can be interpreted in more than one possible ways are either
+not included or disambiguated. Since the original
+puzzles are available online, all the sentences in
+our constructed puzzles are different from those in
+the original ones, just in case that they might be
+present in LLMs’ training data.
+In the constructed dataset, the original 40 IOL
+puzzles are decomposed into 168 puzzles. Each
+puzzle comes with its own training and testing sentences and in total there are 1058 training sentences
+and 379 test sentences. Table 1 is the statistical information of our constructed dataset.
+
+**Category** **Count**
+Lexical semantics and word order 40
+Phonology 9
+Morpho-syntax 93
+Syntax 26
+
+Table 1: The number of puzzles in our constructed
+dataset under each category.
+
+[Existing Figure Reconstruction CoT / Design Plan]
+## phase1_topology
+
+Module families: shared task/context prompt, baseline direct-puzzle inference, staged rule-learning subpuzzles, interleaved per-step testing, and final bidirectional evaluation. [Design inference]
+Primary flow: task context → either full Rosetta-Stone puzzle or decomposed rule-specific puzzles → accumulated rule learning across ordered stages (lexical semantics/word order, phonology, morpho-syntax, syntax) → final translation evaluation. [Paper-grounded]
+Secondary flow: the step-by-step branch includes repeated local supervision after each rule-learning stage, functioning as intermediate checks before proceeding to later rules; no explicit feedback loop is required beyond this staged progression. [Paper-grounded]
+Merge/split structure: one common initial task framing splits into two comparison branches—direct inference versus incremental rule learning—and these converge at a shared final testing stage; within the incremental branch, each rule module feeds a test checkpoint before the next module. [Design inference]
+Grouping principle: units are grouped by linguistic rule granularity and pedagogical order, since the paper decomposes each original puzzle into smaller self-contained tasks that isolate one rule or a tightly related rule set with limited examples. [Paper-grounded]
+Emphasis point: the step-by-step rule-learning pipeline deserves emphasis because it is the paper’s stated methodological contribution, contrasting incremental acquisition and intermediate testing against one-shot inference on the original puzzle format. [Paper-grounded]
+
+## phase2_layout
+
+Canvas direction: The canvas reads top-to-bottom with a secondary left-to-right comparison, because the paper frames a shared task context first, then contrasts direct inference against staged learning, and finally reunifies both at common evaluation. [Design inference]
+
+Macro hierarchy: The outer structure should nest as shared prompt/context → two major method groups → unified final evaluation, satisfying the paper’s split-then-converge methodology; one concrete realization uses a centered max-width container of 1300px, a top prompt block at 70% width, a two-column middle region, and a bottom evaluation band. [Implementation choice]
+
+Branch arrangement: Parallel methods are arranged as two side-by-side columns, while the incremental method internally stacks repeated rule-learning/test units in pedagogical order to reflect multi-round acquisition over lexical semantics/word order, phonology, morpho-syntax, and syntax. [Paper-grounded]
+
+Alignment law: Shared framing and final evaluation are centered to signal common inputs and outputs, while comparison branches keep equal column widths and vertically ordered internals so homologous stages can be read consistently; an exact satisfying scheme uses 48% width per branch, a centered 220px header in each branch, and a narrow 3px divider between them. [Implementation choice]
+
+Spacing law: Larger gaps should separate global phases more strongly than local substeps so readers distinguish context, method comparison, and outcome before noticing within-branch detail; one satisfying scale uses 40px body padding and top-to-middle separation, 25px below branch headers, 15px below full prompt modules, 12px between local task prompts, and 6px between repeated small step tables. [Implementation choice]
+
+Layout mechanism: A mixed layout is most appropriate: flex-like rules express the high-level comparison, branching, and convergence, while grid-like overlap is reserved for compact labeled prompt containers that need a tab-plus-body relationship without disturbing the main flow. [Design inference]
+
+## phase3_styling
+
+Size families: Global phase containers must dominate branch internals, while repeated step units stay compact enough to signal decomposition and minor prompts remain subordinate; one satisfying scale uses a 1300px max canvas, a 70% width shared top module, 48% branch columns, 220px branch headers, 180px final evaluation node, 12px row labels, 13px body/module text, and 11px tab or auxiliary prompt text. [Implementation choice]
+
+Color mapping: Semantic color should separate comparison roles and instructional strata: neutral white for data tables and main content, cool blue for shared prompt/pipeline rule tokens, warm yellow for the direct baseline branch, green for the step-by-step contribution branch, orange for final evaluation, and muted gray text for secondary task instructions. [Design inference]
+
+Border system: Border treatment should distinguish stable content containers from emphasized method labels, with thin solid strokes throughout to preserve academic clarity and small radii reserved for labeled modules rather than raw tables; one concrete system uses 1px borders, darker gray/black for tables and content boxes, role-tinted 1px borders for colored headers/nodes, 2px radii on prompt tabs, 4px on pipeline nodes, and 6px on major headers/final node. [Implementation choice]
+
+Typography hierarchy: Text hierarchy should prioritize method names and final outcomes, keep dataset content legible but compact, and mark prompts/examples as machine-like or quoted task text; one realization uses bold 15px centered labels for branch headers and final testing, 13px regular text for module bodies and evaluation tasks, 12px table text, 11px auxiliary prompt text, bold table headers, and a monospace family for prompt/task wording. [Implementation choice]
+
+Connector style: Flow relations should be shown with simple black orthogonal or vertical arrows so sequencing reads as procedural rather than causal-weighted, with repeated identical arrow tokens indicating equal-status intermediate steps and a single converging connector indicating branch reunion at evaluation. [Design inference]
+
+Highlight token: The key contribution should be emphasized by a consistent token bundle rather than isolated decoration: a green branch header for the proposed method, repeated blue rule-stage nodes linked by black arrows to encode incremental learning/testing, and stronger central placement of that staged stack relative to local examples; one exact bundle uses a green fill/border pair (#d5e8d4/#82b366) for the method header and blue fill/border pair (#dae8fc/#6c8ebf) for reusable stage nodes. [Implementation choice]
+
+## phase4_structural_ir
+
+Groups:
+- G1: shared task context | parent=ROOT | role=common input framing | order=1; G2: direct inference branch | parent=ROOT | role=baseline method stage | order=2; G3: step-by-step branch | parent=ROOT | role=proposed staged-learning stage | order=3; G4: final evaluation | parent=ROOT | role=shared output stage | order=4. [Design inference]
+- Constraint: common framing must be centered above both methods and final evaluation must reunify both branches below them; exact values satisfying this are a 1300px max canvas, 40px outer padding, a top context block at 70% width, two middle branches at 48% width each with a 3px separator and 10px side margins, and a 60px connector band before the bottom evaluation row. [Implementation choice]
+
+Rendered subgroups:
+- SG1: prompt module family | parent=G1/G2/G3 | role=instruction-plus-body local grouping | border=solid | emphasis=blue; SG2: direct example table block | parent=G2 | role=full-puzzle evidence container | border=solid | emphasis=neutral; SG3: staged examples column | parent=G3 | role=representative subpuzzle/test alternation | border=none | emphasis=neutral; SG4: stage pipeline sidebar | parent=G3 | role=ordered rule/test progression | border=none | emphasis=blue; SG5: bidirectional test pair | parent=G4 | role=left/right task prompts around shared test node | border=none | emphasis=orange. [Design inference]
+- Constraint: prompt modules need a tab-over-body signature and the staged branch needs a wide content area plus narrow progression sidebar; exact values satisfying this are a 12px tab row over an auto body, tab offset 20px from the left, prompt body padding 15px 20px or compact 10px 15px, and within G3 a 72% examples column paired with a 25% sidebar. [Implementation choice]
+
+Nodes:
+- N1: context prompt | parent=SG1(G1) | type=module | role=language/background setup; N2: direct branch header | parent=G2 | type=label | role=baseline caption; N3: direct prompt | parent=SG1(G2) | type=module | role=full-task instruction; N4: full Rosetta-Stone table | parent=SG2 | type=data | role=joint multi-rule training evidence. [Paper-grounded]
+- N5: step-by-step branch header | parent=G3 | type=label | role=proposed-method caption; N6: staged prompt | parent=SG1(G3) | type=module | role=rule-specific instruction; N7: subpuzzle family | parent=SG3 | type=family | role=rendered training exemplars for isolated rules; N8: local test prompt family | parent=SG3 | type=family | role=intermediate checks after each rule; N9: rule/test pipeline family | parent=SG4 | type=family | role=ordered semantics→phonology→morpho-syntax progression with inserted testing; N10: final testing node | parent=SG5 | type=module | role=shared end evaluation; N11: source-language evaluation list | parent=SG5 | type=data | role=translate into English; N12: target-language evaluation list | parent=SG5 | type=data | role=translate into unknown language. [Design inference]
+
+Edges:
+- E1: N1 -> G2 | kind=fan-out; E2: N1 -> G3 | kind=fan-out; E3: N3 -> N4 | kind=primary-flow; E4: N6 -> N7 | kind=primary-flow; E5: N7 -> N8 | kind=auxiliary-flow; E6: N9(rule stage) -> N9(testing stage) | kind=primary-flow; E7: N9(testing stage) -> N9(next rule stage) | kind=carry-over; E8: G2 -> N10 | kind=merge; E9: G3 -> N10 | kind=merge; E10: N10 -> N11/N12 | kind=fan-out. [Design inference]
+- Constraint: branch reunion must read as a symmetric merge into one centered endpoint rather than two separate outputs; exact values satisfying this are a top connector row with left spacer 24%, right spacer 31%, a central branch span bounded by 1px black verticals and bottom stroke, then a centered 1px vertical drop of 24px ending in a 5px/6px black arrowhead. [Implementation choice]
+
+Containment:
+- G1 contains N1; G2 contains N2, N3, N4; G3 contains N5, N6, SG3, SG4; G4 contains N11, N10, N12. [Design inference]
+- SG3 contains three ordered subpuzzle exemplars alternating with three local test prompts, and SG4 contains an initial incoming arrow followed by seven ordered nodes; G2 and G3 are paired_with each other as a paired block, and N10 sits between N11 and N12 as a transfer marker for shared evaluation. [Implementation choice]
+
+Internal arrangement:
+- Stages arranged top-to-bottom as shared task context, side-by-side method comparison, connector merge, and final evaluation; within the comparison band, G2 is left and G3 is right. [Design inference]
+- G3 | left=SG3 exemplars/tests | right=SG4 progression sidebar; G4 | left=English-side task list | middle=final testing node | right=unknown-language-side task list; headers are centered blocks above their branch contents, and the pipeline family is arranged_as=stacked column while the staged exemplar family is arranged_as=stacked column. [Implementation choice]
+
+Rendered exemplars:
+- Stepwise rule family | semantic_count=4–5 ordered subpuzzles in the paper | shown_as=4 rule-stage labels with 3 testing labels interleaved | pattern=single vertical chain ending on testing. [Paper-grounded]
+- Subpuzzle/table family | semantic_count=multiple rule-specific puzzles per original puzzle | shown_as=3 table exemplars and 3 local test prompts | pattern=alternating stacked pairs; label placement uses branch captions at top-center, prompt tabs inside-top-left, and evaluation task titles inline at the top of each side list. [Implementation choice]
+
+Connector families:
+- Primary connectors | color=black | stroke=solid | typical_role=procedural progression and branch merge; source_anchor=bottom/center | target_anchor=top/center. [Design inference]
+- Emphasis carriers | color=blue/orange/yellow/green | stroke=solid | typical_role=method and stage categorization rather than flow; panel structure is a single main panel with one shared top input, two method subpanels, one inter-panel merge object, and one bottom evaluation panel with bottom captions implicit in the node/list text. [Implementation choice]
+
+Abstraction policy:
+- Kept explicit: the four macro stages, the left/right method comparison, the internal split of the staged branch into exemplar area plus progression sidebar, the alternating local test pattern, and the final bidirectional evaluation; collapsed into families: repeated sentence rows, repeated prompt-module styling, and the full semantic inventory of all decomposed puzzles, while preserving the essential rendered counts and order signatures used to communicate the method. [Design inference]
+
+## phase5_js_compaction_strategy
+
+The repeated prompt-module family should be generated with a bounded helper that creates the blue tab, bordered body, monospace text, and optional compact padding; this covers the shared context prompt plus the direct and step-by-step instruction prompts without duplicating the tab/body DOM pattern. The direct full-puzzle table should be generated from a fixed 10-row data array, preserving all visible sentence pairs and the original typo “Unknown langauge” while removing repeated hand-written tr/td markup. The step-by-step exemplar column should be generated from a bounded array of three table/task objects, each containing headers, three rows, and its local test prompt; the final task prompt retains the no-margin style through the object index. The right-side rule pipeline should be generated from the explicit seven-label array Semantics → Testing → Phonology (allomorph) → Testing → More rules → Morpho-syntax (agreement) → Testing, with a deterministic SVG-arrow helper inserted before each node. The final bidirectional evaluation lists should be generated from two bounded five-item arrays plus explicit strong task headings. The macro layout containers, colored branch headers, purple separator, merge connector geometry, and orange final-testing node should remain explicit because they define the sample-specific topology rather than a repeated visual family.

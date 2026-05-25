@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Architecture of MARVEL</title>
+  <style>
+    :root {
+      --primary-blue: #2b76f3;
+      --light-blue-bg: #f0f5ff;
+      --orange-trainable: #ff9800;
+      --orange-bg: #fffcf5;
+      --grey-frozen: #757575;
+      --grey-bg: #f9f9f9;
+      --green-pos: #2e7d32;
+      --green-bg: #f1f8e9;
+      --red-neg: #c62828;
+      --red-bg: #ffebee;
+      --border-color: #cccccc;
+      --text-dark: #222222;
+      --text-muted: #666666;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background-color: #fafafa;
+      color: var(--text-dark);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .main-container {
+      width: 1200px;
+      background-color: #ffffff;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+      padding: 24px;
+      position: relative;
+    }
+
+    /* Section Layouts */
+    .section-header {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+    }
+
+    .row-container {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid #dddddd;
+      margin: 24px 0;
+    }
+
+    /* Left Columns */
+    .col-left {
+      width: 22%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Middle Columns */
+    .col-middle {
+      width: 42%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Right Columns */
+    .col-right {
+      width: 32%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Cards & Blocks Style */
+    .card {
+      background-color: #ffffff;
+      border: 1.5px solid var(--border-color);
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+      position: relative;
+    }
+
+    .label-title {
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    /* Captions Stack Part (a) */
+    .captions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+    }
+
+    .caption-card {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 11px;
+      background: white;
+      line-height: 1.3;
+    }
+
+    /* Bracket Alignment Row */
+    .bracket-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: -5px;
+    }
+
+    .paired-text {
+      font-size: 11px;
+      font-style: italic;
+      color: var(--text-dark);
+      width: 65px;
+      line-height: 1.2;
+    }
+
+    /* Overlapping Image Cards */
+    .image-cards-stack {
+      display: flex;
+      position: relative;
+      height: 110px;
+      margin-top: 10px;
+    }
+
+    .img-card-overlap {
+      width: 80px;
+      height: 80px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background-color: white;
+      padding: 4px;
+      position: absolute;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+      transition: transform 0.2s;
+    }
+
+    .img-card-overlap:nth-child(1) { left: 10px; top: 0px; z-index: 1; }
+    .img-card-overlap:nth-child(2) { left: 45px; top: 15px; z-index: 2; }
+    .img-card-overlap:nth-child(3) { left: 85px; top: 25px; width: 90px; height: 75px; z-index: 3; }
+
+    /* Model Box main (T5-ANCE-CLIP) */
+    .model-main-box {
+      border: 1.5px solid #333333;
+      border-radius: 12px;
+      width: 100%;
+      padding: 14px;
+      background-color: white;
+      position: relative;
+    }
+
+    .model-box-header {
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 12px;
+      color: #000;
+    }
+
+    .model-grid {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .model-grid-left {
+      width: 32%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      border: 1px dashed var(--border-color);
+      border-radius: 8px;
+      padding: 8px 4px;
+      background: #fafafa;
+    }
+
+    .model-grid-right {
+      width: 65%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Small flow elements inside model-grid-left */
+    .flow-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .flow-box {
+      border: 1px solid #666;
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-size: 10px;
+      background: white;
+      text-align: center;
+      min-width: 50px;
+    }
+
+    .flow-arrow-down {
+      margin: 3px 0;
+      color: #555;
+    }
+
+    .patch-container {
+      display: flex;
+      gap: 2px;
+      align-items: center;
+      margin: 2px 0;
+    }
+
+    .patch-box {
+      width: 8px;
+      height: 8px;
+      background-color: var(--primary-blue);
+      border: 1px solid #0d47a1;
+    }
+
+    .patch-dots {
+      font-size: 8px;
+      line-height: 8px;
+      font-weight: bold;
+    }
+
+    .token-box {
+      border: 1px solid #777;
+      border-radius: 4px;
+      padding: 4px;
+      font-size: 9px;
+      background: white;
+      text-align: center;
+      width: 100%;
+      font-family: monospace;
+    }
+
+    /* Modules block themes */
+    .blue-block {
+      border: 2px solid var(--primary-blue);
+      background-color: var(--light-blue-bg);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      width: 100%;
+      position: relative;
+    }
+
+    .orange-block {
+      border: 2px solid var(--orange-trainable);
+      background-color: var(--orange-bg);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      width: 100%;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .grey-block {
+      border: 2px solid var(--grey-frozen);
+      background-color: var(--grey-bg);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      width: 100%;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: #555;
+    }
+
+    .plugin-dashed-box {
+      border: 1.5px dashed #444444;
+      border-radius: 10px;
+      padding: 10px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      background: #fff;
+    }
+
+    .plugin-label {
+      font-size: 10px;
+      font-weight: bold;
+      align-self: flex-start;
+      margin-top: -5px;
+      color: #333;
+    }
+
+    /* Badges */
+    .badge {
+      font-size: 9px;
+      font-weight: normal;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    .badge-frozen {
+      color: #1565c0;
+      background-color: #e3f2fd;
+    }
+
+    .badge-trainable {
+      color: #d84315;
+      background-color: #fbe9e7;
+    }
+
+    /* Vector math representations */
+    .vector {
+      position: relative;
+      display: inline-block;
+      font-style: italic;
+    }
+
+    .vector::before {
+      content: '→';
+      position: absolute;
+      top: -0.65em;
+      left: 50%;
+      transform: translateX(-50%) scaleX(0.85);
+      font-size: 0.85em;
+    }
+
+    /* Evaluation Blocks Part (a) Right */
+    .eval-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .eval-card {
+      border-radius: 6px;
+      padding: 4px;
+      width: 64px;
+      text-align: center;
+      font-size: 10px;
+    }
+
+    .eval-card-text {
+      border-radius: 6px;
+      padding: 6px;
+      width: 75px;
+      height: 75px;
+      font-size: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.2;
+    }
+
+    .pos-border {
+      border: 1.5px solid var(--green-pos);
+    }
+
+    .neg-border {
+      border: 1.5px solid var(--red-neg);
+    }
+
+    .pos-text {
+      color: var(--green-pos);
+      font-weight: bold;
+      font-size: 10px;
+      margin-top: 4px;
+      display: block;
+      text-align: center;
+    }
+
+    .neg-text {
+      color: var(--red-neg);
+      font-weight: bold;
+      font-size: 10px;
+      margin-top: 4px;
+      display: block;
+      text-align: center;
+    }
+
+    /* Loss formula box */
+    .loss-box {
+      border: 1.5px solid var(--primary-blue);
+      border-radius: 8px;
+      background-color: white;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .formula-title {
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    .loss-subtext {
+      font-size: 10.5px;
+      color: #111;
+      font-weight: 500;
+    }
+
+    .loss-caption {
+      font-size: 10px;
+      font-style: italic;
+      color: #555;
+      margin-top: 4px;
+    }
+
+    /* Part B specific stack */
+    .document-stack {
+      position: relative;
+      height: 85px;
+      width: 100%;
+      margin-top: 5px;
+    }
+
+    .doc-card {
+      position: absolute;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: white;
+      width: 155px;
+      height: 70px;
+      padding: 6px;
+      box-shadow: 2px 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .doc-card:nth-child(1) { left: 16px; top: 12px; z-index: 1; }
+    .doc-card:nth-child(2) { left: 8px; top: 6px; z-index: 2; }
+    .doc-card:nth-child(3) { left: 0px; top: 0px; z-index: 3; }
+
+    .doc-text-title {
+      font-size: 9px;
+      font-weight: bold;
+      margin-bottom: 3px;
+      line-height: 1.2;
+    }
+
+    .doc-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .doc-line {
+      height: 3px;
+      background-color: #e0e0e0;
+      border-radius: 1px;
+    }
+
+    .doc-line.half {
+      width: 60%;
+    }
+
+    /* Retrieval side Part B Right */
+    .retrieval-tree {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      margin-top: 15px;
+    }
+
+    .retrieval-node {
+      width: 31%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .tree-label-pos {
+      color: var(--green-pos);
+      font-weight: bold;
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+
+    .tree-label-neg-img {
+      color: var(--red-neg);
+      font-weight: bold;
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+
+    .tree-label-neg-txt {
+      color: #0d47a1;
+      font-weight: bold;
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+
+    /* Custom Input query styling */
+    .search-input-box {
+      border: 1px solid #777777;
+      border-radius: 20px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: white;
+      width: 100%;
+    }
+
+    .search-input-box span {
+      font-size: 10px;
+      line-height: 1.2;
+      color: #333;
+    }
+
+    /* Footer text */
+    .footer-desc {
+      text-align: center;
+      font-size: 11.5px;
+      line-height: 1.5;
+      margin-top: 20px;
+      padding: 0 40px;
+      color: #111;
+    }
+
+    /* Inline SVG style */
+    .svg-icon {
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="main-container">
+
+    <!-- ========================================== -->
+    <!-- SECTION (A) -->
+    <!-- ========================================== -->
+    <div class="section-header">(a) Visual Module Adaption Pretraining</div>
+    
+    <div class="row-container">
+      
+      <!-- Part A: Left Col -->
+      <div class="col-left">
+        <div>
+          <div class="label-title">Captions</div>
+          <div class="captions-stack">
+            <div class="caption-card">A golden retriever runs on the beach.</div>
+            <div class="caption-card">A snowboarder is jumping over a snowy slope.</div>
+            <div class="caption-card">A vintage camera on a wooden table.</div>
+          </div>
+        </div>
+
+        <div class="bracket-row">
+          <!-- Curvy bracket -->
+          <svg width="15" height="110" viewBox="0 0 15 110" fill="none" class="svg-icon">
+            <path d="M15,5 C5,5 5,55 0,55 C5,55 5,105 15,105" stroke="#333" stroke-width="1.5"/>
+          </svg>
+          <div class="paired-text">Paired image-caption data</div>
+          <!-- Arrow right -->
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon">
+            <line x1="2" y1="12" x2="20" y2="12"></line>
+            <polyline points="14 6 20 12 14 18"></polyline>
+          </svg>
+        </div>
+
+        <div>
+          <div class="label-title">Images</div>
+          <div class="image-cards-stack">
+            <!-- Beach Dog Card -->
+            <div class="img-card-overlap">
+              <svg viewBox="0 0 80 80" width="100%" height="100%">
+                <rect width="80" height="80" fill="#e0f2f1" rx="4"/>
+                <circle cx="65" cy="20" r="7" fill="#ffb74d" />
+                <rect x="0" y="55" width="80" height="25" fill="#ffe082" />
+                <ellipse cx="40" cy="50" rx="14" ry="8" fill="#ffa726" />
+                <circle cx="48" cy="43" r="6" fill="#ffa726" />
+                <rect x="34" y="50" width="3" height="12" fill="#ffa726" />
+                <rect x="44" y="50" width="3" height="12" fill="#ffa726" />
+              </svg>
+            </div>
+            <!-- Snowboarder Card -->
+            <div class="img-card-overlap">
+              <svg viewBox="0 0 80 80" width="100%" height="100%">
+                <rect width="80" height="80" fill="#e3f2fd" rx="4"/>
+                <path d="M0,60 Q40,50 80,40 L80,80 L0,80 Z" fill="#ffffff" />
+                <g transform="translate(32, 28)">
+                  <rect x="-8" y="16" width="22" height="3" rx="1" fill="#37474f" transform="rotate(-15)" />
+                  <circle cx="2" cy="2" r="3" fill="#37474f" />
+                  <line x1="2" y1="5" x2="2" y2="14" stroke="#37474f" stroke-width="3" />
+                  <line x1="2" y1="7" x2="-4" y2="2" stroke="#37474f" stroke-width="2" />
+                  <line x1="2" y1="7" x2="8" y2="9" stroke="#37474f" stroke-width="2" />
+                </g>
+              </svg>
+            </div>
+            <!-- Vintage Camera Card -->
+            <div class="img-card-overlap">
+              <svg viewBox="0 0 90 75" width="100%" height="100%">
+                <rect width="90" height="75" fill="#efebe9" rx="4"/>
+                <rect x="0" y="52" width="90" height="23" fill="#8d6e63" />
+                <rect x="15" y="24" width="60" height="34" rx="3" fill="#37474f" />
+                <rect x="22" y="19" width="16" height="5" fill="#263238" />
+                <circle cx="64" cy="21" r="3" fill="#cfd8dc" />
+                <circle cx="45" cy="41" r="13" fill="#263238" stroke="#ffffff" stroke-width="2.5" />
+                <circle cx="45" cy="41" r="6" fill="#1c2327" />
+                <rect x="22" y="28" width="10" height="5" fill="#78909c" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Part A: Middle Col (T5-ANCE-CLIP) -->
+      <div class="col-middle">
+        <div class="model-main-box">
+          <div class="model-box-header">T5-ANCE-CLIP (MARVEL)</div>
+          
+          <div class="model-grid">
+            
+            <!-- Left Flow (Image processing pipeline) -->
+            <div class="model-grid-left">
+              <span style="font-size: 11px; font-weight: bold; margin-bottom: 4px;">Image</span>
+              
+              <!-- Mini Image representation -->
+              <svg viewBox="0 0 45 35" width="45" height="35" style="border: 1px solid #aaa; border-radius: 4px; background: #e0f2f1;">
+                <path d="M0,25 L15,12 L28,22 L38,15 L45,25 Z" fill="#4db6ac" />
+                <circle cx="35" cy="8" r="3" fill="#ffb74d" />
+              </svg>
+
+              <!-- Arrow down -->
+              <span class="flow-arrow-down">▼</span>
+              
+              <div class="flow-box">CLIP</div>
+              
+              <span class="flow-arrow-down">▼</span>
+              
+              <div class="flow-step">
+                <span style="font-size: 8px; color: #555;">49 patch features</span>
+                <div class="patch-container">
+                  <div class="patch-box"></div>
+                  <div class="patch-box"></div>
+                  <span class="patch-dots">...</span>
+                  <div class="patch-box"></div>
+                  <div class="patch-box"></div>
+                </div>
+              </div>
+
+              <span class="flow-arrow-down">▼</span>
+              
+              <div class="flow-box">Linear</div>
+              
+              <span class="flow-arrow-down">▼</span>
+              
+              <div class="token-box">
+                &lt;start&gt; <span style="color:var(--primary-blue);">I<sub>1</sub></span> ... <span style="color:var(--primary-blue);">I<sub>49</sub></span> &lt;end&gt;
+                <div style="font-size:8px; color: #43a047; margin-top:2px;">e<sub>1</sub> ... e<sub>k</sub></div>
+              </div>
+            </div>
+
+            <!-- Right Blocks -->
+            <div class="model-grid-right">
+              
+              <!-- T5 language Model -->
+              <div class="blue-block">
+                <div style="font-weight: 700; font-size: 13px; margin-bottom: 4px;">T5-ANCE Language Model</div>
+                <div style="font-size: 11px; color: #333; margin-bottom: 8px;">(pretrained on MS MARCO)</div>
+                <div style="display: flex; justify-content: flex-end;">
+                  <span class="badge badge-frozen">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="svg-icon">
+                      <line x1="12" y1="2" x2="12" y2="22"></line>
+                      <line x1="2" y1="12" x2="22" y2="12"></line>
+                      <line x1="5" y1="5" x2="19" y2="19"></line>
+                      <line x1="5" y1="19" x2="19" y2="5"></line>
+                    </svg>
+                    Frozen
+                  </span>
+                </div>
+              </div>
+
+              <!-- Connector Plug Graphic -->
+              <svg viewBox="0 0 40 40" width="30" height="30" style="margin: 4px 0;">
+                <rect x="18" y="0" width="4" height="10" fill="#333" />
+                <rect x="10" y="10" width="20" height="10" rx="3" fill="#333" />
+                <!-- Prongs -->
+                <rect x="14" y="20" width="3" height="6" fill="#666" />
+                <rect x="23" y="20" width="3" height="6" fill="#666" />
+                <!-- Socket -->
+                <rect x="11" y="26" width="18" height="8" rx="2" fill="#555" />
+                <rect x="17" y="34" width="6" height="6" fill="#333" />
+              </svg>
+
+              <!-- Plugin Block Wrapper -->
+              <div class="plugin-dashed-box">
+                <span class="plugin-label">Visual Module Plugin</span>
+                
+                <!-- Projection Layer -->
+                <div class="orange-block">
+                  <span>Projection Layer</span>
+                  <span class="badge badge-trainable">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" class="svg-icon">
+                      <path d="M17.55 11.2c-.23-.3-.5-.57-.76-.85-.65-.65-.95-1.47-.93-2.36.03-.9.43-1.72 1.07-2.34.22-.22.1-.6-.2-.67-.32-.08-.66-.12-1-.12-2.5 0-4.5 2-4.5 4.5 0 .28.02.55.07.82.07.45-.1.9-.45 1.18-.32.27-.75.33-1.12.18-.32-.13-.57-.36-.72-.66-.27-.52-.33-1.13-.15-1.7.08-.26-.14-.52-.41-.47-.5.08-1 .3-1.4.63-1.5 1.2-2.3 3-2.3 5 0 3.8 3.1 7 7 7s7-3.2 7-7c0-1.6-.5-3.1-1.4-4.31z"/>
+                    </svg>
+                    Trainable
+                  </span>
+                </div>
+
+                <!-- Connector Line -->
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="19" x2="12" y2="5"></line>
+                  <polyline points="5 12 12 5 19 12"></polyline>
+                </svg>
+
+                <!-- CLIP Image Encoder -->
+                <div class="orange-block">
+                  <span>CLIP Image Encoder</span>
+                  <span class="badge badge-trainable">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" class="svg-icon">
+                      <path d="M17.55 11.2c-.23-.3-.5-.57-.76-.85-.65-.65-.95-1.47-.93-2.36.03-.9.43-1.72 1.07-2.34.22-.22.1-.6-.2-.67-.32-.08-.66-.12-1-.12-2.5 0-4.5 2-4.5 4.5 0 .28.02.55.07.82.07.45-.1.9-.45 1.18-.32.27-.75.33-1.12.18-.32-.13-.57-.36-.72-.66-.27-.52-.33-1.13-.15-1.7.08-.26-.14-.52-.41-.47-.5.08-1 .3-1.4.63-1.5 1.2-2.3 3-2.3 5 0 3.8 3.1 7 7 7s7-3.2 7-7c0-1.6-.5-3.1-1.4-4.31z"/>
+                    </svg>
+                    Trainable
+                  </span>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Arrow in-between Part A Middle & Right -->
+      <div style="position: absolute; left: 65.5%; top: 48%; transform: translateY(-50%);">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <polyline points="15 6 21 12 15 18"></polyline>
+        </svg>
+      </div>
+
+      <!-- Part A: Right Col (Evaluation tasks) -->
+      <div class="col-right" style="padding-left: 15px;">
+        
+        <!-- Task 1: Caption -> Image -->
+        <div>
+          <div class="label-title" style="font-size:12px;">Caption → Image matching</div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
+            <div class="caption-card" style="width: 100px; font-size:10px;">A golden retriever runs on the beach.</div>
+            
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <polyline points="15 6 21 12 15 18"></polyline>
+            </svg>
+
+            <!-- 3 Small image candidates -->
+            <div class="eval-row">
+              <div class="eval-card pos-border">
+                <svg viewBox="0 0 80 60" width="100%" height="40" style="background:#e0f2f1; display:block; border-radius:3px;">
+                  <circle cx="60" cy="15" r="5" fill="#ffb74d" />
+                  <rect x="0" y="42" width="80" height="18" fill="#ffe082" />
+                  <ellipse cx="40" cy="38" rx="11" ry="6" fill="#ffa726" />
+                  <circle cx="47" cy="32" r="4" fill="#ffa726" />
+                </svg>
+                <span class="pos-text">positive</span>
+              </div>
+
+              <div class="eval-card neg-border">
+                <svg viewBox="0 0 80 60" width="100%" height="40" style="background:#e3f2fd; display:block; border-radius:3px;">
+                  <path d="M0,45 Q40,35 80,28 L80,60 L0,60 Z" fill="#ffffff" />
+                  <g transform="translate(35, 15)">
+                    <rect x="-6" y="12" width="16" height="2" fill="#37474f" transform="rotate(-15)" />
+                    <circle cx="1" cy="1" r="2" fill="#37474f" />
+                    <line x1="1" y1="3" x2="1" y2="10" stroke="#37474f" stroke-width="2" />
+                  </g>
+                </svg>
+                <span class="neg-text">negative</span>
+              </div>
+
+              <div class="eval-card neg-border">
+                <svg viewBox="0 0 80 60" width="100%" height="40" style="background:#efebe9; display:block; border-radius:3px;">
+                  <rect x="0" y="40" width="80" height="20" fill="#8d6e63" />
+                  <rect x="20" y="20" width="40" height="25" rx="2" fill="#37474f" />
+                  <circle cx="40" cy="32" r="9" fill="#263238" stroke="#fff" stroke-width="1.5" />
+                </svg>
+                <span class="neg-text">negative</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="border-top: 1.5px dashed #ccc; margin: 5px 0;"></div>
+
+        <!-- Task 2: Image -> Caption -->
+        <div>
+          <div class="label-title" style="font-size:12px;">Image → Caption matching</div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
+            <div style="border: 1px solid var(--border-color); padding: 3px; border-radius: 4px; background: white;">
+              <svg viewBox="0 0 80 60" width="55" height="42" style="background:#e3f2fd; display:block; border-radius:3px;">
+                <path d="M0,45 Q40,35 80,28 L80,60 L0,60 Z" fill="#ffffff" />
+                <g transform="translate(35, 15)">
+                  <rect x="-6" y="12" width="16" height="2" fill="#37474f" transform="rotate(-15)" />
+                  <circle cx="1" cy="1" r="2" fill="#37474f" />
+                  <line x1="1" y1="3" x2="1" y2="10" stroke="#37474f" stroke-width="2" />
+                </g>
+              </svg>
+            </div>
+
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <polyline points="15 6 21 12 15 18"></polyline>
+            </svg>
+
+            <!-- 3 Small text candidates -->
+            <div class="eval-row" style="gap:6px;">
+              <div>
+                <div class="eval-card-text pos-border" style="background-color: var(--green-bg);">A snowboarder is jumping over a snowy slope.</div>
+                <span class="pos-text">positive</span>
+              </div>
+              <div>
+                <div class="eval-card-text neg-border" style="background-color: var(--red-bg);">A golden retriever runs on the beach.</div>
+                <span class="neg-text">negative</span>
+              </div>
+              <div>
+                <div class="eval-card-text neg-border" style="background-color: var(--red-bg);">A vintage camera on a wooden table.</div>
+                <span class="neg-text">negative</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Loss math card -->
+        <div class="loss-box" style="margin-top: 10px;">
+          <div class="formula-title">
+            <span class="vector" style="font-size:15px; margin-right:4px;">L</span><sub>VM</sub> = <span class="vector" style="font-size:15px; margin-right:4px;">L</span><sub>IC</sub> + <span class="vector" style="font-size:15px; margin-right:4px;">L</span><sub>CI</sub>
+          </div>
+          <div class="loss-subtext">bidirectional image-caption contrastive loss</div>
+          <div class="loss-caption" style="color: var(--primary-blue);">Only visual module + projection are optimized</div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <hr class="divider">
+
+    <!-- ========================================== -->
+    <!-- SECTION (B) -->
+    <!-- ========================================== -->
+    <div class="section-header">(b) Modality-Balanced Language Model Finetuning</div>
+
+    <div class="row-container">
+      
+      <!-- Part B: Left Col (Query / Text Docs / Image Docs) -->
+      <div class="col-left">
+        <div>
+          <div class="label-title">Query <span style="font-weight: normal; font-style: italic;">q</span></div>
+          <div class="search-input-box">
+            <!-- Search icon SVG -->
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="svg-icon">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>best cameras for travel photography</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="label-title">Text Docs <span style="font-style: italic; font-weight: normal; font-size: 11px;">D<sub>text</sub></span></div>
+          <div class="document-stack">
+            <div class="doc-card" style="transform: rotate(2deg); opacity: 0.5;"></div>
+            <div class="doc-card" style="transform: rotate(-1deg); opacity: 0.8;"></div>
+            <div class="doc-card">
+              <div class="doc-text-title">Compact Cameras for Travel: A Guide to Lightweight ...</div>
+              <div class="doc-lines">
+                <div class="doc-line"></div>
+                <div class="doc-line"></div>
+                <div class="doc-line half"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="label-title">Image Docs <span style="font-style: italic; font-weight: normal; font-size: 11px;">D<sub>image</sub></span></div>
+          <div class="document-stack">
+            <div class="doc-card" style="transform: rotate(1deg); opacity: 0.5;"></div>
+            <div class="doc-card" style="transform: rotate(-2deg); opacity: 0.8;"></div>
+            <div class="doc-card" style="display: flex; gap: 8px; align-items: center;">
+              <!-- Mini camera representation inside -->
+              <svg viewBox="0 0 80 60" width="45" height="35" style="background:#efebe9; border-radius:3px; flex-shrink:0;">
+                <rect x="10" y="15" width="60" height="35" rx="2" fill="#37474f" />
+                <circle cx="40" cy="32" r="10" fill="#263238" stroke="#fff" stroke-width="1.5" />
+              </svg>
+              <div>
+                <div class="doc-text-title" style="font-size: 8px;">Fujifilm X100V Review: A Compact Powerhouse ...</div>
+                <div class="doc-lines" style="width: 70px;">
+                  <div class="doc-line"></div>
+                  <div class="doc-line half"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="font-size: 11px; font-style: italic; color: var(--primary-blue); font-weight: bold; margin-top: 5px;">
+          One universal encoder for all modalities
+        </div>
+      </div>
+
+      <!-- Arrow in-between Part B Left & Middle -->
+      <div style="position: absolute; left: 23.5%; top: 50%; transform: translateY(-50%);">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <polyline points="15 6 21 12 15 18"></polyline>
+        </svg>
+      </div>
+
+      <!-- Part B: Middle Col (T5-ANCE-CLIP Finetuning) -->
+      <div class="col-middle" style="justify-content: center;">
+        <span style="font-size: 10px; color: #111; font-weight: bold; margin-bottom: 6px; align-self: flex-start; margin-left: 60px;">Encode q, text docs, image docs</span>
+        
+        <div class="model-main-box">
+          <div class="model-box-header">T5-ANCE-CLIP (MARVEL)</div>
+          
+          <div style="display: flex; flex-direction: column; align-items: center; width: 100%; padding: 0 20px;">
+            
+            <!-- T5 Language Model - Trainable -->
+            <div class="orange-block" style="padding: 12px;">
+              <span>T5-ANCE Language Model</span>
+              <span class="badge badge-trainable">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" class="svg-icon">
+                  <path d="M17.55 11.2c-.23-.3-.5-.57-.76-.85-.65-.65-.95-1.47-.93-2.36.03-.9.43-1.72 1.07-2.34.22-.22.1-.6-.2-.67-.32-.08-.66-.12-1-.12-2.5 0-4.5 2-4.5 4.5 0 .28.02.55.07.82.07.45-.1.9-.45 1.18-.32.27-.75.33-1.12.18-.32-.13-.57-.36-.72-.66-.27-.52-.33-1.13-.15-1.7.08-.26-.14-.52-.41-.47-.5.08-1 .3-1.4.63-1.5 1.2-2.3 3-2.3 5 0 3.8 3.1 7 7 7s7-3.2 7-7c0-1.6-.5-3.1-1.4-4.31z"/>
+                </svg>
+                Trainable
+              </span>
+            </div>
+
+            <!-- Connector Plug -->
+            <svg viewBox="0 0 40 40" width="28" height="28" style="margin: 4px 0;">
+              <rect x="18" y="0" width="4" height="10" fill="#333" />
+              <rect x="10" y="10" width="20" height="10" rx="3" fill="#333" />
+              <rect x="14" y="20" width="3" height="6" fill="#666" />
+              <rect x="23" y="20" width="3" height="6" fill="#666" />
+              <rect x="11" y="26" width="18" height="8" rx="2" fill="#555" />
+              <rect x="17" y="34" width="6" height="6" fill="#333" />
+            </svg>
+
+            <!-- Plugin Box - Projection Trainable, Encoder Frozen -->
+            <div class="plugin-dashed-box">
+              <span class="plugin-label">Visual Module Plugin</span>
+              
+              <!-- Projection Layer (Trainable) -->
+              <div class="orange-block">
+                <span>Projection Layer</span>
+                <span class="badge badge-trainable">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" class="svg-icon">
+                    <path d="M17.55 11.2c-.23-.3-.5-.57-.76-.85-.65-.65-.95-1.47-.93-2.36.03-.9.43-1.72 1.07-2.34.22-.22.1-.6-.2-.67-.32-.08-.66-.12-1-.12-2.5 0-4.5 2-4.5 4.5 0 .28.02.55.07.82.07.45-.1.9-.45 1.18-.32.27-.75.33-1.12.18-.32-.13-.57-.36-.72-.66-.27-.52-.33-1.13-.15-1.7.08-.26-.14-.52-.41-.47-.5.08-1 .3-1.4.63-1.5 1.2-2.3 3-2.3 5 0 3.8 3.1 7 7 7s7-3.2 7-7c0-1.6-.5-3.1-1.4-4.31z"/>
+                  </svg>
+                  Trainable
+                </span>
+              </div>
+
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="19" x2="12" y2="5"></line>
+                <polyline points="5 12 12 5 19 12"></polyline>
+              </svg>
+
+              <!-- CLIP Image Encoder (Frozen) -->
+              <div class="grey-block">
+                <span>CLIP Image Encoder</span>
+                <span class="badge badge-frozen">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="svg-icon">
+                    <line x1="12" y1="2" x2="12" y2="22"></line>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <line x1="5" y1="5" x2="19" y2="19"></line>
+                    <line x1="5" y1="19" x2="19" y2="5"></line>
+                  </svg>
+                  Frozen
+                </span>
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Representation vectors below model -->
+        <div class="flow-arrow-down" style="font-size:16px;">▼</div>
+        <div style="border: 1.5px solid #333; border-radius: 8px; padding: 6px 16px; font-size: 13px; font-weight: bold; background: white;">
+          <span class="vector">q</span>, <span class="vector">d</span><sub>text</sub>, <span class="vector">d</span><sub>image</sub>
+        </div>
+      </div>
+
+      <!-- Arrow in-between Part B Middle & Right -->
+      <div style="position: absolute; left: 65.5%; top: 50%; transform: translateY(-50%);">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <polyline points="15 6 21 12 15 18"></polyline>
+        </svg>
+      </div>
+
+      <!-- Part B: Right Col (Retrieval / KNN / Loss) -->
+      <div class="col-right" style="padding-left: 10px;">
+        
+        <div>
+          <div class="label-title">Query <span style="font-style: italic; font-weight: normal;">q</span></div>
+          <div class="search-input-box">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="svg-icon">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>best cameras for travel photography</span>
+          </div>
+        </div>
+
+        <!-- Split Tree SVG Connector -->
+        <div style="text-align: center; margin: -5px 0;">
+          <svg width="300" height="35" viewBox="0 0 300 35">
+            <!-- Left Path (positive) -->
+            <path d="M150,0 C150,15 60,15 60,35" stroke="#43a047" stroke-width="1.5" fill="none" />
+            <polygon points="60,35 56,30 64,30" fill="#43a047" />
+            
+            <!-- Mid Path (hard negative image) -->
+            <path d="M150,0 C150,15 150,15 150,35" stroke="#e53935" stroke-width="1.5" fill="none" />
+            <polygon points="150,35 146,30 154,30" fill="#e53935" />
+
+            <!-- Right Path (hard negative text) -->
+            <path d="M150,0 C150,15 240,15 240,35" stroke="#0d47a1" stroke-width="1.5" fill="none" />
+            <polygon points="240,35 236,30 244,30" fill="#0d47a1" />
+          </svg>
+        </div>
+
+        <div class="retrieval-tree">
+          <!-- Positive Node -->
+          <div class="retrieval-node">
+            <span class="tree-label-pos">positive</span>
+            <div class="card pos-border" style="width: 100%; padding: 4px; height: 120px;">
+              <svg viewBox="0 0 80 60" width="100%" height="45" style="background:#efebe9; border-radius:3px;">
+                <rect x="15" y="15" width="50" height="34" rx="2" fill="#37474f" />
+                <circle cx="40" cy="32" r="10" fill="#263238" stroke="#fff" stroke-width="1.5" />
+              </svg>
+              <div style="font-size: 8px; font-weight: bold; margin-top: 4px; line-height: 1.1;">Fujifilm X100V Review: A Compact Powerhouse for Travel Photography</div>
+            </div>
+          </div>
+
+          <!-- Hard Negative Image -->
+          <div class="retrieval-node">
+            <span class="tree-label-neg-img">hard negative image</span>
+            <div class="card neg-border" style="width: 100%; padding: 4px; height: 120px;">
+              <!-- Swiss Alps landscape mini-graphic -->
+              <svg viewBox="0 0 80 60" width="100%" height="45" style="background:#e0f7fa; border-radius:3px;">
+                <polygon points="10,50 35,15 60,50" fill="#78909c" />
+                <polygon points="30,50 55,20 80,50" fill="#b0bec5" />
+                <polygon points="35,15 40,22 30,22" fill="#ffffff" />
+                <polygon points="55,20 60,27 50,27" fill="#ffffff" />
+                <circle cx="65" cy="10" r="4" fill="#fff59d" />
+              </svg>
+              <div style="font-size: 8px; font-weight: bold; margin-top: 4px; line-height: 1.1;">Hiking the Swiss Alps: A Complete Guide</div>
+              <div class="doc-lines" style="margin-top: 3px;">
+                <div class="doc-line"></div>
+                <div class="doc-line half"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hard Negative Text -->
+          <div class="retrieval-node">
+            <span class="tree-label-neg-txt">hard negative text</span>
+            <div class="card" style="width: 100%; border-color: #0d47a1; padding: 6px; height: 120px;">
+              <div style="font-size: 8px; font-weight: bold; line-height: 1.1; margin-bottom: 5px;">Ten Tips for Better Landscape Photos</div>
+              <div class="doc-lines">
+                <div class="doc-line"></div>
+                <div class="doc-line"></div>
+                <div class="doc-line"></div>
+                <div class="doc-line"></div>
+                <div class="doc-line half"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KNN formula mapping row -->
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px;">
+          <!-- Formula Box -->
+          <div style="border: 1px solid #777; border-radius: 6px; padding: 4px 8px; font-size: 11px; background: white;">
+            <i>f</i>(<i>q</i>, <i>d<sub>i</sub></i>) = cos(<span class="vector">q</span>, <span class="vector">d</span><sub><i>i</i></sub>)
+          </div>
+
+          <!-- Arrow & KNN Search label -->
+          <div style="display: flex; flex-direction: column; align-items: center; width: 80px;">
+            <span style="font-size: 8px; font-weight: bold; color: #333; margin-bottom: -2px;">KNN Search</span>
+            <svg width="50" height="15" viewBox="0 0 50 15">
+              <line x1="0" y1="7" x2="45" y2="7" stroke="#333" stroke-width="1.5" />
+              <polygon points="45,7 40,4 40,10" fill="#333" />
+            </svg>
+          </div>
+
+          <!-- Multi-modal candidates -->
+          <div style="border: 1px solid var(--primary-blue); border-radius: 6px; padding: 4px 6px; font-size: 9.5px; text-align: center; background: white; line-height: 1.1; width: 85px;">
+            multi-modal candidates
+          </div>
+        </div>
+
+        <!-- Loss box LM -->
+        <div class="loss-box" style="margin-top: 10px;">
+          <div class="formula-title">
+            <span class="vector" style="font-size:15px; margin-right:4px;">L</span><sub>LM</sub>
+          </div>
+          <div class="loss-subtext" style="font-size: 11px;">modality-balanced hard negative training</div>
+          <div class="loss-caption">sample one image negative and one text negative</div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Architectural description footer -->
+    <div class="footer-desc">
+      <strong>Architecture of MARVEL.</strong> First, pretrain the visual module using image-caption alignment; then finetune the language model for multi-modal retrieval with modality-balanced negatives.
+    </div>
+
+  </div>
+
+</body>
+</html>

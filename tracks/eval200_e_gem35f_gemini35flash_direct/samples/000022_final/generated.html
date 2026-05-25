@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Error-Driven Data-Efficient Tuning Framework</title>
+  <style>
+    /* --- Global Styles & Reset --- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    /* --- Figure Container --- */
+    .figure-container {
+      width: 1200px;
+      height: 820px;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* --- Header --- */
+    .figure-header {
+      text-align: center;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #f1f5f9;
+      padding-bottom: 12px;
+    }
+    .figure-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .figure-title span.tag {
+      background-color: #3b82f6;
+      color: #ffffff;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .figure-subtitle {
+      font-size: 13px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    /* --- Main Grid Layout --- */
+    .grid-container {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 45px;
+      flex: 1;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* --- Column / Step Common Styles --- */
+    .step-column {
+      display: flex;
+      flex-direction: column;
+      background-color: #f8fafc;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      padding: 16px;
+      position: relative;
+    }
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .step-number {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .step-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    /* --- Step Specific Themes --- */
+    .step-1 { border-top: 4px solid #3b82f6; }
+    .step-1 .step-number { background-color: #3b82f6; }
+    
+    .step-2 { border-top: 4px solid #8b5cf6; }
+    .step-2 .step-number { background-color: #8b5cf6; }
+    
+    .step-3 { border-top: 4px solid #10b981; }
+    .step-3 .step-number { background-color: #10b981; }
+
+    /* --- Component Cards --- */
+    .card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-badge {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .badge-blue { background-color: #eff6ff; color: #1d4ed8; }
+    .badge-purple { background-color: #f5f3ff; color: #6d28d9; }
+    .badge-green { background-color: #ecfdf5; color: #047857; }
+    .badge-red { background-color: #fef2f2; color: #b91c1c; }
+
+    /* --- Step 1 Details --- */
+    .dataset-box {
+      background-color: #f0fdf4;
+      border: 1px dashed #86efac;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 11px;
+    }
+    .model-node {
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      border: 1.5px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 13px;
+      color: #1e40af;
+      margin: 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .rationale-box {
+      font-size: 11px;
+      line-height: 1.4;
+      background-color: #fafafa;
+      border-radius: 6px;
+      padding: 8px;
+      border-left: 3px solid #cbd5e1;
+    }
+    .rationale-step {
+      margin-bottom: 4px;
+      padding: 2px 4px;
+      border-radius: 3px;
+    }
+    .rationale-step.error-highlight {
+      background-color: #fee2e2;
+      border-left: 2px solid #ef4444;
+      font-weight: 500;
+    }
+
+    /* --- Step 2 Details --- */
+    .probability-chart {
+      margin-top: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+    }
+    .chart-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 10px;
+    }
+    .chart-label {
+      width: 65px;
+      font-weight: 600;
+      color: #475569;
+    }
+    .chart-bars {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .bar-container {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .bar {
+      height: 8px;
+      border-radius: 4px;
+    }
+    .bar.gold { background-color: #10b981; }
+    .bar.wrong { background-color: #ef4444; }
+    .bar-val {
+      font-size: 9px;
+      color: #64748b;
+      width: 24px;
+    }
+    .switch-indicator {
+      text-align: center;
+      font-size: 10px;
+      color: #b91c1c;
+      font-weight: 700;
+      background-color: #fef2f2;
+      padding: 2px;
+      border-radius: 4px;
+      margin-top: 4px;
+      border: 1px dashed #fca5a5;
+    }
+
+    /* --- Step 3 Details --- */
+    .retrieval-box {
+      background-color: #f0fdfa;
+      border: 1px solid #ccfbf1;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 11px;
+    }
+    .retrieval-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .retrieval-item:last-child {
+      border-bottom: none;
+    }
+    .score {
+      font-weight: 700;
+      color: #0f766e;
+    }
+
+    /* --- SVG Connectors & Overlays --- */
+    .connector-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* --- Feedback Loop Area --- */
+    .feedback-container {
+      margin-top: auto;
+      background-color: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 2;
+    }
+    .feedback-text {
+      font-size: 12px;
+      color: #1e40af;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .feedback-badge {
+      background-color: #3b82f6;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    /* --- Helper Utilities --- */
+    .text-muted { color: #64748b; }
+    .text-bold { font-weight: 600; }
+    .flex-center { display: flex; align-items: center; gap: 4px; }
+    .arrow-down {
+      text-align: center;
+      margin: 4px 0;
+      color: #94a3b8;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title">
+        Error-Driven Data-Efficient Tuning Framework
+        <span class="tag">Iterative Loop</span>
+      </div>
+      <div class="figure-subtitle">
+        Adapting Large Multimodal Models (LMMs) via targeted skill-based retrieval and fine-tuning
+      </div>
+    </div>
+
+    <!-- SVG Connectors Layer -->
+    <svg class="connector-svg" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+        </marker>
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6" />
+        </marker>
+        <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#8b5cf6" />
+        </marker>
+        <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+        </marker>
+      </defs>
+
+      <!-- Step 1 to Step 2 Connector -->
+      <path d="M 365 350 L 405 350" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#arrow)" />
+      <text x="385" y="335" font-size="10" fill="#64748b" text-anchor="middle" font-weight="600">Error Samples</text>
+
+      <!-- Step 2 to Step 3 Connector -->
+      <path d="M 795 350 L 835 350" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#arrow)" />
+      <text x="815" y="335" font-size="10" fill="#64748b" text-anchor="middle" font-weight="600">Missing Skill</text>
+
+      <!-- Feedback Loop Path (Step 3 back to Step 1 Student Model) -->
+      <path d="M 1010 610 L 1010 690 L 190 690 L 190 255" fill="none" stroke="#3b82f6" stroke-width="2.5" marker-end="url(#arrow-blue)" />
+    </svg>
+
+    <!-- Main Grid -->
+    <div class="grid-container">
+      
+      <!-- STEP 1: ERROR COLLECTION -->
+      <div class="step-column step-1">
+        <div class="step-header">
+          <div class="step-number">1</div>
+          <div class="step-title">Error Collection</div>
+        </div>
+
+        <!-- Validation Set Input -->
+        <div class="card">
+          <div class="card-title">
+            <span>Validation Set (D<sub>val</sub>)</span>
+            <span class="card-badge badge-blue">Input</span>
+          </div>
+          <div class="dataset-box">
+            <span class="text-bold">Q:</span> Will these magnets attract or repel each other?<br>
+            <span class="text-muted">[Image: Two magnets with S-N facing]</span>
+          </div>
+        </div>
+
+        <div class="arrow-down">▼</div>
+
+        <!-- Student Model -->
+        <div class="model-node">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          Student LMM (S<sub>M</sub>)
+        </div>
+
+        <div class="arrow-down">▼</div>
+
+        <!-- Evaluation & Output -->
+        <div class="card" style="flex: 1;">
+          <div class="card-title">
+            <span>Evaluation & Rationale</span>
+            <span class="card-badge badge-red">Error Detected</span>
+          </div>
+          <div class="rationale-box">
+            <div class="rationale-step"><span class="text-bold">r<sub>1</sub>:</span> The magnets are placed close to each other.</div>
+            <div class="rationale-step error-highlight"><span class="text-bold">r<sub>2</sub> (m):</span> One magnet's south end faces the other's north end, so they repel.</div>
+            <div class="rationale-step"><span class="text-bold">r<sub>3</sub>:</span> Therefore, the final answer is Option A.</div>
+            <div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid #e2e8f0; font-size: 10px; display: flex; justify-content: space-between;">
+              <span>Prediction: <span class="text-bold" style="color:#ef4444;">A (Repel)</span></span>
+              <span>Gold: <span class="text-bold" style="color:#10b981;">B (Attract)</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: MISTAKE IDENTIFICATION & SKILL ANALYSIS -->
+      <div class="step-column step-2">
+        <div class="step-header">
+          <div class="step-number">2</div>
+          <div class="step-title">Mistake ID & Skill Analysis</div>
+        </div>
+
+        <!-- Mistake Identification (Answer-Switch) -->
+        <div class="card" style="margin-bottom: 10px;">
+          <div class="card-title">
+            <span>Mistake Identification (Answer-Switch)</span>
+            <span class="card-badge badge-purple">Teacher T<sub>M</sub></span>
+          </div>
+          <div style="font-size: 11px; color: #475569; line-height: 1.3;">
+            Append student's reasoning steps sequentially to the Teacher Model with prior knowledge (60% Gold). Track option probabilities:
+          </div>
+          
+          <!-- Probability Chart Visual -->
+          <div class="probability-chart">
+            <!-- Step 1 -->
+            <div class="chart-row">
+              <div class="chart-label">Step 1 (r<sub>1</sub>)</div>
+              <div class="chart-bars">
+                <div class="bar-container">
+                  <span style="width: 10px;">B</span>
+                  <div class="bar gold" style="width: 60%;"></div>
+                  <span class="bar-val">60%</span>
+                </div>
+                <div class="bar-container">
+                  <span style="width: 10px;">A</span>
+                  <div class="bar wrong" style="width: 40%;"></div>
+                  <span class="bar-val">40%</span>
+                </div>
+              </div>
+            </div>
+            <!-- Step 2 -->
+            <div class="chart-row" style="margin-bottom: 0;">
+              <div class="chart-label">Step 2 (r<sub>1</sub>+r<sub>2</sub>)</div>
+              <div class="chart-bars">
+                <div class="bar-container">
+                  <span style="width: 10px;">B</span>
+                  <div class="bar gold" style="width: 20%;"></div>
+                  <span class="bar-val">20%</span>
+                </div>
+                <div class="bar-container">
+                  <span style="width: 10px;">A</span>
+                  <div class="bar wrong" style="width: 80%;"></div>
+                  <span class="bar-val">80%</span>
+                </div>
+              </div>
+            </div>
+            <div class="switch-indicator">
+              ▲ Answer Switch Detected at Step 2 (r<sub>m</sub>)
+            </div>
+          </div>
+        </div>
+
+        <div class="arrow-down" style="margin: 2px 0;">▼</div>
+
+        <!-- Skill Analysis -->
+        <div class="card" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div class="card-title">
+              <span>Skill Analysis (In-Context Learning)</span>
+              <span class="card-badge badge-purple">Teacher T<sub>M</sub></span>
+            </div>
+            <div style="font-size: 11px; color: #475569; line-height: 1.3; margin-bottom: 8px;">
+              Prompt the teacher model to infer the missing skill required to correct the identified mistake step <span class="text-bold" style="color: #ef4444;">r<sub>2</sub></span>.
+            </div>
+          </div>
+          <div style="background-color: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 6px; padding: 8px; font-size: 11px;">
+            <span class="text-bold" style="color: #6d28d9;">Inferred Missing Skill (s):</span><br>
+            "Identifying the magnetic poles of a magnet and understanding that opposite poles attract while like poles repel."
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: TARGETED TUNING -->
+      <div class="step-column step-3">
+        <div class="step-header">
+          <div class="step-number">3</div>
+          <div class="step-title">Targeted Tuning</div>
+        </div>
+
+        <!-- Supporting Dataset -->
+        <div class="card">
+          <div class="card-title">
+            <span>Supporting Dataset</span>
+            <span class="card-badge badge-green">Task-Agnostic</span>
+          </div>
+          <div style="font-size: 11px; color: #475569; line-height: 1.3;">
+            Large-scale instruction-tuning pool with pre-computed required skills.
+          </div>
+        </div>
+
+        <div class="arrow-down">▼</div>
+
+        <!-- BM25 Retrieval -->
+        <div class="card">
+          <div class="card-title">
+            <span>BM25 Skill Retrieval</span>
+            <span class="card-badge badge-green">Similarity Match</span>
+          </div>
+          <div class="retrieval-box">
+            <div style="font-weight: 600; margin-bottom: 4px; color: #0f766e;">Top-K Retrieved Samples:</div>
+            <div class="retrieval-item">
+              <span>1. Magnetic Pole Interactions</span>
+              <span class="score">0.89</span>
+            </div>
+            <div class="retrieval-item">
+              <span>2. Attract vs Repel Physics</span>
+              <span class="score">0.82</span>
+            </div>
+            <div class="retrieval-item">
+              <span>3. Dipole Field Mapping</span>
+              <span class="score">0.74</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="arrow-down">▼</div>
+
+        <!-- Targeted Dataset -->
+        <div class="card" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div class="card-title">
+              <span>Targeted Dataset (D<sub>train</sub>)</span>
+              <span class="card-badge badge-green">Output</span>
+            </div>
+            <div style="font-size: 11px; color: #475569; line-height: 1.3;">
+              Constructed subset of retrieved samples specifically addressing the missing skill <span class="text-bold" style="color: #10b981;">s</span>.
+            </div>
+          </div>
+          <div style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 8px; font-size: 11px; text-align: center; font-weight: 600; color: #065f46;">
+            Fine-tune Student Model S<sub>M</sub>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Feedback Loop Info Bar -->
+    <div class="feedback-container">
+      <div class="feedback-text">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+        <span>Iterative Optimization Loop: Fine-tuning updates the Student Model parameters for the next validation round.</span>
+      </div>
+      <div class="feedback-badge">Iterate until convergence</div>
+    </div>
+
+  </div>
+
+</body>
+</html>
+```

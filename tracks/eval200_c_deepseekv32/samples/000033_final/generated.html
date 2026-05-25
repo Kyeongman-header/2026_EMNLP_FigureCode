@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moral Emotion Analysis Framework</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+        .framework-diagram {
+            width: 1400px;
+            padding-top: 30px;
+            position: relative;
+        }
+        .pipeline-stage {
+            position: absolute;
+            top: 30px;
+            height: 220px;
+            border-radius: 8px;
+            background-color: #f5f5f5;
+            border: 1px solid #bdbdbd;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .stage-header {
+            padding: 10px 15px;
+            background-color: #eeeeee;
+            border-bottom: 1px solid #bdbdbd;
+        }
+        .stage-header h3 {
+            font-weight: 600;
+            font-size: 14px;
+            color: #212121;
+            margin: 0;
+        }
+        .stage-content {
+            flex: 1;
+            padding: 15px;
+            position: relative;
+        }
+        .country-pipeline {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 120px;
+        }
+        .step {
+            background-color: #e3f2fd;
+            border-radius: 6px;
+            padding: 10px;
+            font-size: 12px;
+            color: #424242;
+            border-left: 4px solid;
+            position: relative;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+        }
+        .step::before {
+            content: '';
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+        .step.source::before {
+            content: '▤';
+            color: #1565c0;
+        }
+        .step.filter::before {
+            content: '⏣';
+            color: #1565c0;
+        }
+        .step.human::before {
+            content: '👤';
+            color: #1565c0;
+        }
+        .step.llm::before {
+            content: '⚡';
+            color: #1565c0;
+        }
+        .step.model::before {
+            content: '⚙';
+            color: #1565c0;
+        }
+        .step.regression::before {
+            content: '📈';
+            color: #1565c0;
+        }
+        .step.results::before {
+            content: '▦';
+            color: #1565c0;
+        }
+        .data-entity {
+            background-color: #e3f2fd;
+            border-radius: 6px;
+            padding: 12px;
+            border: 1px solid #bbdefb;
+            font-size: 12px;
+            color: #1565c0;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .method-card {
+            background-color: #fff3e0;
+            border-radius: 6px;
+            padding: 10px;
+            border: 1px solid #ffcc80;
+            font-size: 11px;
+            color: #424242;
+        }
+        .metric-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 5px;
+            font-size: 10px;
+        }
+        .metric-table th, .metric-table td {
+            border: 1px solid #ffcc80;
+            padding: 2px 4px;
+            text-align: center;
+        }
+        .metric-table th {
+            background-color: #ffe0b2;
+            font-weight: 600;
+        }
+        .metric-value {
+            font-family: monospace;
+            font-weight: 600;
+            color: #e65100;
+        }
+        .filter-criteria {
+            background-color: #e3f2fd;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            color: #424242;
+            border-left: 4px solid #1565c0;
+        }
+        .model-box {
+            background-color: #fff3e0;
+            border-radius: 6px;
+            padding: 15px;
+            border: 1px solid #ffcc80;
+            font-size: 12px;
+            color: #424242;
+            text-align: center;
+            font-weight: 500;
+        }
+        .ensemble-node {
+            background-color: #f1f8e9;
+            border-radius: 8px;
+            padding: 15px;
+            border: 2px solid #81c784;
+            font-size: 13px;
+            color: #1b5e20;
+            font-weight: 600;
+            text-align: center;
+        }
+        .results-container {
+            background-color: #e8f5e9;
+            border-radius: 8px;
+            padding: 15px;
+            border: 2px solid #66bb6a;
+        }
+        .results-table {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+            font-size: 10px;
+            margin-bottom: 15px;
+        }
+        .table-cell {
+            padding: 6px 4px;
+            text-align: center;
+            border: 1px solid #a5d6a7;
+            font-weight: 500;
+        }
+        .table-header {
+            background-color: #c8e6c9;
+            font-weight: 600;
+        }
+        .pos-cell {
+            background-color: #c8e6c9;
+        }
+        .neg-cell {
+            background-color: #ffcdd2;
+        }
+        .plot-container {
+            width: 300px;
+            height: 180px;
+            position: relative;
+            border-left: 1px solid #424242;
+            border-bottom: 1px solid #424242;
+            margin-top: 10px;
+        }
+        .plot-line {
+            position: absolute;
+            height: 2px;
+            transform-origin: left center;
+        }
+        .plot-band {
+            position: absolute;
+            opacity: 0.2;
+            border-radius: 2px;
+        }
+        .plot-label {
+            position: absolute;
+            font-size: 10px;
+            color: #424242;
+        }
+        .country-label {
+            position: absolute;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 3px;
+            top: -25px;
+        }
+        .selection-arrow {
+            stroke-width: 3;
+            stroke: #388e3c;
+            marker-end: url(#arrowhead-green);
+        }
+        .connector-arrow {
+            stroke-width: 2;
+            stroke: #757575;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        .connector-kor {
+            stroke: #3f51b5;
+            stroke-dasharray: 5,5;
+        }
+        .connector-uk {
+            stroke: #d81b60;
+            stroke-dasharray: 2,4;
+        }
+    </style>
+</head>
+<body>
+    <div class="framework-diagram">
+        <svg width="1400" height="500" style="position: absolute; top: 0; left: 0; pointer-events: none; z-index: 1;">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#757575" />
+                </marker>
+                <marker id="arrowhead-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#388e3c" />
+                </marker>
+            </defs>
+            <!-- Data Prep connectors -->
+            <path class="connector-arrow connector-kor" d="M 170,120 L 280,120" />
+            <path class="connector-arrow connector-uk" d="M 230,120 L 280,120" />
+            <path class="connector-arrow" d="M 280,120 L 320,120" />
+            <!-- Data Annotation connectors -->
+            <path class="connector-arrow" d="M 320,120 L 380,120" />
+            <path class="connector-arrow" d="M 700,120 L 760,120" />
+            <!-- Human annotation to dataset -->
+            <path class="connector-arrow" d="M 580,60 L 580,160 L 760,160" />
+            <!-- Method comparison to selection -->
+            <path class="selection-arrow" d="M 520,200 L 520,240 L 580,240" />
+            <!-- Dataset to Modeling -->
+            <path class="connector-arrow" d="M 1080,120 L 1140,120" />
+            <!-- Classifier to Regression -->
+            <path class="connector-arrow" d="M 1340,90 L 1340,180 L 1220,180" />
+            <!-- Regression to Results -->
+            <path class="connector-arrow" d="M 1380,180 L 1440,180" />
+        </svg>
+
+        <!-- Stage 1: Data Preparation -->
+        <section class="pipeline-stage" id="stage-data-prep" style="width: 280px; left: 0;">
+            <header class="stage-header">
+                <h3>1. Data Preparation</h3>
+            </header>
+            <div class="stage-content" style="display: flex; justify-content: space-around; align-items: center;">
+                <div class="country-pipeline" data-country="korea">
+                    <div class="country-label" style="background-color: #3f51b5; color: white;">KOR</div>
+                    <div class="step source" style="border-left-color: #3f51b5;">Collect Petitions & Tweets</div>
+                    <div class="step filter" style="border-left-color: #3f51b5;">Remove PII & Tokenize</div>
+                    <div class="step filter" style="border-left-color: #3f51b5;">Filter Short Sentences</div>
+                </div>
+                <div class="country-pipeline" data-country="uk">
+                    <div class="country-label" style="background-color: #d81b60; color: white;">UK</div>
+                    <div class="step source" style="border-left-color: #d81b60;">Collect Petitions & Tweets</div>
+                    <div class="step filter" style="border-left-color: #d81b60;">Remove PII & Tokenize</div>
+                    <div class="step filter" style="border-left-color: #d81b60;">Filter Short Sentences</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Output node after Data Prep -->
+        <div class="data-entity" style="position: absolute; width: 200px; left: 290px; top: 100px;">
+            Preprocessed Sentences
+        </div>
+
+        <!-- Stage 2: Data Annotation -->
+        <section class="pipeline-stage" id="stage-data-annotation" style="width: 380px; left: 520px;">
+            <header class="stage-header">
+                <h3>2. Data Annotation</h3>
+            </header>
+            <div class="stage-content">
+                <!-- Human Annotation Module (above main flow) -->
+                <div class="human-annotation-module" style="position: absolute; top: -80px; left: 20px; width: 340px;">
+                    <div class="step human" style="border-left-color: #757575; justify-content: center;">
+                        Human Annotation (Pilot)
+                    </div>
+                    <div class="data-entity" style="margin-top: 10px; font-size: 11px;">
+                        200 KOR + 200 UK samples
+                    </div>
+                </div>
+
+                <!-- LLM Annotation Module (main axis) -->
+                <div class="llm-annotation-module" style="position: absolute; top: 60px; left: 20px; width: 340px;">
+                    <div class="step llm" style="border-left-color: #ff9800; margin-bottom: 15px; justify-content: center;">
+                        LLM-based Annotation (GPT-3.5)
+                    </div>
+
+                    <!-- Method Comparison -->
+                    <div class="method-comparison" style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                        <div class="method-card" style="width: 100px;">
+                            <div style="font-weight: 600; margin-bottom: 5px;">In-Context Learning (GPT-3.5)</div>
+                            <table class="metric-table">
+                                <tr><th>F1</th><td class="metric-value">0.8678</td></tr>
+                                <tr><th>Cost</th><td class="metric-value">$0.14</td></tr>
+                            </table>
+                        </div>
+                        <div class="method-card" style="width: 100px;">
+                            <div style="font-weight: 600; margin-bottom: 5px;">In-Context Learning (GPT-4)</div>
+                            <table class="metric-table">
+                                <tr><th>F1</th><td class="metric-value">0.8732</td></tr>
+                                <tr><th>Cost</th><td class="metric-value">$2.80</td></tr>
+                            </table>
+                        </div>
+                        <div class="method-card" style="width: 100px; border: 2px solid #388e3c;">
+                            <div style="font-weight: 600; margin-bottom: 5px; color: #388e3c;">Fine-Tuning (GPT-3.5)</div>
+                            <table class="metric-table">
+                                <tr><th>F1</th><td class="metric-value">0.9021</td></tr>
+                                <tr><th>Cost</th><td class="metric-value">$3.50</td></tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="data-entity" style="margin-top: 10px; font-size: 11px;">
+                        Selected: Fine-Tuning GPT-3.5
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Output node after Data Annotation -->
+        <div class="data-entity" style="position: absolute; width: 220px; left: 810px; top: 100px;">
+            GPT-3.5 Annotated Large Dataset
+        </div>
+
+        <!-- Stage 3: Constructing Train Dataset -->
+        <section class="pipeline-stage" id="stage-construct-dataset" style="width: 320px; left: 900px;">
+            <header class="stage-header">
+                <h3>3. Constructing Train Dataset</h3>
+            </header>
+            <div class="stage-content">
+                <div class="filter-criteria">Sentences with signatures/shares data</div>
+                <div class="filter-criteria">Length 3–30 tokens</div>
+                <div class="filter-criteria">Balanced emotion distribution (pilot model)</div>
+                <div class="data-entity" style="margin-top: 15px; font-weight: 600;">
+                    Final GPT-labeled Dataset<br>
+                    <span style="font-size: 11px; color: #424242;">49,930 KOR | 49,896 UK</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stage 4: Modeling & Analysis -->
+        <section class="pipeline-stage" id="stage-modeling-analysis" style="width: 420px; left: 980px; height: 280px; top: 0;">
+            <header class="stage-header">
+                <h3>4. Modeling & Analysis</h3>
+            </header>
+            <div class="stage-content">
+                <!-- Classifier Construction Zone (top 60%) -->
+                <div style="height: 60%; padding-bottom: 15px; border-bottom: 1px dashed #bdbdbd;">
+                    <div style="font-weight: 600; font-size: 13px; margin-bottom: 10px; color: #212121;">Classifier Construction</div>
+                    <div style="display: flex; justify-content: space-around; align-items: center; height: 100px;">
+                        <div class="model-box">BERT</div>
+                        <div class="model-box">RoBERTa</div>
+                        <div class="model-box">ELECTRA</div>
+                        <div style="font-size: 20px; color: #757575;">→</div>
+                        <div class="ensemble-node">Weighted Ensemble Classifier</div>
+                    </div>
+                </div>
+
+                <!-- Regression Analysis Zone (bottom 40%) -->
+                <div style="height: 40%; padding-top: 15px;">
+                    <div style="font-weight: 600; font-size: 13px; margin-bottom: 10px; color: #212121;">Regression Analysis</div>
+                    <div style="display: flex; justify-content: space-around; align-items: center;">
+                        <div class="step regression" style="border-left-color: #757575; width: 100px; justify-content: center;">
+                            Petition Scoring
+                        </div>
+                        <div style="font-size: 20px; color: #757575;">→</div>
+                        <div class="step regression" style="border-left-color: #757575; width: 140px; justify-content: center;">
+                            Negative Binomial Regression
+                        </div>
+                        <div style="font-size: 20px; color: #757575;">→</div>
+                        <div class="results-container" style="width: 320px;">
+                            <div class="step results" style="border-left-color: #4caf50; margin-bottom: 10px; justify-content: center;">
+                                Results: Table 7 & Figure 3
+                            </div>
+                            <div class="results-table">
+                                <div class="table-cell table-header">Variable</div>
+                                <div class="table-cell table-header">KOR</div>
+                                <div class="table-cell table-header">UK</div>
+                                <div class="table-cell table-header">Pooled</div>
+                                <div class="table-cell">Moral Emotion</div>
+                                <div class="table-cell pos-cell">0.142*</div>
+                                <div class="table-cell pos-cell">0.118*</div>
+                                <div class="table-cell pos-cell">0.130*</div>
+                                <div class="table-cell">Control Vars</div>
+                                <div class="table-cell">Incl.</div>
+                                <div class="table-cell">Incl.</div>
+                                <div class="table-cell">Incl.</div>
+                            </div>
+                            <div class="plot-container">
+                                <div class="plot-band" style="background-color: #ff5252; width: 250px; height: 20px; left: 25px; top: 40px;"></div>
+                                <div class="plot-line" style="background-color: #ff5252; width: 250px; left: 25px; top: 50px;"></div>
+                                <div class="plot-band" style="background-color: #2196f3; width: 250px; height: 20px; left: 25px; top: 100px;"></div>
+                                <div class="plot-line" style="background-color: #2196f3; width: 250px; left: 25px; top: 110px;"></div>
+                                <div class="plot-label" style="left: 5px; top: -10px;">0.0</div>
+                                <div class="plot-label" style="left: 5px; bottom: -15px;">1.0</div>
+                                <div class="plot-label" style="left: 280px; top: 45px; color: #ff5252;">General</div>
+                                <div class="plot-label" style="left: 280px; top: 105px; color: #2196f3;">Active</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

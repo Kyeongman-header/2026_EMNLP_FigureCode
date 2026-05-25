@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Figure 1: Error-Driven Data-Efficient Tuning Framework</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1a1a1a;
+    --muted: #555;
+    --border: #ccc;
+    --step1: #e3f2fd;
+    --step1b: #1565c0;
+    --step2: #fff3e0;
+    --step2b: #e65100;
+    --step3: #e8f5e9;
+    --step3b: #2e7d32;
+    --iter: #f3e5f5;
+    --iterb: #7b1fa2;
+    --card-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+  }
+  .figure-container {
+    width: 960px;
+    max-width: 100%;
+  }
+  .figure-title {
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--fg);
+  }
+  .main-flow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    position: relative;
+  }
+  .step-card {
+    border-radius: 10px;
+    padding: 14px 16px;
+    width: 270px;
+    position: relative;
+    box-shadow: var(--card-shadow);
+    border: 1.5px solid transparent;
+  }
+  .step-card h3 {
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .step-card .step-num {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    color: #fff;
+    text-align: center;
+    line-height: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .step1 { background: var(--step1); border-color: var(--step1b); }
+  .step1 h3 { color: var(--step1b); }
+  .step1 .step-num { background: var(--step1b); }
+
+  .step2 { background: var(--step2); border-color: var(--step2b); }
+  .step2 h3 { color: var(--step2b); }
+  .step2 .step-num { background: var(--step2b); }
+
+  .step3 { background: var(--step3); border-color: var(--step3b); }
+  .step3 h3 { color: var(--step3b); }
+  .step3 .step-num { background: var(--step3b); }
+
+  .sub-block {
+    background: rgba(255,255,255,0.7);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 7px;
+    font-size: 11px;
+    line-height: 1.4;
+    border: 1px solid rgba(0,0,0,0.06);
+  }
+  .sub-block:last-child { margin-bottom: 0; }
+  .sub-block .label {
+    font-weight: 700;
+    font-size: 10.5px;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .sub-block .content {
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+  .sub-block .content em {
+    font-style: italic;
+    color: var(--fg);
+  }
+  .arrow-area {
+    width: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    position: relative;
+  }
+  .iter-loop {
+    margin-top: 18px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+  }
+  .iter-box {
+    background: var(--iter);
+    border: 1.5px solid var(--iterb);
+    border-radius: 8px;
+    padding: 8px 20px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--iterb);
+    text-align: center;
+  }
+  .svg-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .example-box {
+    margin-top: 14px;
+    background: #fafafa;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .example-box .ex-title {
+    font-weight: 700;
+    color: var(--fg);
+    font-size: 11px;
+    margin-bottom: 6px;
+  }
+  .example-box .ex-item {
+    margin-bottom: 4px;
+  }
+  .example-box .ex-item span.hl {
+    font-weight: 600;
+    color: var(--step2b);
+  }
+  .example-box .ex-item span.hl2 {
+    font-weight: 600;
+    color: var(--step1b);
+  }
+  .example-box .ex-item span.hl3 {
+    font-weight: 600;
+    color: var(--step3b);
+  }
+</style>
+</head>
+<body>
+<div class="figure-container">
+  <div class="figure-title">Figure 1: Error-Driven Data-Efficient Tuning Framework Overview</div>
+
+  <div class="main-flow" id="mainFlow">
+    <!-- Step 1 -->
+    <div class="step-card step1" id="step1">
+      <h3><span class="step-num">1</span>Error Collection</h3>
+      <div class="sub-block">
+        <span class="label">Student Model S<sub>M</sub></span>
+        <span class="content">Generate rationales &amp; predictions on <em>D<sub>val</sub></em></span>
+      </div>
+      <div class="sub-block">
+        <span class="label">Compare</span>
+        <span class="content">Predicted answer vs. gold answer</span>
+      </div>
+      <div class="sub-block">
+        <span class="label">Output</span>
+        <span class="content">Error samples with rationales</span>
+      </div>
+    </div>
+
+    <!-- Arrow 1→2 -->
+    <div class="arrow-area" id="arrow12"></div>
+
+    <!-- Step 2 -->
+    <div class="step-card step2" id="step2">
+      <h3><span class="step-num">2</span>Mistake ID &amp; Skill Analysis</h3>
+      <div class="sub-block">
+        <span class="label">Teacher Model T<sub>M</sub></span>
+        <span class="content">Answer-switch method: track <em>P(option)</em> as rationale steps are appended</span>
+      </div>
+      <div class="sub-block">
+        <span class="label">Mistake Step r<sub>m</sub></span>
+        <span class="content">First step causing wrong answer probability &gt; correct by margin δ for λ steps</span>
+      </div>
+      <div class="sub-block">
+        <span class="label">Missing Skill s</span>
+        <span class="content">ICL-based skill summarization from <em>r<sub>m</sub></em></span>
+      </div>
+    </div>
+
+    <!-- Arrow 2→3 -->
+    <div class="arrow-area" id="arrow23"></div>
+
+    <!-- Step 3 -->
+    <div class="step-card step3" id="step3">
+      <h3><span class="step-num">3</span>Targeted Tuning</h3>
+      <div class="sub-block">
+        <span class="label">Supporting Dataset</span>
+        <span class="content">Pre-compute required skills per sample</span>
+      </div>
+      <div class="sub-block">
+        <span class="label">BM25 Retrieval</span>
+        <span class="content">Match missing skill <em>s</em> → rank &amp; select top-K</span>
+      </div>
+      <div class="sub-block">
+        <span class="label">Fine-tune S<sub>M</sub></span>
+        <span class="content">On targeted <em>D<sub>train</sub></em> to address skill gaps</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Iteration loop arrow (SVG below main flow) -->
+  <div class="iter-loop" id="iterLoop">
+    <div class="iter-box">Iterate until max iterations reached</div>
+  </div>
+
+  <!-- Example illustration -->
+  <div class="example-box">
+    <div class="ex-title">Example (ScienceQA — Magnets)</div>
+    <div class="ex-item"><span class="hl2">Question:</span> Will these magnets attract or repel each other? &nbsp; <span style="color:#888">[image of two magnets]</span></div>
+    <div class="ex-item"><span class="hl2">Student rationale:</span> Step 1: "Two magnets are placed with ends close together." → Step 2: "<span class="hl">One magnet's south end facing the other magnet's north end</span>" → Step 3: "Opposite poles attract." → Prediction: <em>Attract (A)</em></div>
+    <div class="ex-item"><span class="hl2">Gold answer:</span> Repel (B) &nbsp;→&nbsp; <span class="hl">Mistake Step r<sub>m</sub> = Step 2</span></div>
+    <div class="ex-item"><span class="hl3">Missing Skill s:</span> "Identifying the poles of a magnet" &nbsp;→&nbsp; <span class="hl3">Retrieve &amp; fine-tune on magnet-pole identification samples</span></div>
+  </div>
+
+  <!-- SVG overlay for arrows -->
+  <svg class="svg-overlay" id="svgOverlay" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;">
+    <defs>
+      <marker id="arrowHead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#666"/>
+      </marker>
+      <marker id="arrowHeadPurple" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#7b1fa2"/>
+      </marker>
+    </defs>
+  </svg>
+</div>
+
+<script>
+  // We won't use JS for rendering, but we need to position SVG arrows.
+  // Since no JS is allowed for rendering, we use a static SVG approach instead.
+  // Let me replace this with a fully static layout.
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Figure 1: Error-Driven Data-Efficient Tuning Framework</title>
+<style>
+  :root {
+    --bg: #fff;
+    --fg: #1a1a1a;
+    --muted: #555;
+    --s1: #e3f2fd; --s1b: #1565c0;
+    --s2: #fff3e0; --s2b: #e65100;
+    --s3: #e8f5e9; --s3b: #2e7d32;
+    --it: #f3e5f5; --itb: #7b1fa2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    display: flex;
+    justify-content: center;
+    padding: 24px;
+  }
+  .wrap { width: 980px; }
+  .title { text-align: center; font-size: 13px; font-weight: 700; margin-bottom: 14px; }
+  .flow {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+  }
+  .card {
+    width: 260px;
+    border-radius: 10px;
+    padding: 14px 15px;
+    border: 1.5px solid transparent;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .card h3 { font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; margin-bottom: 2px; }
+  .card .num {
+    display: inline-block; width: 19px; height: 19px; border-radius: 50%;
+    color: #fff; text-align: center; line-height: 19px; font-size: 10.5px;
+    font-weight: 700; margin-right: 5px; vertical-align: middle;
+  }
+  .c1 { background: var(--s1); border-color: var(--s1b); }
+  .c1 h3 { color: var(--s1b); }
+  .c1 .num { background: var(--s1b); }
+  .c2 { background: var(--s2); border-color: var(--s2b); }
+  .c2 h3 { color: var(--s2b); }
+  .c2 .num { background: var(--s2b); }
+  .c3 { background: var(--s3); border-color: var(--s3b); }
+  .c3 h3 { color: var(--s3b); }
+  .c3 .num { background: var(--s3b); }
+  .blk {
+    background: rgba(255,255,255,0.72);
+    border-radius: 5px;
+    padding: 7px 9px;
+    border: 1px solid rgba(0,0,0,0.05);
+    font-size: 10.5px;
+    line-height: 1.45;
+  }
+  .blk b { font-size: 10px; display: block; margin-bottom: 1px; }
+  .blk span { color: var(--muted); }
+  .blk em { font-style: italic; color: var(--fg); }
+  .arr {
+    width: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .arr svg { overflow: visible; }
+  .loop {
+    margin-top: 14px;
+    display: flex;
+    justify-content: center;
+  }
+  .loop-box {
+    background: var(--it);
+    border: 1.5px solid var(--itb);
+    border-radius: 8px;
+    padding: 7px 22px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--itb);
+  }
+  .ex {
+    margin-top: 14px;
+    background: #fafafa;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 11px 15px;
+    font-size: 10.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .ex .et { font-weight: 700; color: var(--fg); font-size: 11px; margin-bottom: 5px; }
+  .ex .ei { margin-bottom: 3px; }
+  .ex .h1 { font-weight: 600; color: var(--s1b); }
+  .ex .h2 { font-weight: 600; color: var(--s2b); }
+  .ex .h3 { font-weight: 600; color: var(--s3b); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title">Figure 1: Error-Driven Data-Efficient Tuning Framework</div>
+
+  <div class="flow">
+    <!-- Step 1 -->
+    <div class="card c1">
+      <h3><span class="num">1</span>Error Collection</h3>
+      <div class="blk"><b>Student Model S<sub>M</sub></b><span>Generate rationales &amp; predictions on <em>D<sub>val</sub></em></span></div>
+      <div class="blk"><b>Compare</b><span>Predicted answer vs. gold answer</span></div>
+      <div class="blk"><b>Output</b><span>Error samples with incorrect rationales</span></div>
+    </div>
+
+    <!-- Arrow 1→2 -->
+    <div class="arr">
+      <svg width="52" height="40" viewBox="0 0 52 40">
+        <defs><marker id="ah" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><path d="M0,0 L7,2.5 L0,5Z" fill="#888"/></marker></defs>
+        <line x1="4" y1="20" x2="42" y2="20" stroke="#888" stroke-width="1.8" marker-end="url(#ah)"/>
+      </svg>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="card c2">
+      <h3><span class="num">2</span>Mistake ID &amp; Skill Analysis</h3>
+      <div class="blk"><b>Teacher Model T<sub>M</sub></b><span>Answer-switch: track <em>P(option)</em> as steps appended</span></div>
+      <div class="blk"><b>Mistake Step r<sub>m</sub></b><span>First step where <em>P(wrong) ≥ P(correct) + δ</em> for λ steps</span></div>
+      <div class="blk"><b>Missing Skill s</b><span>ICL-based summarization from <em>r<sub>m</sub></em></span></div>
+    </div>
+
+    <!-- Arrow 2→3 -->
+    <div class="arr">
+      <svg width="52" height="40" viewBox="0 0 52 40">
+        <line x1="4" y1="20" x2="42" y2="20" stroke="#888" stroke-width="1.8" marker-end="url(#ah)"/>
+      </svg>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="card c3">
+      <h3><span class="num">3</span>Targeted Tuning</h3>
+      <div class="blk"><b>Supporting Dataset</b><span>Pre-compute required skills per sample</span></div>
+      <div class="blk"><b>BM25 Retrieval</b><span>Match skill <em>s</em> → select top-K samples</span></div>
+      <div class="blk"><b>Fine-tune S<sub>M</sub></b><span>On targeted <em>D<sub>train</sub></em> to fill skill gaps</span></div>
+    </div>
+  </div>
+
+  <!-- Iteration loop -->
+  <div class="loop">
+    <svg width="820" height="56" viewBox="0 0 820 56" style="display:block;">
+      <defs><marker id="ahp" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><path d="M0,0 L7,2.5 L0,5Z" fill="#7b1fa2"/></marker></defs>
+      <!-- Left arrow going back from Step3 area to Step1 area -->
+      <path d="M 680 8 Q 680 42 410 42 Q 140 42 140 8" fill="none" stroke="#7b1fa2" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#ahp)"/>
+      <text x="410" y="52" text-anchor="middle" font-size="10.5" font-weight="600" fill="#7b1fa2" font-family="'Segoe UI',Arial,sans-serif">Iterate until max iterations</text>
+    </svg>
+  </div>
+
+  <!-- Example -->
+  <div class="ex">
+    <div class="et">Example — ScienceQA: Magnets</div>
+    <div class="ei"><span class="h1">Q:</span> Will these magnets attract or repel each other? <span style="color:#aaa">[image]</span></div>
+    <div class="ei"><span class="h1">Student Rationale:</span> Step 1: "Two magnets placed with ends close together." → Step 2: "<span class="h2">One magnet's south end facing the other magnet's north end</span>" → Step 3: "Opposite poles attract." → Pred: <em>Attract (A)</em></div>
+    <div class="ei"><span class="h1">Gold:</span> Repel (B) → <span class="h2">Mistake Step r<sub>m</sub> = Step 2</span></div>
+    <div class="ei"><span class="h3">Missing Skill s:</span> "Identifying the poles of a magnet" → <span class="h3">Retrieve &amp; fine-tune on magnet-pole samples</span></div>
+  </div>
+</div>
+</body>
+</html>

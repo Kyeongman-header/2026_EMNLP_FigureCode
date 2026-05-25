@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shortcut Neuron Patching Methodology</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #ffffff;
+    color: #1a202c;
+    padding: 24px;
+  }
+  .diagram-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .phase-row {
+    display: flex;
+    gap: 40px;
+    margin-bottom: 16px;
+  }
+  .phase-header {
+    flex: 1;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #1a202c;
+    height: 24px;
+    line-height: 24px;
+  }
+  .phase-header:first-child { flex: 0 0 380px; }
+  .phase-header:nth-child(2) { flex: 0 0 380px; }
+  .phase-header:nth-child(3) { flex: 0 0 320px; }
+  
+  .diagram-body {
+    display: flex;
+    gap: 40px;
+    align-items: flex-start;
+  }
+  .column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    position: relative;
+  }
+  .comparative { width: 380px; }
+  .causal { width: 380px; }
+  .evaluation { width: 320px; }
+  
+  .model-stack {
+    position: relative;
+    margin-bottom: 8px;
+  }
+  .model-label {
+    font-size: 14px;
+    font-weight: 600;
+    font-style: italic;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .sample-annotation {
+    font-size: 10px;
+    color: #718096;
+    font-style: italic;
+    text-align: center;
+    margin-top: 4px;
+  }
+  .distance-label {
+    font-size: 11px;
+    color: #4a5568;
+    text-align: center;
+    font-weight: 500;
+    margin: 8px 0;
+  }
+  .connector-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .result-box {
+    border: 2px solid #2d3748;
+    border-radius: 4px;
+    padding: 16px;
+    text-align: center;
+    min-width: 140px;
+  }
+  .result-label {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .result-value {
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .vs-divider {
+    font-size: 14px;
+    font-weight: 700;
+    color: #718096;
+    margin: 0 12px;
+    align-self: center;
+  }
+  .flow-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 12px 0;
+  }
+  .patch-symbol {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #d69e2e;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 8px;
+  }
+  .accuracy-display {
+    border: 2px solid #3182ce;
+    border-radius: 4px;
+    padding: 12px 20px;
+    text-align: center;
+    margin-top: 12px;
+  }
+  .accuracy-label {
+    font-size: 11px;
+    color: #718096;
+    margin-bottom: 4px;
+  }
+  .accuracy-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #3182ce;
+  }
+  .baseline-indicator {
+    border-top: 2px dashed #a0aec0;
+    margin-top: 16px;
+    padding-top: 8px;
+    font-size: 11px;
+    color: #718096;
+    text-align: center;
+  }
+  .inter-column-connector {
+    position: absolute;
+    right: -40px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 60px;
+  }
+  .model-pair-container {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .between-models {
+    display: flex;
+    align-items: center;
+    margin: 16px 0;
+  }
+  .comparison-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  @media (max-width: 900px) {
+    .phase-row { flex-direction: column; gap: 16px; }
+    .phase-header { flex: none !important; width: 100%; }
+    .diagram-body { flex-direction: column; align-items: center; }
+    .column { width: 100% !important; max-width: 400px; }
+    .inter-column-connector { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="diagram-wrapper">
+  <div class="phase-row">
+    <div class="phase-header">Comparative Analysis</div>
+    <div class="phase-header">Causal Analysis</div>
+    <div class="phase-header">Trustworthy Evaluation</div>
+  </div>
+  
+  <div class="diagram-body">
+    <!-- Column 1: Comparative Analysis -->
+    <div class="column comparative">
+      <div class="model-pair-container">
+        <!-- M_con -->
+        <div class="model-stack">
+          <div class="model-label" style="color: #e53e3e;">M<sub>con</sub></div>
+          <svg width="200" height="280" viewBox="0 0 200 280">
+            <!-- Stack boundary -->
+            <rect x="20" y="0" width="160" height="260" rx="4" fill="none" stroke="#2d3748" stroke-width="2"/>
+            <!-- × L indicator -->
+            <text x="8" y="130" font-size="12" fill="#718096" transform="rotate(-90, 8, 130)" text-anchor="middle">× L</text>
+            <!-- Layer blocks (showing 3 visible layers with repetition) -->
+            <g transform="translate(40, 20)">
+              <rect x="0" y="0" width="120" height="32" rx="2" fill="#cbd5e0" stroke="#4a5568" stroke-width="1"/>
+              <text x="60" y="20" font-size="11" text-anchor="middle" fill="#1a202c" font-weight="500">Multi-Head Attention</text>
+            </g>
+            <g transform="translate(40, 56)">
+              <rect x="0" y="0" width="120" height="32" rx="2" fill="#e2e8f0" stroke="#4a5568" stroke-width="1"/>
+              <text x="60" y="20" font-size="11" text-anchor="middle" fill="#1a202c" font-weight="500">MLP</text>
+            </g>
+            <!-- Repetition dots -->
+            <text x="100" y="108" font-size="14" text-anchor="middle" fill="#718096">⋮</text>
+            <g transform="translate(40, 120)">
+              <rect x="0" y="0" width="120" height="32" rx="2" fill="#cbd5e0" stroke="#4a5568" stroke-width="1"/>
+              <text x="60" y="20" font-size="11" text-anchor="middle" fill="#1a202c" font-weight="500">Multi-Head Attention</text>
+            </g>
+            <g transform="translate(40, 156)">
+              <rect x="0" y="0" width="120" height="32" rx="2" fill="#e2e8f0" stroke="#4a5568" stroke-width="1"/>
+              <text x="60" y="20" font-size="11" text-anchor="middle" fill="#1a202c" font-weight="500">MLP</text>
+            </g>
+            <!-- Sample prompt -->
+            <text x="100" y="210" font-size="9" text-anchor="middle" fill="#4a5568">"If James has a routine..."</text>
+            <text x="100" y="225" font-size="9" text-anchor="middle" fill="#4a5568">Answer is</text>
+            <!-- GSM8K annotation -->
+            <text x="100" y="255" font-size="10" text-anchor="middle" fill="#718096" font-style="italic">_GSM8K Samples_</text>
+          </svg>
+        </div>
+        
+        <!-- Between models: distance calculation -->
+        <div class="between-models">
+          <svg width="200" height="50" viewBox="0 0 200 50">
+            <!-- Bidirectional arrows -->
+            <defs>
+              <marker id="arrowL" markerWidth="8" markerHeight="6" refX="0" refY="3" orient="auto">
+                <path d="M8,0 L0,3 L8,6 Z" fill="#4a5568"/>
+              </marker>
+              <marker id="arrowR" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L8,3 L0,6 Z" fill="#4a5568"/>
+              </marker>
+            </defs>
+            <line x1="20" y1="25" x2="80" y2="25" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowR)"/>
+            <line x1="180" y1="25" x2="120" y2="25" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowL)"/>
+            <text x="100" y="20" font-size="11" text-anchor="middle" fill="#4a5568" font-weight="500">Calculate Average Distance</text>
+          </svg>
+        </div>
+        
+        <!-- M_un -->
+        <div class="model-stack">
+          <div class="model-label" style="color: #38a169;">M<sub>un</sub></div>
+          <svg width="200" height="280" viewBox="0 0 200 280">
+            <rect x="20" y="0" width="160" height="260" rx="4" fill="none" stroke="#2d3748" stroke-width="2"/>
+            <text x="8" y="130" font-size="12" fill="#718096" transform="rotate(-90, 8, 130)" text-anchor="middle">× L</text>
+            <g transform="translate(40, 20)">
+              <rect x="0" y="0" width="120" height="32" rx="2" fill="#cbd5e0" stroke="#4a5568" stroke-width="1"/>
+              <text x="60" y="20" font-size="11" text-anchor="middle" fill="#1a202c" font-weight="500">Multi-Head Attention</text>
+            </g>
+            <g transform="translate(40, 56)">
+              <rect x="0" y="0" width="120" height="32" rx="2" fill="#e2e8f0" stroke="#4a5568" stroke-width="1"/>
+              <text x="60" y="20" font-size="11" text-anchor="middle" fill="#1a202c" font-weight="500">MLP</text>
+            </g>
+            <text x="100" y="108" font-size="14" text-anchor="middle" fill="#718096">⋮</text>
+            <g transform="translate(40, 120)">
+              <rect x="0" y="0" width="120" height="32" rx="2" fill="#cbd5e0" stroke="#4a5568" stroke-width="1"/>
+              <text x="60" y="20" font-size="11" text-anchor="middle" fill="#1a202c" font-weight="500">Multi-Head Attention</text>
+            </g>
+            <g transform="translate(40, 156)">
+              <rect x="0" y="0" width="120" height="32" rx="2" fill="#e2e8f0" stroke="#4a5568" stroke-width="1"/>
+              <text x="60" y="20" font-size="11" text-anchor="middle" fill="#1a202c" font-weight="500">MLP</text>
+            </g>
+            <text x="100" y="210" font-size="9" text-anchor="middle" fill="#4a5568">"Unrelated math problem..."</text>
+            <text x="100" y="225" font-size="9" text-anchor="middle" fill="#4a5568">Solve for x</text>
+            <text x="100" y="255" font-size="10" text-anchor="middle" fill="#718096" font-style="italic">_GSM8K Samples_</text>
+          </svg>
+        </div>
+      </div>
+      
+      <!-- Comparative Score output -->
+      <div style="margin-top: 12px; text-align: center;">
+        <div style="font-size: 12px; color: #718096;">Comparative Score</div>
+        <div style="font-size: 16px; font-weight: 700; font-style: italic;">S<sub>i</sub><sup>l</sup></div>
+      </div>
+      
+      <!-- Inter-column connector to Causal Analysis -->
+      <svg class="inter-column-connector" viewBox="0 0 40 60" style="right: -40px; top: 50%;">
+        <defs>
+          <marker id="arrowDown" markerWidth="8" markerHeight="6" refX="4" refY="6" orient="auto">
+            <path d="M0,0 L4,6 L8,0 Z" fill="#4a5568"/>
+          </marker>
+        </defs>
+        <line x1="0" y1="0" x2="40" y2="30" stroke="#4a5568" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowDown)"/>
+      </svg>
+    </div>
+    
+    <!-- Column 2: Causal Analysis -->
+    <div class="column causal">
+      <!-- Base Model M₀ -->
+      <div class="model-stack">
+        <div class="model-label" style="color: #3182ce;">M<sub>0</sub> (Base Model)</div>
+        <svg width="180" height="200" viewBox="0 0 180 200">
+          <rect x="20" y="0" width="140" height="180" rx="4" fill="none" stroke="#2d3748" stroke-width="2"/>
+          <text x="8" y="90" font-size="12" fill="#718096" transform="rotate(-90, 8, 90)" text-anchor="middle">× L</text>
+          <g transform="translate(40, 20)">
+            <rect x="0" y="0" width="100" height="28" rx="2" fill="#cbd5e0" stroke="#4a5568" stroke-width="1"/>
+            <text x="50" y="18" font-size="10" text-anchor="middle" fill="#1a202c" font-weight="500">Multi-Head Attention</text>
+          </g>
+          <g transform="translate(40, 52)">
+            <rect x="0" y="0" width="100" height="28" rx="2" fill="#e2e8f0" stroke="#4a5568" stroke-width="1"/>
+            <text x="50" y="18" font-size="10" text-anchor="middle" fill="#1a202c" font-weight="500">MLP</text>
+          </g>
+          <text x="90" y="98" font-size="14" text-anchor="middle" fill="#718096">⋮</text>
+          <g transform="translate(40, 110)">
+            <rect x="0" y="0" width="100" height="28" rx="2" fill="#cbd5e0" stroke="#4a5568" stroke-width="1"/>
+            <text x="50" y="18" font-size="10" text-anchor="middle" fill="#1a202c" font-weight="500">Multi-Head Attention</text>
+          </g>
+          <g transform="translate(40, 142)">
+            <rect x="0" y="0" width="100" height="28" rx="2" fill="#e2e8f0" stroke="#4a5568" stroke-width="1"/>
+            <text x="50" y="18" font-size="10" text-anchor="middle" fill="#1a202c" font-weight="500">MLP</text>
+          </g>
+        </svg>
+      </div>
+      
+      <!-- Patching flow -->
+      <div class="flow-arrow">
+        <svg width="200" height="50" viewBox="0 0 200 50">
+          <defs>
+            <marker id="arrowRight" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L8,3 L0,6 Z" fill="#d69e2e"/>
+            </marker>
+          </defs>
+          <line x1="20" y1="25" x2="85" y2="25" stroke="#d69e2e" stroke-width="2.5" stroke-dasharray="6,3" marker-end="url(#arrowRight)"/>
+          <circle cx="100" cy="25" r="16" fill="#d69e2e"/>
+          <text x="100" y="30" font-size="18" text-anchor="middle" fill="white" font-weight="700">+</text>
+          <line x1="115" y1="25" x2="180" y2="25" stroke="#d69e2e" stroke-width="2.5" stroke-dasharray="6,3" marker-end="url(#arrowRight)"/>
+        </svg>
+      </div>
+      
+      <!-- Patched Model -->
+      <div class="model-stack">
+        <div class="model-label" style="color: #d69e2e;">M<sub>patched</sub></div>
+        <svg width="180" height="200" viewBox="0 0 180 200">
+          <rect x="20" y="0" width="140" height="180" rx="4" fill="none" stroke="#d69e2e" stroke-width="2.5"/>
+          <text x="8" y="90" font-size="12" fill="#718096" transform="rotate(-90, 8, 90)" text-anchor="middle">× L</text>
+          <g transform="translate(40, 20)">
+            <rect x="0" y="0" width="100" height="28" rx="2" fill="#cbd5e0" stroke="#4a5568" stroke-width="1"/>
+            <text x="50" y="18" font-size="10" text-anchor="middle" fill="#1a202c" font-weight="500">Multi-Head Attention</text>
+          </g>
+          <g transform="translate(40, 52)">
+            <rect x="0" y="0" width="100" height="28" rx="2" fill="#e2e8f0" stroke="#4a5568" stroke-width="1"/>
+            <text x="50" y="18" font-size="10" text-anchor="middle" fill="#1a202c" font-weight="500">MLP</text>
+          </g>
+          <text x="90" y="98" font-size="14" text-anchor="middle" fill="#718096">⋮</text>
+          <g transform="translate(40, 110)">
+            <rect x="0" y="0" width="100" height="28" rx="2" fill="#cbd5e0" stroke="#4a5568" stroke-width="1"/>
+            <text x="50" y="18" font-size="10" text-anchor="middle" fill="#1a202c" font-weight="500">Multi-Head Attention</text>
+          </g>
+          <g transform="translate(40, 142)">
+            <rect x="0" y="0" width="100" height="28" rx="2" fill="#e2e8f0" stroke="#4a5568" stroke-width="1"/>
+            <text x="50" y="18" font-size="10" text-anchor="middle" fill="#1a202c" font-weight="500">MLP</text>
+          </g>
+        </svg>
+      </div>
+      
+      <!-- Causal Score -->
+      <div style="margin-top: 12px; text-align: center;">
+        <div style="font-size: 12px; color: #718096;">Causal Score</div>
+        <div style="font-size: 16px; font-weight: 700; font-style: italic;">C<sub>N</sub></div>
+      </div>
+      
+      <!-- Accuracy on GSM8K -->
+      <div class="accuracy-display">
+        <div class="accuracy-label">Accuracy on GSM8K</div>
+        <div class="accuracy-value">—</div>
+      </div>
+      
+      <!-- Inter-column connector to Evaluation -->
+      <svg class="inter-column-connector" viewBox="0 0 40 60" style="right: -40px; top: 40%;">
+        <line x1="0" y1="0" x2="40" y2="30" stroke="#4a5568" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowDown)"/>
+      </svg>
+    </div>
+    
+    <!-- Column 3: Trustworthy Evaluation -->
+    <div class="column evaluation">
+      <div style="font-size: 12px; font-weight: 600; color: #718096; margin-bottom: 16px; text-align: center;">Inference Phase</div>
+      
+      <!-- Comparison: Shortcut Neuron Patching vs Paraphrase-Contaminated -->
+      <div class="comparison-row">
+        <div class="result-box" style="border-color: #d69e2e;">
+          <div class="result-label" style="color: #d69e2e;">Shortcut Neuron<br>Patching</div>
+          <div class="result-value" style="color: #d69e2e;">↑</div>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="result-box" style="border-color: #e53e3e;">
+          <div class="result-label" style="color: #e53e3e; font-size: 11px;">Paraphrase-<br>Contaminated</div>
+          <div class="result-value" style="color: #e53e3e;">↓</div>
+        </div>
+      </div>
+      
+      <!-- Real-world Model label -->
+      <div style="margin-top: 16px; text-align: center; font-size: 12px; color: #718096;">
+        Real-world Model
+      </div>
+      
+      <!-- Reference Benchmark -->
+      <div class="baseline-indicator">
+        <div style="font-weight: 600; color: #4a5568; margin-bottom: 4px;">Reference Benchmark</div>
+        <div style="font-size: 10px;">Clean evaluation standard</div>
+      </div>
+      
+      <!-- Final trustworthy result -->
+      <div style="margin-top: 20px; padding: 16px; border: 2px solid #38a169; border-radius: 4px; text-align: center; background: #f0fff4;">
+        <div style="font-size: 12px; font-weight: 600; color: #38a169; margin-bottom: 8px;">Trustworthy Evaluation</div>
+        <div style="font-size: 14px; color: #1a202c;">Reliable LLM assessment<br>without shortcut exploitation</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

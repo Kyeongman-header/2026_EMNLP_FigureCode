@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Active-Prompt Figure</title>
+<style>
+  body {
+    font-family: 'Lato', sans-serif;
+    background-color: #F8F9FA;
+    color: #2C3E50;
+    display: flex;
+    justify-content: center;
+    margin: 0;
+    padding: 20px;
+  }
+  .figure-container {
+    width: 1600px;
+    max-width: 100%;
+    text-align: center;
+  }
+  .pipeline {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 50px;
+    margin-top: 40px;
+  }
+  .phase {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    padding: 20px;
+    width: calc(33% - 100px);
+    position: relative;
+    min-height: 500px;
+  }
+  .phase-header {
+    font-weight: bold;
+    font-size: 18px;
+    color: #34495E;
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+  }
+  .step-indicator {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    background: #34495E;
+    color: white;
+    text-align: center;
+    line-height: 28px;
+    border-radius: 50%;
+    margin-right: 10px;
+    font-size: 14px;
+  }
+  .uncertainty-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    height: 60px;
+    font-size: 16px;
+    font-family: 'Lato', sans-serif;
+  }
+  .question-text {
+    flex: 1;
+    text-align: left;
+    font-style: italic;
+  }
+  .llm-output {
+    width: 24px;
+    height: 24px;
+    background: #34495E;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .uncertainty-badge {
+    background: #E63946;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 14px;
+    min-width: 40px;
+  }
+  .bar-chart {
+    width: 80px;
+    height: 300px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .bar {
+    width: 100%;
+    position: absolute;
+    bottom: 0;
+    background-color: #6C757D;
+    border-radius: 4px 4px 0 0;
+  }
+  .bar.highlighted {
+    background-color: #E63946;
+  }
+  .annotation-panel {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .annotation-slot {
+    width: 300px;
+    height: 100px;
+    margin: 0 auto;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 8px;
+    font-family: 'Lato', sans-serif;
+    font-size: 14px;
+    text-align: left;
+  }
+  .field {
+    margin: 2px 0;
+    padding-left: 15px;
+  }
+  .field-q { font-weight: bold; }
+  .field-c { font-style: italic; color: #34495E; }
+  .field-a { color: #2C3E50; }
+  .inference-input {
+    font-style: italic;
+    text-align: left;
+    margin-bottom: 10px;
+  }
+  .inference-outputs {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .inference-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .answer-bubble {
+    width: 24px;
+    height: 24px;
+    background: #34495E;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .consensus {
+    background: #2C3E50;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-top: 10px;
+    align-self: center;
+  }
+  .icon {
+    margin-right: 6px;
+    font-size: 18px;
+  }
+  .caption {
+    font-size: 18px;
+    font-weight: bold;
+    margin: 30px 0 10px;
+    text-align: center;
+    color: #2C3E50;
+  }
+  .math {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 14px;
+  }
+  .tooltip {
+    cursor: help;
+    border-bottom: 1px dashed #6C757D;
+  }
+</style>
+</head>
+<body>
+<div class="figure-container">
+  <div class="pipeline">
+    <!-- Phase 1: Uncertainty Estimation -->
+    <div class="phase">
+      <div class="phase-header">
+        <span class="step-indicator">①</span>
+        <span>Uncertainty Estimation</span>
+      </div>
+      <div style="font-size:14px;text-align:left;margin-bottom:15px;">
+        Input: <span class="math">D<sub>tr</sub> = {q₁..qₗ}</span><br>
+        <span class="tooltip" title="Proportion of unique answers over k runs">Disagreement</span>, 
+        <span class="tooltip" title="Negative sum of log probabilities of answer frequencies">Entropy</span>
+      </div>
+      <!-- Simulate 5 rows of processing -->
+      <div style="max-height:400px;overflow-y:auto;">
+        <div class="uncertainty-row">
+          <div class="question-text">"What is the capital of France?"</div>
+          <div style="display:flex;gap:4px;">
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+          </div>
+          <div class="uncertainty-badge">0.30</div>
+        </div>
+        <div class="uncertainty-row">
+          <div class="question-text">"Solve: 12 × 15"</div>
+          <div style="display:flex;gap:4px;">
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+          </div>
+          <div class="uncertainty-badge">0.70</div>
+        </div>
+        <div class="uncertainty-row">
+          <div class="question-text">"Explain photosynthesis"</div>
+          <div style="display:flex;gap:4px;">
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+            <div class="llm-output">⚙️</div>
+          </div>
+          <div class="uncertainty-badge">0.90</div>
+        </div>
+      </div>
+      <div style="text-align:left;margin-top:15px;font-size:14px;">
+        <span class="icon">❓</span>
+        <span class="math">u ∈ [0,1]</span>
+      </div>
+    </div>
+
+    <!-- Phase 2: Selection and Annotation -->
+    <div class="phase">
+      <div class="phase-header">
+        <span class="step-indicator">②</span>
+        <span>Selection and Annotation</span>
+      </div>
+      <div style="font-size:14px;text-align:left;margin-bottom:15px;">
+        Input: Questions + Uncertainty<br>
+        Select top-<span class="math">n</span> (<span class="math">n=8</span>)
+      </div>
+      <div class="bar-chart" aria-label="Uncertainty ranking bar chart">
+        <!-- Simulate 20 bars, top 8 highlighted -->
+        <div class="bar" style="height:15px;bottom:0;"></div>
+        <div class="bar" style="height:20px;bottom:20px;"></div>
+        <div class="bar" style="height:25px;bottom:40px;"></div>
+        <div class="bar" style="height:30px;bottom:65px;"></div>
+        <div class="bar" style="height:40px;bottom:95px;"></div>
+        <div class="bar" style="height:50px;bottom:135px;"></div>
+        <div class="bar" style="height:60px;bottom:185px;"></div>
+        <div class="bar highlighted" style="height:70px;bottom:245px;"></div>
+        <div class="bar highlighted" style="height:80px;bottom:305px;"></div>
+        <div class="bar highlighted" style="height:90px;bottom:365px;"></div>
+        <div class="bar highlighted" style="height:100px;bottom:425px;"></div>
+        <div class="bar highlighted" style="height:110px;bottom:485px;"></div>
+        <div class="bar highlighted" style="height:120px;bottom:545px;"></div>
+        <div class="bar highlighted" style="height:130px;bottom:605px;"></div>
+        <div class="bar highlighted" style="height:140px;bottom:665px;"></div>
+      </div>
+      <div style="font-size:14px;margin-top:10px;">Top-8 selected</div>
+      <div style="text-align:center;margin-top:15px;">
+        <div class="icon">🧑‍💼</div>
+        <span>Human Annotators</span>
+      </div>
+      <div class="annotation-panel">
+        <div class="annotation-slot">
+          <div class="field field-q">Q: What is 12 × 15?</div>
+          <div class="field field-c">C: Multiply 12 by 15 step-by-step...</div>
+          <div class="field field-a">A: 180</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 3: Inference -->
+    <div class="phase">
+      <div class="phase-header">
+        <span class="step-indicator">③</span>
+        <span>Inference</span>
+      </div>
+      <div style="font-size:14px;text-align:left;margin-bottom:15px;">
+        Input: <span class="math">D<sub>te</sub></span>, Exemplars <span class="math">E</span><br>
+        Self-consistency: <span class="math">m=10</span>, <span class="math">T=0.7</span>
+      </div>
+      <div class="inference-input">"What is 7 × 8?"</div>
+      <div class="inference-outputs">
+        <div class="inference-row">
+          <div class="answer-bubble">⚙️</div>
+          <div class="math">a₁ = 56</div>
+        </div>
+        <div class="inference-row">
+          <div class="answer-bubble">⚙️</div>
+          <div class="math">a₂ = 54</div>
+        </div>
+        <div class="inference-row">
+          <div class="answer-bubble">⚙️</div>
+          <div class="math">a₃ = 56</div>
+        </div>
+        <!-- More rows condensed -->
+        <div class="inference-row">
+          <div class="answer-bubble">⚙️</div>
+          <div class="math">...</div>
+        </div>
+        <div class="inference-row">
+          <div class="answer-bubble">⚙️</div>
+          <div class="math">a₁₀ = 56</div>
+        </div>
+      </div>
+      <div class="consensus">▶️ Majority Vote → 56</div>
+    </div>
+  </div>
+
+  <!-- Caption -->
+  <div class="caption">Figure 1: Overview of Active-Prompt</div>
+
+  <!-- SVG Connectors -->
+  <svg width="1600" height="600" style="position:absolute;top:0;left:0;pointer-events:none;" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L0,6 L9,3 z" fill="#34495E" />
+      </marker>
+    </defs>
+    <!-- Phase 1 to Phase 2 -->
+    <path d="M500,300 H550 V300 H700" stroke="#34495E" stroke-width="2" fill="none" marker-mid="url(#arrow)" />
+    <!-- Phase 2 to Phase 3 -->
+    <path d="M900,300 H950 V300 H1100" stroke="#34495E" stroke-width="2" fill="none" marker-mid="url(#arrow)" />
+  </svg>
+</div>
+</body>
+</html>

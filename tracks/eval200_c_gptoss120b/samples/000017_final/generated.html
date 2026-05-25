@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Diffusion‑EAGS (D‑cMRF) Architecture</title>
+<style>
+  body{margin:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;background:#FAFAFA;}
+  .diagram-root{
+    position:relative;
+    width:1200px;height:800px;
+    padding:20px;
+    padding-top:100px; /* header height + extra */
+    display:flex;
+    justify-content:space-between;
+    gap:40px;
+    background:#FAFAFA;
+    box-sizing:border-box;
+  }
+  .diagram-header{
+    position:absolute;top:0;left:0;width:100%;height:80px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:28px;font-weight:600;color:#333333;
+  }
+  .col{
+    flex-basis:580px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:30px;
+  }
+  .block{
+    width:180px;height:80px;
+    background:#FFF;border:1px solid #E0E0E0;border-radius:6px;
+    box-shadow:0 2px 4px rgba(0,0,0,0.05);
+    display:flex;align-items:center;padding-left:8px;gap:8px;
+    font-size:14px;font-weight:500;color:#222;
+    cursor:pointer;
+  }
+  .block:hover{background:#F5F5F5;}
+  .block svg{flex-shrink:0;}
+  .core-mlm{
+    position:absolute;left:50%;top:240px;
+    transform:translateX(-50%);
+    width:200px;height:300px;
+    background:#FFF;border:2px solid #CCCCCC;border-radius:8px;
+    box-shadow:0 4px 8px rgba(0,0,0,0.08);
+    display:flex;flex-direction:column;align-items:center;justify-content:space-around;
+    z-index:10;
+  }
+  .core-sub{
+    width:160px;height:80px;
+    background:#F7F7F7;border:1px solid #DDD;border-radius:4px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;color:#222;
+  }
+  .token-container{
+    width:500px;height:40px;
+    background:#F0F8FF;border:1px dashed #A0A0A0;border-radius:4px;
+    display:flex;align-items:center;justify-content:center;
+    font-family:"Courier New",monospace;font-size:12px;color:#555;
+    margin-top:20px;
+  }
+  .diagram-arrows{
+    position:absolute;top:0;left:0;width:1200px;height:800px;
+    pointer-events:none;z-index:5;
+  }
+  .arrow{stroke:#333;stroke-width:2;marker-end:url(#arrowhead);}
+  .arrow.dashed{stroke:#777;stroke-dasharray:5,5;}
+  .arrow:hover{stroke:#000;}
+  @media (max-width:1300px){
+    .diagram-root{flex-direction:column;align-items:center;}
+  }
+</style>
+</head>
+<body>
+<div class="diagram-header">Diffusion‑EAGS (D‑cMRF) Architecture</div>
+<div class="diagram-root" id="root">
+  <!-- Training Column -->
+  <section class="col" id="col-train">
+    <div class="block" id="cond-y">
+      <svg width="24" height="24"><rect x="4" y="2" width="16" height="20" rx="4" fill="#4A90E2"/></svg>
+      <span>Condition Y</span>
+    </div>
+    <div class="block" id="entropy-calc-train">
+      <svg width="24" height="24"><path d="M12 2 A10 10 0 0 1 22 12" fill="none" stroke="#F5A623" stroke-width="3"/></svg>
+      <span>Entropy Calculator</span>
+    </div>
+    <div class="block" id="ens-scheduler">
+      <svg width="24" height="24"><rect x="2" y="2" width="20" height="20" fill="#E0E0E0"/></svg>
+      <span>ENS Mask Scheduler</span>
+    </div>
+    <div class="block" id="masked-seq">
+      <svg width="24" height="24"><rect x="2" y="2" width="20" height="20" fill="#E0E0E0"/></svg>
+      <span>[M] Masked Sequence</span>
+    </div>
+    <div class="block" id="denoise-train">
+      <svg width="24" height="24"><rect x="4" y="4" width="16" height="16" fill="#7ED321"/><circle cx="12" cy="12" r="3" fill="#FFF"/></svg>
+      <span>MLM‑cMRF Denoising</span>
+    </div>
+    <div class="block" id="diff-loss">
+      <svg width="24" height="24"><rect x="2" y="2" width="20" height="20" fill="#9B9B9B"/><text x="12" y="16" text-anchor="middle" fill="#FFF" font-size="12" font-family="Arial">∑CE</text></svg>
+      <span>Cross‑Entropy Diffusion Loss</span>
+    </div>
+    <div class="block" id="param-update">
+      <svg width="24" height="24"><circle cx="12" cy="12" r="10" fill="#4A90E2"/><polygon points="10,8 16,12 10,16" fill="#FFF"/></svg>
+      <span>Parameter Update θ</span>
+    </div>
+    <div class="token-container" id="train-tokens">[M] … X[t] …</div>
+  </section>
+
+  <!-- Core Shared Block -->
+  <div class="core-mlm" id="core-mlm">
+    <div class="core-sub" id="energy-fn">Energy Function Eθ</div>
+    <div class="core-sub" id="cond-dist">Conditional pθ</div>
+  </div>
+
+  <!-- Inference Column -->
+  <section class="col" id="col-infer">
+    <div class="block" id="masked-start">
+      <svg width="24" height="24"><rect x="2" y="2" width="20" height="20" fill="#E0E0E0"/></svg>
+      <span>[M₀] Fully Masked</span>
+    </div>
+    <div class="block" id="entropy-calc-infer">
+      <svg width="24" height="24"><path d="M12 2 A10 10 0 0 1 22 12" fill="none" stroke="#F5A623" stroke-width="3"/></svg>
+      <span>Entropy Calculator</span>
+    </div>
+    <div class="block" id="eags-selector">
+      <svg width="24" height="24"><path d="M12 2 A10 10 0 0 1 22 12" fill="none" stroke="#F5A623" stroke-width="3"/></svg>
+      <span>EAGS Selector Mt</span>
+    </div>
+    <div class="block" id="sampler-infer">
+      <svg width="24" height="24"><rect x="4" y="4" width="16" height="16" fill="#7ED321"/><circle cx="12" cy="12" r="3" fill="#FFF"/></svg>
+      <span>MLM‑cMRF Sampler</span>
+    </div>
+    <div class="block" id="energy-updater">
+      <svg width="24" height="24"><polygon points="4,20 12,4 20,20" fill="#D0021B"/></svg>
+      <span>Energy Updater</span>
+    </div>
+    <div class="block" id="seq-update">
+      <svg width="24" height="24"><rect x="2" y="2" width="20" height="20" fill="#333"/><text x="12" y="16" text-anchor="middle" fill="#FFF" font-size="12" font-family="Arial">X[t]</text></svg>
+      <span>Sequence Update X[t]</span>
+    </div>
+    <div class="block" id="final-output">
+      <svg width="24" height="24"><rect x="2" y="2" width="20" height="20" fill="#333"/><text x="12" y="16" text-anchor="middle" fill="#FFF" font-size="12" font-family="Arial">X⁰</text></svg>
+      <span>Final Low‑Energy X^(0)</span>
+    </div>
+    <div class="token-container" id="infer-tokens">[M₀] … X[t] … X⁰</div>
+  </section>
+
+  <!-- SVG Arrows Overlay -->
+  <svg class="diagram-arrows" id="arrows">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+        <polygon points="0 0,10 3.5,0 7" fill="currentColor"/>
+      </marker>
+    </defs>
+  </svg>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const arrows = [
+    // Training flow
+    {from:'cond-y', to:'entropy-calc-train', style:'solid'},
+    {from:'entropy-calc-train', to:'ens-scheduler', style:'solid'},
+    {from:'ens-scheduler', to:'masked-seq', style:'solid'},
+    {from:'masked-seq', to:'denoise-train', style:'solid'},
+    {from:'denoise-train', to:'diff-loss', style:'solid'},
+    {from:'diff-loss', to:'param-update', style:'solid'},
+    // Inference flow
+    {from:'masked-start', to:'entropy-calc-infer', style:'solid'},
+    {from:'entropy-calc-infer', to:'eags-selector', style:'solid'},
+    {from:'eags-selector', to:'sampler-infer', style:'solid'},
+    {from:'sampler-infer', to:'energy-updater', style:'solid'},
+    {from:'energy-updater', to:'seq-update', style:'solid'},
+    {from:'seq-update', to:'entropy-calc-infer', style:'dashed', loop:true},
+    {from:'seq-update', to:'final-output', style:'solid'}
+  ];
+  const svg = document.getElementById('arrows');
+  const rootRect = document.getElementById('root').getBoundingClientRect();
+
+  function getCenter(id){
+    const el = document.getElementById(id);
+    const r = el.getBoundingClientRect();
+    return {
+      x: r.left + r.width/2 - rootRect.left,
+      y: r.top + r.height/2 - rootRect.top
+    };
+  }
+
+  arrows.forEach(a=>{
+    const start = getCenter(a.from);
+    const end = getCenter(a.to);
+    if(a.loop){
+      // draw a curved loop path
+      const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      const dx = 80;
+      const dy = 120;
+      const cp1x = start.x;
+      const cp1y = start.y + dy;
+      const cp2x = end.x;
+      const cp2y = end.y - dy;
+      const d = `M ${start.x} ${start.y} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${end.x} ${end.y}`;
+      path.setAttribute('d', d);
+      path.setAttribute('class', `arrow ${a.style}`);
+      path.setAttribute('fill','none');
+      svg.appendChild(path);
+    }else{
+      const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1', start.x);
+      line.setAttribute('y1', start.y);
+      line.setAttribute('x2', end.x);
+      line.setAttribute('y2', end.y);
+      line.setAttribute('class', `arrow ${a.style}`);
+      svg.appendChild(line);
+    }
+  });
+});
+</script>
+</body>
+</html>

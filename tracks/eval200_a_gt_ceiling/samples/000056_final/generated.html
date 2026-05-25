@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Quality Filtering and Conditional Routing Diagram</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #f8f9fa;
+      font-family: "Times New Roman", Times, serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Main Container (Fixed Canvas Aspect Ratio for Pixel-Perfect Diagram) */
+    #canvas {
+      position: relative;
+      width: 1000px;
+      height: 420px;
+      background-color: #ffffff;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    /* Filter definitions for Hand-drawn effect */
+    .sketch-filter {
+      position: absolute;
+      width: 0;
+      height: 0;
+    }
+
+    /* Column Headers styling */
+    .col-header {
+      font-size: 20px;
+      font-weight: bold;
+      color: #111111;
+      text-align: center;
+      margin-top: 12px;
+      text-shadow: 0.5px 0.5px 0px rgba(0,0,0,0.1);
+    }
+
+    /* --- Left Margin Elements (Avatar & Speech Bubble) --- */
+    .left-margin {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 140px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 15px;
+    }
+
+    .avatar-container {
+      width: 65px;
+      height: 65px;
+      margin-bottom: 15px;
+    }
+
+    .speech-bubble {
+      position: relative;
+      width: 125px;
+      height: 250px;
+      background: #ffffff;
+      border: 3px solid #008080;
+      border-radius: 20px;
+      padding: 15px 10px;
+      text-align: center;
+      font-size: 15.5px;
+      line-height: 1.25;
+      font-weight: 500;
+      color: #000;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.05);
+    }
+    /* Hand-drawn look bubble pointer */
+    .speech-bubble::before {
+      content: "";
+      position: absolute;
+      top: -15px;
+      left: 45px;
+      border-width: 0 12px 15px 12px;
+      border-style: solid;
+      border-color: transparent transparent #008080 transparent;
+      display: block;
+      width: 0;
+    }
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      top: -11px;
+      left: 45px;
+      border-width: 0 12px 15px 12px;
+      border-style: solid;
+      border-color: transparent transparent #ffffff transparent;
+      display: block;
+      width: 0;
+    }
+
+    .math {
+      font-style: italic;
+      font-family: "Times New Roman", Times, serif;
+    }
+
+    /* --- Column 1: Quality Filtering --- */
+    .col-quality {
+      position: absolute;
+      left: 140px;
+      top: 10px;
+      width: 260px;
+      height: 400px;
+      border: 3px dashed #c0a5a5;
+      border-radius: 12px;
+      background: repeating-linear-gradient(
+        45deg,
+        #fff4f4,
+        #fff4f4 10px,
+        #fce8e8 10px,
+        #fce8e8 20px
+      );
+      padding: 5px;
+    }
+
+    .card-container {
+      position: relative;
+      margin: 15px auto 0 auto;
+      width: 230px;
+      height: 95px;
+    }
+
+    .card-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .card-content {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+      color: #222;
+      padding: 10px;
+    }
+
+    .card-content span {
+      font-weight: normal;
+      font-size: 17px;
+      margin-top: 4px;
+    }
+
+    .badge {
+      position: absolute;
+      right: -10px;
+      bottom: -10px;
+      width: 42px;
+      height: 42px;
+      z-index: 5;
+    }
+
+    /* --- Column 2: Conditional Routing --- */
+    .col-routing {
+      position: absolute;
+      left: 405px;
+      top: 10px;
+      width: 290px;
+      height: 400px;
+      border: 3px dashed #9f96b8;
+      border-radius: 12px;
+      background: repeating-linear-gradient(
+        45deg,
+        #f8f6fc,
+        #f8f6fc 10px,
+        #f0ecfa 10px,
+        #f0ecfa 20px
+      );
+      padding: 5px;
+    }
+
+    /* Router Bar */
+    .router-bar-container {
+      position: absolute;
+      left: 20px;
+      top: 50px;
+      width: 52px;
+      height: 330px;
+    }
+
+    .router-text {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 19px;
+      font-weight: bold;
+      color: #111;
+      letter-spacing: 1px;
+    }
+
+    /* Conditional Dash Boxes */
+    .dash-box-top {
+      position: absolute;
+      left: 88px;
+      top: 55px;
+      width: 62px;
+      height: 110px;
+      border: 2px dashed #a48cb3;
+      background-color: rgba(255, 255, 255, 0.4);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+    }
+
+    .dash-box-bottom {
+      position: absolute;
+      left: 88px;
+      top: 270px;
+      width: 62px;
+      height: 110px;
+      border: 2px dashed #8fa8be;
+      background-color: rgba(255, 255, 255, 0.4);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+    }
+
+    .small-badge {
+      width: 34px;
+      height: 34px;
+    }
+
+    /* Student Robots & Labels */
+    .student-container-1 {
+      position: absolute;
+      right: 18px;
+      top: 125px;
+      width: 90px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .student-container-2 {
+      position: absolute;
+      right: 18px;
+      top: 220px;
+      width: 90px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .student-label {
+      font-size: 17px;
+      font-weight: bold;
+      color: #000;
+      margin-top: 4px;
+    }
+
+    /* --- Column 3: Mutual-Student Distillation --- */
+    .col-distill {
+      position: absolute;
+      left: 700px;
+      top: 10px;
+      width: 290px;
+      height: 400px;
+      border: 3px dashed #68a2b5;
+      border-radius: 12px;
+      background: repeating-linear-gradient(
+        45deg,
+        #f2fafc,
+        #f2fafc 10px,
+        #e3f4f7 10px,
+        #e3f4f7 20px
+      );
+      padding: 5px;
+    }
+
+    /* Weight Learner Cards */
+    .weight-learner-1 {
+      position: absolute;
+      left: 15px;
+      top: 55px;
+      width: 175px;
+      height: 52px;
+    }
+    .weight-learner-2 {
+      position: absolute;
+      left: 15px;
+      top: 310px;
+      width: 175px;
+      height: 52px;
+    }
+
+    .learner-text {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 17.5px;
+      font-weight: bold;
+      color: #000;
+    }
+
+    /* Double Headed Mutual Arrow */
+    .mutual-arrow-container {
+      position: absolute;
+      left: 0px;
+      top: 170px;
+      width: 190px;
+      height: 80px;
+    }
+
+    /* Ensemble Robot */
+    .ensemble-container {
+      position: absolute;
+      right: 15px;
+      top: 150px;
+      width: 90px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Global SVG overlays for exact arrow layout */
+    .overlay-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hidden SVG Filters for Hand-drawn effect -->
+  <svg class="sketch-filter">
+    <defs>
+      <filter id="handdrawn" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+      
+      <!-- Markers for Arrows -->
+      <marker id="arrow-black" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+      </marker>
+      <marker id="arrow-brown" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#a24432" />
+      </marker>
+    </defs>
+  </svg>
+
+  <div id="canvas">
+
+    <!-- ================= LEFT MARGIN (AVATAR & SPEECH BUBBLE) ================= -->
+    <div class="left-margin">
+      <!-- Graduation Cap Emoji Avatar -->
+      <div class="avatar-container">
+        <svg viewBox="0 0 64 64" width="100%" height="100%">
+          <!-- Face -->
+          <circle cx="32" cy="38" r="16" fill="#ffcb28" />
+          <!-- Hair/Back -->
+          <path d="M 16 38 C 16 26 48 26 48 38 Z" fill="#3e2723" />
+          <!-- Eyes -->
+          <circle cx="27" cy="36" r="2" fill="#3e2723" />
+          <circle cx="37" cy="36" r="2" fill="#3e2723" />
+          <!-- Smile -->
+          <path d="M 28 43 Q 32 47 36 43" stroke="#3e2723" stroke-width="2" stroke-linecap="round" fill="none" />
+          <!-- Graduation Cap -->
+          <polygon points="12,24 32,13 52,24 32,35" fill="#212121" />
+          <polygon points="22,27 22,36 32,41 42,36 42,27" fill="#37474f" />
+          <!-- Tassel -->
+          <path d="M 48,24 L 52,34 L 50,36 L 46,26 Z" fill="#ffb300" />
+          <!-- Gown top -->
+          <path d="M 20 54 Q 32 46 44 54 L 40 62 L 24 62 Z" fill="#37474f" />
+        </svg>
+      </div>
+
+      <!-- Speech Bubble -->
+      <div class="speech-bubble" style="filter: url(#handdrawn);">
+        Given that<br>
+        <span class="math">x+y = 7</span><br>
+        and <span class="math">3x+y<br>= 45,</span><br>
+        evaluate<br>
+        <span class="math">x<sup>2</sup>-<br>y<sup>2</sup>.</span>
+      </div>
+    </div>
+
+
+    <!-- ================= COLUMN 1: QUALITY FILTERING ================= -->
+    <div class="col-quality">
+      <div class="col-header">Quality Filtering</div>
+
+      <!-- Reasoning Path 1 -->
+      <div class="card-container">
+        <svg class="card-svg" viewBox="0 0 230 95" preserveAspectRatio="none">
+          <rect x="4" y="4" width="222" height="87" rx="10" fill="#ffffff" stroke="#8e70a8" stroke-width="4.5" filter="url(#handdrawn)" />
+        </svg>
+        <div class="card-content">
+          Reasoning Path 1.
+          <span>Answer: 217</span>
+        </div>
+        <!-- Check badge -->
+        <div class="badge">
+          <svg viewBox="0 0 40 40" width="100%" height="100%">
+            <circle cx="20" cy="20" r="17" fill="#00b020" stroke="#ffffff" stroke-width="2.5" />
+            <path d="M 11 20 L 17 26 L 29 14" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Reasoning Path 2 -->
+      <div class="card-container">
+        <svg class="card-svg" viewBox="0 0 230 95" preserveAspectRatio="none">
+          <rect x="4" y="4" width="222" height="87" rx="10" fill="#ffffff" stroke="#b25d5d" stroke-width="4.5" filter="url(#handdrawn)" />
+        </svg>
+        <div class="card-content">
+          Reasoning Path 2.
+          <span style="color: #d32f2f; font-weight: bold;">Answer: 312</span>
+        </div>
+        <!-- Cross badge -->
+        <div class="badge" style="right: -14px; bottom: -14px; width: 45px; height: 45px;">
+          <svg viewBox="0 0 40 40" width="100%" height="100%">
+            <line x1="12" y1="12" x2="28" y2="28" stroke="#d50000" stroke-width="6.5" stroke-linecap="round" />
+            <line x1="28" y1="12" x2="12" y2="28" stroke="#d50000" stroke-width="6.5" stroke-linecap="round" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Reasoning Path 3 -->
+      <div class="card-container">
+        <svg class="card-svg" viewBox="0 0 230 95" preserveAspectRatio="none">
+          <rect x="4" y="4" width="222" height="87" rx="10" fill="#ffffff" stroke="#5fa0cf" stroke-width="4.5" filter="url(#handdrawn)" />
+        </svg>
+        <div class="card-content">
+          Reasoning Path 3.
+          <span>Answer: 217</span>
+        </div>
+        <!-- Check badge -->
+        <div class="badge">
+          <svg viewBox="0 0 40 40" width="100%" height="100%">
+            <circle cx="20" cy="20" r="17" fill="#00b020" stroke="#ffffff" stroke-width="2.5" />
+            <path d="M 11 20 L 17 26 L 29 14" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ================= COLUMN 2: CONDITIONAL ROUTING ================= -->
+    <div class="col-routing">
+      <div class="col-header">Conditional Routing</div>
+
+      <!-- Reasoning Path Router Bar -->
+      <div class="router-bar-container">
+        <svg style="position:absolute; width:100%; height:100%;" viewBox="0 0 52 330" preserveAspectRatio="none">
+          <rect x="3" y="3" width="46" height="324" rx="8" fill="#dcd8ea" stroke="#857da4" stroke-width="3" filter="url(#handdrawn)" />
+        </svg>
+        <div class="router-text">Reasoning Path Router</div>
+      </div>
+
+      <!-- Top Route Box (Checks) -->
+      <div class="dash-box-top">
+        <div class="small-badge">
+          <svg viewBox="0 0 40 40" width="100%" height="100%">
+            <circle cx="20" cy="20" r="17" fill="#00b020" stroke="#ffffff" stroke-width="2.5" />
+            <path d="M 11 20 L 17 26 L 29 14" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="small-badge">
+          <svg viewBox="0 0 40 40" width="100%" height="100%">
+            <circle cx="20" cy="20" r="17" fill="#00b020" stroke="#ffffff" stroke-width="2.5" />
+            <path d="M 11 20 L 17 26 L 29 14" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Bottom Route Box (Cross & Check) -->
+      <div class="dash-box-bottom">
+        <div class="small-badge" style="width: 28px; height: 28px;">
+          <svg viewBox="0 0 40 40" width="100%" height="100%">
+            <line x1="8" y1="8" x2="32" y2="32" stroke="#d50000" stroke-width="7" stroke-linecap="round" />
+            <line x1="32" y1="8" x2="8" y2="32" stroke="#d50000" stroke-width="7" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="small-badge">
+          <svg viewBox="0 0 40 40" width="100%" height="100%">
+            <circle cx="20" cy="20" r="17" fill="#00b020" stroke="#ffffff" stroke-width="2.5" />
+            <path d="M 11 20 L 17 26 L 29 14" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Student Robot 1 -->
+      <div class="student-container-1">
+        <!-- Cute Robot SVG -->
+        <svg viewBox="0 0 64 64" width="55" height="55">
+          <defs>
+            <linearGradient id="bot-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#b2ebf2" />
+              <stop offset="100%" stop-color="#006064" />
+            </linearGradient>
+          </defs>
+          <!-- Antenna -->
+          <line x1="32" y1="18" x2="32" y2="8" stroke="#37474f" stroke-width="3" />
+          <circle cx="32" cy="7" r="4" fill="#ffca28" stroke="#ff8f00" stroke-width="1" />
+          <!-- Ears -->
+          <rect x="3" y="24" width="5" height="16" rx="2" fill="#d32f2f" />
+          <rect x="56" y="24" width="5" height="16" rx="2" fill="#d32f2f" />
+          <!-- Head -->
+          <rect x="8" y="15" width="48" height="36" rx="10" fill="url(#bot-grad)" stroke="#224d5a" stroke-width="2.5" />
+          <!-- Screen/Eyes area -->
+          <rect x="14" y="21" width="36" height="15" rx="4" fill="#111" />
+          <!-- Eyes -->
+          <circle cx="22" cy="28" r="3.5" fill="#00e5ff" />
+          <circle cx="42" cy="28" r="3.5" fill="#00e5ff" />
+          <!-- Nose -->
+          <polygon points="32,36 29,41 35,41" fill="#ff5252" />
+          <!-- Mouth Grid -->
+          <rect x="20" y="44" width="24" height="4" rx="1" fill="#eceff1" />
+          <line x1="26" y1="44" x2="26" y2="48" stroke="#37474f" stroke-width="1" />
+          <line x1="32" y1="44" x2="32" y2="48" stroke="#37474f" stroke-width="1" />
+          <line x1="38" y1="44" x2="38" y2="48" stroke="#37474f" stroke-width="1" />
+        </svg>
+        <div class="student-label">Student 1</div>
+      </div>
+
+      <!-- Student Robot 2 -->
+      <div class="student-container-2">
+        <!-- Reuse Cute Robot SVG -->
+        <svg viewBox="0 0 64 64" width="55" height="55">
+          <!-- Antenna -->
+          <line x1="32" y1="18" x2="32" y2="8" stroke="#37474f" stroke-width="3" />
+          <circle cx="32" cy="7" r="4" fill="#ffca28" stroke="#ff8f00" stroke-width="1" />
+          <!-- Ears -->
+          <rect x="3" y="24" width="5" height="16" rx="2" fill="#d32f2f" />
+          <rect x="56" y="24" width="5" height="16" rx="2" fill="#d32f2f" />
+          <!-- Head -->
+          <rect x="8" y="15" width="48" height="36" rx="10" fill="url(#bot-grad)" stroke="#224d5a" stroke-width="2.5" />
+          <!-- Screen/Eyes area -->
+          <rect x="14" y="21" width="36" height="15" rx="4" fill="#111" />
+          <!-- Eyes -->
+          <circle cx="22" cy="28" r="3.5" fill="#00e5ff" />
+          <circle cx="42" cy="28" r="3.5" fill="#00e5ff" />
+          <!-- Nose -->
+          <polygon points="32,36 29,41 35,41" fill="#ff5252" />
+          <!-- Mouth Grid -->
+          <rect x="20" y="44" width="24" height="4" rx="1" fill="#eceff1" />
+          <line x1="26" y1="44" x2="26" y2="48" stroke="#37474f" stroke-width="1" />
+          <line x1="32" y1="44" x2="32" y2="48" stroke="#37474f" stroke-width="1" />
+          <line x1="38" y1="44" x2="38" y2="48" stroke="#37474f" stroke-width="1" />
+        </svg>
+        <div class="student-label">Student 2</div>
+      </div>
+    </div>
+
+
+    <!-- ================= COLUMN 3: MUTUAL-STUDENT DISTILLATION ================= -->
+    <div class="col-distill">
+      <div class="col-header">Mutual-Student Distillation</div>
+
+      <!-- Weight Learner Top -->
+      <div class="weight-learner-1">
+        <svg style="position:absolute; width:100%; height:100%;" viewBox="0 0 175 52" preserveAspectRatio="none">
+          <rect x="3" y="3" width="169" height="46" rx="6" fill="#e0f2f1" stroke="#008080" stroke-width="3" filter="url(#handdrawn)" />
+        </svg>
+        <div class="learner-text">Weight Learner</div>
+      </div>
+
+      <!-- Weight Learner Bottom -->
+      <div class="weight-learner-2">
+        <svg style="position:absolute; width:100%; height:100%;" viewBox="0 0 175 52" preserveAspectRatio="none">
+          <rect x="3" y="3" width="169" height="46" rx="6" fill="#e0f2f1" stroke="#008080" stroke-width="3" filter="url(#handdrawn)" />
+        </svg>
+        <div class="learner-text">Weight Learner</div>
+      </div>
+
+      <!-- Mutual Distillation Double Headed Block Arrow -->
+      <div class="mutual-arrow-container">
+        <svg viewBox="0 0 190 80" width="100%" height="100%" filter="url(#handdrawn)">
+          <!-- Double-headed broad arrow -->
+          <path d="M 35,40 L 55,20 L 55,30 L 135,30 L 135,20 L 155,40 L 135,60 L 135,50 L 55,50 L 55,60 Z" fill="#90caf9" stroke="#1565c0" stroke-width="2.5" />
+          <!-- Labels nested inside/around the arrow -->
+          <text x="95" y="25" font-family="'Times New Roman', Times, serif" font-size="16" font-weight="bold" fill="#000" text-anchor="middle">Mutual</text>
+          <text x="95" y="66" font-family="'Times New Roman', Times, serif" font-size="16" font-weight="bold" fill="#000" text-anchor="middle">Distillation</text>
+        </svg>
+      </div>
+
+      <!-- Ensemble Robot -->
+      <div class="ensemble-container">
+        <!-- Beautiful Ensemble Robot SVG (Slightly larger / different badge accent) -->
+        <svg viewBox="0 0 64 64" width="65" height="65">
+          <!-- Antenna -->
+          <line x1="32" y1="18" x2="32" y2="8" stroke="#37474f" stroke-width="3" />
+          <circle cx="32" cy="7" r="4" fill="#ffca28" stroke="#ff8f00" stroke-width="1" />
+          <!-- Ears -->
+          <rect x="3" y="24" width="5" height="16" rx="2" fill="#d32f2f" />
+          <rect x="56" y="24" width="5" height="16" rx="2" fill="#d32f2f" />
+          <!-- Head -->
+          <rect x="8" y="15" width="48" height="36" rx="10" fill="url(#bot-grad)" stroke="#224d5a" stroke-width="2.5" />
+          <!-- Screen/Eyes area -->
+          <rect x="14" y="21" width="36" height="15" rx="4" fill="#111" />
+          <!-- Eyes -->
+          <circle cx="22" cy="28" r="3.5" fill="#00e5ff" />
+          <circle cx="42" cy="28" r="3.5" fill="#00e5ff" />
+          <!-- Nose -->
+          <polygon points="32,36 29,41 35,41" fill="#ff5252" />
+          <!-- Mouth Grid -->
+          <rect x="20" y="44" width="24" height="4" rx="1" fill="#eceff1" />
+          <line x1="26" y1="44" x2="26" y2="48" stroke="#37474f" stroke-width="1" />
+          <line x1="32" y1="44" x2="32" y2="48" stroke="#37474f" stroke-width="1" />
+          <line x1="38" y1="44" x2="38" y2="48" stroke="#37474f" stroke-width="1" />
+        </svg>
+        <div class="student-label" style="font-size: 19px;">Ensemble</div>
+      </div>
+    </div>
+
+
+    <!-- ================= ABSOLUTE CONNECTING ARROWS ================= -->
+    <svg class="overlay-svg">
+      <!-- 1. Quality Filtering -> Router (Top check path) -->
+      <path d="M 362 110 L 415 110" stroke="#000000" stroke-width="3" fill="none" marker-end="url(#arrow-black)" />
+      
+      <!-- 2. Quality Filtering -> Router (Bottom check path) -->
+      <path d="M 362 335 L 415 335" stroke="#000000" stroke-width="3" fill="none" marker-end="url(#arrow-black)" />
+
+      <!-- 3. Red-Brown Arrow from Top Dash Box down/right to Student 1 -->
+      <path d="M 545 130 L 610 130 Q 625 130 625 155" stroke="#a24432" stroke-width="3" fill="none" marker-end="url(#arrow-brown)" />
+
+      <!-- 4. Red-Brown Arrow from Bottom Dash Box up/right to Student 2 -->
+      <path d="M 545 355 L 610 355 Q 625 355 625 330" stroke="#a24432" stroke-width="3" fill="none" marker-end="url(#arrow-brown)" />
+
+      <!-- 5. Black Path from Conditional Routing upper route to Weight Learner 1 -->
+      <path d="M 545 92 L 710 92" stroke="#000000" stroke-width="3" fill="none" marker-end="url(#arrow-black)" />
+
+      <!-- 6. Black Path from Student 1 back up and right into Weight Learner 1 -->
+      <path d="M 640 175 L 655 175 L 655 145 L 708 145" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow-black)" />
+
+      <!-- 7. Black Path from Weight Learner 1 Output down to Ensemble Robot -->
+      <path d="M 885 92 L 920 92 L 920 155" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow-black)" />
+
+      <!-- 8. Black Path from Student 2 back down and right into Weight Learner 2 -->
+      <path d="M 640 310 L 655 310 L 655 342 L 708 342" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow-black)" />
+
+      <!-- 9. Black Path from Weight Learner 2 Output up to Ensemble Robot -->
+      <path d="M 885 345 L 920 345 L 920 235" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow-black)" />
+    </svg>
+
+  </div>
+
+</body>
+</html>

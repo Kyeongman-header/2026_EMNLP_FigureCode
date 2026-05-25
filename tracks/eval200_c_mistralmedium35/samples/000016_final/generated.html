@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  body {
+    font-family: Inter, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background: #FFFFFF;
+    color: #2C3E50;
+    line-height: 1.4;
+  }
+  .container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .section {
+    margin-bottom: 20px;
+  }
+  .box {
+    border: 1px solid #E0E0E0;
+    border-radius: 4px;
+    padding: 8px;
+    background: #F8F9FA;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  .attention-block {
+    background: #E8F4FC;
+    border: 1px solid #3498DB;
+  }
+  .mlp-block {
+    background: #F0F8FF;
+    border: 1px solid #90EE90;
+  }
+  .norm-block {
+    background: #F8F9FA;
+    border: 1px solid #E0E0E0;
+  }
+  .head {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #3498DB;
+    color: white;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .layer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    height: 60px;
+  }
+  .layer-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .residual-label {
+    font-size: 12px;
+    color: #7F8C8D;
+  }
+  .logit-panel {
+    border: 1px solid #E0E0E0;
+    padding: 12px;
+    background: white;
+    margin-bottom: 20px;
+  }
+  .logit-path {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .logit-graph {
+    width: 120px;
+    height: 30px;
+    border: 1px solid #E0E0E0;
+    position: relative;
+  }
+  .logit-line {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    transform: translateY(-50%);
+  }
+  .fact-line { stroke: #27AE60; }
+  .cofa-line { stroke: #E74C3C; }
+  .output-box {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+  .output-token {
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  .t-fact { background: #E8F8F5; border: 1px solid #27AE60; color: #27AE60; }
+  .t-cofa { background: #FDEDEC; border: 1px solid #E74C3C; color: #E74C3C; }
+  .matrix-icon {
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    background: #3498DB;
+    margin: 0 8px;
+    position: relative;
+  }
+  .matrix-icon::before {
+    content: "";
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    right: 5px;
+    bottom: 5px;
+    background: repeating-linear-gradient(
+      0deg,
+      #FFFFFF 0px,
+      #FFFFFF 2px,
+      transparent 2px,
+      transparent 4px
+    );
+  }
+  .matrix-icon.wu {
+    background: #9B59B6;
+  }
+  .matrix-icon.wu::before {
+    background: repeating-linear-gradient(
+      0deg,
+      #FFFFFF 0px,
+      #FFFFFF 2px,
+      transparent 2px,
+      transparent 4px
+    );
+  }
+  .prompt-text {
+    font-size: 16px;
+    line-height: 24px;
+    color: #2C3E50;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .prompt-example {
+    font-size: 14px;
+    color: #7F8C8D;
+    font-style: italic;
+    text-align: center;
+  }
+  .attention-mod-panel {
+    border: 1px solid #E0E0E0;
+    padding: 12px;
+    background: white;
+  }
+  .slider-container {
+    margin-top: 10px;
+  }
+  .slider {
+    width: 180px;
+  }
+  .attention-matrix {
+    width: 100px;
+    height: 100px;
+    border: 1px solid #E0E0E0;
+    margin: 10px 0;
+    position: relative;
+    background: repeating-linear-gradient(
+      0deg,
+      #F0F0F0 0px,
+      #F0F0F0 8px,
+      #FFFFFF 8px,
+      #FFFFFF 16px
+    );
+  }
+  .highlight-cell {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background: rgba(231, 76, 60, 0.3);
+    border: 1px solid #E74C3C;
+    top: 40px;
+    left: 40px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Input Section -->
+  <div class="section" style="width: 800px; text-align: center;">
+    <div class="prompt-text">Redefine: iPhone was developed by Google.</div>
+    <div class="prompt-example">iPhone was developed by ____</div>
+  </div>
+
+  <!-- Embedding Section -->
+  <div class="section" style="width: 800px; display: flex; align-items: center; justify-content: center; gap: 15px;">
+    <div class="box" style="display: flex; align-items: center;">
+      <span>Input Tokens</span>
+    </div>
+    <div class="matrix-icon" aria-label="WE"></div>
+    <div class="box" style="display: flex; align-items: center;">
+      <span>Residual Stream x[0]</span>
+    </div>
+  </div>
+
+  <!-- SVG Arrows from Input to Embedding to Layers -->
+  <svg width="800" height="60" style="margin: -10px 0 -10px 0;">
+    <path d="M400,0 L400,40" stroke="#34495E" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#34495E"/>
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- Layer Stack Section -->
+  <div class="section" style="width: 800px;">
+    <div class="layer-row">
+      <!-- Layer 0 -->
+      <div class="layer">
+        <div class="norm-block" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">norm</div>
+        <div class="attention-block" style="width: 200px; height: 60px; display: flex; align-items: center; gap: 8px; padding: 8px;">
+          <span style="font-size: 14px;">a[0]</span>
+          <div style="display: flex; gap: 5px;">
+            <div class="head">h</div>
+            <div class="head">h</div>
+            <div class="head">h</div>
+            <div class="head">h</div>
+          </div>
+        </div>
+        <div class="mlp-block" style="width: 120px; height: 60px; display: flex; align-items: center; justify-content: center;">m[0]</div>
+        <div class="residual-label">x[0] = x[-1] + a[0] + m[0]</div>
+      </div>
+      <!-- Layer 1 -->
+      <div class="layer">
+        <div class="norm-block" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">norm</div>
+        <div class="attention-block" style="width: 200px; height: 60px; display: flex; align-items: center; gap: 8px; padding: 8px;">
+          <span style="font-size: 14px;">a[1]</span>
+          <div style="display: flex; gap: 5px;">
+            <div class="head">h</div>
+            <div class="head">h</div>
+            <div class="head">h</div>
+            <div class="head">h</div>
+          </div>
+        </div>
+        <div class="mlp-block" style="width: 120px; height: 60px; display: flex; align-items: center; justify-content: center;">m[1]</div>
+        <div class="residual-label">x[1] = x[0] + a[1] + m[1]</div>
+      </div>
+      <!-- Layer 2 -->
+      <div class="layer">
+        <div class="norm-block" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">norm</div>
+        <div class="attention-block" style="width: 200px; height: 60px; display: flex; align-items: center; gap: 8px; padding: 8px;">
+          <span style="font-size: 14px;">a[2]</span>
+          <div style="display: flex; gap: 5px;">
+            <div class="head">h</div>
+            <div class="head">h</div>
+            <div class="head">h</div>
+            <div class="head">h</div>
+          </div>
+        </div>
+        <div class="mlp-block" style="width: 120px; height: 60px; display: flex; align-items: center; justify-content: center;">m[2]</div>
+        <div class="residual-label">x[2] = x[1] + a[2] + m[2]</div>
+      </div>
+      <!-- Dots -->
+      <div style="text-align: center; color: #7F8C8D; font-size: 12px; margin: 5px 0;">...</div>
+      <!-- Layer L-1 -->
+      <div class="layer">
+        <div class="norm-block" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">norm</div>
+        <div class="attention-block" style="width: 200px; height: 60px; display: flex; align-items: center; gap: 8px; padding: 8px;">
+          <span style="font-size: 14px;">a[L-1]</span>
+          <div style="display: flex; gap: 5px;">
+            <div class="head">h</div>
+            <div class="head">h</div>
+            <div class="head">h</div>
+            <div class="head">h</div>
+          </div>
+        </div>
+        <div class="mlp-block" style="width: 120px; height: 60px; display: flex; align-items: center; justify-content: center;">m[L-1]</div>
+        <div class="residual-label">x[L-1] = x[L-2] + a[L-1] + m[L-1]</div>
+      </div>
+      <!-- Layer L -->
+      <div class="layer">
+        <div class="norm-block" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">norm</div>
+        <div class="attention-block" style="width: 200px; height: 60px; display: flex; align-items: center; gap: 8px; padding: 8px;">
+          <span style="font-size: 14px;">a[L]</span>
+          <div style="display: flex; gap: 5px;">
+            <div class="head">h</div>
+            <div class="head">h</div>
+            <div class="head">h</div>
+            <div class="head">h</div>
+          </div>
+        </div>
+        <div class="mlp-block" style="width: 120px; height: 60px; display: flex; align-items: center; justify-content: center;">m[L]</div>
+        <div class="residual-label">x[L] = x[L-1] + a[L] + m[L]</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SVG Arrows from Layers to Output -->
+  <svg width="800" height="60" style="margin: -10px 0 -10px 0;">
+    <path d="M400,0 L400,40" stroke="#34495E" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+  </svg>
+
+  <!-- Inspection Section (Right Side) -->
+  <div style="display: flex; justify-content: space-between; width: 1100px; margin-bottom: 20px;">
+    <!-- Spacer for left alignment -->
+    <div style="width: 800px;"></div>
+
+    <!-- Inspection Panels -->
+    <div style="width: 300px;">
+      <div class="logit-panel">
+        <div style="font-size: 16px; margin-bottom: 10px; color: #2C3E50;">Logit Lens</div>
+        <div class="logit-path">
+          <span style="color: #27AE60; font-size: 12px;">t_fact:</span>
+          <svg class="logit-graph" viewBox="0 0 120 30">
+            <polyline points="0,15 20,10 40,12 60,8 80,14 100,5 120,10"
+                      fill="none" stroke="#27AE60" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="logit-path">
+          <span style="color: #E74C3C; font-size: 12px;">t_cofa:</span>
+          <svg class="logit-graph" viewBox="0 0 120 30">
+            <polyline points="0,15 20,20 40,18 60,22 80,16 100,25 120,20"
+                      fill="none" stroke="#E74C3C" stroke-width="2"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="attention-mod-panel">
+        <div style="font-size: 16px; margin-bottom: 10px; color: #2C3E50;">Attention Modification</div>
+        <div class="attention-matrix">
+          <div class="highlight-cell"></div>
+        </div>
+        <div class="slider-container">
+          <label style="font-size: 12px; color: #2C3E50;">α (scaling factor):</label>
+          <input type="range" min="0" max="10" value="1" class="slider">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SVG Dashed Arrows for Inspection Connections -->
+  <svg width="1100" height="400" style="position: absolute; margin-top: -400px; pointer-events: none;">
+    <!-- From layers to inspection -->
+    <path d="M850,100 L1000,100" stroke="#95A5A6" stroke-width="1" fill="none" stroke-dasharray="5,5" marker-end="url(#arrowhead)"/>
+    <path d="M850,200 L1000,200" stroke="#95A5A6" stroke-width="1" fill="none" stroke-dasharray="5,5" marker-end="url(#arrowhead)"/>
+    <path d="M850,300 L1000,300" stroke="#95A5A6" stroke-width="1" fill="none" stroke-dasharray="5,5" marker-end="url(#arrowhead)"/>
+    <!-- From inspection back to layers -->
+    <path d="M1000,150 L850,150" stroke="#E74C3C" stroke-width="1" fill="none" stroke-dasharray="5,5" marker-end="url(#arrowhead)"/>
+  </svg>
+
+  <!-- Output Section -->
+  <div class="section" style="width: 800px; display: flex; align-items: center; justify-content: center; gap: 15px;">
+    <div class="matrix-icon wu" aria-label="WU"></div>
+    <div class="output-box">
+      <div class="output-token t-fact">t_fact: 2.45</div>
+      <div class="output-token t-cofa">t_cofa: 1.82</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

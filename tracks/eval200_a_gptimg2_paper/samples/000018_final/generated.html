@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FLASHBACK: Appending-Context Retrieval-Augmented Language Modeling</title>
+  <style>
+    /* Global Styles */
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: #f5f7fa;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #1a1a1a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .canvas {
+      width: 1180px;
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      box-sizing: border-box;
+      position: relative;
+    }
+
+    /* Header Title */
+    .main-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .main-header h1 {
+      font-size: 26px;
+      font-weight: 800;
+      color: #000000;
+      margin: 0;
+      letter-spacing: -0.5px;
+    }
+
+    /* General Panel Layout */
+    .section-panel {
+      border: 2px solid #0056b3;
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      position: relative;
+      background: #ffffff;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #084080;
+      margin-top: 0;
+      margin-bottom: 15px;
+    }
+
+    /* Math Expressions Styling */
+    .math-expr {
+      font-family: "Georgia", "Times New Roman", Times, serif;
+      font-style: italic;
+      display: inline-flex;
+      align-items: center;
+      font-size: 15px;
+    }
+    .math-expr sub {
+      font-size: 10px;
+      vertical-align: sub;
+      line-height: 0;
+    }
+    .math-expr sup {
+      font-size: 10px;
+      vertical-align: super;
+      line-height: 0;
+    }
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      padding: 0 4px;
+    }
+    .math-frac .num {
+      border-bottom: 1px solid #000;
+      padding-bottom: 1px;
+      text-align: center;
+      width: 100%;
+      font-size: 14px;
+    }
+    .math-frac .den {
+      padding-top: 1px;
+      text-align: center;
+      width: 100%;
+      font-size: 14px;
+    }
+
+    /* Panel A Specific Styles */
+    .panel-a-content {
+      display: grid;
+      grid-template-columns: 1.1fr 0.7fr 0.4fr 1.1fr;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .trigger-box {
+      border: 1.5px solid #7d8d9d;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #ffffff;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      margin-bottom: 25px;
+    }
+
+    .token-stream-container {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      position: relative;
+    }
+
+    .tokens-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .token-box {
+      border: 1.5px solid #2d3748;
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #fdfdfd;
+      text-align: center;
+      min-width: 24px;
+    }
+    .token-box.blue-highlight {
+      border-color: #0056b3;
+      background: #ebf4ff;
+    }
+
+    .token-dots {
+      font-size: 16px;
+      font-weight: bold;
+      color: #4a5568;
+      padding: 0 4px;
+    }
+
+    .stream-label {
+      font-size: 11px;
+      color: #4a5568;
+      text-align: center;
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    .query-block {
+      border: 1.5px solid #4a5568;
+      border-radius: 6px;
+      padding: 6px 12px;
+      background: #ffffff;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .retriever-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .corpus-db {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 11px;
+    }
+
+    .retriever-node {
+      border: 1.5px solid #0056b3;
+      border-radius: 8px;
+      background: #f0f7ff;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #004085;
+      font-weight: bold;
+    }
+
+    .retrieved-label {
+      font-size: 11px;
+      text-align: center;
+      color: #2d3748;
+    }
+
+    .transition-arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #0a5c36;
+      font-weight: bold;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .patterns-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pattern-card {
+      border: 1.5px solid #e05a2b;
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+    }
+    .pattern-card.appending {
+      border-color: #1a7a49;
+    }
+
+    .pattern-card h4 {
+      margin: 0 0 6px 0;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .pattern-card.prepending h4 { color: #d33c09; }
+    .pattern-card.appending h4 { color: #0f6136; }
+
+    .formula-row {
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .highlight-box {
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 11px;
+    }
+    .highlight-box.orange {
+      border: 1px solid #e05a2b;
+      background: #fdf2e9;
+      color: #d33c09;
+    }
+    .highlight-box.gray {
+      border: 1px solid #718096;
+      background: #edf2f7;
+      color: #4a5568;
+    }
+    .highlight-box.green {
+      border: 1px solid #1a7a49;
+      background: #e6f4ea;
+      color: #0f6136;
+    }
+
+    .pattern-footer {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: bold;
+    }
+    .pattern-card.prepending .pattern-footer { color: #c53030; }
+    .pattern-card.appending .pattern-footer { color: #1c7430; }
+
+    /* Panel B Specific Styles */
+    .panel-b-content {
+      display: grid;
+      grid-template-columns: 1.1fr 1.1fr 1.6fr 0.8fr;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .info-callout {
+      border: 1.5px dashed #0056b3;
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: #f4f8ff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: #084080;
+      font-weight: 600;
+      margin-top: 15px;
+    }
+
+    .document-passages {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .reader-box {
+      border: 2px solid #0056b3;
+      border-radius: 12px;
+      padding: 12px;
+      background: #ffffff;
+      position: relative;
+    }
+
+    .reader-title {
+      text-align: center;
+      font-size: 13px;
+      font-weight: bold;
+      color: #084080;
+      margin-bottom: 12px;
+    }
+    .reader-title span {
+      display: block;
+      font-size: 11px;
+      color: #4a5568;
+      font-weight: normal;
+    }
+
+    .slots-grid {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .slots-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .slot-label {
+      font-size: 10px;
+      color: #4a5568;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+
+    .slots-row {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .slot-cell {
+      border: 1px solid #4a5568;
+      background: #f8fafc;
+      padding: 4px 6px;
+      font-size: 11px;
+      font-weight: bold;
+      min-width: 18px;
+      text-align: center;
+    }
+    .slot-cell.green-border {
+      border-color: #1a7a49;
+      color: #0f6136;
+    }
+    .slot-cell.green-filled {
+      border-color: #1a7a49;
+      background: #e6f4ea;
+      color: #0f6136;
+    }
+
+    .kv-cache-note {
+      font-size: 9px;
+      color: #0056b3;
+      text-align: center;
+      margin-top: 6px;
+      font-weight: bold;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .lora-box {
+      border: 2.5px solid #805ad5;
+      border-radius: 8px;
+      background: #faf5ff;
+      padding: 8px 10px;
+      text-align: center;
+      font-size: 11px;
+      color: #44337a;
+      margin: 15px auto 0 auto;
+      width: 75%;
+      font-weight: bold;
+    }
+    .lora-box small {
+      display: block;
+      color: #6b46c1;
+      font-size: 9px;
+      margin-top: 2px;
+    }
+
+    .inference-card {
+      border: 1.5px solid #0056b3;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      background: #ffffff;
+      height: 100%;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .inference-title {
+      font-size: 11px;
+      font-weight: bold;
+      color: #084080;
+    }
+    .inference-speed {
+      border-top: 1.5px dashed #93c5fd;
+      padding-top: 8px;
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: bold;
+      color: #084080;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Panel C Specific Styles */
+    .panel-c-content {
+      display: grid;
+      grid-template-columns: 1.2fr 1.3fr 0.9fr;
+      gap: 15px;
+    }
+
+    .c-column-card {
+      border: 1.5px solid #e05a2b;
+      border-radius: 10px;
+      padding: 12px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .c-column-card.green-border {
+      border-color: #1a7a49;
+    }
+    .c-column-card.blue-border {
+      border-color: #0056b3;
+    }
+
+    .c-card-title {
+      font-size: 14px;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .c-card-title.red-text { color: #c53030; }
+    .c-card-title.green-text { color: #1c7430; }
+    .c-card-title.blue-text { color: #084080; text-align: left;}
+
+    .formula-display {
+      text-align: center;
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+
+    .graph-and-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .graph-annotation {
+      font-size: 10px;
+      font-style: italic;
+      width: 45%;
+      font-weight: bold;
+    }
+    .graph-annotation.red-text { color: #c53030; }
+    .graph-annotation.green-text { color: #1c7430; }
+
+    .choices-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .choice-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: bold;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #cbd5e0;
+    }
+    .choice-item:last-child {
+      border-bottom: none;
+    }
+
+    /* Legend Footer Styles */
+    .legend-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-top: 15px;
+      padding-top: 15px;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    .legend-pill {
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 10px;
+    }
+    .legend-pill.orange {
+      border: 1px solid #e05a2b;
+      background: #fdf2e9;
+      color: #d33c09;
+    }
+    .legend-pill.green {
+      border: 1px solid #1a7a49;
+      background: #e6f4ea;
+      color: #0f6136;
+    }
+    .legend-pill.purple {
+      border: 1.5px solid #805ad5;
+      background: #faf5ff;
+      color: #553c9a;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="canvas">
+
+    <!-- Header -->
+    <header class="main-header">
+      <h1>FLASHBACK: Appending-Context Retrieval-Augmented Language Modeling</h1>
+    </header>
+
+    <!-- Section A -->
+    <section class="section-panel">
+      <div class="section-title">A. In-Context RALM Retrieval Mechanism</div>
+      <div class="panel-a-content">
+        
+        <!-- Token Stream Left -->
+        <div class="token-stream-container">
+          <div class="trigger-box">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Retrieve every <i>s</i> tokens<br><small>(stride <i>s</i>)</small></span>
+          </div>
+
+          <!-- Absolute placement dashed paths using custom SVGs -->
+          <div style="position: absolute; top: 38px; left: 24px; z-index: 1;">
+            <svg width="220" height="40">
+              <path d="M 0 0 L 0 15 L 20 15 L 20 30" fill="none" stroke="#2d3748" stroke-width="1.2" stroke-dasharray="3,3" />
+              <path d="M 0 0 L 0 15 L 60 15 L 60 30" fill="none" stroke="#2d3748" stroke-width="1.2" stroke-dasharray="3,3" />
+              <path d="M 0 0 L 0 15 L 100 15 L 100 30" fill="none" stroke="#2d3748" stroke-width="1.2" stroke-dasharray="3,3" />
+              <path d="M 0 0 L 0 15 L 160 15 L 160 30" fill="none" stroke="#2d3748" stroke-width="1.2" stroke-dasharray="3,3" />
+              <!-- Arrow head at the end -->
+              <path d="M 160 25 L 160 30" fill="none" stroke="#2d3748" stroke-width="1.2" />
+              <path d="M 157 25 L 160 30 L 163 25" fill="none" stroke="#2d3748" stroke-width="1.2" />
+            </svg>
+          </div>
+          
+          <div class="tokens-row" style="margin-top: 25px;">
+            <div class="token-box">x<sub>1</sub></div>
+            <div class="token-dots">...</div>
+            <div class="token-box blue-highlight">x<sub>n-l+1</sub></div>
+            <div class="token-dots">...</div>
+            <div class="token-box blue-highlight">x<sub>n-1</sub></div>
+            <div class="token-box blue-highlight">x<sub>n</sub></div>
+          </div>
+          <div class="stream-label">Input token stream (decoder-only LLM)</div>
+
+          <!-- Horizontal curly brace custom SVG -->
+          <div style="width: 140px; margin-left: 65px; margin-top: -5px;">
+            <svg width="100%" height="20" viewBox="0 0 140 20">
+              <path d="M 0 10 Q 5 10 5 5 L 5 2 Q 5 0 10 0 L 60 0 Q 65 0 65 -5 L 65 -5 Q 65 0 70 0 L 130 0 Q 135 0 135 2 L 135 5 Q 135 10 140 10" fill="none" stroke="#0056b3" stroke-width="1.5" transform="scale(1, -1) translate(0, -10)"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Query & Retriever -->
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div class="query-block">
+            Query<br>
+            <span class="math-expr">q<sub>j</sub><sup>[s,l]</sup></span>
+          </div>
+          <svg width="18" height="12" viewBox="0 0 24 24" fill="none" stroke="#2d3748" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </div>
+
+        <!-- Retriever Node with vertical Corpus -->
+        <div class="retriever-block">
+          <div class="corpus-db">
+            <svg width="24" height="20" viewBox="0 0 24 24" fill="none" stroke="#2d3748" stroke-width="1.5">
+              <ellipse cx="12" cy="5" rx="6" ry="3" fill="#ffffff"/>
+              <path d="M6 5v6c0 1.66 2.7 3 6 3s6-1.34 6-3V5"/>
+              <path d="M6 11v6c0 1.66 2.7 3 6 3s6-1.34 6-3v-6"/>
+            </svg>
+            <span>C <small>(external corpus)</small></span>
+            <svg width="8" height="15" viewBox="0 0 10 20"><path d="M 5 0 L 5 20 M 2 5 L 5 0 L 8 5 M 2 15 L 5 20 L 8 15" fill="none" stroke="black" stroke-width="1.2"/></svg>
+          </div>
+          <div class="retriever-node">
+            Retriever<br>
+            <span style="font-size:9px; font-weight:normal; display:block; margin-top:2px; color:#4a5568;">(BM25 or DPR, plug-and-play)</span>
+          </div>
+          <div style="margin-top: 4px; display: flex; align-items: center; flex-direction: column;">
+            <svg width="15" height="10" viewBox="0 0 20 10"><path d="M 0 5 L 20 5 M 15 2 L 20 5 L 15 8" fill="none" stroke="black" stroke-width="1.5"/></svg>
+            <span class="retrieved-label">Retrieved content<br><span class="math-expr">RC(q<sub>j</sub>)</span></span>
+          </div>
+        </div>
+
+        <!-- Transition Choice -->
+        <div class="transition-arrow">
+          <svg width="32" height="24" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3">
+            <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span style="color: #1a7a49; font-weight: 800; font-style: italic; margin-top: 4px;">FLASHBACK<br>chooses</span>
+        </div>
+
+        <!-- Right Side: Patterns stacked -->
+        <div class="patterns-container">
+          <!-- 1) Prepending Card -->
+          <div class="pattern-card prepending">
+            <h4>1) Prepending pattern (previous work)</h4>
+            <div class="formula-row">
+              Context = [ <span class="highlight-box orange">RC(q<sub>j</sub>)</span> ; <span class="highlight-box gray">prefix x<sub>&lt;t</sub></span> ]
+            </div>
+            <div class="pattern-footer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" fill="#fdf2e9"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>changes RC each retrieval &rarr; recompute prior KV cache</span>
+            </div>
+          </div>
+
+          <!-- 2) Appending Card -->
+          <div class="pattern-card appending">
+            <h4>2) Appending pattern (FLASHBACK)</h4>
+            <div class="formula-row">
+              Context = [ <span class="highlight-box gray">prefix x<sub>&lt;t</sub></span> ; <span class="highlight-box green">&lt;MARK_L&gt;</span> <span class="highlight-box green" style="background:#1a7a49; color:#fff;">RC(q<sub>j</sub>)</span> <span class="highlight-box green">&lt;MARK_R&gt;</span> ]
+            </div>
+            <div class="pattern-footer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>preserve KV cache for previous tokens</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Section B -->
+    <section class="section-panel">
+      <div class="section-title">B. FLASHBACK Training and Inference</div>
+      <div class="panel-b-content">
+        
+        <!-- Column 1: Input Prefix -->
+        <div>
+          <div class="trigger-box" style="margin-bottom: 20px;">
+            <span>Retrieve every <i>s</i> tokens<br><small>(stride <i>s</i>)</small></span>
+            <div style="position: absolute; top: 34px; left: 80px;">
+              <svg width="60" height="40">
+                <path d="M 0 0 L 0 20 L -30 20" fill="none" stroke="black" stroke-width="1.2" stroke-dasharray="3,3" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="query-block" style="width: fit-content; margin-bottom: 15px; margin-left: 30px;">
+            Query <span class="math-expr">q<sub>j</sub><sup>[s,l]</sup></span>
+          </div>
+
+          <div class="prefix-tokens-label" style="font-size:11px; font-weight:bold; margin-bottom:4px;">Input prefix tokens</div>
+          <div class="tokens-row">
+            <div class="token-box">x<sub>1</sub></div>
+            <div class="token-box">x<sub>2</sub></div>
+            <div class="token-dots">...</div>
+            <div class="token-box">x<sub>t-1</sub></div>
+            <div class="token-box">x<sub>t</sub></div>
+          </div>
+
+          <div class="info-callout">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>Separate retriever and reader;<br>optimized independently.</span>
+          </div>
+        </div>
+
+        <!-- Column 2: Retriever & Passages -->
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
+          <div class="corpus-db">
+            <svg width="24" height="20" viewBox="0 0 24 24" fill="none" stroke="#2d3748" stroke-width="1.5">
+              <ellipse cx="12" cy="5" rx="6" ry="3" fill="#ffffff"/>
+              <path d="M6 5v6c0 1.66 2.7 3 6 3s6-1.34 6-3V5"/>
+              <path d="M6 11v6c0 1.66 2.7 3 6 3s6-1.34 6-3v-6"/>
+            </svg>
+            <span>C <small>(external corpus)</small></span>
+            <svg width="8" height="15" viewBox="0 0 10 20"><path d="M 5 0 L 5 20 M 2 5 L 5 0 L 8 5 M 2 15 L 5 20 L 8 15" fill="none" stroke="black" stroke-width="1.2"/></svg>
+          </div>
+          <div class="retriever-node">
+            Retriever<br>
+            <span style="font-size:8px; font-weight:normal; display:block; color:#4a5568;">(BM25 or DPR, plug-and-play)</span>
+          </div>
+          
+          <div style="display: flex; align-items: center; gap: 4px; margin-top: 10px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            <div style="font-size:10px; font-weight:bold; text-align:center;">Retrieved passages <span class="math-expr">RC(q<sub>j</sub>)</span></div>
+          </div>
+
+          <!-- Mini Document graphics -->
+          <div class="document-passages">
+            <svg width="20" height="24" viewBox="0 0 24 30" fill="none" stroke="#4a5568" stroke-width="1.5" style="box-shadow: 1px 1px 3px rgba(0,0,0,0.15);">
+              <rect x="2" y="2" width="20" height="26" rx="2" fill="#fff"/>
+              <line x1="6" y1="8" x2="18" y2="8" />
+              <line x1="6" y1="13" x2="18" y2="13" />
+              <line x1="6" y1="18" x2="14" y2="18" />
+            </svg>
+            <svg width="20" height="24" viewBox="0 0 24 30" fill="none" stroke="#4a5568" stroke-width="1.5" style="box-shadow: 1px 1px 3px rgba(0,0,0,0.15);">
+              <rect x="2" y="2" width="20" height="26" rx="2" fill="#fff"/>
+              <line x1="6" y1="8" x2="18" y2="8" />
+              <line x1="6" y1="13" x2="18" y2="13" />
+              <line x1="6" y1="18" x2="14" y2="18" />
+            </svg>
+            <span>...</span>
+          </div>
+        </div>
+
+        <!-- Column 3: Decoder-only LLM Reader -->
+        <div>
+          <div class="reader-box">
+            <!-- Arrow coming in from retriever to Reader -->
+            <div style="position: absolute; left: -25px; top: 40px;">
+              <svg width="25" height="15"><path d="M 0 7 L 20 7 M 15 3 L 20 7 L 15 11" fill="none" stroke="black" stroke-width="1.5"/></svg>
+            </div>
+
+            <div class="reader-title">
+              Decoder-only LLM Reader
+              <span>(frozen pretrained weights)</span>
+            </div>
+
+            <div class="slots-grid">
+              <!-- Prefix tokens -->
+              <div class="slots-column">
+                <div class="slot-label">prefix tokens</div>
+                <div class="slots-row">
+                  <div class="slot-cell">x<sub>1</sub></div>
+                  <div class="slot-cell">x<sub>2</sub></div>
+                  <div class="slot-dots">...</div>
+                  <div class="slot-cell">x<sub>t-1</sub></div>
+                  <div class="slot-cell">x<sub>t</sub></div>
+                </div>
+                <div class="kv-cache-note">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0056b3" stroke-width="1.5">
+                    <ellipse cx="12" cy="6" rx="5" ry="2.5" fill="#90cdf4"/>
+                    <path d="M7 6v4c0 1.38 2.24 2.5 5 2.5s5-1.12 5-2.5V6"/>
+                    <path d="M7 10v4c0 1.38 2.24 2.5 5 2.5s5-1.12 5-2.5v-4"/>
+                  </svg>
+                  <span>KV cache<br>(reused / no recomputation)</span>
+                </div>
+              </div>
+
+              <!-- Retrieved content -->
+              <div class="slots-column">
+                <div class="slot-label" style="color: #0f6136;">retrieved content RC(q<sub>j</sub>)</div>
+                <div class="slots-row">
+                  <div class="slot-cell green-border" id="mark-l">&lt;MARK_L&gt;</div>
+                  <div class="slot-cell green-filled">d<sub>1</sub></div>
+                  <div class="slot-cell green-filled">d<sub>2</sub></div>
+                  <div class="slot-dots">...</div>
+                  <div class="slot-cell green-filled">d<sub>m</sub></div>
+                  <div class="slot-cell green-border" id="mark-r">&lt;MARK_R&gt;</div>
+                </div>
+                
+                <!-- Crossed out recompute path representation inside SVG -->
+                <div style="margin-top: 10px; position: relative;">
+                  <svg width="120" height="30" style="overflow: visible;">
+                    <path d="M 10 0 C 10 25, -90 25, -90 0" fill="none" stroke="#e05a2b" stroke-width="1.5" stroke-dasharray="3,3"/>
+                    <circle cx="-40" cy="18" r="8" fill="#ffffff" stroke="#e05a2b" stroke-width="2"/>
+                    <line x1="-45" y1="13" x2="-35" y2="23" stroke="#e05a2b" stroke-width="2"/>
+                    <text x="-30" y="29" font-size="7" fill="#e05a2b" font-weight="bold">Recompute path</text>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Absolute SVG for LoRA embeddings connection -->
+            <div style="position: absolute; bottom: -45px; left: 0; width: 100%; height: 50px; pointer-events: none; z-index: 1;">
+              <svg width="100%" height="100%">
+                <!-- Line from LoRA box to <MARK_L> and <MARK_R> -->
+                <path d="M 175 40 L 175 10" fill="none" stroke="#805ad5" stroke-width="1.5" />
+                <path d="M 172 15 L 175 10 L 178 15" fill="none" stroke="#805ad5" stroke-width="1.5" />
+                <path d="M 230 40 L 230 10" fill="none" stroke="#805ad5" stroke-width="1.5" />
+                <path d="M 227 15 L 230 10 L 233 15" fill="none" stroke="#805ad5" stroke-width="1.5" />
+              </svg>
+            </div>
+
+          </div>
+
+          <!-- Purple Trainable Box -->
+          <div class="lora-box">
+            LoRA on attention K, V
+            <span>+ learned embeddings for &lt;MARK_L&gt;, &lt;MARK_R&gt;</span>
+            <small>(all other parameters frozen)</small>
+          </div>
+        </div>
+
+        <!-- Column 4: Prediction & Perplexity -->
+        <div style="height: 100%;">
+          <div class="inference-card">
+            <div class="inference-title">
+              Next-token prediction / Perplexity (comparable)
+            </div>
+            <div class="inference-speed">
+              <span>Faster inference</span>
+              <!-- Speedometer SVG -->
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0056b3" stroke-width="2">
+                <path d="M20.24 12.24a10 10 0 0 0-16.48-.08"/>
+                <line x1="12" y1="18" x2="12" y2="13"/>
+                <circle cx="12" cy="12" r="1" fill="#0056b3"/>
+                <path d="M16 8l-4 4"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Section C -->
+    <section class="section-panel" style="border-color: #0056b3;">
+      <div class="section-title">C. Computational Effect</div>
+      <div class="panel-c-content">
+        
+        <!-- Graph Column 1: Prepending (Orange) -->
+        <div class="c-column-card">
+          <div class="c-card-title red-text">Recomputation cost with prepending</div>
+          <div class="formula-display">
+            <span class="math-expr" style="font-size: 16px;">
+              C<sub>0</sub> &prop; 
+              <span class="math-frac">
+                <span class="num">2 l T b h</span>
+                <span class="den">s</span>
+              </span>
+              &middot; (T + s) h
+            </span>
+          </div>
+          
+          <div class="graph-and-label">
+            <!-- SVG Graph Quadratic -->
+            <svg width="150" height="90" style="overflow: visible;">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#000" />
+                </marker>
+                <marker id="arrow-red" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#c53030" />
+                </marker>
+              </defs>
+              <!-- Axes -->
+              <line x1="20" y1="80" x2="140" y2="80" stroke="#000" stroke-width="1.2" marker-end="url(#arrow)" />
+              <line x1="20" y1="80" x2="20" y2="10" stroke="#000" stroke-width="1.2" marker-end="url(#arrow)" />
+              <text x="135" y="90" font-size="8" text-anchor="end">Sequence len:hth T</text>
+              <text x="18" y="8" font-size="8">Cost (FLOPs)</text>
+              <text x="16" y="90" font-size="8">0</text>
+              <!-- Quadratic Curve -->
+              <path d="M 20 80 Q 80 75 125 15" fill="none" stroke="#c53030" stroke-width="2.5" marker-end="url(#arrow-red)" />
+            </svg>
+
+            <div class="graph-annotation red-text">
+              quadratic growth due to KV recomputation
+            </div>
+          </div>
+        </div>
+
+        <!-- Graph Column 2: Appending (Green) -->
+        <div class="c-column-card green-border">
+          <div class="c-card-title green-text">Appending + Marking Tokens + LoRA</div>
+          <div class="formula-display" style="margin-bottom: 5px;">
+            <span class="math-expr" style="font-size: 15px;">
+              C<sub>1</sub> &prop; 
+              <span class="math-frac">
+                <span class="num">2 l (4r + 1) b h T (d + 2s)</span>
+                <span class="den">s</span>
+              </span>
+            </span>
+          </div>
+          <div style="font-size: 13px; font-weight: bold; text-align: center; margin-bottom: 8px;">
+            FLOPs reduction: <span class="math-expr" style="font-size: 14px; font-weight: bold;">&Delta;C = C<sub>0</sub> &minus; C<sub>1</sub></span>
+          </div>
+          
+          <div class="graph-and-label">
+            <!-- SVG Graph Linear -->
+            <svg width="150" height="90" style="overflow: visible;">
+              <defs>
+                <marker id="arrow-green" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#1c7430" />
+                </marker>
+              </defs>
+              <!-- Axes -->
+              <line x1="20" y1="80" x2="140" y2="80" stroke="#000" stroke-width="1.2" marker-end="url(#arrow)" />
+              <line x1="20" y1="80" x2="20" y2="10" stroke="#000" stroke-width="1.2" marker-end="url(#arrow)" />
+              <text x="135" y="90" font-size="8" text-anchor="end">Sequence length T</text>
+              <text x="18" y="8" font-size="8">Cost (FLOPs)</text>
+              <text x="16" y="90" font-size="8">0</text>
+              <!-- Linear Curve -->
+              <path d="M 20 80 L 125 60" fill="none" stroke="#1c7430" stroke-width="2.5" marker-end="url(#arrow-green)" />
+            </svg>
+
+            <div class="graph-annotation green-text">
+              lower cost when T is large
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 3: Retriever Choices (Blue) -->
+        <div class="c-column-card blue-border">
+          <div class="c-card-title blue-text">Retriever choices:</div>
+          <div class="choices-list">
+            <div class="choice-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2d3748" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <span>BM25 <span style="font-weight:normal; color:#4a5568;">for runtime test</span></span>
+            </div>
+            <div class="choice-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2d3748" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>DPR <span style="font-weight:normal; color:#4a5568;">for QA</span></span>
+            </div>
+            <div class="choice-item">
+              <!-- Puzzle piece icon representation -->
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2d3748" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
+                <path d="M12 6v6l4 2"/>
+              </svg>
+              <span>Plug-and-play</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Legend Footer -->
+    <footer class="legend-row">
+      <div class="legend-item">
+        <span class="legend-pill orange">Prepending (previous work)</span>
+      </div>
+      <div class="legend-item">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c53030" stroke-width="2.5" fill="#fdf2e9"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>Recompute / higher cost</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-pill green">Appending (FLASHBACK)</span>
+      </div>
+      <div class="legend-item">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1c7430" stroke-width="3" fill="#e6f4ea"><circle cx="12" cy="12" r="10"/><polyline points="16 10 11 15 8 12"/></svg>
+        <span>Preserve KV cache / lower cost</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-pill purple">Trainable components</span>
+      </div>
+    </footer>
+
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Chain-of-Knowledge Framework</title>
+  <style>
+    :root {
+      --input-bg: #E3F2FD;
+      --process-bg: #E8F5E8;
+      --verify-bg: #FFFDE7;
+      --control-bg: #F3E5F5;
+      --output-bg: #FFF3E0;
+      --border-color: #BDBDBD;
+      --arrow-color: #424242;
+      --feedback-color: #757575;
+      --text-primary: #212121;
+      --text-secondary: #424242;
+      --shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #fff;
+      color: var(--text-primary);
+    }
+
+    .diagram-container {
+      width: 1200px;
+      height: 600px;
+      position: relative;
+      margin: 0 auto;
+    }
+
+    .component {
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 12px;
+      box-sizing: border-box;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+    }
+
+    .component-title {
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .component-content {
+      font-size: 12px;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .component-content .sub-item {
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+
+    .component-content .sub-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .icon {
+      font-size: 16px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .layer {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .horizontal-layer {
+      display: flex;
+      justify-content: space-between;
+      position: absolute;
+    }
+
+    .arrow {
+      stroke: var(--arrow-color);
+      stroke-width: 2;
+      fill: none;
+      marker-end: url(#arrowhead);
+    }
+
+    .feedback-arrow {
+      stroke: var(--feedback-color);
+      stroke-width: 2;
+      fill: none;
+      marker-end: url(#arrowhead-feedback);
+      stroke-dasharray: 5,5;
+    }
+
+    .dashed-border {
+      border: 2px dashed var(--border-color);
+    }
+
+    .group-label {
+      font-size: 11px;
+      font-style: italic;
+      color: var(--text-secondary);
+      position: absolute;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="diagram-container">
+    <!-- Definitions for arrowheads -->
+    <svg width="0" height="0" style="position: absolute;">
+      <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="var(--arrow-color)" />
+        </marker>
+        <marker id="arrowhead-feedback" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="var(--feedback-color)" />
+        </marker>
+      </defs>
+    </svg>
+
+    <!-- Input Layer -->
+    <div class="layer" style="left: 20px; top: 40px; width: 220px; height: 300px;">
+      <div class="component" style="background: var(--input-bg); width: 200px; height: 120px; margin-bottom: 20px;">
+        <div class="component-title"><span class="icon">🗄️</span> Knowledge Base (K)</div>
+        <div class="component-content">
+          <div class="sub-item">• Dictionary</div>
+          <div class="sub-item">• Commonsense</div>
+          <div class="sub-item">• Entity</div>
+          <div class="sub-item">• Event</div>
+          <div class="sub-item">• Script</div>
+          <div class="sub-item">• Causality</div>
+        </div>
+      </div>
+      
+      <div class="component" style="background: var(--input-bg); width: 200px; height: 100px; margin-bottom: 20px;">
+        <div class="component-title"><span class="icon">📄</span> Annotated Exemplars (E)</div>
+        <div class="component-content">
+          <div class="sub-item">(Qᵢ, Tᵢ, Hᵢ, Aᵢ)</div>
+        </div>
+      </div>
+      
+      <div class="component" style="background: var(--input-bg); width: 200px; height: 80px;">
+        <div class="component-title"><span class="icon">📑</span> Test Queries (Dtest)</div>
+        <div class="component-content">
+          <div class="sub-item">{Q̂ᵢ}ᵢ₌₁ᴹ</div>
+        </div>
+      </div>
+      
+      <div class="group-label" style="top: -20px; left: 0; width: 220px;">Input Layer</div>
+    </div>
+
+    <!-- Processing Layer -->
+    <div class="horizontal-layer" style="left: 260px; top: 100px; width: 600px; height: 180px;">
+      <div class="component" style="background: var(--process-bg); width: 180px; height: 100px; margin-right: 20px;">
+        <div class="component-title"><span class="icon">🔗</span> Chain-of-Knowledge Prompting</div>
+        <div class="component-content">
+          <div class="sub-item">[E; Q̂ᵢ]</div>
+        </div>
+      </div>
+      
+      <div class="component" style="background: var(--process-bg); width: 200px; height: 140px; margin-right: 20px;">
+        <div class="component-title"><span class="icon">🧠</span> Large Language Model</div>
+        <div class="component-content">
+          <div class="sub-item">T̂ᵢ⁽ⁿ⁾</div>
+          <div class="sub-item">Ĥᵢ⁽ⁿ⁾</div>
+          <div class="sub-item">Âᵢ⁽ⁿ⁾</div>
+        </div>
+      </div>
+      
+      <div class="component dashed-border" style="background: var(--verify-bg); width: 160px; height: 180px;">
+        <div class="component-title"><span class="icon">🛡️</span> F²-Verification</div>
+        <div class="component-content">
+          <div class="sub-item" style="margin-bottom: 10px;"><strong>Factuality:</strong></div>
+          <div class="sub-item">• Exact</div>
+          <div class="sub-item">• Implicit</div>
+          <div class="sub-item">TransR</div>
+          <div class="sub-item" style="margin-top: 10px; margin-bottom: 10px;"><strong>Faithfulness:</strong></div>
+          <div class="sub-item">SimCSE</div>
+        </div>
+      </div>
+      
+      <div class="group-label" style="top: -30px; left: 0; width: 600px;">Processing & Verification Layer</div>
+    </div>
+
+    <!-- Output Layer -->
+    <div class="layer" style="left: 880px; top: 130px; width: 170px; height: 100px;">
+      <div class="component" style="background: var(--output-bg); width: 150px; height: 80px;">
+        <div class="component-title"><span class="icon">✅</span> Final Answers</div>
+        <div class="component-content">
+          <div class="sub-item">{Âᵢ}ᵢ₌₁ᴹ</div>
+        </div>
+      </div>
+      
+      <div class="group-label" style="top: -20px; left: 0; width: 170px;">Output Layer</div>
+    </div>
+
+    <!-- Rethinking Process -->
+    <div class="layer" style="left: 350px; top: 350px; width: 220px; height: 140px;">
+      <div class="component" style="background: var(--control-bg); width: 200px; height: 120px;">
+        <div class="component-title"><span class="icon">🔄</span> Rethinking Process</div>
+        <div class="component-content">
+          <div class="sub-item">Reliability < θ</div>
+          <div class="sub-item">Knowledge Injection</div>
+          <div class="sub-item">Iteration Loop</div>
+        </div>
+      </div>
+      
+      <div class="group-label" style="top: -20px; left: 0; width: 220px;">Control Layer</div>
+    </div>
+
+    <!-- Arrows -->
+    <svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;">
+      <!-- Primary flow -->
+      <line class="arrow" x1="230" y1="200" x2="260" y2="150" />
+      <line class="arrow" x1="440" y1="150" x2="460" y2="150" />
+      <line class="arrow" x1="660" y1="150" x2="880" y2="150" />
+      
+      <!-- Feedback from F² to Rethinking -->
+      <line class="feedback-arrow" x1="580" y1="270" x2="450" y2="350" />
+      
+      <!-- Feedback from Rethinking to CoK -->
+      <line class="feedback-arrow" x1="350" y1="410" x2="300" y2="200" />
+    </svg>
+  </div>
+</body>
+</html>

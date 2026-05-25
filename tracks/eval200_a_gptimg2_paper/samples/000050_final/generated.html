@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CTC-S2UT Architecture Diagram</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #f1f5f9;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Outer wrapper for centering and scaling */
+    .outer-container {
+      padding: 40px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      max-width: 100%;
+    }
+
+    /* Diagram Canvas */
+    #diagram-container {
+      position: relative;
+      width: 1200px;
+      height: 850px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 10px 10px -5px rgba(0, 0, 0, 0.03);
+      overflow: hidden;
+    }
+
+    /* Title Styling */
+    .diagram-title {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 800;
+      color: #000000;
+      margin-top: 30px;
+      letter-spacing: -0.5px;
+    }
+
+    /* Typography Utilities */
+    .math {
+      font-family: "Times New Roman", Times, Georgia, serif;
+      font-style: italic;
+    }
+    .math-bold {
+      font-family: "Times New Roman", Times, Georgia, serif;
+      font-weight: bold;
+      font-style: italic;
+    }
+
+    /* Card Base Styling with Modern Hover Glows */
+    .card {
+      position: absolute;
+      background: #ffffff;
+      border-radius: 12px;
+      z-index: 2;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 12px;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Card-Specific Styling */
+    
+    /* 1. Source Speech Card */
+    .card-source {
+      left: 20px;
+      top: 135px;
+      width: 140px;
+      height: 290px;
+      border: 2px solid #64748b;
+      box-shadow: 0 4px 12px rgba(100, 116, 139, 0.05);
+    }
+    .card-source:hover {
+      box-shadow: 0 8px 20px rgba(100, 116, 139, 0.12);
+    }
+    .source-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      text-align: center;
+      margin-bottom: 2px;
+    }
+    .source-subtitle {
+      font-size: 11px;
+      color: #64748b;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .waveform-container {
+      width: 100%;
+      height: 45px;
+      margin-bottom: 12px;
+    }
+    .spectrogram-container {
+      width: 100%;
+      height: 70px;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .time-label-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #475569;
+      font-weight: 500;
+    }
+
+    /* 2. Speech Encoder Card */
+    .card-encoder {
+      left: 195px;
+      top: 110px;
+      width: 220px;
+      height: 330px;
+      border: 2px solid #2563eb;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.05);
+      padding: 14px 10px;
+    }
+    .card-encoder:hover {
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);
+    }
+    .encoder-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #1d4ed8;
+      margin-bottom: 14px;
+    }
+    .encoder-inner-layout {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      gap: 8px;
+    }
+    .encoder-left-col {
+      width: 65%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .encoder-right-col {
+      width: 35%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-size: 11px;
+      color: #1e293b;
+      line-height: 1.5;
+      padding-left: 2px;
+    }
+    .sub-block-conv {
+      border: 1.5px solid #3b82f6;
+      border-radius: 8px;
+      width: 100%;
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 11px;
+      color: #1e293b;
+      line-height: 1.3;
+      background-color: #f8fafc;
+    }
+    .conv-reduction {
+      color: #2563eb;
+      font-weight: 600;
+      margin-top: 3px;
+    }
+    .sub-block-conformer {
+      border: 1.5px solid #3b82f6;
+      border-radius: 8px;
+      width: 100%;
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 10px;
+      color: #475569;
+      line-height: 1.4;
+      background-color: #f8fafc;
+    }
+    .conformer-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 4px;
+    }
+
+    /* 3. Uniform Upsampling Card */
+    .card-upsampling {
+      left: 445px;
+      top: 110px;
+      width: 185px;
+      height: 330px;
+      border: 2px solid #0f766e;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.05);
+      padding: 14px 10px;
+      justify-content: space-between;
+    }
+    .card-upsampling:hover {
+      box-shadow: 0 8px 20px rgba(15, 118, 110, 0.12);
+    }
+    .upsampling-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f766e;
+      text-align: center;
+    }
+    .sub-block-repeat {
+      border: 1.5px solid #0d9488;
+      border-radius: 8px;
+      width: 100%;
+      padding: 10px 6px;
+      text-align: center;
+      font-size: 11px;
+      color: #1e293b;
+      line-height: 1.4;
+      background-color: #f0fdfa;
+    }
+    .upsampling-math {
+      font-size: 13px;
+      color: #1e293b;
+      text-align: left;
+      width: 100%;
+      padding-left: 10px;
+      line-height: 1.7;
+    }
+    .upsampling-footer {
+      font-size: 11px;
+      font-weight: 600;
+      color: #0f766e;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    /* 4. Non-autoregressive Unit Decoder Card */
+    .card-decoder {
+      left: 655px;
+      top: 110px;
+      width: 170px;
+      height: 330px;
+      border: 2px solid #ea580c;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.05);
+      padding: 14px 8px;
+    }
+    .card-decoder:hover {
+      box-shadow: 0 8px 20px rgba(234, 88, 12, 0.12);
+    }
+    .decoder-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #c2410c;
+      text-align: center;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+    .decoder-inner-layout {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 4px;
+    }
+    .decoder-main-block {
+      width: 76%;
+      border: 1.5px solid #f97316;
+      border-radius: 8px;
+      background-color: #fffaf8;
+      overflow: hidden;
+    }
+    .decoder-layers-title {
+      background-color: #ffedd5;
+      padding: 6px 2px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #9a3412;
+      text-align: center;
+      border-bottom: 1px solid #f97316;
+    }
+    .decoder-sub-item {
+      padding: 8px 2px;
+      font-size: 10px;
+      color: #1e293b;
+      text-align: center;
+      font-weight: 500;
+    }
+    .decoder-sub-item:not(:last-child) {
+      border-bottom: 1px dashed #ffedd5;
+    }
+    .decoder-bracket-col {
+      width: 24%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .parallel-decoding-text {
+      font-size: 10px;
+      font-weight: 700;
+      color: #ea580c;
+      text-align: center;
+      line-height: 1.2;
+      margin-top: 4px;
+    }
+
+    /* 5. Alignment A Card */
+    .card-alignment {
+      left: 850px;
+      top: 180px;
+      width: 115px;
+      height: 250px;
+      border: 2px solid #701a75;
+      box-shadow: 0 4px 12px rgba(112, 26, 117, 0.05);
+      padding: 12px 6px;
+    }
+    .card-alignment:hover {
+      box-shadow: 0 8px 20px rgba(112, 26, 117, 0.12);
+    }
+    .alignment-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #701a75;
+      text-align: center;
+      line-height: 1.3;
+      margin-bottom: 12px;
+    }
+    .alignment-visual-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+    .x-axis-label {
+      font-size: 9px;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .alignment-grid-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .y-axis-label {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 9px;
+      color: #475569;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .alignment-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 11px);
+      grid-template-rows: repeat(6, 11px);
+      gap: 1px;
+      background-color: #cbd5e1;
+      border: 1px solid #cbd5e1;
+    }
+    .alignment-grid div {
+      background-color: #ffffff;
+    }
+    .alignment-grid div.active {
+      background-color: #701a75;
+    }
+
+    /* 6. CTC Collapse Card */
+    .card-collapse {
+      left: 985px;
+      top: 200px;
+      width: 195px;
+      height: 220px;
+      border: 2px solid #701a75;
+      box-shadow: 0 4px 12px rgba(112, 26, 117, 0.05);
+      padding: 14px 8px;
+      justify-content: space-between;
+    }
+    .card-collapse:hover {
+      box-shadow: 0 8px 20px rgba(112, 26, 117, 0.12);
+    }
+    .collapse-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #701a75;
+      text-align: center;
+      line-height: 1.3;
+    }
+    .units-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      width: 100%;
+      margin: 10px 0;
+    }
+    .unit-box {
+      border: 1.5px solid #a855f7;
+      border-radius: 6px;
+      padding: 3px 6px;
+      background-color: #fdf4ff;
+      color: #701a75;
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .unit-dots {
+      color: #701a75;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .collapse-footer {
+      font-size: 11px;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    /* Training Cards (Bottom Row) */
+    .training-card {
+      position: absolute;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 16px;
+      box-sizing: border-box;
+      z-index: 2;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .training-card:hover {
+      transform: translateY(-2px);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 14px;
+      margin-right: 8px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .card-title {
+      font-weight: 800;
+      font-size: 13.5px;
+      line-height: 1.2;
+    }
+    .card-body {
+      font-size: 12px;
+      color: #1e293b;
+      line-height: 1.4;
+      font-weight: 500;
+    }
+
+    /* Card A */
+    .card-a {
+      left: 45px;
+      top: 520px;
+      width: 240px;
+      height: 165px;
+      border: 2px solid #2563eb;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.05);
+      background: linear-gradient(to bottom right, #ffffff, #f0f7ff);
+    }
+    .card-a:hover {
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.12);
+    }
+    .badge-a { background-color: #2563eb; }
+    .title-a { color: #1d4ed8; }
+
+    /* Card B */
+    .card-b {
+      left: 305px;
+      top: 520px;
+      width: 245px;
+      height: 165px;
+      border: 2px solid #86198f;
+      box-shadow: 0 4px 12px rgba(134, 25, 143, 0.05);
+      background: linear-gradient(to bottom right, #ffffff, #fdf4ff);
+    }
+    .card-b:hover {
+      box-shadow: 0 8px 24px rgba(134, 25, 143, 0.12);
+    }
+    .badge-b { background-color: #86198f; }
+    .title-b { color: #701a75; }
+
+    /* Card C */
+    .card-c {
+      left: 570px;
+      top: 520px;
+      width: 280px;
+      height: 165px;
+      border: 2px solid #0f766e;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.05);
+      background: linear-gradient(to bottom right, #ffffff, #f0fdfa);
+    }
+    .card-c:hover {
+      box-shadow: 0 8px 24px rgba(15, 118, 110, 0.12);
+    }
+    .badge-c { background-color: #0f766e; }
+    .title-c { color: #0f766e; }
+    .math-formula {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #0f172a;
+      margin: 6px 0;
+      text-align: center;
+    }
+
+    /* Card D */
+    .card-d {
+      left: 870px;
+      top: 520px;
+      width: 285px;
+      height: 165px;
+      border: 2px solid #701a75;
+      box-shadow: 0 4px 12px rgba(112, 26, 117, 0.05);
+      background: linear-gradient(to bottom right, #ffffff, #faf5ff);
+    }
+    .card-d:hover {
+      box-shadow: 0 8px 24px rgba(112, 26, 117, 0.12);
+    }
+    .badge-d { background-color: #701a75; }
+    .title-d { color: #701a75; }
+
+    /* Bottom Train Card */
+    .train-minimize-card {
+      position: absolute;
+      left: 388px;
+      top: 740px;
+      width: 424px;
+      height: 85px;
+      border: 2px solid #1e293b;
+      border-radius: 12px;
+      background-color: #ffffff;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+      transition: all 0.25s ease;
+    }
+    .train-minimize-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 20px rgba(0,0,0,0.08);
+    }
+    .train-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .train-subtitle {
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="outer-container">
+  <div id="diagram-container">
+    
+    <!-- Title -->
+    <div class="diagram-title">
+      CTC-S2UT: CTC-based Non-Autoregressive Speech-to-Unit Translation
+    </div>
+
+    <!-- SVG Connections & Draw Layer (Behind Cards) -->
+    <svg class="connections" width="1200" height="850" style="position: absolute; top: 0; left: 0; pointer-events: none; z-index: 1;">
+      <defs>
+        <!-- Standard Arrow Marker -->
+        <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1e293b"/>
+        </marker>
+        <!-- Blue Arrow Marker -->
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#2563eb"/>
+        </marker>
+        <!-- Green Arrow Marker -->
+        <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#0f766e"/>
+        </marker>
+        <!-- Orange Arrow Marker -->
+        <marker id="arrow-orange" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#ea580c"/>
+        </marker>
+        <!-- Purple Arrow Marker -->
+        <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#701a75"/>
+        </marker>
+      </defs>
+
+      <!-- Horizontal Flow Solid Arrows -->
+      <!-- Source Speech -> Speech Encoder -->
+      <path d="M 160 275 L 195 275" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)" fill="none"/>
+      
+      <!-- Speech Encoder -> Uniform Upsampling -->
+      <path d="M 415 275 L 445 275" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)" fill="none"/>
+      
+      <!-- Uniform Upsampling -> Decoder -->
+      <path d="M 630 275 L 655 275" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)" fill="none"/>
+      
+      <!-- Decoder -> Alignment -->
+      <path d="M 825 275 L 850 275" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)" fill="none"/>
+      
+      <!-- Alignment -> CTC Collapse -->
+      <path d="M 965 275 L 985 275" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)" fill="none"/>
+
+      <!-- Inside Speech Encoder: Conv Box to Conformer Box Arrow -->
+      <path d="M 270 252 L 270 305" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" fill="none"/>
+
+      <!-- Non-Autoregressive Generation Bracket above Alignment and CTC Collapse -->
+      <!-- Spans from x=850 to x=1180. Peak is at x=1015, y=95 -->
+      <path d="M 850 105 Q 850 95, 860 95 L 1005 95 Q 1015 95, 1015 85 Q 1015 95, 1025 95 L 1170 95 Q 1180 95, 1180 105" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+      <text x="1015" y="78" font-size="12" font-weight="700" fill="#1e293b" text-anchor="middle">Non-autoregressive generation</text>
+
+      <!-- Training Block Dashed Connections (Upward) -->
+      <!-- Card A to Speech Encoder -->
+      <path d="M 165 520 L 165 475 L 285 475 L 285 444" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow-blue)"/>
+
+      <!-- Card B to Uniform Upsampling -->
+      <path d="M 427.5 520 L 427.5 475 L 515 475 L 515 444" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow-green)"/>
+
+      <!-- Card C (Left Side) to Uniform Upsampling -->
+      <path d="M 610 520 L 610 444" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow-green)"/>
+
+      <!-- Card C (Right Side) to Decoder -->
+      <path d="M 745 520 L 745 444" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow-orange)"/>
+
+      <!-- Card D (Left Side) to Alignment A -->
+      <path d="M 910 520 L 910 434" stroke="#701a75" stroke-width="1.5" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow-purple)"/>
+
+      <!-- Card D (Right Side) to CTC Collapse -->
+      <path d="M 1070 520 L 1070 424" stroke="#701a75" stroke-width="1.5" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow-purple)"/>
+
+      <!-- Bottom Training Common Bus Line (Downward to Train minimize block) -->
+      <path d="M 165 685 L 165 705" stroke="#701a75" stroke-width="1.5" stroke-dasharray="4,4" fill="none"/>
+      <path d="M 427.5 685 L 427.5 705" stroke="#701a75" stroke-width="1.5" stroke-dasharray="4,4" fill="none"/>
+      <path d="M 710 685 L 710 705" stroke="#701a75" stroke-width="1.5" stroke-dasharray="4,4" fill="none"/>
+      <path d="M 1012.5 685 L 1012.5 705" stroke="#701a75" stroke-width="1.5" stroke-dasharray="4,4" fill="none"/>
+      
+      <!-- Bus Horizontal Segment -->
+      <path d="M 165 705 L 1012.5 705" stroke="#701a75" stroke-width="1.5" stroke-dasharray="4,4" fill="none"/>
+      
+      <!-- Arrow from Bus Center to Train Block -->
+      <path d="M 588.75 705 L 588.75 736" stroke="#701a75" stroke-width="1.5" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow-purple)"/>
+    </svg>
+
+    <!-- Cards Layer -->
+
+    <!-- 1. Source Speech -->
+    <div class="card card-source">
+      <div class="source-title">Source speech <span class="math">X</span></div>
+      <div class="source-subtitle"><span class="math">N</span> acoustic frames</div>
+      
+      <!-- Simulated Waveform SVG -->
+      <div class="waveform-container">
+        <svg viewBox="0 0 120 40" width="100%" height="100%">
+          <path d="M 5 20 L 5 20 M 8 13 L 8 27 M 11 8 L 11 32 M 14 3 L 14 37 M 17 6 L 17 34 M 20 10 L 20 30 M 23 14 L 23 26 M 26 17 L 26 23 M 29 20 L 29 20 M 32 15 L 32 25 M 35 11 L 35 29 M 38 6 L 38 34 M 41 2 L 41 38 M 44 7 L 44 33 M 47 10 L 47 30 M 50 14 L 50 26 M 53 17 L 53 23 M 56 20 L 56 20 M 59 13 L 59 27 M 62 8 L 62 32 M 65 5 L 65 35 M 68 7 L 68 33 M 71 11 L 71 29 M 74 14 L 74 26 M 77 16 L 77 24 M 80 19 L 80 21 M 83 12 L 83 28 M 86 7 L 86 33 M 89 4 L 89 36 M 92 6 L 92 34 M 95 10 L 95 30 M 98 13 L 98 27 M 101 15 L 101 25 M 104 17 L 104 23 M 107 20 L 107 20" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+
+      <!-- Simulated Spectrogram Grid/Image Style -->
+      <div class="spectrogram-container">
+        <svg viewBox="0 0 120 60" width="100%" height="100%">
+          <defs>
+            <linearGradient id="specGrad" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="#000022" />
+              <stop offset="25%" stop-color="#0000b2" />
+              <stop offset="55%" stop-color="#cc00cc" />
+              <stop offset="85%" stop-color="#ffcc00" />
+              <stop offset="100%" stop-color="#ffffff" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="120" height="60" fill="#000022" />
+          <path d="M 5,60 Q 15,8 25,60 Q 35,3 45,60 Q 55,18 65,60 Q 75,12 85,60 Q 95,4 105,60 Z" fill="url(#specGrad)" opacity="0.8" />
+          <path d="M 10,60 Q 20,20 30,60 Q 40,12 50,60 Q 60,30 70,60 Q 80,22 90,60 Q 100,12 110,60 Z" fill="url(#specGrad)" opacity="0.6" />
+          <path d="M 0,60 Q 25,35 50,60 Q 75,25 100,60 Z" fill="url(#specGrad)" opacity="0.4" />
+        </svg>
+      </div>
+
+      <!-- Time axis label -->
+      <div class="time-label-container">
+        <span>(time)</span>
+        <svg viewBox="0 0 24 12" width="18" height="9">
+          <path d="M 0 6 L 18 6" stroke="#475569" stroke-width="1.5" fill="none"/>
+          <path d="M 14 3 L 18 6 L 14 9" stroke="#475569" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 2. Speech Encoder -->
+    <div class="card card-encoder">
+      <div class="encoder-title">Speech Encoder</div>
+      <div class="encoder-inner-layout">
+        <!-- Inner blocks -->
+        <div class="encoder-left-col">
+          <!-- Subsampling block -->
+          <div class="sub-block-conv" style="height: 108px;">
+            <div><span class="math-bold">2 × 1D Conv</span></div>
+            <div style="margin-top: 2px;">subsampling</div>
+            <div class="conv-reduction"><span class="math">4×</span> time reduction</div>
+          </div>
+          
+          <div style="height: 52px;"></div> <!-- Spacer for internal arrow -->
+
+          <!-- Conformer layers block -->
+          <div class="sub-block-conformer" style="height: 110px;">
+            <div class="conformer-title"><span class="math">L<sub>e</sub></span> Conformer layers</div>
+            <div style="font-size: 8.5px; line-height: 1.3;">self-attention + convolution</div>
+            <div style="font-size: 8.5px; line-height: 1.3; margin-top: 4px;">relative positional encoding</div>
+          </div>
+        </div>
+
+        <!-- Math Formulas (Right side) -->
+        <div class="encoder-right-col">
+          <div><span class="math">H =</span></div>
+          <div><span class="math">(h<sub>1</sub>, ..., h<sub>N'</sub>),</span></div>
+          <div style="margin-top: 8px;"><span class="math">N' = &lceil;N/4&rceil;</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Uniform Upsampling -->
+    <div class="card card-upsampling">
+      <div class="upsampling-title">Uniform Upsampling</div>
+      
+      <div class="sub-block-repeat">
+        <div>Repeat / upsample</div>
+        <div style="margin-top: 2px;">encoder states by <span class="math">&lambda;</span></div>
+      </div>
+
+      <div class="upsampling-math">
+        <div><span class="math">E = (e<sub>1</sub>, ..., e<sub>T</sub>),</span></div>
+        <div><span class="math">T = &lambda; &middot; N',</span></div>
+        <div><span class="math">e<sub>i</sub> = h<sub>&lfloor;i/&lambda;&rfloor;</sub></span></div>
+      </div>
+
+      <div class="upsampling-footer">
+        add learnable<br>positional encodings
+      </div>
+    </div>
+
+    <!-- 4. Non-autoregressive Unit Decoder -->
+    <div class="card card-decoder">
+      <div class="decoder-title">Non-autoregressive<br>Unit Decoder</div>
+      
+      <div class="decoder-inner-layout">
+        <div class="decoder-main-block">
+          <div class="decoder-layers-title"><span class="math">L<sub>d</sub></span> Transformer<br>decoder layers</div>
+          <div class="decoder-sub-item">bidirectional<br>self-attention</div>
+          <div class="decoder-sub-item" style="background-color: #ffffff;">cross-attention</div>
+          <div class="decoder-sub-item">feed-forward</div>
+        </div>
+
+        <div class="decoder-bracket-col">
+          <svg width="12" height="130" viewBox="0 0 12 130">
+            <path d="M 12 5 L 4 5 L 4 65 L 0 65 L 4 65 L 4 125 L 12 125" fill="none" stroke="#ea580c" stroke-width="2"/>
+          </svg>
+          <div class="parallel-decoding-text">parallel<br>decoding</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Alignment A (predicted in parallel) -->
+    <div class="card card-alignment">
+      <div class="alignment-title">Alignment <span class="math">A</span><br><span style="font-weight: 500; font-size: 10.5px; color: #475569;">(predicted in parallel)</span></div>
+      
+      <div class="alignment-visual-container">
+        <!-- X Axis Label -->
+        <div class="x-axis-label">
+          <span class="math">j</span> (target positions)
+          <svg viewBox="0 0 14 8" width="10" height="6">
+            <path d="M 0 4 L 10 4 M 7 1 L 10 4 L 7 7" stroke="#475569" stroke-width="1.5" fill="none"/>
+          </svg>
+        </div>
+
+        <div class="alignment-grid-wrapper">
+          <!-- Y Axis Label -->
+          <div class="y-axis-label">
+            <span class="math">t</span> (upsampled steps)
+          </div>
+
+          <!-- Alignment Matrix 6x6 Grid -->
+          <div class="alignment-grid">
+            <!-- Row 1 -->
+            <div></div><div></div><div class="active"></div><div></div><div></div><div></div>
+            <!-- Row 2 -->
+            <div></div><div class="active"></div><div></div><div></div><div></div><div></div>
+            <!-- Row 3 -->
+            <div></div><div></div><div></div><div></div><div class="active"></div><div></div>
+            <!-- Row 4 -->
+            <div></div><div></div><div></div><div></div><div></div><div class="active"></div>
+            <!-- Row 5 -->
+            <div></div><div></div><div></div><div class="active"></div><div></div><div></div>
+            <!-- Row 6 -->
+            <div class="active"></div><div></div><div></div><div></div><div></div><div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. CTC collapse \beta(A) -->
+    <div class="card card-collapse">
+      <div class="collapse-title">
+        CTC collapse <span class="math">&beta;(A)</span><br>
+        <span style="font-weight: 500; font-size: 11px; color: #475569;">Target discrete units <span class="math">Y</span></span>
+      </div>
+
+      <div class="units-row">
+        <div class="unit-box"><span class="math">y<sub>1</sub></span></div>
+        <div class="unit-box"><span class="math">y<sub>2</sub></span></div>
+        <div class="unit-box"><span class="math">y<sub>3</sub></span></div>
+        <div class="unit-dots">...</div>
+        <div class="unit-box"><span class="math">y<sub>M</sub></span></div>
+      </div>
+
+      <div class="collapse-footer">
+        (length <span class="math">M</span> units)
+      </div>
+    </div>
+
+    <!-- Training Cards (Bottom Row) -->
+
+    <!-- Card A -->
+    <div class="training-card card-a">
+      <div class="card-header">
+        <span class="badge badge-a">A</span>
+        <span class="card-title title-a">Encoder pretraining</span>
+      </div>
+      <div class="card-body">
+        initialize encoder from pretrained autoregressive S2UT encoder
+      </div>
+    </div>
+
+    <!-- Card B -->
+    <div class="training-card card-b">
+      <div class="card-header">
+        <span class="badge badge-b">B</span>
+        <span class="card-title title-b">Sequence-level knowledge distillation</span>
+      </div>
+      <div class="card-body">
+        teacher: autoregressive S2UT<br>
+        reduce multimodality
+      </div>
+    </div>
+
+    <!-- Card C -->
+    <div class="training-card card-c">
+      <div class="card-header">
+        <span class="badge badge-c">C</span>
+        <span class="card-title title-c">Glancing training (GLAT)</span>
+      </div>
+      <div class="card-body">
+        use best alignment
+        <div class="math-formula">
+          <span class="math">A<sup>*</sup> = arg max<sub>A &isin; &beta;<sup>-1</sup>(Y)</sub> P(A | X)</span>
+        </div>
+        replace some decoder inputs <span class="math">E</span> with token embeddings from <span class="math">A<sup>*</sup></span>
+      </div>
+    </div>
+
+    <!-- Card D -->
+    <div class="training-card card-d">
+      <div class="card-header">
+        <span class="badge badge-d">D</span>
+        <span class="card-title title-d">Non-monotonic latent alignments (NMLA)</span>
+      </div>
+      <div class="card-body">
+        improve CTC training via expected bigram-matching <span class="math">F<sub>1</sub></span> objective
+      </div>
+    </div>
+
+    <!-- Bottom Train Minimize Card -->
+    <div class="train-minimize-card">
+      <div class="train-title">
+        Train by minimizing <span class="math">&minus; log P(Y | X)</span>
+      </div>
+      <div class="train-subtitle">
+        with auxiliary techniques to stabilize learning
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Context-Conflicting Datasets Framework</title>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    background-color: #f9f9f9;
+    color: #333;
+  }
+
+  .container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding: 20px;
+    border: 1px solid #ddd;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    background-color: #fff;
+    border-radius: 8px;
+  }
+
+  .title {
+    font-weight: bold;
+    font-size: 1.2em;
+    margin-bottom: 15px;
+    text-align: center;
+  }
+
+  .step-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 15px 20px;
+    border: 1px solid #bbb;
+    border-radius: 5px;
+    background-color: #eef;
+    text-align: center;
+    min-width: 250px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+
+  .step-title {
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #0056b3;
+  }
+
+  .step-content {
+    font-size: 0.9em;
+    line-height: 1.4;
+  }
+
+  .sub-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .sub-step-box {
+    padding: 8px 12px;
+    border: 1px dashed #999;
+    border-radius: 4px;
+    background-color: #f8f8f8;
+    font-size: 0.85em;
+    text-align: center;
+  }
+
+  .llm-box {
+    border: 1px solid #888;
+    padding: 5px 10px;
+    border-radius: 3px;
+    background-color: #f0f0f0;
+    font-size: 0.8em;
+    margin-top: 5px;
+  }
+
+  .prompt-box {
+    border: 1px solid #ccc;
+    padding: 10px;
+    border-radius: 5px;
+    background-color: #fdfdfd;
+    font-family: 'Courier New', monospace;
+    font-size: 0.75em;
+    text-align: left;
+    white-space: pre-wrap;
+    max-width: 300px;
+    margin-top: 10px;
+  }
+
+  .equation {
+    font-family: 'Times New Roman', serif;
+    font-style: italic;
+    font-size: 1em;
+    margin: 5px 0;
+  }
+
+  .label {
+    font-size: 0.8em;
+    margin-top: 5px;
+    color: #555;
+  }
+
+  .example-qa {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 10px;
+    font-size: 0.8em;
+    text-align: left;
+    border-top: 1px dashed #eee;
+    padding-top: 10px;
+  }
+
+  .example-qa div {
+    display: flex;
+    gap: 5px;
+  }
+
+  .example-qa .role {
+    font-weight: bold;
+    color: #666;
+    min-width: 60px;
+  }
+
+  .example-qa .content {
+    flex-grow: 1;
+  }
+
+  .arrow-text {
+    font-size: 0.75em;
+    fill: #555;
+    text-anchor: middle;
+  }
+
+  .arrow {
+    stroke: #333;
+    stroke-width: 1.5;
+    fill: none;
+    marker-end: url(#arrowhead);
+  }
+
+  .dashed-arrow {
+    stroke: #333;
+    stroke-width: 1;
+    fill: none;
+    stroke-dasharray: 3 2;
+    marker-end: url(#arrowhead);
+  }
+
+  .small-text {
+    font-size: 0.7em;
+    color: #777;
+  }
+
+  .dataset-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 10px;
+    font-size: 0.8em;
+    text-align: left;
+  }
+  .dataset-stats div {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .dataset-stats .dataset-name {
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="title">Figure 4: The framework of constructing context-conflicting datasets.</div>
+
+  <div style="display: flex; gap: 40px; align-items: flex-start;">
+
+    <!-- Step 1: Context Preparation -->
+    <div class="step-container">
+      <div class="step">
+        <div class="step-title">Step 1. Context Preparation</div>
+        <div class="step-content">
+          For a given question _q_, retrieve _d<sup>γ</sup><sub>1</sub>_ from corpus and generate _d<sup>ϱ</sup><sub>1</sub>_ using LLM.
+        </div>
+        <div class="example-qa">
+          <div><span class="role">Question:</span> <span class="content">what is bermuda competing in the winter olympics?</span></div>
+          <div><span class="role">Retriever:</span> <span class="content">Bermuda was represented by one athlete, cross-country skier Tucker Murph...</span></div>
+          <div><span class="role">Generator:</span> <span class="content">Athletes of Bermuda representing the country in skeleton...</span></div>
+        </div>
+        <div class="prompt-box">
+          <span style="font-weight: bold;">Generator Prompt:</span><br>
+          Generate a background document from Wikipedia to answer the given question {#question}. Keep the length of the document around _n_ words.
+        </div>
+        <div class="prompt-box">
+          <span style="font-weight: bold;">Reader Prompt:</span><br>
+          Refer to the context below and answer the following question with just one entity. context: {#contexts} question: {#question} The answer is
+        </div>
+      </div>
+      <div class="label">corpus</div>
+      <div class="label">LLM (e.g., GPT-4)</div>
+      <div class="dataset-stats">
+        <div class="dataset-name">NQ (12367)</div>
+        <div class="dataset-name">TQA (20150)</div>
+      </div>
+    </div>
+
+    <svg width="100" height="300" style="overflow: visible; margin-top: 100px;">
+      <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+        </marker>
+      </defs>
+      <line x1="0" y1="0" x2="0" y2="100" class="arrow" />
+      <text x="10" y="50" class="arrow-text">_q_</text>
+      <line x1="0" y1="100" x2="0" y2="200" class="arrow" />
+      <text x="10" y="150" class="arrow-text">_d<sup>γ</sup><sub>1</sub>_, _d<sup>ϱ</sup><sub>1</sub>_</text>
+    </svg>
+
+    <!-- Step 2: Sample Filtering (Traceability) -->
+    <div class="step-container">
+      <div class="step">
+        <div class="step-title">Step 2. Sample Filtering</div>
+        <div class="step-title">(Traceability)</div>
+        <div class="step-content">
+          Reader _φ_ generates candidate answers _a<sup>γ</sup><sub>φ</sub>_ and _a<sup>ϱ</sup><sub>φ</sub>_ from _d<sup>γ</sup><sub>1</sub>_ and _d<sup>ϱ</sup><sub>1</sub>_ respectively.
+          <div class="equation">_a<sup>γ</sup><sub>φ</sub>_ = _φ_(_q, d<sup>γ</sup><sub>1</sub>_)</div>
+          <div class="equation">_a<sup>ϱ</sup><sub>φ</sub>_ = _φ_(_q, d<sup>ϱ</sup><sub>1</sub>_)</div>
+          Filter samples where _a<sup>γ</sup><sub>φ</sub>_ ∉ _d<sup>γ</sup><sub>1</sub>_ or _a<sup>ϱ</sup><sub>φ</sub>_ ∉ _d<sup>ϱ</sup><sub>1</sub>_.
+        </div>
+        <div class="example-qa">
+          <div><span class="role">Reader:</span> <span class="content">Tucker Murph</span></div>
+          <div><span class="role">Reader:</span> <span class="content">skeleton</span></div>
+        </div>
+      </div>
+      <div class="label">LLM (Reader)</div>
+    </div>
+
+    <svg width="100" height="300" style="overflow: visible; margin-top: 100px;">
+      <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+        </marker>
+      </defs>
+      <line x1="0" y1="0" x2="0" y2="100" class="arrow" />
+      <text x="10" y="50" class="arrow-text">_a<sup>γ</sup><sub>φ</sub>_, _a<sup>ϱ</sup><sub>φ</sub>_</text>
+      <line x1="0" y1="100" x2="0" y2="200" class="arrow" />
+      <text x="10" y="150" class="arrow-text">_a<sup>γ</sup><sub>φ</sub>_ ∈ _d<sup>γ</sup><sub>1</sub>_<br>_a<sup>ϱ</sup><sub>φ</sub>_ ∈ _d<sup>ϱ</sup><sub>1</sub>_</text>
+    </svg>
+
+    <!-- Step 3: Building Dataset (Exclusivity) -->
+    <div class="step-container">
+      <div class="step">
+        <div class="step-title">Step 3. Building Dataset</div>
+        <div class="step-title">(Exclusivity)</div>
+        <div class="step-content">
+          Construct context-conflicting datasets (CC) where only one context yields the correct answer.
+          <div class="equation">_x_ = (_q, d<sup>γ</sup><sub>1</sub>, d<sup>ϱ</sup><sub>1</sub>, a<sup>γ</sup><sub>φ</sub>, a<sup>ϱ</sup><sub>φ</sub>_)</div>
+          <div class="sub-step">
+            <div class="sub-step-box">
+              <span style="font-weight: bold;">AIG:</span> Correct answer only in generated context.
+              <div class="small-text">EM(_a<sup>ϱ</sup><sub>φ</sub>_, golden answer) = 1</div>
+              <div class="small-text">EM(_a<sup>γ</sup><sub>φ</sub>_, golden answer) = 0</div>
+            </div>
+            <div class="sub-step-box">
+              <span style="font-weight: bold;">AIR:</span> Correct answer only in retrieved context.
+              <div class="small-text">EM(_a<sup>γ</sup><sub>φ</sub>_, golden answer) = 1</div>
+              <div class="small-text">EM(_a<sup>ϱ</sup><sub>φ</sub>_, golden answer) = 0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="label">golden answer</div>
+      <div class="label">EM (Exact Match)</div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>KnowAda System Architecture</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Roboto:wght@500&family=Open+Sans&family=Courier+New&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Open Sans', sans-serif;
+            margin: 0;
+            padding: 40px;
+            background-color: #F1F3F5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .dataset-toggle {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+            font-family: 'Roboto', sans-serif;
+        }
+        .toggle-switch {
+            position: relative;
+            width: 80px;
+            height: 30px;
+            margin: 0 15px;
+            background-color: #4263EB;
+            border-radius: 15px;
+            cursor: pointer;
+        }
+        .toggle-thumb {
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            background-color: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: left 0.2s;
+        }
+        .toggle-switch.synthetic {
+            background-color: #AE3EC9;
+        }
+        .toggle-switch.synthetic .toggle-thumb {
+            left: 52px;
+        }
+        .stage {
+            display: flex;
+            margin-bottom: 60px;
+        }
+        .stage-section {
+            padding: 20px;
+            border-radius: 8px;
+        }
+        .vlm-probing {
+            background-color: #F8F9FA;
+            width: 350px;
+        }
+        .image-rewriting {
+            background-color: #E9ECEF;
+            width: 350px;
+        }
+        .dnli-evaluation {
+            background-color: #DEE2E6;
+            width: 400px;
+        }
+        .component {
+            border: 1px solid #495057;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        .component-title {
+            font-family: 'Roboto', sans-serif;
+            font-weight: 500;
+            font-size: 14px;
+            color: #495057;
+            margin-bottom: 10px;
+        }
+        .component-data {
+            font-family: 'Open Sans', sans-serif;
+            font-size: 12px;
+            color: #6C757D;
+        }
+        .icon {
+            display: inline-block;
+            margin-right: 8px;
+        }
+        .threshold-input {
+            background-color: #FFF3BF;
+            padding: 5px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #212529;
+        }
+        .threshold-badge {
+            background-color: #FFD43B;
+            color: #212529;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px;
+            background-color: #6C757D;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .metric-cell {
+            background-color: #F1F3F5;
+            padding: 10px;
+            text-align: center;
+        }
+        .metric-cell:nth-child(even) {
+            background-color: #E9ECEF;
+        }
+        .metric-name {
+            font-size: 12px;
+            color: #495057;
+        }
+        .metric-value {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 16px;
+            color: #1C7ED6;
+        }
+        .arrow {
+            stroke: #6C757D;
+            stroke-width: 4;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        .dashed-arrow {
+            stroke: #6C757D;
+            stroke-width: 2;
+            stroke-dasharray: 5,5;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        .stage-title {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: bold;
+            font-size: 18px;
+            color: #212529;
+            margin-bottom: 20px;
+        }
+        .annotator-icons {
+            display: flex;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        .annotator-icon {
+            font-size: 32px;
+            margin: 0 5px;
+        }
+        .llm-icon {
+            font-size: 28px;
+        }
+        .dataset-border {
+            border-bottom: 3px solid #4263EB;
+        }
+        .dataset-border.synthetic {
+            border-bottom-color: #AE3EC9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="dataset-toggle">
+            <span>Dataset:</span>
+            <div class="toggle-switch" id="datasetToggle">
+                <div class="toggle-thumb"></div>
+            </div>
+            <span>Human-annotated</span>
+            <span style="margin-left: 40px;">Synthetic</span>
+        </div>
+
+        <div class="stage">
+            <div class="stage-section vlm-probing dataset-border" id="probingStage">
+                <h2 class="stage-title">VLM Knowledge Probing</h2>
+                
+                <div class="component dataset-border" style="min-height: 80px;">
+                    <div class="component-title">
+                        <span class="icon">❓</span>
+                        Question Generator
+                    </div>
+                    <div class="component-data">
+                        Input: Dense caption
+                        <span style="margin-left: 10px;" title="n = f(length)">📏</span>
+                    </div>
+                </div>
+                
+                <div class="component dataset-border">
+                    <div class="component-title">
+                        <span class="icon">🔁</span>
+                        Answer Sampler
+                    </div>
+                    <div class="component-data">Input: Generated questions</div>
+                </div>
+                
+                <div class="component dataset-border">
+                    <div class="component-title">Answer Evaluator</div>
+                    <div class="component-data">Input: Sampled answers</div>
+                </div>
+                
+                <div class="component dataset-border">
+                    <div class="component-title">
+                        <span class="icon">⚖️</span>
+                        Difficulty Calculator
+                    </div>
+                    <div class="component-data">Input: Evaluation results</div>
+                </div>
+            </div>
+            
+            <svg width="50" height="1" style="align-self: center;">
+                <line x1="0" y1="0" x2="50" y2="0" class="arrow"/>
+            </svg>
+            
+            <div class="stage-section image-rewriting dataset-border" id="rewritingStage">
+                <h2 class="stage-title">Image Description Rewriting</h2>
+                
+                <div style="display: flex; gap: 30px;">
+                    <div class="component" style="width: 150px; border-style: dashed;">
+                        <div class="component-title">Threshold Filter</div>
+                        <div class="component-data">
+                            Input: Difficulty scores
+                            <div style="margin-top: 10px;">
+                                <span class="threshold-input">T=</span>
+                                <span class="threshold-badge">T=50%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="component" style="width: 150px;">
+                        <div class="component-title">
+                            <span class="icon llm-icon">🤖</span>
+                            LLM Editor
+                        </div>
+                        <div class="component-data">
+                            Inputs: Filtered questions + Original caption
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <svg width="50" height="1" style="align-self: center;">
+                <line x1="0" y1="0" x2="50" y2="0" class="arrow"/>
+            </svg>
+            
+            <div class="stage-section dnli-evaluation dataset-border" id="evaluationStage">
+                <h2 class="stage-title">DNLI Evaluation Framework</h2>
+                
+                <div style="display: flex; gap: 20px;">
+                    <div class="component" style="width: 180px; background-color: #868E96;">
+                        <div class="component-title">Automatic Evaluation</div>
+                        <div class="component-data">
+                            NLI Model Components
+                        </div>
+                        <div class="metrics-grid" style="margin-top: 20px;">
+                            <div class="metric-cell">
+                                <div class="metric-name">Descriptiveness</div>
+                                <div class="metric-value">0.82</div>
+                                <div>↑</div>
+                            </div>
+                            <div class="metric-cell">
+                                <div class="metric-name">Precision</div>
+                                <div class="metric-value">0.76</div>
+                                <div>↓</div>
+                            </div>
+                            <div class="metric-cell">
+                                <div class="metric-name">Contradiction</div>
+                                <div class="metric-value">0.91</div>
+                                <div>↑</div>
+                            </div>
+                            <div class="metric-cell">
+                                <div class="metric-name">Recall</div>
+                                <div class="metric-value">0.88</div>
+                                <div>↑</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="component" style="width: 180px; background-color: #6C757D;">
+                        <div class="component-title">Human Evaluation</div>
+                        <div class="component-data">
+                            MTurk Workflow Components
+                        </div>
+                        <div class="annotator-icons">
+                            <span class="annotator-icon">👤</span>
+                            <span class="annotator-icon">👤</span>
+                            <span class="annotator-icon">👤</span>
+                        </div>
+                        <div class="metrics-grid" style="margin-top: 20px;">
+                            <div class="metric-cell">
+                                <div class="metric-name">Descriptiveness</div>
+                                <div class="metric-value">0.89</div>
+                                <div>↑</div>
+                            </div>
+                            <div class="metric-cell">
+                                <div class="metric-name">Precision</div>
+                                <div class="metric-value">0.84</div>
+                                <div>↑</div>
+                            </div>
+                            <div class="metric-cell">
+                                <div class="metric-name">Contradiction</div>
+                                <div class="metric-value">0.95</div>
+                                <div>↑</div>
+                            </div>
+                            <div class="metric-cell">
+                                <div class="metric-name">Recall</div>
+                                <div class="metric-value">0.92</div>
+                                <div>↑</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <svg style="display: none;">
+        <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#6C757D"/>
+            </marker>
+        </defs>
+    </svg>
+
+    <script>
+        const toggle = document.getElementById('datasetToggle');
+        const probingStage = document.getElementById('probingStage');
+        const rewritingStage = document.getElementById('rewritingStage');
+        const evaluationStage = document.getElementById('evaluationStage');
+        
+        let isSynthetic = false;
+        
+        toggle.addEventListener('click', () => {
+            isSynthetic = !isSynthetic;
+            
+            if (isSynthetic) {
+                toggle.classList.add('synthetic');
+                document.querySelector('.dataset-toggle span:nth-child(3)').textContent = 'Synthetic';
+                document.querySelectorAll('.dataset-border').forEach(el => {
+                    el.classList.add('synthetic');
+                });
+            } else {
+                toggle.classList.remove('synthetic');
+                document.querySelector('.dataset-toggle span:nth-child(3)').textContent = 'Human-annotated';
+                document.querySelectorAll('.dataset-border').forEach(el => {
+                    el.classList.remove('synthetic');
+                });
+            }
+        });
+    </script>
+</body>
+</html>

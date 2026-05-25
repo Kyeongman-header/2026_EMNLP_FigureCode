@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MARVEL: Multi-Modal Retrieval via Visual Module Plugin</title>
+  <style>
+    :root {
+      --blue-primary: #1e40af;
+      --blue-border: #2563eb;
+      --blue-bg: #eff6ff;
+      --blue-text: #1d4ed8;
+      
+      --orange-primary: #ea580c;
+      --orange-border: #ea580c;
+      --orange-bg: #fff7ed;
+      --orange-text: #c2410c;
+      
+      --green-primary: #15803d;
+      --green-border: #16a34a;
+      --green-bg: #f0fdf4;
+      --green-text: #15803d;
+      
+      --gray-border: #94a3b8;
+      --gray-bg: #f8fafc;
+      --gray-text: #475569;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: #f1f5f9;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .diagram-wrapper {
+      width: 100%;
+      max-width: 1320px;
+      background: white;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      box-sizing: border-box;
+    }
+
+    h1.main-title {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 800;
+      margin-top: 0;
+      margin-bottom: 20px;
+      color: #000000;
+      letter-spacing: -0.5px;
+    }
+
+    /* Top Section Container */
+    .top-section {
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px;
+      background: #ffffff;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: 260px 40px 180px 40px 100px 40px 140px 40px 180px;
+      align-items: center;
+    }
+
+    .top-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .input-row.blue { color: var(--blue-text); }
+    .input-row.orange { color: var(--orange-text); }
+
+    .input-row svg {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .connector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .connector svg {
+      width: 100%;
+      height: 20px;
+    }
+
+    .universal-encoder-box {
+      border: 2px solid var(--blue-border);
+      background: var(--blue-bg);
+      border-radius: 8px;
+      padding: 16px 8px;
+      text-align: center;
+      color: var(--blue-text);
+      box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.1);
+    }
+
+    .universal-encoder-box h3 {
+      margin: 0 0 4px 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .universal-encoder-box h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .shared-space {
+      text-align: center;
+    }
+
+    .shared-space-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--green-text);
+      margin-bottom: 4px;
+      line-height: 1.2;
+    }
+
+    .shared-space-circle {
+      width: 60px;
+      height: 60px;
+      border: 2px dashed var(--green-border);
+      border-radius: 50%;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .shared-space-circle .dot {
+      width: 5px;
+      height: 5px;
+      background: var(--green-border);
+      border-radius: 50%;
+      position: absolute;
+    }
+
+    /* Scattered dots positions inside the circle */
+    .shared-space-circle .dot:nth-child(1) { top: 15px; left: 15px; }
+    .shared-space-circle .dot:nth-child(2) { top: 12px; left: 35px; }
+    .shared-space-circle .dot:nth-child(3) { top: 35px; left: 12px; }
+    .shared-space-circle .dot:nth-child(4) { top: 30px; left: 32px; }
+    .shared-space-circle .dot:nth-child(5) { top: 22px; left: 45px; }
+    .shared-space-circle .dot:nth-child(6) { top: 42px; left: 25px; }
+    .shared-space-circle .dot:nth-child(7) { top: 40px; left: 42px; }
+
+    .relevance-score-box {
+      border: 1.5px solid var(--gray-border);
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .relevance-score-box .title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+
+    .relevance-score-box .formula {
+      font-family: 'Cambria', 'Georgia', serif;
+      font-style: italic;
+      font-size: 13px;
+    }
+
+    .knn-search-box {
+      border: 2px solid var(--green-border);
+      background: var(--green-bg);
+      border-radius: 8px;
+      padding: 12px 8px;
+      text-align: center;
+      color: var(--green-text);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.3;
+      box-shadow: 0 4px 6px -1px rgba(22, 163, 74, 0.1);
+    }
+
+    /* Legend and Equations Row */
+    .legend-eq-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      gap: 16px;
+    }
+
+    .legend-container {
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 16px;
+      display: flex;
+      gap: 16px;
+      background: #f8fafc;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .legend-color {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+    }
+
+    .key-equations-box {
+      border: 1.5px dashed var(--gray-border);
+      border-radius: 8px;
+      padding: 8px 16px;
+      background: #ffffff;
+      font-size: 11px;
+      line-height: 1.4;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .key-equations-box .title {
+      font-weight: 800;
+      color: #000000;
+    }
+
+    .key-equations-box .eq-list {
+      display: grid;
+      grid-template-columns: auto auto;
+      column-gap: 20px;
+      font-family: 'Cambria', 'Georgia', serif;
+      font-style: italic;
+    }
+
+    /* Main Bottom Grid */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+      gap: 20px;
+    }
+
+    .column-panel {
+      border: 2px solid var(--blue-border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #ffffff;
+      position: relative;
+    }
+
+    .column-title {
+      font-size: 16px;
+      font-weight: 800;
+      text-align: center;
+      margin-top: 0;
+      margin-bottom: 20px;
+      color: #000000;
+    }
+
+    /* Panel A Specific Styles */
+    .image-path-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .path-label {
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .path-label.orange { color: var(--orange-text); }
+    .path-label.blue { color: var(--blue-text); }
+
+    .image-i-box {
+      border: 1.5px solid var(--gray-border);
+      border-radius: 6px;
+      padding: 4px;
+      text-align: center;
+      background: #fff;
+    }
+    .image-i-box span {
+      display: block;
+      font-size: 11px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    .image-preview {
+      width: 65px;
+      height: 45px;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .encoder-orange-box {
+      border: 2px solid var(--orange-border);
+      background: var(--orange-bg);
+      border-radius: 8px;
+      padding: 6px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--orange-text);
+      font-weight: bold;
+      width: 70px;
+    }
+    .encoder-orange-box svg {
+      width: 12px;
+      height: 12px;
+      margin-top: 4px;
+    }
+
+    .patch-features {
+      text-align: center;
+    }
+    .patch-features-title {
+      font-size: 10px;
+      font-weight: bold;
+      color: #334155;
+      margin-bottom: 2px;
+    }
+    .patch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 10px) 15px repeat(4, 10px);
+      gap: 2px;
+      margin-bottom: 2px;
+      justify-content: center;
+    }
+    .patch-grid .sq {
+      width: 10px;
+      height: 10px;
+      background: #ffedd5;
+      border: 1px solid var(--orange-border);
+      border-radius: 1px;
+    }
+    .patch-grid .dots {
+      font-size: 8px;
+      line-height: 10px;
+      text-align: center;
+      color: var(--orange-text);
+    }
+    .patch-index {
+      font-size: 9px;
+      color: #64748b;
+    }
+
+    .linear-projection-box {
+      border: 2px solid var(--orange-border);
+      border-radius: 6px;
+      padding: 8px 6px;
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--orange-text);
+      background: #ffffff;
+      text-align: center;
+      width: 65px;
+    }
+
+    .adapted-tokens {
+      text-align: center;
+    }
+    .adapted-tokens-title {
+      font-size: 10px;
+      font-weight: bold;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .tokens-row {
+      display: flex;
+      gap: 3px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2px;
+    }
+    .tokens-row .sq {
+      width: 12px;
+      height: 12px;
+      background: #ffedd5;
+      border: 1px solid var(--orange-border);
+      border-radius: 2px;
+    }
+    .tokens-row .dots {
+      font-size: 10px;
+      color: var(--orange-text);
+    }
+
+    /* Construct T5 Sequence Container */
+    .construct-sequence-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .sequence-box-container {
+      border: 1.5px solid var(--blue-border);
+      background: var(--blue-bg);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      flex-grow: 1;
+    }
+
+    .seq-tag {
+      padding: 4px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+    .seq-tag.blue {
+      border: 1px solid var(--blue-border);
+      background: #ffffff;
+      color: var(--blue-text);
+    }
+    .seq-tag.orange {
+      border: 1px solid var(--orange-border);
+      background: #ffedd5;
+      color: var(--orange-text);
+    }
+    .seq-tag.plain {
+      color: #475569;
+      font-size: 12px;
+    }
+
+    .ahead-embeddings {
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--blue-text);
+      line-height: 1.2;
+    }
+
+    /* Caption Path */
+    .caption-path-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .caption-box {
+      border: 1.5px solid var(--blue-border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 10px;
+      max-width: 110px;
+      background: #ffffff;
+      line-height: 1.3;
+    }
+
+    .t5-tokenizer-box {
+      text-align: center;
+    }
+    .tokenizer-title {
+      font-size: 10px;
+      font-weight: bold;
+      color: #334155;
+      margin-bottom: 4px;
+      line-height: 1.2;
+    }
+    .tokenizer-squares {
+      display: flex;
+      gap: 3px;
+      justify-content: center;
+      align-items: center;
+    }
+    .tokenizer-squares .sq {
+      width: 12px;
+      height: 12px;
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-border);
+      border-radius: 2px;
+    }
+    .tokenizer-squares .dots {
+      font-size: 10px;
+      color: var(--blue-text);
+    }
+
+    /* Bottom Encoder and Loss Row Panel A */
+    .encoder-loss-row {
+      display: grid;
+      grid-template-columns: 180px 40px 1fr;
+      align-items: center;
+    }
+
+    .t5-ance-encoder {
+      border: 2px solid var(--blue-border);
+      background: var(--blue-bg);
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      color: var(--blue-text);
+      position: relative;
+    }
+    .t5-ance-encoder h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .t5-ance-encoder p {
+      margin: 2px 0 0 0;
+      font-size: 11px;
+      font-weight: bold;
+    }
+    .t5-ance-encoder .lock-icon {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      width: 14px;
+      height: 14px;
+    }
+
+    .loss-comparison-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+    }
+
+    .embedding-capsule {
+      border: 1.5px solid var(--green-border);
+      background: var(--green-bg);
+      border-radius: 20px;
+      padding: 4px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--green-text);
+    }
+
+    .embedding-capsule .dots-vertical {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .embedding-capsule .dots-vertical span {
+      width: 4px;
+      height: 4px;
+      background: var(--green-border);
+      border-radius: 50%;
+    }
+
+    .curved-arrows-container {
+      position: absolute;
+      top: 32px;
+      height: 60px;
+      width: 120px;
+      pointer-events: none;
+    }
+
+    .loss-formula-box {
+      text-align: center;
+      z-index: 2;
+      background: white;
+      padding: 2px 6px;
+      border-radius: 4px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .loss-formula-box .direction-text {
+      font-size: 8px;
+      color: #64748b;
+      font-weight: bold;
+    }
+    .loss-formula-box .main-formula {
+      font-family: 'Cambria', 'Georgia', serif;
+      font-style: italic;
+      font-size: 12px;
+      font-weight: bold;
+      color: #0f172a;
+    }
+    .loss-formula-box .temp-text {
+      font-size: 9px;
+      color: #475569;
+    }
+
+    /* Panel B Specific Styles */
+    .panel-b-layout {
+      display: grid;
+      grid-template-columns: 140px 30px 100px 30px 100px 30px 120px;
+      align-items: center;
+    }
+
+    .panel-b-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .b-input-box {
+      border-radius: 6px;
+      padding: 6px;
+      font-size: 9px;
+      line-height: 1.2;
+    }
+    .b-input-box.blue {
+      border: 1.5px solid var(--blue-border);
+      background: #ffffff;
+    }
+    .b-input-box.orange {
+      border: 1.5px solid var(--orange-border);
+      background: #ffffff;
+    }
+    .b-input-box .label {
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+    .b-input-box.blue .label { color: var(--blue-text); }
+    .b-input-box.orange .label { color: var(--orange-text); }
+    
+    .b-input-box .content-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .b-input-box svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .or-divider {
+      text-align: center;
+      font-size: 9px;
+      font-weight: 800;
+      color: #64748b;
+      margin: 2px 0;
+    }
+
+    .positive-doc-container {
+      border: 1.5px solid var(--green-border);
+      border-radius: 8px;
+      padding: 4px;
+      background: var(--green-bg);
+    }
+    .positive-header {
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--green-text);
+      text-align: center;
+      margin-bottom: 4px;
+      line-height: 1.1;
+    }
+
+    /* Tall Encoder Column */
+    .universal-shared-encoder {
+      border: 2px solid var(--blue-border);
+      background: var(--blue-bg);
+      border-radius: 8px;
+      padding: 16px 4px;
+      text-align: center;
+      color: var(--blue-text);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 230px;
+      box-sizing: border-box;
+    }
+    .universal-shared-encoder h3 {
+      font-size: 12px;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.3;
+    }
+    .universal-shared-encoder h2 {
+      font-size: 13px;
+      font-weight: 800;
+      margin: 6px 0;
+    }
+    .encoder-status-indicators {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: bold;
+    }
+    .status-badge svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    /* Output Vectors */
+    .output-vectors-column {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      height: 210px;
+    }
+
+    .vector-capsule {
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-size: 10px;
+      font-weight: bold;
+      text-align: center;
+    }
+    .vector-capsule.blue {
+      border: 1px solid var(--blue-border);
+      background: var(--blue-bg);
+      color: var(--blue-text);
+    }
+    .vector-capsule.green {
+      border: 1px solid var(--green-border);
+      background: var(--green-bg);
+      color: var(--green-text);
+    }
+    .vector-capsule.orange {
+      border: 1px solid var(--orange-border);
+      background: #ffedd5;
+      color: var(--orange-text);
+    }
+
+    .vector-dots {
+      display: flex;
+      gap: 2px;
+      justify-content: center;
+      margin-top: 2px;
+    }
+    .vector-dots span {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+    }
+    .vector-capsule.blue .vector-dots span { background: var(--blue-primary); }
+    .vector-capsule.green .vector-dots span { background: var(--green-primary); }
+    .vector-capsule.orange .vector-dots span { background: var(--orange-primary); }
+
+    /* Shared space complex circle */
+    .shared-space-b {
+      text-align: center;
+    }
+    .shared-space-b-circle {
+      width: 90px;
+      height: 90px;
+      border: 2px dashed var(--green-border);
+      border-radius: 50%;
+      margin: 0 auto;
+      position: relative;
+      background: #ffffff;
+    }
+    .shared-space-b-circle .star {
+      position: absolute;
+      top: 40px;
+      left: 40px;
+      color: var(--green-primary);
+    }
+    .shared-space-b-circle .node {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      position: absolute;
+    }
+    .shared-space-b-circle .node.green { background: var(--green-primary); top: 20px; left: 60px; }
+    .shared-space-b-circle .node.blue-1 { background: var(--blue-primary); top: 30px; left: 20px; }
+    .shared-space-b-circle .node.blue-2 { background: var(--blue-primary); top: 65px; left: 25px; }
+    .shared-space-b-circle .node.orange-1 { background: var(--orange-primary); top: 60px; left: 65px; }
+    .shared-space-b-circle .node.orange-2 { background: var(--orange-primary); top: 25px; left: 45px; }
+
+    .similarity-label {
+      font-size: 9px;
+      margin-top: 4px;
+      line-height: 1.2;
+    }
+    .similarity-label div:first-child {
+      font-weight: 800;
+      color: var(--green-text);
+    }
+    .similarity-label div:last-child {
+      font-family: 'Cambria', 'Georgia', serif;
+      font-style: italic;
+    }
+
+    /* Bottom Section of Panel B (Objective & Negatives) */
+    .panel-b-bottom {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1.1fr 1.9fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .hard-negatives-box {
+      border: 1.5px dashed var(--gray-border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 10px;
+      line-height: 1.3;
+      color: #334155;
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+    }
+
+    .training-objective-box {
+      border: 1.5px solid var(--gray-border);
+      border-radius: 8px;
+      padding: 10px;
+      background: #ffffff;
+    }
+    .objective-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .objective-formula {
+      font-family: 'Cambria', 'Georgia', serif;
+      font-style: italic;
+      font-size: 11px;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .objective-losses {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .loss-sub-box {
+      border-radius: 6px;
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 8px;
+      line-height: 1.2;
+    }
+    .loss-sub-box.green {
+      border: 1.5px solid var(--green-border);
+      background: var(--green-bg);
+      color: var(--green-text);
+    }
+    .loss-sub-box.blue {
+      border: 1.5px solid var(--blue-border);
+      background: var(--blue-bg);
+      color: var(--blue-text);
+    }
+    .loss-sub-box.orange {
+      border: 1.5px solid var(--orange-border);
+      background: #ffedd5;
+      color: var(--orange-text);
+    }
+    .loss-sub-box .math {
+      font-family: 'Cambria', 'Georgia', serif;
+      font-style: italic;
+      font-size: 11px;
+      font-weight: bold;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Top-K results vertical stack */
+    .top-k-container {
+      border: 1.5px solid var(--gray-border);
+      border-radius: 6px;
+      padding: 4px;
+      background: #ffffff;
+      width: 65px;
+      margin-top: 10px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .top-k-title {
+      font-size: 8px;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 4px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 2px;
+    }
+    .top-k-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      align-items: center;
+    }
+    .top-k-item {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      width: 100%;
+    }
+    .top-k-item svg {
+      width: 10px;
+      height: 10px;
+    }
+    .top-k-item span {
+      font-size: 8px;
+      color: #64748b;
+    }
+
+    /* Common bottom status notes */
+    .status-note-container {
+      margin-top: 16px;
+      border: 1.5px dashed var(--gray-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 11px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-note-container.panel-a-note {
+      border-color: var(--orange-border);
+      background: var(--orange-bg);
+    }
+    .status-note-container.panel-b-note {
+      border-color: var(--blue-border);
+      background: var(--blue-bg);
+      justify-content: center;
+    }
+    .status-note-container.panel-a-note svg {
+      color: var(--orange-primary);
+      width: 16px;
+      height: 16px;
+    }
+    .status-note-container.panel-b-note svg {
+      color: var(--blue-primary);
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Footer Stage Banner */
+    .footer-banner {
+      margin-top: 20px;
+      border: 3px solid #0f172a;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      background: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+    .stage-1-text { color: var(--orange-primary); }
+    .stage-2-text { color: var(--blue-primary); }
+
+  </style>
+</head>
+<body>
+
+  <div class="diagram-wrapper">
+    <h1 class="main-title">MARVEL: Multi-Modal Retrieval via Visual Module Plugin</h1>
+
+    <!-- Top Section -->
+    <div class="top-section">
+      <!-- Inputs -->
+      <div class="top-inputs">
+        <div class="input-row blue">
+          <!-- Chat bubble SVG -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+          <span>Query <i>q</i></span>
+        </div>
+        <div class="input-row blue">
+          <!-- Document SVG -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+          <span>Text documents <i>d</i><sub>text</sub></span>
+        </div>
+        <div class="input-row orange">
+          <!-- Image SVG -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+          </svg>
+          <span>Image documents <i>d</i><sub>image</sub></span>
+        </div>
+      </div>
+
+      <!-- Connector 1 -->
+      <div class="connector">
+        <svg viewBox="0 0 40 20">
+          <path d="M5,2 L25,10 L5,18" fill="none" stroke="#94a3b8" stroke-width="2"/>
+          <path d="M25,10 L35,10" fill="none" stroke="#94a3b8" stroke-width="2"/>
+          <polygon points="35,10 30,7 30,13" fill="#94a3b8"/>
+        </svg>
+      </div>
+
+      <!-- Universal Encoder Box -->
+      <div class="universal-encoder-box">
+        <h3>Universal Encoder</h3>
+        <h2>T5-ANCE-CLIP</h2>
+      </div>
+
+      <!-- Connector 2 -->
+      <div class="connector">
+        <svg viewBox="0 0 40 20">
+          <line x1="5" y1="10" x2="35" y2="10" stroke="#94a3b8" stroke-width="2"/>
+          <polygon points="35,10 30,7 30,13" fill="#94a3b8"/>
+        </svg>
+      </div>
+
+      <!-- Shared Space -->
+      <div class="shared-space">
+        <div class="shared-space-title">Shared Embedding Space ℝ<sup><i>d</i></sup></div>
+        <div class="shared-space-circle">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          <div class="dot"></div>
+        </div>
+      </div>
+
+      <!-- Connector 3 -->
+      <div class="connector">
+        <svg viewBox="0 0 40 20">
+          <line x1="5" y1="10" x2="35" y2="10" stroke="#94a3b8" stroke-width="2"/>
+          <polygon points="35,10 30,7 30,13" fill="#94a3b8"/>
+        </svg>
+      </div>
+
+      <!-- Relevance Score -->
+      <div class="relevance-score-box">
+        <div class="title">Relevance Score</div>
+        <div class="formula"><i>f</i>(<i>q</i>, <i>d</i><sub><i>i</i></sub>) = cos(<i>q</i>, <i>d</i><sub><i>i</i></sub>)</div>
+      </div>
+
+      <!-- Connector 4 -->
+      <div class="connector">
+        <svg viewBox="0 0 40 20">
+          <line x1="5" y1="10" x2="35" y2="10" stroke="#94a3b8" stroke-width="2"/>
+          <polygon points="35,10 30,7 30,13" fill="#94a3b8"/>
+        </svg>
+      </div>
+
+      <!-- KNN Search -->
+      <div class="knn-search-box">
+        KNN Search /<br>Retrieval of<br>Multimodal Candidates
+      </div>
+    </div>
+
+    <!-- Legend and Key Equations Row -->
+    <div class="legend-eq-row">
+      <div class="legend-container">
+        <div class="legend-item">
+          <div class="legend-color" style="border: 1.5px solid var(--blue-border); background: var(--blue-bg);"></div>
+          <span>Language / Text (T5)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="border: 1.5px solid var(--orange-border); background: var(--orange-bg);"></div>
+          <span>Vision / Image (CLIP)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="border: 1.5px solid var(--green-border); background: var(--green-bg);"></div>
+          <span>Shared / Retrieval</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="border: 1.5px solid var(--gray-border); background: var(--gray-bg);"></div>
+          <span>Loss / Notes</span>
+        </div>
+      </div>
+
+      <div class="key-equations-box">
+        <div class="title">Key Equations:</div>
+        <div class="eq-list">
+          <div><i>q</i> = T5-ANCE-CLIP(<i>q</i>)</div>
+          <div><i>d</i><sub><i>i</i></sub><sup>text</sup> = T5-ANCE-CLIP(<i>d</i><sub><i>i</i></sub><sup>text</sup>)</div>
+          <div><i>d</i><sub><i>i</i></sub><sup>image</sup> = T5-ANCE-CLIP(<i>d</i><sub><i>i</i></sub><sup>image</sup>(I), <i>d</i><sub><i>i</i></sub><sup>image</sup>(C))</div>
+          <div><i>f</i>(<i>q</i>, <i>d</i><sub><i>i</i></sub>) = cos(<i>q</i>, <i>d</i><sub><i>i</i></sub>)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Grid Panels -->
+    <div class="bottom-grid">
+
+      <!-- PANEL (a) -->
+      <div class="column-panel">
+        <h2 class="column-title">(a) Visual Module Adaption Pretraining</h2>
+
+        <!-- Image Path Row -->
+        <div class="image-path-container">
+          <div class="path-label orange">Image Path</div>
+          
+          <div class="image-i-box">
+            <span>Image <i>I</i></span>
+            <div class="image-preview">
+              <!-- Inline Detailed Mountain SVG -->
+              <svg viewBox="0 0 100 60" width="100%" height="100%" preserveAspectRatio="none">
+                <rect width="100" height="60" fill="#bae6fd"/>
+                <!-- Peaks -->
+                <polygon points="10,60 40,15 70,60" fill="#0284c7"/>
+                <polygon points="45,60 70,25 95,60" fill="#0369a1"/>
+                <!-- Snow -->
+                <polygon points="35,23 40,15 45,23" fill="#f8fafc"/>
+                <polygon points="65,30 70,25 75,30" fill="#f8fafc"/>
+                <!-- Lake -->
+                <rect y="48" width="100" height="12" fill="#0e7490"/>
+                <!-- Pine Tree -->
+                <polygon points="5,55 9,45 13,55" fill="#14532d"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Arrow -->
+          <div class="connector" style="width: 20px;">
+            <svg viewBox="0 0 20 20"><line x1="0" y1="10" x2="18" y2="10" stroke="#94a3b8" stroke-width="2"/><polygon points="18,10 13,7 13,13" fill="#94a3b8"/></svg>
+          </div>
+
+          <!-- CLIP Box -->
+          <div class="encoder-orange-box">
+            CLIP Visual Encoder
+            <!-- Small Lock SVG -->
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path fill-rule="evenodd" d="M12 1.5a5.25 5.25 0 00-5.25 5.25v3a3 3 0 00-3 3v6.75a3 3 0 003 3h10.5a3 3 0 003-3v-6.75a3 3 0 00-3-3v-3c0-2.9-2.35-5.25-5.25-5.25zm3.75 8.25v-3a3.75 3.75 0 10-7.5 0v3h7.5z" clip-rule="evenodd" />
+            </svg>
+          </div>
+
+          <!-- Arrow -->
+          <div class="connector" style="width: 20px;">
+            <svg viewBox="0 0 20 20"><line x1="0" y1="10" x2="18" y2="10" stroke="#94a3b8" stroke-width="2"/><polygon points="18,10 13,7 13,13" fill="#94a3b8"/></svg>
+          </div>
+
+          <!-- Patch Features -->
+          <div class="patch-features">
+            <div class="patch-features-title">Patch Features<br><i>h<sub>I</sub></i> = {<i>h</i><sub>1</sub><sup>1</sup> ... <i>h</i><sub><i>I</i></sub><sup>49</sup>}</div>
+            <div class="patch-grid">
+              <span class="sq"></span><span class="sq"></span><span class="dots">..</span><span class="sq"></span><span class="sq"></span>
+            </div>
+            <div class="patch-grid">
+              <span class="sq"></span><span class="sq"></span><span class="dots">..</span><span class="sq"></span><span class="sq"></span>
+            </div>
+            <div class="patch-index">1 &nbsp; &nbsp; ... &nbsp; &nbsp; 49</div>
+          </div>
+
+          <!-- Arrow -->
+          <div class="connector" style="width: 20px;">
+            <svg viewBox="0 0 20 20"><line x1="0" y1="10" x2="18" y2="10" stroke="#94a3b8" stroke-width="2"/><polygon points="18,10 13,7 13,13" fill="#94a3b8"/></svg>
+          </div>
+
+          <!-- Linear Projection -->
+          <div class="linear-projection-box">
+            Linear Projection
+          </div>
+
+          <!-- Arrow -->
+          <div class="connector" style="width: 20px;">
+            <svg viewBox="0 0 20 20"><line x1="0" y1="10" x2="18" y2="10" stroke="#94a3b8" stroke-width="2"/><polygon points="18,10 13,7 13,13" fill="#94a3b8"/></svg>
+          </div>
+
+          <!-- Adapted Tokens -->
+          <div class="adapted-tokens">
+            <div class="adapted-tokens-title">Adapted Visual Tokens</div>
+            <div class="tokens-row">
+              <span class="sq"></span><span class="sq"></span><span class="dots">...</span><span class="sq"></span>
+            </div>
+            <div class="patch-index">1 &nbsp; &nbsp; ... &nbsp; &nbsp; 49</div>
+          </div>
+        </div>
+
+        <!-- Construct T5 Input Sequence Row -->
+        <div class="construct-sequence-row">
+          <div class="path-label blue" style="width: 80px; font-size: 11px; line-height: 1.2;">Construct T5 Input Sequence</div>
+          
+          <div class="sequence-box-container">
+            <span class="seq-tag blue">e((start))</span>
+            <span class="seq-tag orange">I<sub>1</sub></span>
+            <span class="seq-tag plain">...</span>
+            <span class="seq-tag orange">I<sub>49</sub></span>
+            <span class="seq-tag blue">e((end))</span>
+            <span class="seq-tag blue">e<sub>1</sub></span>
+            <span class="seq-tag plain">...</span>
+            <span class="seq-tag blue">e<sub>k</sub></span>
+          </div>
+
+          <div class="connector" style="width: 25px;">
+            <svg viewBox="0 0 20 20"><line x1="0" y1="10" x2="18" y2="10" stroke="#94a3b8" stroke-width="2"/><polygon points="18,10 13,7 13,13" fill="#94a3b8"/></svg>
+          </div>
+
+          <div class="ahead-embeddings">
+            ahead input<br>embeddings <i>X</i>
+          </div>
+        </div>
+
+        <!-- Caption Path Row -->
+        <div class="caption-path-container">
+          <div class="path-label blue">Caption Path</div>
+          
+          <div class="image-i-box" style="padding: 2px;">
+            <span style="font-size: 10px; margin: 0;">Caption <i>C</i></span>
+          </div>
+
+          <div class="caption-box">
+            A clear mountain lake surrounded by pine trees and rocky peaks.
+          </div>
+
+          <!-- Arrow -->
+          <div class="connector" style="width: 30px;">
+            <svg viewBox="0 0 20 20"><line x1="0" y1="10" x2="18" y2="10" stroke="#94a3b8" stroke-width="2"/><polygon points="18,10 13,7 13,13" fill="#94a3b8"/></svg>
+          </div>
+
+          <!-- T5 Tokenizer Box -->
+          <div class="t5-tokenizer-box">
+            <div class="tokenizer-title">T5 Tokenizer<br>& Embeddings</div>
+            <div class="tokenizer-squares">
+              <span class="sq"></span><span class="sq"></span><span class="dots">...</span><span class="sq"></span>
+            </div>
+            <div class="patch-index">e<sub>1</sub> &nbsp; ... &nbsp; e<sub>k</sub></div>
+          </div>
+        </div>
+
+        <!-- Encoder and Loss Comparison -->
+        <div class="encoder-loss-row">
+          <div class="t5-ance-encoder">
+            <h3>T5-ANCE</h3>
+            <p>(Text Encoder)</p>
+            <!-- Lock SVG -->
+            <svg class="lock-icon" viewBox="0 0 24 24" fill="currentColor">
+              <path fill-rule="evenodd" d="M12 1.5a5.25 5.25 0 00-5.25 5.25v3a3 3 0 00-3 3v6.75a3 3 0 003 3h10.5a3 3 0 003-3v-6.75a3 3 0 00-3-3v-3c0-2.9-2.35-5.25-5.25-5.25zm3.75 8.25v-3a3.75 3.75 0 10-7.5 0v3h7.5z" clip-rule="evenodd" />
+            </svg>
+          </div>
+
+          <!-- Arrow -->
+          <div class="connector">
+            <svg viewBox="0 0 20 20"><line x1="0" y1="10" x2="18" y2="10" stroke="#94a3b8" stroke-width="2"/><polygon points="18,10 13,7 13,13" fill="#94a3b8"/></svg>
+          </div>
+
+          <!-- Loss Comparison -->
+          <div class="loss-comparison-container">
+            <!-- Curved arrows path inside SVG background -->
+            <div class="curved-arrows-container">
+              <svg viewBox="0 0 100 100" width="100%" height="100%">
+                <path d="M 20,15 C -10,35 -10,65 20,85" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="3,3"/>
+                <path d="M 80,15 C 110,35 110,65 80,85" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="3,3"/>
+                <polygon points="20,15 15,20 25,22" fill="#22c55e"/>
+                <polygon points="20,85 15,80 25,78" fill="#22c55e"/>
+                <polygon points="80,15 85,20 75,22" fill="#22c55e"/>
+                <polygon points="80,85 85,80 75,78" fill="#22c55e"/>
+              </svg>
+            </div>
+
+            <div class="embedding-capsule">
+              <span>Image Embedding <i>v<sub>I</sub></i> &isin; ℝ<sup><i>d</i></sup></span>
+              <div class="dots-vertical"><span></span><span></span><span></span></div>
+            </div>
+
+            <div class="loss-formula-box">
+              <div class="direction-text">image &rarr; caption</div>
+              <div class="main-formula">ℒ<sub>VM</sub> = ℒ<sub>IC</sub> + ℒ<sub>CI</sub></div>
+              <div class="temp-text">(temperature &tau;)</div>
+              <div class="direction-text" style="margin-top:2px;">caption &rarr; image</div>
+            </div>
+
+            <div class="embedding-capsule">
+              <span>Caption Embedding <i>v<sub>C</sub></i> &isin; ℝ<sup><i>d</i></sup></span>
+              <div class="dots-vertical"><span></span><span></span><span></span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel A Note -->
+        <div class="status-note-container panel-a-note">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path fill-rule="evenodd" d="M12 1.5a5.25 5.25 0 00-5.25 5.25v3a3 3 0 00-3 3v6.75a3 3 0 003 3h10.5a3 3 0 003-3v-6.75a3 3 0 00-3-3v-3c0-2.9-2.35-5.25-5.25-5.25zm3.75 8.25v-3a3.75 3.75 0 10-7.5 0v3h7.5z" clip-rule="evenodd" />
+          </svg>
+          <span>Pretrain only <span style="color: var(--orange-primary);">CLIP visual module</span> + projection layer; <span style="color: var(--blue-primary);">T5-ANCE frozen</span>.</span>
+        </div>
+      </div>
+
+      <!-- PANEL (b) -->
+      <div class="column-panel" style="border-color: var(--blue-border);">
+        <h2 class="column-title">(b) Modality-Balanced Language Model Finetuning</h2>
+
+        <div class="panel-b-layout">
+          <!-- Inputs Column -->
+          <div class="panel-b-inputs">
+            <!-- Query -->
+            <div class="b-input-box blue">
+              <div class="label">Query <i>q</i></div>
+              <div class="content-row">
+                <span style="font-weight: bold; color: #1e3a8a;">What causes polar auroras?</span>
+              </div>
+            </div>
+
+            <!-- Positive Document Multimodal -->
+            <div class="positive-doc-container">
+              <div class="positive-header">Positive Document <i>d</i><sup>+</sup><br>(Multimodal Collection)</div>
+              
+              <div class="b-input-box blue" style="background: white;">
+                <div class="content-row">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--blue-text);">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                  </svg>
+                  <span style="font-weight: bold; color: var(--blue-text);">Text Doc<br>(e.g., article)</span>
+                </div>
+              </div>
+
+              <div class="or-divider">OR</div>
+
+              <div class="b-input-box orange" style="background: white;">
+                <div class="content-row">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--orange-text);">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                  </svg>
+                  <span style="font-weight: bold; color: var(--orange-text);">Image Doc<br>(e.g., figure)<br>(with caption)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Negative Text -->
+            <div class="b-input-box blue">
+              <div class="label" style="display:flex; justify-content:space-between;">
+                <span>Negative Text Doc <i>d</i><sup>-</sup><sub>text</sub></span>
+              </div>
+              <div class="content-row">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--blue-text);">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                </svg>
+                <span style="color: #475569;">(irrelevant text)</span>
+              </div>
+            </div>
+
+            <!-- Negative Image -->
+            <div class="b-input-box orange">
+              <div class="label">Negative Image Doc <i>d</i><sup>-</sup><sub>image</sub></div>
+              <div class="content-row">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--orange-text);">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                </svg>
+                <span style="color: #475569;">(irrelevant image)<br>(with caption)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Connector -->
+          <div class="connector">
+            <svg viewBox="0 0 30 200" height="230">
+              <path d="M5,20 L25,100" stroke="#94a3b8" stroke-width="2" fill="none"/>
+              <path d="M5,80 L25,110" stroke="#94a3b8" stroke-width="2" fill="none"/>
+              <path d="M5,150 L25,120" stroke="#94a3b8" stroke-width="2" fill="none"/>
+              <path d="M5,210 L25,130" stroke="#94a3b8" stroke-width="2" fill="none"/>
+              <polygon points="25,115 20,110 22,120" fill="#94a3b8"/>
+            </svg>
+          </div>
+
+          <!-- Tall Shared Encoder -->
+          <div class="universal-shared-encoder">
+            <div>
+              <h3>Universal<br>Encoder</h3>
+              <h2>T5-ANCE-CLIP<br>(Shared)</h2>
+            </div>
+            
+            <div class="encoder-status-indicators">
+              <div class="status-badge" style="color: #475569;">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path fill-rule="evenodd" d="M12 1.5a5.25 5.25 0 00-5.25 5.25v3a3 3 0 00-3 3v6.75a3 3 0 003 3h10.5a3 3 0 003-3v-6.75a3 3 0 00-3-3v-3c0-2.9-2.35-5.25-5.25-5.25zm3.75 8.25v-3a3.75 3.75 0 10-7.5 0v3h7.5z" clip-rule="evenodd" />
+                </svg>
+                <span>Frozen</span>
+              </div>
+              <div class="status-badge" style="color: #1d4ed8;">
+                <!-- Open Lock / Optimized SVG -->
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path fill-rule="evenodd" d="M12 1.5a5.25 5.25 0 00-5.25 5.25v3a3 3 0 00-3 3v6.75a3 3 0 003 3h10.5a3 3 0 003-3v-6.75a3 3 0 00-3-3v-3c0-2.9-2.35-5.25-5.25-5.25zm3.75 8.25v-3a3.75 3.75 0 10-7.5 0v3h7.5zM9 14.25a3 3 0 116 0 3 3 0 01-6 0z" />
+                </svg>
+                <span>Optimized</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Connector -->
+          <div class="connector">
+            <svg viewBox="0 0 30 200" height="230">
+              <line x1="5" y1="40" x2="25" y2="40" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="5" y1="90" x2="25" y2="90" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="5" y1="140" x2="25" y2="140" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="5" y1="180" x2="25" y2="180" stroke="#94a3b8" stroke-width="2"/>
+              <polygon points="25,40 20,37 20,43" fill="#94a3b8"/>
+              <polygon points="25,90 20,87 20,93" fill="#94a3b8"/>
+              <polygon points="25,140 20,137 20,143" fill="#94a3b8"/>
+              <polygon points="25,180 20,177 20,183" fill="#94a3b8"/>
+            </svg>
+          </div>
+
+          <!-- Output Vectors Stack -->
+          <div class="output-vectors-column">
+            <div class="vector-capsule blue">
+              <i>q</i> &isin; ℝ<sup><i>d</i></sup>
+              <div class="vector-dots"><span></span><span></span><span style="background:none; font-size:6px; line-height:2px; color:var(--blue-text);">...</span></div>
+            </div>
+
+            <div class="vector-capsule green">
+              <i>d</i><sup>+</sup> &isin; ℝ<sup><i>d</i></sup>
+              <div class="vector-dots"><span></span><span></span><span style="background:none; font-size:6px; line-height:2px; color:var(--green-text);">...</span></div>
+            </div>
+
+            <div class="vector-capsule blue">
+              <i>d</i><sup>-</sup><sub>text</sub> &isin; ℝ<sup><i>d</i></sup>
+              <div class="vector-dots"><span></span><span></span><span style="background:none; font-size:6px; line-height:2px; color:var(--blue-text);">...</span></div>
+            </div>
+
+            <div class="vector-capsule orange">
+              <i>d</i><sup>-</sup><sub>image</sub> &isin; ℝ<sup><i>d</i></sup>
+              <div class="vector-dots"><span></span><span></span><span style="background:none; font-size:6px; line-height:2px; color:var(--orange-text);">...</span></div>
+            </div>
+          </div>
+
+          <!-- Connector -->
+          <div class="connector">
+            <svg viewBox="0 0 30 200" height="230">
+              <path d="M5,40 L25,100" stroke="#94a3b8" stroke-width="2" fill="none"/>
+              <path d="M5,90 L25,100" stroke="#94a3b8" stroke-width="2" fill="none"/>
+              <path d="M5,140 L25,100" stroke="#94a3b8" stroke-width="2" fill="none"/>
+              <path d="M5,180 L25,100" stroke="#94a3b8" stroke-width="2" fill="none"/>
+              <polygon points="25,100 20,95 20,105" fill="#94a3b8"/>
+            </svg>
+          </div>
+
+          <!-- Shared Space B Circle with Star -->
+          <div class="shared-space-b">
+            <div class="shared-space-title">Shared Embedding Space ℝ<sup><i>d</i></sup></div>
+            <div class="shared-space-b-circle">
+              <!-- Inline Star Icon in Middle -->
+              <svg class="star" viewBox="0 0 24 24" fill="currentColor" width="12" height="12">
+                <path d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+              </svg>
+              <!-- Dotted line connectors from star to nodes -->
+              <svg viewBox="0 0 90 90" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;">
+                <line x1="45" y1="45" x2="63" y2="23" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2" />
+                <line x1="45" y1="45" x2="23" y2="33" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2" />
+                <line x1="45" y1="45" x2="28" y2="68" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2" />
+                <line x1="45" y1="45" x2="68" y2="63" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2" />
+                <line x1="45" y1="45" x2="48" y2="28" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2" />
+              </svg>
+              <div class="node green"></div>
+              <div class="node blue-1"></div>
+              <div class="node blue-2"></div>
+              <div class="node orange-1"></div>
+              <div class="node orange-2"></div>
+            </div>
+            <div class="similarity-label">
+              <div>Similarity</div>
+              <div><i>f</i>(<i>q</i>, <i>d</i><sub><i>i</i></sub>) = cos(<i>q</i>, <i>d</i><sub><i>i</i></sub>)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel B Bottom (Training Objective & Hard Negatives) -->
+        <div class="panel-b-bottom">
+          <!-- Left side hard negatives -->
+          <div class="hard-negatives-box">
+            <span><b>Balanced hard negatives:</b> same number of negative <b>text</b> and <b>image</b> documents.</span>
+          </div>
+
+          <!-- Training Objective -->
+          <div class="training-objective-box">
+            <div class="objective-title">Training Objective</div>
+            <div class="objective-formula">ℒ<sub>LM</sub> = &lambda;<sub>align</sub>ℒ<sub>Align</sub> + &lambda;<sub>text</sub>ℒ<sub>Text</sub> + &lambda;<sub>image</sub>ℒ<sub>Image</sub></div>
+            <div class="objective-losses">
+              <div class="loss-sub-box green">
+                <span class="math">ℒ<sub>Align</sub></span>
+                (Query-Positive Alignment)
+              </div>
+              <div class="loss-sub-box blue">
+                <span class="math">ℒ<sub>Text</sub></span>
+                (Text Negatives)
+              </div>
+              <div class="loss-sub-box orange">
+                <span class="math">ℒ<sub>Image</sub></span>
+                (Image Negatives)
+              </div>
+            </div>
+          </div>
+
+          <!-- Connector to KNN -->
+          <div style="grid-column: span 2; display: flex; align-items: center; justify-content: space-between; margin-top: 10px;">
+            <div style="flex-grow:1; display:flex; justify-content:center; align-items:center;">
+              <svg viewBox="0 0 100 20" width="100" height="20">
+                <path d="M 10,10 L 90,10" stroke="#16a34a" stroke-width="2" fill="none"/>
+                <polygon points="90,10 82,6 82,14" fill="#16a34a"/>
+              </svg>
+            </div>
+            
+            <div class="knn-search-box" style="padding: 6px 10px; font-size: 11px;">
+              KNN Search / Retrieval of Multimodal Candidates
+            </div>
+
+            <div style="flex-grow:1; display:flex; justify-content:center; align-items:center;">
+              <svg viewBox="0 0 100 20" width="100" height="20">
+                <path d="M 10,10 L 90,10" stroke="#94a3b8" stroke-width="2" fill="none"/>
+                <polygon points="90,10 82,6 82,14" fill="#94a3b8"/>
+              </svg>
+            </div>
+
+            <!-- Top K Stack -->
+            <div class="top-k-container">
+              <div class="top-k-title">Top-K Results</div>
+              <div class="top-k-list">
+                <div class="top-k-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--blue-text);"><path d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12" /></svg>
+                  <span>...</span>
+                </div>
+                <div class="top-k-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--orange-text);"><path d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159" /></svg>
+                  <span>...</span>
+                </div>
+                <div class="top-k-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--blue-text);"><path d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5" /></svg>
+                  <span>...</span>
+                </div>
+                <span style="font-size: 8px; color:#64748b; margin-top:-2px;">...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel B Note -->
+        <div class="status-note-container panel-b-note">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path fill-rule="evenodd" d="M12 1.5a5.25 5.25 0 00-5.25 5.25v3a3 3 0 00-3 3v6.75a3 3 0 003 3h10.5a3 3 0 003-3v-6.75a3 3 0 00-3-3v-3c0-2.9-2.35-5.25-5.25-5.25zm3.75 8.25v-3a3.75 3.75 0 10-7.5 0v3h7.5z" clip-rule="evenodd" />
+          </svg>
+          <span>Freeze visual module; optimize T5-ANCE and retrieval parameters.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Banner Stage -->
+    <div class="footer-banner">
+      <span class="stage-1-text">Stage 1:</span> adapt visual plugin by image-caption contrastive pretraining 
+      <span style="color: #475569; margin: 0 8px;">&rarr;</span> 
+      <span class="stage-2-text">Stage 2:</span> finetune universal encoder for multimodal dense retrieval.
+    </div>
+  </div>
+
+</body>
+</html>

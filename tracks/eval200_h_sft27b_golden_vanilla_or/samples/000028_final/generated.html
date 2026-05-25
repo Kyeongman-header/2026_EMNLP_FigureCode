@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOCSCI210 Dataset & Socrates Model Pipeline</title>
+<style>
+    :root {
+        --bg-color: #ffffff;
+        --text-main: #333333;
+        --text-muted: #666666;
+        --border-color: #dddddd;
+        --c1-color: #4a90e2;
+        --c2-color: #e24a4a;
+        --human-color: #27ae60;
+        --base-color: #95a5a6;
+        --socrates-color: #8e44ad;
+        --font-main: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --font-mono: 'Courier New', Courier, monospace;
+    }
+
+    body {
+        margin: 0;
+        padding: 20px;
+        font-family: var(--font-main);
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+    }
+
+    .figure-container {
+        width: 1000px;
+        background: #fff;
+        border: 1px solid #ccc;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        padding: 30px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 25px;
+    }
+
+    /* Region 1: Header */
+    .header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid var(--text-main);
+        padding-bottom: 15px;
+    }
+
+    .header-left {
+        font-size: 14px;
+        line-height: 1.4;
+        color: var(--text-muted);
+        max-width: 300px;
+    }
+
+    .header-left strong {
+        color: var(--text-main);
+        font-size: 16px;
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .header-center {
+        text-align: center;
+    }
+
+    .tess-logo {
+        font-weight: 900;
+        font-size: 24px;
+        letter-spacing: 2px;
+        color: var(--text-main);
+        border: 2px solid var(--text-main);
+        padding: 5px 15px;
+        display: inline-block;
+        margin-bottom: 5px;
+    }
+
+    .tess-text {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--text-muted);
+    }
+
+    .header-right {
+        font-size: 14px;
+        text-align: right;
+        max-width: 300px;
+    }
+
+    .header-right strong {
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    /* Region 2: Dataset Box */
+    .dataset-box {
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        padding: 20px;
+        background: #f9f9f9;
+        display: flex;
+        gap: 20px;
+    }
+
+    .condition-section {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .condition-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: bold;
+        font-size: 16px;
+    }
+
+    .c1-theme { color: var(--c1-color); }
+    .c2-theme { color: var(--c2-color); }
+
+    .participant-icons {
+        display: flex;
+        gap: 5px;
+    }
+
+    .icon-user {
+        width: 24px;
+        height: 24px;
+        background: #ddd;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        color: #666;
+    }
+
+    .data-block {
+        background: #fff;
+        border: 1px solid #ccc;
+        padding: 10px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        border-radius: 4px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .data-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4px;
+    }
+
+    .data-label { color: #555; }
+    .data-val { font-weight: bold; }
+
+    .outcome-text {
+        font-style: italic;
+        font-size: 13px;
+        margin-bottom: 8px;
+        color: #444;
+    }
+
+    .divider {
+        width: 1px;
+        background: #ccc;
+        border-right: 1px dashed #ccc;
+    }
+
+    /* Region 3: Models & Charts */
+    .models-title {
+        text-align: center;
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 10px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .charts-container {
+        display: flex;
+        justify-content: space-around;
+        gap: 40px;
+    }
+
+    .chart-box {
+        width: 45%;
+        height: 250px;
+        border: 1px solid #eee;
+        position: relative;
+        background: #fff;
+    }
+
+    .chart-label {
+        position: absolute;
+        bottom: -25px;
+        width: 100%;
+        text-align: center;
+        font-size: 14px;
+        font-weight: bold;
+    }
+
+    .chart-svg {
+        width: 100%;
+        height: 100%;
+    }
+
+    /* Region 4: Conclusions */
+    .conclusions-section {
+        border-top: 2px solid var(--text-main);
+        padding-top: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .conclusion-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 15px;
+        border: 1px solid #eee;
+        border-radius: 4px;
+        background: #fdfdfd;
+    }
+
+    .conclusion-label {
+        font-weight: bold;
+        width: 250px;
+        font-size: 14px;
+    }
+
+    .conclusion-text {
+        flex: 1;
+        font-size: 14px;
+        text-align: center;
+    }
+
+    .text-increase { color: var(--c2-color); font-weight: bold; }
+    .text-decrease { color: var(--c1-color); font-weight: bold; }
+
+    .conclusion-status {
+        width: 40px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .status-icon {
+        width: 24px;
+        height: 24px;
+    }
+
+    .icon-x { stroke: var(--c2-color); stroke-width: 3; }
+    .icon-check { stroke: var(--human-color); stroke-width: 3; }
+
+</style>
+</head>
+<body>
+
+<div class="figure-container">
+
+    <!-- Region 1: Header -->
+    <div class="header-row">
+        <div class="header-left">
+            <strong>SOCSCI210 Dataset</strong>
+            2.9M Responses<br>
+            210 Studies<br>
+            1194 Conditions
+        </div>
+        <div class="header-center">
+            <div class="tess-logo">TESS</div>
+            <div class="tess-text">Time-sharing Experiments<br>for the Social Science</div>
+        </div>
+        <div class="header-right">
+            <strong>Disciplines</strong>
+            Sociology, Psychology,<br>
+            Economics, Political Science,<br>
+            Communication
+        </div>
+    </div>
+
+    <!-- Region 2: Dataset Box -->
+    <div class="dataset-box">
+        <!-- Condition 1 -->
+        <div class="condition-section">
+            <div class="condition-header c1-theme">
+                <span>Condition 1</span>
+                <div class="participant-icons">
+                    <div class="icon-user">P</div>
+                    <div class="icon-user">P</div>
+                    <div class="icon-user">P</div>
+                </div>
+            </div>
+            <div class="outcome-text">"On a scale of 1-7, how satisfied are you?"</div>
+            <div class="data-block">
+                <div class="data-row"><span class="data-label">Age:</span> <span class="data-val">24</span></div>
+                <div class="data-row"><span class="data-label">Race:</span> <span class="data-val">White</span></div>
+                <div class="data-row"><span class="data-label">Gender:</span> <span class="data-val">Female</span></div>
+                <div style="border-top: 1px solid #eee; margin-top:5px; padding-top:5px;">
+                    <span class="data-label">Response (r):</span> <span class="data-val" style="color:var(--c1-color)">4</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Condition 2 -->
+        <div class="condition-section">
+            <div class="condition-header c2-theme">
+                <span>Condition 2</span>
+                <div class="participant-icons">
+                    <div class="icon-user">P</div>
+                    <div class="icon-user">P</div>
+                    <div class="icon-user">P</div>
+                </div>
+            </div>
+            <div class="outcome-text">"On a scale of 1-7, how satisfied are you?"</div>
+            <div class="data-block">
+                <div class="data-row"><span class="data-label">Age:</span> <span class="data-val">24</span></div>
+                <div class="data-row"><span class="data-label">Race:</span> <span class="data-val">White</span></div>
+                <div class="data-row"><span class="data-label">Gender:</span> <span class="data-val">Female</span></div>
+                <div style="border-top: 1px solid #eee; margin-top:5px; padding-top:5px;">
+                    <span class="data-label">Response (r):</span> <span class="data-val" style="color:var(--c2-color)">6</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Region 3: Models & Charts -->
+    <div class="models-title">Socrates Models: Distributional Alignment</div>
+    <div class="charts-container">
+        
+        <!-- Chart 1 -->
+        <div class="chart-box">
+            <svg class="chart-svg" viewBox="0 0 200 150">
+                <!-- Axis -->
+                <line x1="20" y1="130" x2="180" y2="130" stroke="#333" stroke-width="1" />
+                <line x1="20" y1="130" x2="20" y2="20" stroke="#333" stroke-width="1" />
+                
+                <!-- Base Model (Skewed Left) -->
+                <path d="M 20 130 Q 40 130 60 100 T 100 130" fill="none" stroke="var(--base-color)" stroke-width="2" stroke-dasharray="4,2" />
+                <text x="40" y="110" font-size="8" fill="var(--base-color)">Base LLM</text>
+
+                <!-- Human (Centered) -->
+                <path d="M 60 130 Q 100 20 140 130" fill="none" stroke="var(--human-color)" stroke-width="2" />
+                <text x="100" y="40" font-size="8" fill="var(--human-color)" text-anchor="middle">Human</text>
+
+                <!-- Socrates (Aligned with Human) -->
+                <path d="M 60 130 Q 100 25 140 130" fill="none" stroke="var(--socrates-color)" stroke-width="2" />
+                <text x="120" y="50" font-size="8" fill="var(--socrates-color)">Socrates</text>
+
+                <!-- Finetuning Arrow -->
+                <path d="M 50 90 Q 70 60 90 50" fill="none" stroke="#333" stroke-width="1" marker-end="url(#arrowhead)" stroke-dasharray="2,2" />
+                <text x="55" y="70" font-size="8" fill="#333" transform="rotate(-30 55,70)">Finetuning</text>
+                
+                <defs>
+                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+                    </marker>
+                </defs>
+            </svg>
+            <div class="chart-label">Condition 1: Partisan Animosity</div>
+        </div>
+
+        <!-- Chart 2 -->
+        <div class="chart-box">
+            <svg class="chart-svg" viewBox="0 0 200 150">
+                <!-- Axis -->
+                <line x1="20" y1="130" x2="180" y2="130" stroke="#333" stroke-width="1" />
+                <line x1="20" y1="130" x2="20" y2="20" stroke="#333" stroke-width="1" />
+                
+                <!-- Base Model (Skewed Right) -->
+                <path d="M 100 130 Q 140 100 160 130" fill="none" stroke="var(--base-color)" stroke-width="2" stroke-dasharray="4,2" />
+                <text x="140" y="110" font-size="8" fill="var(--base-color)">Base LLM</text>
+
+                <!-- Human (Centered) -->
+                <path d="M 60 130 Q 100 20 140 130" fill="none" stroke="var(--human-color)" stroke-width="2" />
+                <text x="100" y="40" font-size="8" fill="var(--human-color)" text-anchor="middle">Human</text>
+
+                <!-- Socrates (Aligned with Human) -->
+                <path d="M 60 130 Q 100 25 140 130" fill="none" stroke="var(--socrates-color)" stroke-width="2" />
+                <text x="80" y="50" font-size="8" fill="var(--socrates-color)">Socrates</text>
+
+                <!-- Finetuning Arrow -->
+                <path d="M 140 90 Q 120 60 100 50" fill="none" stroke="#333" stroke-width="1" marker-end="url(#arrowhead2)" stroke-dasharray="2,2" />
+                <text x="125" y="70" font-size="8" fill="#333" transform="rotate(30 125,70)">Finetuning</text>
+
+                <defs>
+                    <marker id="arrowhead2" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+                    </marker>
+                </defs>
+            </svg>
+            <div class="chart-label">Condition 2: Partisan Animosity</div>
+        </div>
+
+    </div>
+
+    <!-- Region 4: Conclusions -->
+    <div class="conclusions-section">
+        <div class="conclusion-row">
+            <div class="conclusion-label">Base LLaMA3-8B Simulation</div>
+            <div class="conclusion-text">Condition 2 <span class="text-increase">INCREASES</span> Partisan Animosity</div>
+            <div class="conclusion-status">
+                <svg class="status-icon" viewBox="0 0 24 24">
+                    <line x1="4" y1="4" x2="20" y2="20" class="icon-x" />
+                    <line x1="20" y1="4" x2="4" y2="20" class="icon-x" />
+                </svg>
+            </div>
+        </div>
+
+        <div class="conclusion-row">
+            <div class="conclusion-label">Socrates Simulation</div>
+            <div class="conclusion-text">Condition 2 <span class="text-decrease">DECREASES</span> Partisan Animosity</div>
+            <div class="conclusion-status">
+                <svg class="status-icon" viewBox="0 0 24 24">
+                    <polyline points="4 12 10 18 20 6" class="icon-check" fill="none" />
+                </svg>
+            </div>
+        </div>
+
+        <div class="conclusion-row" style="background: #f0f8f0; border-color: #d0e8d0;">
+            <div class="conclusion-label">Human Study Ground Truth</div>
+            <div class="conclusion-text">Condition 2 <span class="text-decrease">DECREASES</span> Partisan Animosity</div>
+            <div class="conclusion-status">
+                <svg class="status-icon" viewBox="0 0 24 24">
+                    <polyline points="4 12 10 18 20 6" class="icon-check" fill="none" />
+                </svg>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

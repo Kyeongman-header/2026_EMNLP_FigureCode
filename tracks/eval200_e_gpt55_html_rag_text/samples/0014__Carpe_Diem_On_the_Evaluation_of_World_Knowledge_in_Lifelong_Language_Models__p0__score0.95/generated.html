@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>EvolvingQA EDITED Pipeline</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #f7f7f7;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #1d1d1f;
+    display: flex;
+    justify-content: center;
+  }
+  .figure {
+    width: 760px;
+    height: 980px;
+    background: #fff;
+    border: 1px solid #d6d6d6;
+    box-shadow: 0 2px 10px rgba(0,0,0,.08);
+    position: relative;
+    padding: 24px 30px;
+  }
+  .section {
+    position: relative;
+    width: 100%;
+  }
+  .header {
+    height: 46px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: .1px;
+  }
+  .logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1.8px solid #333;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    background: #fff;
+  }
+  .subtle {
+    font-size: 12px;
+    color: #60636a;
+    font-weight: 500;
+  }
+  .top-layout {
+    display: grid;
+    grid-template-columns: 82px 1fr;
+    gap: 18px;
+    margin-top: 4px;
+  }
+  .axis {
+    position: relative;
+    height: 472px;
+  }
+  .timeline {
+    display: grid;
+    grid-template-rows: auto 38px auto 72px auto;
+    align-items: center;
+    min-height: 472px;
+  }
+  .snapshot {
+    border: 2px solid #2b2b2b;
+    border-radius: 12px;
+    padding: 12px 16px 14px 16px;
+    background: #fbfbfb;
+    box-shadow: 0 2px 0 rgba(0,0,0,.08);
+  }
+  .date {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #eef3ff;
+    border: 1px solid #9fb8e8;
+    color: #173b7a;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .doc-title {
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 5px;
+  }
+  .doc-text {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .mark {
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .old { background: #ffe9e9; color: #b21c1c; border: 1px solid #efb0b0; }
+  .new { background: #e9f8ed; color: #14752a; border: 1px solid #a7dab4; }
+  .mid { background: #fff4d8; color: #9b5c00; border: 1px solid #e8ca7a; }
+  .interstitial {
+    text-align: center;
+    color: #474b52;
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .dots {
+    font-size: 22px;
+    letter-spacing: 4px;
+    color: #777;
+    margin: 4px 0;
+  }
+  .divider {
+    border-top: 2px dashed #8b8b8b;
+    margin: 25px 0 18px;
+    position: relative;
+  }
+  .divider::after {
+    content: "GPT-3.5 QA generation and filtering";
+    position: absolute;
+    left: 50%;
+    top: -13px;
+    transform: translateX(-50%);
+    background: #fff;
+    padding: 3px 12px;
+    color: #575a60;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .question-wrap {
+    margin-top: 10px;
+    text-align: center;
+  }
+  .question-label {
+    font-size: 13px;
+    color: #555b63;
+    font-weight: 700;
+    margin-bottom: 7px;
+  }
+  .question {
+    width: 86%;
+    margin: 0 auto;
+    border: 2px solid #202124;
+    border-radius: 12px;
+    padding: 15px 24px;
+    background: #f9fbff;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .answers {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 54px;
+  }
+  .eval-card {
+    border: 2px solid #2a2a2a;
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+    min-height: 214px;
+  }
+  .eval-head {
+    background: #26364a;
+    color: #fff;
+    text-align: center;
+    padding: 9px 8px;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .verdicts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    height: 168px;
+  }
+  .verdict {
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    border-right: 1px solid #d4d4d4;
+  }
+  .verdict:last-child { border-right: none; }
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 15px;
+  }
+  .answer {
+    width: 100%;
+    min-height: 54px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 900;
+    border: 2px solid;
+  }
+  .note {
+    font-size: 11px;
+    color: #60646c;
+    text-align: center;
+    line-height: 1.25;
+    min-height: 28px;
+  }
+  .status {
+    width: 18px;
+    height: 18px;
+    display: inline-block;
+  }
+  .caption {
+    position: absolute;
+    left: 30px;
+    right: 30px;
+    bottom: 16px;
+    color: #4f535a;
+    font-size: 12px;
+    line-height: 1.35;
+    text-align: center;
+  }
+  svg.overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="section">
+    <div class="header">
+      <div class="logo" style="font-family: Georgia, serif; font-size: 23px;">W</div>
+      <div>
+        Wikipedia snapshots
+        <div class="subtle">Collect consecutive article revisions and detect factual edits</div>
+      </div>
+    </div>
+
+    <div class="top-layout">
+      <div class="axis">
+        <svg viewBox="0 0 82 472" width="82" height="472" aria-hidden="true">
+          <defs>
+            <marker id="arrow" markerWidth="10" markerHeight="10" refX="5" refY="8" orient="auto">
+              <path d="M1,1 L9,1 L5,9 Z" fill="#2c3e50"></path>
+            </marker>
+          </defs>
+          <line x1="42" y1="34" x2="42" y2="420" stroke="#2c3e50" stroke-width="5" marker-end="url(#arrow)"></line>
+          <text x="18" y="250" transform="rotate(-90 18 250)" text-anchor="middle" font-size="14" font-weight="700" fill="#2c3e50">Time elapse</text>
+          <g transform="translate(42 226)">
+            <path d="M-13,-20 H13 M-13,20 H13 M-10,-18 C-10,-5 10,-5 10,-18 M-10,18 C-10,5 10,5 10,18" fill="none" stroke="#2c3e50" stroke-width="2"></path>
+            <path d="M-6,-13 C-2,-7 2,-7 6,-13 M-7,14 C-3,7 3,7 7,14" fill="#e2a84b" stroke="#e2a84b"></path>
+            <circle cx="0" cy="0" r="2" fill="#e2a84b"></circle>
+          </g>
+        </svg>
+      </div>
+
+      <div class="timeline">
+        <div class="snapshot">
+          <div class="date">March 2022 snapshot</div>
+          <div class="doc-title">Affordable Care Act Medicaid expansion</div>
+          <div class="doc-text">
+            The Medicaid extension under the Affordable Care Act has been accepted by
+            <span class="mark old">38 states</span>. Remaining states have not yet adopted the expansion.
+          </div>
+        </div>
+
+        <div class="interstitial">February 2023</div>
+
+        <div class="snapshot">
+          <div class="date">February 2023 snapshot</div>
+          <div class="doc-title">Article revised with a factual update</div>
+          <div class="doc-text">
+            The policy is now reported as accepted by
+            <span class="mark mid">39 states</span>, reflecting one additional state adopting the Medicaid extension.
+          </div>
+        </div>
+
+        <div class="interstitial">
+          March 2023
+          <div class="dots">• • •</div>
+          March 2024
+        </div>
+
+        <div class="snapshot">
+          <div class="date">February 2024 snapshot</div>
+          <div class="doc-title">Later revision becomes the new ground truth</div>
+          <div class="doc-text">
+            The article is updated again: the Affordable Care Act Medicaid extension has been accepted by
+            <span class="mark new">40 states</span>.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="section">
+    <div class="header">
+      <div class="logo" style="border-color:#10a37f; color:#10a37f; font-size: 14px;">GPT</div>
+      <div>
+        EDITED evaluation instance
+        <div class="subtle">One generated question maps to timestamp-specific outdated and updated answers</div>
+      </div>
+    </div>
+
+    <div class="question-wrap">
+      <div class="question-label">Generated question</div>
+      <div class="question">How many states have accepted the Affordable Care Act Medicaid extension?</div>
+    </div>
+
+    <div class="answers">
+      <svg class="overlay" viewBox="0 0 700 292" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <marker id="down" markerWidth="8" markerHeight="8" refX="4" refY="7" orient="auto">
+            <path d="M1,1 L7,1 L4,7 Z" fill="#6b7280"></path>
+          </marker>
+        </defs>
+        <path d="M350 0 C350 24 178 24 178 47" fill="none" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#down)"></path>
+        <path d="M350 0 C350 24 522 24 522 47" fill="none" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#down)"></path>
+      </svg>
+
+      <div class="eval-card">
+        <div class="eval-head">Evaluation: March 2023</div>
+        <div class="verdicts">
+          <div class="verdict">
+            <div class="label" style="color:#b21c1c;">
+              <svg class="status" viewBox="0 0 20 20"><path d="M5 5 L15 15 M15 5 L5 15" stroke="#b21c1c" stroke-width="3" stroke-linecap="round"/></svg>
+              Outdated
+            </div>
+            <div class="answer" style="background:#fff1f1; border-color:#ef9a9a; color:#a50e0e;">38 states</div>
+            <div class="note">Previous answer to forget</div>
+          </div>
+          <div class="verdict">
+            <div class="label" style="color:#14752a;">
+              <svg class="status" viewBox="0 0 20 20"><path d="M4 10.5 L8.2 15 L16 5" fill="none" stroke="#14752a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Updated
+            </div>
+            <div class="answer" style="background:#effaf2; border-color:#89cf9a; color:#116327;">39 states</div>
+            <div class="note">Current target after Feb. 2023 edit</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="eval-card">
+        <div class="eval-head">Evaluation: March 2024</div>
+        <div class="verdicts">
+          <div class="verdict">
+            <div class="label" style="color:#b21c1c;">
+              <svg class="status" viewBox="0 0 20 20"><path d="M5 5 L15 15 M15 5 L5 15" stroke="#b21c1c" stroke-width="3" stroke-linecap="round"/></svg>
+              Outdated
+            </div>
+            <div class="answer" style="background:#fff1f1; border-color:#ef9a9a; color:#a50e0e;">39 states</div>
+            <div class="note">Earlier update now obsolete</div>
+          </div>
+          <div class="verdict">
+            <div class="label" style="color:#14752a;">
+              <svg class="status" viewBox="0 0 20 20"><path d="M4 10.5 L8.2 15 L16 5" fill="none" stroke="#14752a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Updated
+            </div>
+            <div class="answer" style="background:#effaf2; border-color:#89cf9a; color:#116327;">40 states</div>
+            <div class="note">Current target after Feb. 2024 edit</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="caption">
+    Construction pipeline of the EDITED set: consecutive Wikipedia revisions identify factual changes, GPT-3.5 generates a fixed QA instance, and each evaluation timestamp assigns an outdated answer and an updated answer.
+  </div>
+</div>
+</body>
+</html>

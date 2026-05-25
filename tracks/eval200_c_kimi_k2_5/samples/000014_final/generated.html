@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EvolvingQA Architecture</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #fff; color: #111827; }
+
+.evolvingqa-architecture {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px;
+  position: relative;
+  min-width: 960px;
+  overflow-x: auto;
+}
+
+.timeline {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  height: 32px;
+  background: linear-gradient(to right, #F3F4F6 0%, #F3F4F6 100%);
+  border-top: 2px solid #E5E7EB;
+  margin-bottom: 24px;
+  align-items: center;
+}
+
+.timeline-label {
+  grid-column: span 2;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.main-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px 16px;
+  row-gap: 48px;
+  position: relative;
+}
+
+.track-label {
+  position: absolute;
+  left: -40px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #6B7280;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+.pretraining-track { top: 80px; }
+.evaluation-track { top: 240px; }
+
+.dataset-node {
+  border-radius: 8px;
+  padding: 12px;
+  position: relative;
+  font-size: clamp(10px, 1vw, 12px);
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.dataset-node[data-type="changed"] {
+  background: #FFFBEB;
+  border: 2px solid #F59E0B;
+}
+
+.dataset-node[data-type="unchanged"] {
+  background: #ECFDF5;
+  border: 2px solid #10B981;
+}
+
+.dataset-node[data-type="new"] {
+  background: #EFF6FF;
+  border: 2px solid #3B82F6;
+}
+
+.dataset-node[data-type="edited"] {
+  background: #F5F3FF;
+  border: 2px solid #8B5CF6;
+  min-height: 120px;
+}
+
+.node-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+
+.node-title {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.node-stats {
+  font-size: 10px;
+  font-weight: 500;
+  color: #6B7280;
+  text-align: right;
+}
+
+.masked-content {
+  background: rgba(245, 158, 11, 0.15);
+  border-bottom: 2px dotted #F59E0B;
+  font-family: ui-monospace, monospace;
+  padding: 0 4px;
+  border-radius: 2px;
+  font-size: 10px;
+}
+
+.salient-mask {
+  color: #9CA3AF;
+  font-family: ui-monospace, monospace;
+}
+
+.filter-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: #FEF3C7;
+  border: 1px solid #F59E0B;
+  border-radius: 12px;
+  padding: 2px 8px;
+  font-size: 10px;
+  color: #92400E;
+}
+
+.llm-processor {
+  background: #CFFAFE;
+  border: 2px solid #06B6D4;
+  border-radius: 8px;
+  padding: 12px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+}
+
+.llm-model-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: #E0F2FE;
+  color: #0369A1;
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.one-shot-indicator {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 16px;
+  height: 16px;
+  background: #DBEAFE;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  color: #3B82F6;
+}
+
+.wikipedia-source {
+  background: #F3F4F6;
+  border: 2px solid #6B7280;
+  border-radius: 8px;
+  padding: 8px 12px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.filter-gate {
+  width: 32px;
+  height: 32px;
+  background: #FEF3C7;
+  border: 2px solid #F59E0B;
+  transform: rotate(45deg);
+  position: absolute;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.filter-gate::after {
+  content: "✓";
+  transform: rotate(-45deg);
+  font-size: 12px;
+  color: #92400E;
+}
+
+.edited-stages {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.stage-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.stage-dot.completed { background: #C4B5FD; }
+.stage-dot.active { background: #8B5CF6; }
+.stage-dot.pending { background: #E5E7EB; }
+
+.stage-connector {
+  width: 16px;
+  height: 1px;
+  background: #D1D5DB;
+}
+
+.knowledge-pair {
+  display: grid;
+  grid-template-columns: 1fr 24px 1fr;
+  gap: 4px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.knowledge-state[data-state="outdated"] {
+  color: #9CA3AF;
+  text-decoration: line-through;
+  font-size: 10px;
+}
+
+.knowledge-state[data-state="updated"] {
+  color: #8B5CF6;
+  font-weight: 600;
+  font-size: 10px;
+}
+
+.transition-arrow {
+  color: #EF4444;
+  text-align: center;
+  font-size: 14px;
+}
+
+.finetuning-node {
+  position: absolute;
+  left: 20px;
+  top: -10px;
+  width: 140px;
+  height: 50px;
+  background: rgba(16, 185, 129, 0.3);
+  border: 2px dashed #10B981;
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.connections-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.data-flow {
+  stroke: #9CA3AF;
+  stroke-width: 1.5px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.data-flow.evaluation {
+  stroke-dasharray: 4,4;
+}
+
+.timestep-column {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.source-row { margin-bottom: 8px; }
+.changed-row { margin-bottom: 60px; }
+.eval-row { display: flex; flex-direction: column; gap: 12px; }
+
+.node-content {
+  font-size: 10px;
+  line-height: 1.4;
+}
+</style>
+</head>
+<body>
+
+<div class="evolvingqa-architecture" data-version="1.0">
+  
+  <div class="timeline">
+    <div class="timeline-label">Mar 03</div>
+    <div class="timeline-label">Apr 04</div>
+    <div class="timeline-label">May 05</div>
+    <div class="timeline-label">Jun 06</div>
+    <div class="timeline-label">Jul 07</div>
+    <div class="timeline-label">Aug 08</div>
+  </div>
+
+  <div class="main-grid">
+    <span class="track-label pretraining-track">Pre-training</span>
+    <span class="track-label evaluation-track">Evaluation</span>
+
+    <!-- SVG Connections -->
+    <svg class="connections-svg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="arrowhead" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+          <polygon points="0 0, 8 4, 0 8" fill="#9CA3AF"/>
+        </marker>
+      </defs>
+      
+      <!-- Wikipedia to CHANGED flows -->
+      <path class="data-flow" d="M 100 60 L 100 100" marker-end="url(#arrowhead)"/>
+      <path class="data-flow" d="M 300 60 L 300 100" marker-end="url(#arrowhead)"/>
+      <path class="data-flow" d="M 500 60 L 500 100" marker-end="url(#arrowhead)"/>
+      <path class="data-flow" d="M 700 60 L 700 100" marker-end="url(#arrowhead)"/>
+      <path class="data-flow" d="M 900 60 L 900 100" marker-end="url(#arrowhead)"/>
+      <path class="data-flow" d="M 1100 60 L 1100 100" marker-end="url(#arrowhead)"/>
+      
+      <!-- CHANGED to NEW (dashed) -->
+      <path class="data-flow evaluation" d="M 100 180 L 100 220" marker-end="url(#arrowhead)"/>
+      <path class="data-flow evaluation" d="M 300 180 L 300 220" marker-end="url(#arrowhead)"/>
+      <path class="data-flow evaluation" d="M 500 180 L 500 220" marker-end="url(#arrowhead)"/>
+      <path class="data-flow evaluation" d="M 700 180 L 700 220" marker-end="url(#arrowhead)"/>
+      <path class="data-flow evaluation" d="M 900 180 L 900 220" marker-end="url(#arrowhead)"/>
+      <path class="data-flow evaluation" d="M 1100 180 L 1100 220" marker-end="url(#arrowhead)"/>
+      
+      <!-- CHANGED to EDITED (dashed, curved) -->
+      <path class="data-flow evaluation" d="M 100 160 Q 100 200 100 280" marker-end="url(#arrowhead)"/>
+      <path class="data-flow evaluation" d="M 300 160 Q 300 200 300 280" marker-end="url(#arrowhead)"/>
+      <path class="data-flow evaluation" d="M 500 160 Q 500 200 500 280" marker-end="url(#arrowhead)"/>
+      <path class="data-flow evaluation" d="M 700 160 Q 700 200 700 280" marker-end="url(#arrowhead)"/>
+      <path class="data-flow evaluation" d="M 900 160 Q 900 200 900 280" marker-end="url(#arrowhead)"/>
+      <path class="data-flow evaluation" d="M 1100 160 Q 1100 200 1100 280" marker-end="url(#arrowhead)"/>
+      
+      <!-- Wikipedia to UNCHANGED -->
+      <path class="data-flow" d="M 100 60 Q 60 60 60 150 Q 60 240 100 240" marker-end="url(#arrowhead)"/>
+      
+      <!-- Temporal continuity -->
+      <path class="data-flow" d="M 200 140 L 250 140" marker-end="url(#arrowhead)"/>
+      <path class="data-flow" d="M 400 140 L 450 140" marker-end="url(#arrowhead)"/>
+      <path class="data-flow" d="M 600 140 L 650 140" marker-end="url(#arrowhead)"/>
+      <path class="data-flow" d="M 800 140 L 850 140" marker-end="url(#arrowhead)"/>
+      <path class="data-flow" d="M 1000 140 L 1050 140" marker-end="url(#arrowhead)"/>
+    </svg>
+
+    <!-- March 03 -->
+    <div class="timestep-column" data-month="03">
+      <div class="source-row">
+        <div class="wikipedia-source">Wiki 03/2023</div>
+      </div>
+      <div class="changed-row">
+        <div class="dataset-node" data-type="changed">
+          <div class="filter-badge">>500</div>
+          <div class="node-header">
+            <span class="node-title">CHANGED03</span>
+          </div>
+          <div class="node-content">
+            <div>Input: The <span class="masked-content"><span class="salient-mask">___</span></span> was founded in <span class="masked-content"><span class="salient-mask">___</span></span>.</div>
+            <div style="margin-top:4px; font-size:9px; color:#6B7280;">Output: [NE] [DATE]</div>
+          </div>
+          <div class="node-stats">12,450 spans</div>
+        </div>
+      </div>
+      <div class="eval-row">
+        <div class="dataset-node" data-type="unchanged" style="position:relative;">
+          <div class="finetuning-node">80K fine-tuning</div>
+          <div class="node-header">
+            <span class="node-title">UNCHANGED</span>
+          </div>
+          <div class="node-stats">49,504</div>
+        </div>
+        <div class="llm-processor" data-model="gpt-3.5-turbo" data-variant="0613">
+          <span class="llm-model-badge">gpt-3.5-turbo-0613</span>
+          <span class="one-shot-indicator">1</span>
+          <span style="font-size:11px; font-weight:500;">GPT-3.5</span>
+        </div>
+        <div class="dataset-node" data-type="new">
+          <div class="node-header">
+            <span class="node-title">NEW03</span>
+          </div>
+          <div class="node-stats">29,680</div>
+        </div>
+        <div class="dataset-node" data-type="edited">
+          <div class="filter-badge">✓ filter</div>
+          <div class="node-header">
+            <span class="node-title">EDITED03</span>
+          </div>
+          <div class="knowledge-pair">
+            <span class="knowledge-state" data-state="outdated">Old Ans</span>
+            <span class="transition-arrow">→</span>
+            <span class="knowledge-state" data-state="updated">New Ans</span>
+          </div>
+          <div class="edited-stages">
+            <span class="stage-dot completed"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot completed"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot active"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot pending"></span>
+          </div>
+          <div class="node-stats">1,889</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- April 04 -->
+    <div class="timestep-column" data-month="04">
+      <div class="source-row">
+        <div class="wikipedia-source">Wiki 04/2023</div>
+      </div>
+      <div class="changed-row">
+        <div class="dataset-node" data-type="changed">
+          <div class="filter-badge">>500</div>
+          <div class="node-header">
+            <span class="node-title">CHANGED04</span>
+          </div>
+          <div class="node-content">
+            <div>Salient span masking: <span class="masked-content"><span class="salient-mask">___</span></span></div>
+          </div>
+          <div class="node-stats">15,230 spans</div>
+        </div>
+      </div>
+      <div class="eval-row">
+        <div class="llm-processor" data-model="gpt-3.5-turbo" data-variant="0613">
+          <span class="llm-model-badge">gpt-3.5-turbo-0613</span>
+          <span class="one-shot-indicator">1</span>
+          <span style="font-size:11px; font-weight:500;">GPT-3.5</span>
+        </div>
+        <div class="dataset-node" data-type="new">
+          <div class="node-header">
+            <span class="node-title">NEW04</span>
+          </div>
+          <div class="node-stats">32,450</div>
+        </div>
+        <div class="dataset-node" data-type="edited">
+          <div class="filter-badge">✓ filter</div>
+          <div class="node-header">
+            <span class="node-title">EDITED04</span>
+          </div>
+          <div class="knowledge-pair">
+            <span class="knowledge-state" data-state="outdated">Outdated</span>
+            <span class="transition-arrow">→</span>
+            <span class="knowledge-state" data-state="updated">Updated</span>
+          </div>
+          <div class="edited-stages">
+            <span class="stage-dot completed"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot completed"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot active"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot pending"></span>
+          </div>
+          <div class="node-stats">3,247</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- May 05 -->
+    <div class="timestep-column" data-month="05">
+      <div class="source-row">
+        <div class="wikipedia-source">Wiki 05/2023</div>
+      </div>
+      <div class="changed-row">
+        <div class="dataset-node" data-type="changed">
+          <div class="filter-badge">>500</div>
+          <div class="node-header">
+            <span class="node-title">CHANGED05</span>
+          </div>
+          <div class="node-content">
+            <div>Masked: <span class="masked-content"><span class="salient-mask">___</span></span> → [NE]</div>
+          </div>
+          <div class="node-stats">18,920 spans</div>
+        </div>
+      </div>
+      <div class="eval-row">
+        <div class="llm-processor" data-model="gpt-3.5-turbo" data-variant="0613">
+          <span class="llm-model-badge">gpt-3.5-turbo-0613</span>
+          <span class="one-shot-indicator">1</span>
+          <span style="font-size:11px; font-weight:500;">GPT-3.5</span>
+        </div>
+        <div class="dataset-node" data-type="new">
+          <div class="node-header">
+            <span class="node-title">NEW05</span>
+          </div>
+          <div class="node-stats">35,120</div>
+        </div>
+        <div class="dataset-node" data-type="edited">
+          <div class="filter-badge">✓ filter</div>
+          <div class="node-header">
+            <span class="node-title">EDITED05</span>
+          </div>
+          <div class="knowledge-pair">
+            <span class="knowledge-state" data-state="outdated">Obsolete</span>
+            <span class="transition-arrow">→</span>
+            <span class="knowledge-state" data-state="updated">Current</span>
+          </div>
+          <div class="edited-stages">
+            <span class="stage-dot completed"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot completed"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot active"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot pending"></span>
+          </div>
+          <div class="node-stats">4,891</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- June 06 -->
+    <div class="timestep-column" data-month="06">
+      <div class="source-row">
+        <div class="wikipedia-source">Wiki 06/2023</div>
+      </div>
+      <div class="changed-row">
+        <div class="dataset-node" data-type="changed">
+          <div class="filter-badge">>500</div>
+          <div class="node-header">
+            <span class="node-title">CHANGED06</span>
+          </div>
+          <div class="node-content">
+            <div><span class="masked-content"><span class="salient-mask">___</span></span> appointed <span class="masked-content"><span class="salient-mask">___</span></span></div>
+          </div>
+          <div class="node-stats">22,340 spans</div>
+        </div>
+      </div>
+      <div class="eval-row">
+        <div class="llm-processor" data-model="gpt-3.5-turbo" data-variant="0613">
+          <span class="llm-model-badge">gpt-3.5-turbo-0613</span>
+          <span class="one-shot-indicator">1</span>
+          <span style="font-size:11px; font-weight:500;">GPT-3.5</span>
+        </div>
+        <div class="dataset-node" data-type="new">
+          <div class="node-header">
+            <span class="node-title">NEW06</span>
+          </div>
+          <div class="node-stats">36,780</div>
+        </div>
+        <div class="dataset-node" data-type="edited">
+          <div class="filter-badge">✓ filter</div>
+          <div class="node-header">
+            <span class="node-title">EDITED06</span>
+          </div>
+          <div class="knowledge-pair">
+            <span class="knowledge-state" data-state="outdated">Prior</span>
+            <span class="transition-arrow">→</span>
+            <span class="knowledge-state" data-state="updated">Revised</span>
+          </div>
+          <div class="edited-stages">
+            <span class="stage-dot completed"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot completed"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot active"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot pending"></span>
+          </div>
+          <div class="node-stats">6,234</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- July 07 -->
+    <div class="timestep-column" data-month="07">
+      <div class="source-row">
+        <div class="wikipedia-source">Wiki 07/2023</div>
+      </div>
+      <div class="changed-row">
+        <div class="dataset-node" data-type="changed">
+          <div class="filter-badge">>500</div>
+          <div class="node-header">
+            <span class="node-title">CHANGED07</span>
+          </div>
+          <div class="node-content">
+            <div>Reconstruct: <span class="masked-content"><span class="salient-mask">___</span></span></div>
+          </div>
+          <div class="node-stats">25,670 spans</div>
+        </div>
+      </div>
+      <div class="eval-row">
+        <div class="llm-processor" data-model="gpt-3.5-turbo" data-variant="0613">
+          <span class="llm-model-badge">gpt-3.5-turbo-0613</span>
+          <span class="one-shot-indicator">1</span>
+          <span style="font-size:11px; font-weight:500;">GPT-3.5</span>
+        </div>
+        <div class="dataset-node" data-type="new">
+          <div class="node-header">
+            <span class="node-title">NEW07</span>
+          </div>
+          <div class="node-stats">37,890</div>
+        </div>
+        <div class="dataset-node" data-type="edited">
+          <div class="filter-badge">✓ filter</div>
+          <div class="node-header">
+            <span class="node-title">EDITED07</span>
+          </div>
+          <div class="knowledge-pair">
+            <span class="knowledge-state" data-state="outdated">Old</span>
+            <span class="transition-arrow">→</span>
+            <span class="knowledge-state" data-state="updated">New</span>
+          </div>
+          <div class="edited-stages">
+            <span class="stage-dot completed"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot completed"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot active"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot pending"></span>
+          </div>
+          <div class="node-stats">7,456</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- August 08 -->
+    <div class="timestep-column" data-month="08">
+      <div class="source-row">
+        <div class="wikipedia-source">Wiki 08/2023</div>
+      </div>
+      <div class="changed-row">
+        <div class="dataset-node" data-type="changed">
+          <div class="filter-badge">>500</div>
+          <div class="node-header">
+            <span class="node-title">CHANGED08</span>
+          </div>
+          <div class="node-content">
+            <div>Final: <span class="masked-content"><span class="salient-mask">___</span></span> [DATE]</div>
+          </div>
+          <div class="node-stats">28,450 spans</div>
+        </div>
+      </div>
+      <div class="eval-row">
+        <div class="llm-processor" data-model="gpt-3.5-turbo" data-variant="0613">
+          <span class="llm-model-badge">gpt-3.5-turbo-0613</span>
+          <span class="one-shot-indicator">1</span>
+          <span style="font-size:11px; font-weight:500;">GPT-3.5</span>
+        </div>
+        <div class="dataset-node" data-type="new">
+          <div class="node-header">
+            <span class="node-title">NEW08</span>
+          </div>
+          <div class="node-stats">38,584</div>
+        </div>
+        <div class="dataset-node" data-type="edited">
+          <div class="filter-badge">✓ filter</div>
+          <div class="node-header">
+            <span class="node-title">EDITED08</span>
+          </div>
+          <div class="knowledge-pair">
+            <span class="knowledge-state" data-state="outdated">Expired</span>
+            <span class="transition-arrow">→</span>
+            <span class="knowledge-state" data-state="updated">Valid</span>
+          </div>
+          <div class="edited-stages">
+            <span class="stage-dot completed"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot completed"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot active"></span>
+            <span class="stage-connector"></span>
+            <span class="stage-dot pending"></span>
+          </div>
+          <div class="node-stats">8,462</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

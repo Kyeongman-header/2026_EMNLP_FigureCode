@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Methodology Pipeline - Moral Emotion Analysis</title>
+<style>
+  :root {
+    --tier-prep: #e6f7ff;
+    --tier-annot: #f6ffed;
+    --tier-model: #f9f0ff;
+    --tier-analysis: #fff7e6;
+    --text-primary: #1f1f1f;
+    --text-secondary: #595959;
+    --accent-blue: #1890ff;
+    --accent-green: #52c41a;
+    --accent-purple: #722ed1;
+    --accent-orange: #fa8c16;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: #f5f5f5;
+    color: var(--text-primary);
+    padding: 24px;
+  }
+  .figure-container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    background: white;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .tier {
+    padding: 16px;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+  }
+  .tier-header {
+    font-weight: 700;
+    font-size: 18px;
+    padding: 12px;
+    border-bottom: 2px solid rgba(0,0,0,0.05);
+    margin-bottom: 16px;
+  }
+  .tier-prep { background-color: var(--tier-prep); }
+  .tier-annot { background-color: var(--tier-annot); }
+  .tier-model { background-color: var(--tier-model); }
+  .tier-analysis { background-color: var(--tier-analysis); }
+  .tier-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .data-columns {
+    display: flex;
+    flex-direction: row;
+    gap: 24px;
+  }
+  .data-column {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .step {
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: white;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .step::before {
+    content: '';
+    width: 4px;
+    height: 24px;
+    border-radius: 2px;
+  }
+  .step-collection::before { background-color: var(--accent-blue); }
+  .step-preprocess::before { background-color: var(--accent-blue); }
+  .step-human::before { background-color: var(--accent-green); }
+  .step-llm::before { background-color: var(--accent-purple); }
+  .annotation-cards {
+    display: flex;
+    flex-direction: row;
+    gap: 32px;
+  }
+  .annotation-card {
+    flex: 1;
+    background: white;
+    padding: 16px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .annotation-card h3 {
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .annotation-card p {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .annotation-card .count {
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .modeling-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .modeling-section {
+    background: white;
+    padding: 16px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  .modeling-section h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .model-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .model-badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: white;
+    border: 1px solid #d9d9d9;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+  }
+  .model-badge:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  }
+  .model-badge.ensemble {
+    border-color: var(--accent-purple);
+    color: var(--accent-purple);
+    font-weight: 700;
+  }
+  .regression-section {
+    margin-top: 16px;
+  }
+  .regression-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .regression-table th, .regression-table td {
+    padding: 6px 8px;
+    text-align: left;
+    border-bottom: 1px solid #e0e0e0;
+  }
+  .regression-table th {
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .analysis-panel {
+    display: flex;
+    flex-direction: row;
+    gap: 24px;
+  }
+  .analysis-left {
+    flex: 1;
+    background: white;
+    padding: 16px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  .analysis-right {
+    flex: 1;
+    background: white;
+    padding: 16px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .emotion-tags {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .emotion-tag {
+    padding: 4px 10px;
+    border-radius: 12px;
+    background: #f0f0f0;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .figure3-schematic {
+    width: 100%;
+    height: 160px;
+    position: relative;
+  }
+  .curve {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .curve-signatures { stroke: #ff4d4f; }
+  .curve-shares { stroke: #1890ff; }
+  .axis-label {
+    font-size: 12px;
+    fill: var(--text-secondary);
+    text-anchor: middle;
+  }
+  .legend {
+    display: flex;
+    flex-direction: row;
+    gap: 16px;
+    margin-top: 8px;
+    font-size: 12px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-color {
+    width: 12px;
+    height: 3px;
+    border-radius: 2px;
+  }
+  .cost-badge {
+    background: #f0f5ff;
+    color: var(--accent-blue);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .arrow-svg {
+    width: 100%;
+    height: 40px;
+    position: relative;
+  }
+  .arrow-svg .arrow {
+    stroke: #5b5b5b;
+    stroke-width: 2;
+    fill: none;
+    marker-end: url(#arrowhead);
+  }
+  .arrow-svg .arrow-dashed {
+    stroke: #5b5b5b;
+    stroke-width: 2;
+    fill: none;
+    stroke-dasharray: 4,4;
+    marker-end: url(#arrowhead);
+  }
+  .arrow-svg .arrow-label {
+    font-size: 12px;
+    fill: #5b5b5b;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+  .inference-block {
+    background: white;
+    padding: 12px;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    margin: 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .inference-block h4 {
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .inference-block .corpus {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .inference-block .emotion-labels {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .model-icon, .annotation-icon, .analysis-icon {
+    width: 16px;
+    height: 16px;
+  }
+</style>
+</head>
+<body>
+<div class="figure-container">
+  <!-- Tier 1: Data Preparation -->
+  <section class="tier tier-prep">
+    <div class="tier-header">Data Preparation</div>
+    <div class="tier-content">
+      <div class="data-columns">
+        <!-- Korea Column -->
+        <div class="data-column">
+          <div class="step step-collection">
+            <svg class="model-icon" viewBox="0 0 24 24" fill="none" stroke="#1890ff" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span><strong>KOR/UK</strong> Petitions + Twitter</span>
+          </div>
+          <div class="step step-preprocess">
+            <svg class="model-icon" viewBox="0 0 24 24" fill="none" stroke="#1890ff" stroke-width="2">
+              <path d="M4 7V4h16v3"/>
+              <path d="M9 20h6"/>
+              <path d="M12 4v16"/>
+            </svg>
+            <span>Regex → Tokenization (Kiwi/PySBD) → Filtering</span>
+          </div>
+        </div>
+        <!-- UK Column -->
+        <div class="data-column">
+          <div class="step step-collection">
+            <svg class="model-icon" viewBox="0 0 24 24" fill="none" stroke="#1890ff" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span><strong>UK</strong> Petitions + Twitter</span>
+          </div>
+          <div class="step step-preprocess">
+            <svg class="model-icon" viewBox="0 0 24 24" fill="none" stroke="#1890ff" stroke-width="2">
+              <path d="M4 7V4h16v3"/>
+              <path d="M9 20h6"/>
+              <path d="M12 4v16"/>
+            </svg>
+            <span>Regex → Tokenization (PySBD) → Filtering</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Arrow 1 -->
+  <div class="arrow-svg">
+    <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#5b5b5b"/>
+        </marker>
+      </defs>
+      <line x1="50" y1="0" x2="50" y2="100" class="arrow"/>
+    </svg>
+  </div>
+
+  <!-- Tier 2: Data Annotation -->
+  <section class="tier tier-annot">
+    <div class="tier-header">Data Annotation</div>
+    <div class="tier-content">
+      <div class="annotation-cards">
+        <!-- Human Annotation -->
+        <div class="annotation-card">
+          <h3>
+            <svg class="annotation-icon" viewBox="0 0 24 24" fill="none" stroke="#52c41a" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            Human Annotation
+          </h3>
+          <div class="count">640 / 640</div>
+          <p>5 annotators, majority vote</p>
+          <div class="cost-badge">$342.16</div>
+        </div>
+        <!-- LLM Annotation -->
+        <div class="annotation-card">
+          <h3>
+            <svg class="annotation-icon" viewBox="0 0 24 24" fill="none" stroke="#722ed1" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <circle cx="15.5" cy="8.5" r="1.5"/>
+              <line x1="2" y1="15" x2="22" y2="15"/>
+              <line x1="8.5" y1="12" x2="8.5" y2="18"/>
+              <line x1="15.5" y1="12" x2="15.5" y2="18"/>
+            </svg>
+            LLM Annotation (GPT-3.5)
+          </h3>
+          <div class="count">49,930 / 49,896</div>
+          <p>Fine-tuned, 6-dim moral emotion labels</p>
+          <div class="cost-badge">$1,240.80</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Arrow 2 -->
+  <div class="arrow-svg">
+    <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <line x1="50" y1="0" x2="50" y2="100" class="arrow"/>
+    </svg>
+  </div>
+
+  <!-- Tier 3: Modeling & Analysis -->
+  <section class="tier tier-model">
+    <div class="tier-header">Modeling & Analysis</div>
+    <div class="tier-content">
+      <!-- Top: Model Training -->
+      <div class="modeling-grid">
+        <div class="modeling-section">
+          <h3>Classifier Training</h3>
+          <div class="model-row">
+            <div class="model-badge">BERT (K:0.8721, U:0.7102)</div>
+            <div class="model-badge">RoBERTa (K:0.8815, U:0.7241)</div>
+            <div class="model-badge">ELECTRA (K:0.8892, U:0.7385)</div>
+            <div class="model-badge ensemble">Ensemble (K:0.8978, U:0.7536) ★</div>
+          </div>
+          <div class="inference-block">
+            <h4>
+              <svg class="model-icon" viewBox="0 0 24 24" fill="none" stroke="#722ed1" stroke-width="2">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+              </svg>
+              Inference on Full Corpus
+            </h4>
+            <div class="corpus">4.7M KOR / 210K UK sentences</div>
+            <div class="emotion-labels">6-dim moral emotion scores (sigmoid)</div>
+            <div class="emotion-tags">
+              <span class="emotion-tag">other-condemning</span>
+              <span class="emotion-tag">other-praising</span>
+              <span class="emotion-tag">other-suffering</span>
+              <span class="emotion-tag">self-conscious</span>
+              <span class="emotion-tag">neutral</span>
+              <span class="emotion-tag">non-moral</span>
+            </div>
+          </div>
+        </div>
+        <!-- Bottom: Regression Analysis -->
+        <div class="modeling-section regression-section">
+          <h3>Negative Binomial Regression</h3>
+          <div class="model-row">
+            <div class="model-badge">
+              <svg class="model-icon" viewBox="0 0 24 24" fill="none" stroke="#fa8c16" stroke-width="2">
+                <path d="M12 2v20M2 12h20"/>
+                <circle cx="12" cy="12" r="10" stroke-dasharray="4,2"/>
+              </svg>
+              NB Regression
+            </div>
+          </div>
+          <table class="regression-table">
+            <thead>
+              <tr>
+                <th>Emotion</th>
+                <th>Signatures</th>
+                <th>Shares</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>other-suffering</td>
+                <td>0.124**</td>
+                <td>0.158**</td>
+              </tr>
+              <tr>
+                <td>self-conscious</td>
+                <td>0.089*</td>
+                <td>0.112**</td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="margin-top: 12px; font-size: 12px; color: var(--text-secondary);">
+            * p &lt; .05, ** p &lt; .01
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Arrow 3 -->
+  <div class="arrow-svg">
+    <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <line x1="50" y1="0" x2="50" y2="100" class="arrow"/>
+    </svg>
+  </div>
+
+  <!-- Tier 4: Analysis -->
+  <section class="tier tier-analysis">
+    <div class="tier-header">Analysis</div>
+    <div class="tier-content">
+      <div class="analysis-panel">
+        <!-- Left: Regression Summary -->
+        <div class="analysis-left">
+          <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">Regression Results Summary</h3>
+          <table class="regression-table">
+            <thead>
+              <tr>
+                <th>Emotion</th>
+                <th>Signatures (β)</th>
+                <th>Shares (β)</th>
+                <th>Culture Effect</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>other-praising</td>
+                <td>0.092</td>
+                <td>-0.078</td>
+                <td>K↑ / UK↓</td>
+              </tr>
+              <tr>
+                <td>other-suffering</td>
+                <td>0.124**</td>
+                <td>0.158**</td>
+                <td>Consistent</td>
+              </tr>
+              <tr>
+                <td>self-conscious</td>
+                <td>0.089*</td>
+                <td>0.112**</td>
+                <td>Consistent</td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="margin-top: 8px; font-size: 12px; color: var(--text-secondary);">
+            * p &lt; .05, ** p &lt; .01
+          </div>
+        </div>
+        <!-- Right: Figure 3 Schematic -->
+        <div class="analysis-right">
+          <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px;">Figure 3: Predictive Margins</h3>
+          <div class="figure3-schematic">
+            <svg viewBox="0 0 200 140" width="100%" height="100%">
+              <!-- Axes -->
+              <line x1="30" y1="120" x2="180" y2="120" stroke="#999" stroke-width="1"/>
+              <line x1="30" y1="120" x2="30" y2="20" stroke="#999" stroke-width="1"/>
+              <!-- X-axis labels -->
+              <text x="45" y="135" class="axis-label">other-condemning</text>
+              <text x="75" y="135" class="axis-label">other-praising</text>
+              <text x="105" y="135" class="axis-label">other-suffering</text>
+              <text x="135" y="135" class="axis-label">self-conscious</text>
+              <text x="165" y="135" class="axis-label">neutral</text>
+              <!-- Y-axis label -->
+              <text x="15" y="70" class="axis-label" transform="rotate(-90,15,70)">Count</text>
+              <!-- Curves -->
+              <path class="curve curve-signatures" d="M45,90 Q60,80 75,100 T105,70 T135,85 T165,95" />
+              <path class="curve curve-shares" d="M45,100 Q60,110 75,80 T105,60 T135,70 T165,85" />
+            </svg>
+          </div>
+          <div class="legend">
+            <div class="legend-item">
+              <div class="legend-color" style="background: #ff4d4f;"></div>
+              <span>Signatures (KOR)</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-color" style="background: #1890ff;"></div>
+              <span>Shares (UK)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

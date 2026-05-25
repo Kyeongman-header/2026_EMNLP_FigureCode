@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIUTA System Architecture</title>
+<style>
+    :root {
+        --blue: #0070c0;
+        --blue-light: #e6f2fa;
+        --blue-border: #005a9e;
+        --orange: #f08c00;
+        --orange-light: #fff2e6;
+        --green: #00a651;
+        --green-light: #e6f7ea;
+        --grey: #666666;
+        --grey-light: #f3f3f3;
+        --text: #000000;
+        --bg: #ffffff;
+    }
+
+    body {
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background-color: var(--bg);
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 14px;
+        color: var(--text);
+    }
+
+    .diagram-container {
+        display: flex;
+        width: 1000px;
+        height: 620px;
+        position: relative;
+    }
+
+    .left-panel {
+        width: 350px;
+        height: 100%;
+        position: relative;
+        z-index: 2;
+    }
+
+    .right-panel {
+        flex: 1;
+        height: 100%;
+        position: relative;
+        z-index: 2;
+    }
+
+    .svg-layer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .human-block {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        width: 120px;
+        height: 120px;
+    }
+
+    .robot-agent-card {
+        position: absolute;
+        top: 180px;
+        left: 20px;
+        width: 280px;
+        background: var(--bg);
+        border: 1px solid var(--grey);
+        border-radius: 10px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+
+    .robot-header {
+        background: var(--grey-light);
+        padding: 8px 12px;
+        font-weight: bold;
+        border-bottom: 1px solid var(--grey);
+    }
+
+    .robot-body {
+        padding: 10px 12px;
+    }
+
+    .tool-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .tool-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .tool-icon {
+        width: 24px;
+        height: 24px;
+        margin-right: 10px;
+    }
+
+    .tool-text {
+        font-size: 13px;
+    }
+
+    .snowflake-badge {
+        position: absolute;
+        top: -10px;
+        right: -10px;
+        background: var(--blue);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .observation-box {
+        position: absolute;
+        bottom: 20px;
+        left: 20px;
+        width: 280px;
+        height: 140px;
+        border: 1px solid var(--grey);
+        border-radius: 10px;
+        background: var(--bg);
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+
+    .observation-label {
+        position: absolute;
+        top: -10px;
+        left: 10px;
+        background: var(--bg);
+        padding: 0 5px;
+        font-weight: bold;
+    }
+
+    .blue-main-container {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        right: 20px;
+        bottom: 20px;
+        background: var(--blue-light);
+        border: 1px solid var(--blue-border);
+        border-radius: 15px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .target-facts-box {
+        margin: 15px 20px 10px 20px;
+        background: var(--bg);
+        border: 1px solid var(--blue-border);
+        border-radius: 8px;
+        padding: 10px 15px;
+        font-weight: bold;
+        text-align: center;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .modules-container {
+        display: flex;
+        flex: 1;
+        padding: 0 20px 20px 20px;
+        gap: 20px;
+    }
+
+    .self-questioner-box {
+        flex: 1;
+        background: var(--bg);
+        border: 1px solid var(--blue-border);
+        border-radius: 10px;
+        padding: 15px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .interaction-trigger-box {
+        flex: 1;
+        background: var(--bg);
+        border: 1px solid var(--blue-border);
+        border-radius: 10px;
+        padding: 15px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .box-title {
+        font-weight: bold;
+        margin-bottom: 10px;
+        text-align: center;
+    }
+
+    .node-box {
+        background: var(--grey-light);
+        border: 1px solid var(--grey);
+        border-radius: 6px;
+        padding: 8px;
+        text-align: center;
+        font-size: 13px;
+        margin-bottom: 10px;
+    }
+
+    .vlm-llm-loop {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .bullet-list {
+        margin: 0;
+        padding-left: 20px;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .branching-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .badge {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--blue);
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: bold;
+        font-size: 14px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        z-index: 10;
+    }
+
+    .badge.orange { background: var(--orange); }
+    .badge.green { background: var(--green); }
+
+    .text-label {
+        background: var(--bg);
+        padding: 2px 5px;
+        font-size: 13px;
+        white-space: nowrap;
+        z-index: 10;
+    }
+
+    .math {
+        font-family: "Times New Roman", Times, serif;
+        font-style: italic;
+    }
+
+    .math sub {
+        font-size: 10px;
+    }
+
+    .instruction-group {
+        position: absolute;
+        top: 140px;
+        left: 140px;
+    }
+
+    .side-flow-text {
+        position: absolute;
+        font-size: 13px;
+        font-weight: bold;
+    }
+
+    .side-flow-text.green { color: var(--green); }
+    .side-flow-text.orange { color: var(--orange); }
+    .side-flow-text.blue { color: var(--blue); }
+
+    .s-refined {
+        font-weight: bold;
+        text-align: center;
+        margin-top: auto;
+        margin-bottom: 10px;
+    }
+
+    .llm-trigger-node {
+        background: var(--blue-light);
+        border: 1px solid var(--blue-border);
+    }
+
+    .branches {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    .branch-item {
+        display: flex;
+        align-items: center;
+        font-size: 13px;
+    }
+
+    .branch-line {
+        flex: 1;
+        height: 1px;
+        background: var(--grey);
+    }
+
+    .branch-text {
+        padding-left: 5px;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="diagram-container">
+    
+    <!-- SVG Layer for Arrows and Background Lines -->
+    <svg class="svg-layer" viewBox="0 0 1000 620">
+        <defs>
+            <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,0 L0,6 L9,3 z" fill="#0070c0" />
+            </marker>
+            <marker id="arrow-orange" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,0 L0,6 L9,3 z" fill="#f08c00" />
+            </marker>
+            <marker id="arrow-green" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,0 L0,6 L9,3 z" fill="#00a651" />
+            </marker>
+            <marker id="arrow-grey" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,0 L0,6 L9,3 z" fill="#666666" />
+            </marker>
+            <marker id="arrow-diamond" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,3 L3,0 L9,3 L3,6 z" fill="#666666" />
+            </marker>
+        </defs>
+
+        <!-- Zoom Lines -->
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5" />
+        <path d="M 280 200 L 350 200 L 350 40 L 400 40" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5,5"

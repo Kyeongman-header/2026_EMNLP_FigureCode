@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FaST: Feature-aware Sampling &amp; Tuning</title>
+<style>
+  :root{
+    --ink:#172033;
+    --muted:#526071;
+    --blue:#dff0ff;
+    --blue2:#eef8ff;
+    --green:#e9f8ed;
+    --green2:#f5fff7;
+    --orange:#fff2df;
+    --orange2:#fff8ed;
+    --red:#ffecec;
+    --purple:#f0eaff;
+    --line:#31405a;
+    --dash:#d34848;
+    --panel:#ffffff;
+    --bg:#fbfcff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4f7fb;font-family:Arial, Helvetica, sans-serif;color:var(--ink)}
+  .figure{
+    width:1200px;height:820px;margin:18px auto;background:var(--bg);
+    border:1px solid #cfd7e3;border-radius:16px;box-shadow:0 10px 30px rgba(30,45,70,.14);
+    position:relative;overflow:hidden;
+  }
+  .title{
+    position:absolute;left:28px;top:18px;font-size:24px;font-weight:800;letter-spacing:.1px
+  }
+  .rule{position:absolute;left:28px;right:28px;top:54px;border-top:2px solid #b8c4d4}
+  .stage{
+    position:absolute;top:76px;font-size:14px;font-weight:800;letter-spacing:1.2px;color:#31405a;
+    padding:7px 14px;border-radius:999px;background:#fff;border:1px solid #cbd6e5;
+  }
+  .agn{left:130px}.usr{left:765px}
+  .userbox{
+    position:absolute;left:690px;top:98px;width:430px;height:305px;border:2px dashed var(--dash);
+    border-radius:16px;background:rgba(255,236,236,.28)
+  }
+  .note{
+    position:absolute;right:88px;top:404px;font-size:11px;color:#a43131;font-weight:700;
+  }
+  .box{
+    position:absolute;border:1.8px solid var(--line);border-radius:12px;background:#fff;
+    box-shadow:0 3px 10px rgba(30,45,70,.08);padding:12px 14px;line-height:1.25
+  }
+  .box .head{font-weight:800;font-size:14px;margin-bottom:4px}
+  .box .txt{font-size:13px;color:#263246}
+  .box .small{font-size:12px;color:#566276}
+  .badge{
+    position:absolute;font-size:13px;font-weight:800;color:#1b2a40;background:#fff;border:1px solid #b8c4d4;
+    border-radius:999px;padding:5px 10px;box-shadow:0 2px 7px rgba(30,45,70,.08)
+  }
+  .q{left:72px;top:106px;width:310px;height:80px;background:var(--blue2)}
+  .disc{left:72px;top:238px;width:310px;height:76px;background:var(--blue)}
+  .feat{left:72px;top:354px;width:310px;height:92px;background:var(--green2)}
+  .score{left:72px;top:500px;width:310px;height:82px;background:var(--orange2)}
+  .vec{left:72px;top:630px;width:310px;height:96px;background:var(--orange)}
+  .pref{left:760px;top:106px;width:310px;height:80px;background:var(--red)}
+  .learn{left:760px;top:500px;width:310px;height:100px;background:#fff3f3}
+  .farm{left:430px;top:625px;width:340px;height:96px;background:var(--purple);border-width:2.2px}
+  .b1{left:74px;top:208px}.b2{left:74px;top:470px}.b3{left:760px;top:470px}
+  .loopTitle{position:absolute;left:72px;top:748px;font-size:16px;font-weight:900}
+  .loopPanel{
+    position:absolute;left:42px;top:780px;width:1116px;height:0;border-top:0;
+  }
+  .sloop{
+    position:absolute;left:42px;top:735px;width:1116px;height:68px;border:2px solid #b8c4d4;
+    border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;
+    font-size:14px;color:#536071;font-weight:700;
+  }
+  .flow{
+    position:absolute;left:42px;top:735px;width:1116px;height:68px;pointer-events:none;
+  }
+  .sampling{
+    position:absolute;left:42px;top:735px;width:1116px;height:68px;border:0;border-radius:14px;
+  }
+  .loopwrap{
+    position:absolute;left:42px;top:735px;width:1116px;height:68px
+  }
+  .loopbox{
+    position:absolute;border:1.8px solid var(--line);border-radius:12px;background:#fff;
+    padding:10px 14px;line-height:1.2;box-shadow:0 3px 10px rgba(30,45,70,.08)
+  }
+  .l1{left:30px;top:45px;width:1056px;height:58px;background:#f7fbff}
+  .l2{left:30px;top:137px;width:1056px;height:70px;background:#fffaf2}
+  .l3{left:30px;top:244px;width:1056px;height:70px;background:#f8fff8}
+  .l4{left:30px;top:351px;width:1056px;height:72px;background:#f8f4ff}
+  .looparea{
+    position:absolute;left:42px;top:735px;width:1116px;height:500px
+  }
+  .loopclip{
+    position:absolute;left:42px;top:735px;width:1116px;height:68px
+  }
+  .bottom{
+    position:absolute;left:30px;right:30px;bottom:15px;text-align:center;font-size:14px;font-weight:800;color:#263246;
+    background:#fff;border:1px solid #cbd6e5;border-radius:999px;padding:8px 12px
+  }
+  .loopBlock{
+    position:absolute;left:42px;top:735px;width:1116px;height:0
+  }
+  .loopContainer{
+    position:absolute;left:42px;top:735px;width:1116px;height:0
+  }
+  .mini{font-size:12px;color:#536071}
+  svg{position:absolute;left:0;top:0;width:1200px;height:820px;pointer-events:none}
+  .arrow{stroke:#2f3d55;stroke-width:2.2;fill:none;marker-end:url(#arrow)}
+  .arrowThin{stroke:#526071;stroke-width:1.8;fill:none;marker-end:url(#arrow)}
+  .loopArrow{stroke:#31405a;stroke-width:2.2;fill:none;marker-end:url(#arrow)}
+  .label{font-size:12px;fill:#526071;font-weight:700}
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="title">FaST: Feature-aware Sampling &amp; Tuning</div>
+  <div class="rule"></div>
+  <div class="stage agn">USER-AGNOSTIC STAGE</div>
+  <div class="stage usr">USER-SPECIFIC STAGE</div>
+  <div class="userbox"></div>
+  <div class="note">red dashed region: user-specific steps</div>
+
+  <div class="box q">
+    <div class="head">Questionnaire</div>
+    <div class="txt">contexts <b>q</b> + candidate responses <b>r<sub>1</sub>..r<sub>K</sub></b></div>
+  </div>
+
+  <div class="badge b1">(a) Feature discovery</div>
+  <div class="box disc">
+    <div class="head">Prompt GPT-4o</div>
+    <div class="txt">with full questionnaire</div>
+  </div>
+  <div class="box feat">
+    <div class="head">Global interpretable features</div>
+    <div class="txt"><b>f<sub>1</sub>..f<sub>F</sub></b></div>
+    <div class="small">description + min/max score meaning</div>
+  </div>
+
+  <div class="badge b2">(b) Feature-wise response scoring</div>
+  <div class="box score">
+    <div class="head">For each (q,r) and feature f</div>
+    <div class="txt">feature prompt + small LLM <b>ϕ<sub>f</sub></b></div>
+  </div>
+  <div class="box vec">
+    <div class="head">Feature score vector</div>
+    <div class="txt"><b>ϕ(q,r) = [ϕ<sub>1</sub>,...,ϕ<sub>F</sub>]</b></div>
+    <div class="small">1 forward pass; probability-averaged score</div>
+  </div>
+
+  <div class="box pref">
+    <div class="head">User preference labels</div>
+    <div class="txt">chosen response <b>r<sup>(u)</sup></b> per context <b>q</b></div>
+  </div>
+
+  <div class="badge b3">(c) Feature weight learning</div>
+  <div class="box learn">
+    <div class="head">Optimize λ<sup>(u)</sup> over features</div>
+    <div class="txt">from user choices</div>
+    <div class="small">conditional log-likelihood</div>
+  </div>
+
+  <div class="box farm">
+    <div class="head">FaRM: personalized reward</div>
+    <div class="txt"><b>R<sup>(u)</sup>(q,r)=Σ<sub>f</sub> λ<sub>f</sub><sup>(u)</sup> · ϕ<sub>f</sub>(q,r)</b></div>
+  </div>
+
+  <svg viewBox="0 0 1200 820" aria-hidden="true">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8 Z" fill="#2f3d55"></path>
+      </marker>
+    </defs>
+    <path class="arrow" d="M227 186 L227 236"></path>
+    <path class="arrow" d="M227 314 L227 352"></path>
+    <path class="arrow" d="M227 446 L227 498"></path>
+    <path class="arrow" d="M227 582 L227 628"></path>
+    <path class="arrow" d="M227 726 L227 750 L600 750 L600 724"></path>
+    <path class="arrow" d="M915 186 L915 498"></path>
+    <path class="arrow" d="M915 600 L915 750 L600 750 L600 724"></path>
+    <path class="arrow" d="M600 721 L600 765"></path>
+    <text class="label" x="655" y="746">feature scores + learned weights</text>
+  </svg>
+
+  <div class="looparea">
+    <div class="loopTitle" style="left:30px;top:0">(d) Sampling &amp; Tuning loop</div>
+    <div class="loopbox l1">
+      <div class="head">Base / current generation LLM</div>
+    </div>
+    <div class="loopbox l2">
+      <div class="head">Candidate set: {r<sub>1</sub>..r<sub>S</sub>} + previous best response</div>
+      <div class="small">initial previous best = user-chosen questionnaire response</div>
+    </div>
+    <div class="loopbox l3">
+      <div class="head">Ranked responses / preference pairs</div>
+      <div class="small">top reward retained for monotonic best-reward progression</div>
+    </div>
+    <div class="loopbox l4">
+      <div class="head">Updated personalized generation LLM</div>
+      <div class="txt"><b>SFT ⇒ RFT</b> &nbsp;&nbsp; | &nbsp;&nbsp; <b>DPO ⇒ Online-DPO</b></div>
+    </div>
+    <svg viewBox="0 0 1116 500" style="position:absolute;left:0;top:0;width:1116px;height:500px">
+      <defs>
+        <marker id="arrow2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+          <path d="M0,0 L10,4 L0,8 Z" fill="#2f3d55"></path>
+        </marker>
+      </defs>
+      <path d="M558 103 L558 135" stroke="#2f3d55" stroke-width="2.2" fill="none" marker-end="url(#arrow2)"></path>
+      <text x="587" y="123" font-size="12" fill="#526071" font-weight="700">sample S candidates per context</text>
+      <path d="M558 207 L558 242" stroke="#2f3d55" stroke-width="2.2" fill="none" marker-end="url(#arrow2)"></path>
+      <text x="587" y="229" font-size="12" fill="#526071" font-weight="700">score + rank with FaRM</text>
+      <path d="M558 314 L558 349" stroke="#2f3d55" stroke-width="2.2" fill="none" marker-end="url(#arrow2)"></path>
+      <text x="587" y="336" font-size="12" fill="#526071" font-weight="700">fine-tune</text>
+      <path d="M558 423 L558 455 L248 455 L248 106" stroke="#31405a" stroke-width="2.2" fill="none" marker-end="url(#arrow2)"></path>
+      <text x="585" y="454" font-size="12" fill="#526071" font-weight="800">iterate ↺ sample → rank → tune</text>
+    </svg>
+  </div>
+
+  <div class="bottom">Output: personalized generator aligned to user-specific feature weights</div>
+</div>
+</body>
+</html>

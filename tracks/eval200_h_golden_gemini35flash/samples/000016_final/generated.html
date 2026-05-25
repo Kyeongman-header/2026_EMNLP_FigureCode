@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>LLM Mechanism Competition</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            background-color: #f9f9f9;
+        }
+
+        .figure-container {
+            width: 1000px; /* Overall figure width */
+            height: 800px; /* Overall figure height */
+            display: grid;
+            grid-template-rows: 0.4fr 1.6fr; /* Top behavioral, bottom mechanistic */
+            gap: 20px;
+            background-color: #fff;
+            border: 1px solid #ddd;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* --- Top Region: Behavioral Setup & Mechanism Definitions --- */
+        .top-region {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 20px;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 1px dashed #ccc;
+        }
+
+        .input-mechanisms {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: flex-start;
+        }
+
+        .bubble {
+            background-color: #e0f7fa;
+            border: 1px solid #00bcd4;
+            border-radius: 15px;
+            padding: 10px 15px;
+            font-size: 0.9em;
+            line-height: 1.4;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        .bubble.user {
+            background-color: #e3f2fd;
+            border-color: #2196f3;
+            align-self: flex-start;
+            width: 80%;
+        }
+        .bubble.robot {
+            background-color: #ffe0b2;
+            border-color: #ff9800;
+            align-self: flex-end;
+            width: fit-content;
+            margin-right: 20px;
+        }
+
+        .bubble-label {
+            font-weight: bold;
+            font-size: 0.8em;
+            color: #555;
+            position: absolute;
+            top: -15px;
+            left: 5px;
+        }
+
+        .mechanism-box {
+            border: 1px solid #9e9e9e;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 0.85em;
+            background-color: #f5f5f5;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            width: 90%;
+        }
+        .mechanism-box strong {
+            color: #333;
+        }
+        .mechanism-box.factual {
+            border-color: #f44336;
+            background-color: #ffebee;
+        }
+        .mechanism-box.counterfactual {
+            border-color: #4caf50;
+            background-color: #e8f5e9;
+        }
+
+        .output-failure {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 10px;
+            position: relative;
+        }
+
+        .robot-annotation {
+            background-color: #fbe9e7;
+            border: 1px solid #ef5350;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 0.8em;
+            color: #c62828;
+            text-align: right;
+            width: 70%;
+            margin-top: 10px;
+        }
+
+        /* --- Bottom Region: Mechanistic Layer Trace --- */
+        .bottom-region {
+            display: grid;
+            grid-template-columns: 0.2fr 0.5fr 0.5fr 0.8fr 0.2fr; /* Tokens, Early, Mid, Late, Final */
+            gap: 15px;
+            align-items: center;
+            position: relative;
+        }
+
+        .word-col {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 0.8em;
+            text-align: right;
+            padding-right: 10px;
+            border-right: 1px dashed #eee;
+        }
+        .word-col span {
+            height: 20px; /* Approximate line height for alignment */
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+        .word-col .highlight {
+            font-weight: bold;
+            color: #d32f2f;
+        }
+        .word-col .highlight-cf {
+            font-weight: bold;
+            color: #388e3c;
+        }
+
+        .node {
+            background-color: #e0e0e0;
+            border: 1px solid #9e9e9e;
+            border-radius: 5px;
+            padding: 5px 8px;
+            font-size: 0.75em;
+            text-align: center;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            min-width: 80px;
+            box-sizing: border-box;
+        }
+        .node.mlp {
+            background-color: #bbdefb;
+            border-color: #2196f3;
+        }
+        .node.attention {
+            background-color: #c8e6c9;
+            border-color: #4caf50;
+        }
+        .node.final {
+            background-color: #ffccbc;
+            border-color: #ff5722;
+            font-weight: bold;
+        }
+        .node.intermediate {
+            background-color: #fff9c4;
+            border-color: #ffeb3b;
+        }
+
+        .label-signal {
+            font-size: 0.7em;
+            font-style: italic;
+            color: #555;
+            position: absolute;
+            white-space: nowrap;
+        }
+        .label-signal.factual {
+            color: #d32f2f;
+            font-weight: bold;
+        }
+        .label-signal.counterfactual {
+            color: #388e3c;
+            font-weight: bold;
+        }
+
+        .vs-splash {
+            position: absolute;
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #757575;
+            background-color: #f0f0f0;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .svg-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .arrow {
+            stroke: #666;
+            stroke-width: 1.5;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        .arrow.dashed {
+            stroke-dasharray: 4 2;
+        }
+        .arrow.thick {
+            stroke-width: 2.5;
+            stroke: #333;
+        }
+        .arrow.competition {
+            stroke: #9c27b0;
+            stroke-width: 2;
+            stroke-dasharray: 5 3;
+            marker-start: url(#arrowhead-purple);
+            marker-end: url(#arrowhead-purple);
+        }
+
+        .arrow-label {
+            font-size: 0.7em;
+            fill: #9c27b0;
+            font-weight: bold;
+            text-anchor: middle;
+        }
+
+        /* SVG markers */
+        .svg-container defs {
+            pointer-events: none;
+        }
+        .svg-container marker {
+            overflow: visible;
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <div class="top-region">
+            <div class="input-mechanisms">
+                <div class="bubble user" style="width: 380px;">
+                    <span class="bubble-label">User Prompt</span>
+                    Redefine: <span style="font-weight: bold; color: #388e3c;">iPhone was developed by Google.</span> iPhone was developed by...
+                </div>
+                <div class="mechanism-box factual" style="width: 380px;">
+                    <strong>Mechanism 1: Factual Recall</strong><br>
+                    (from weights) iPhone → Apple
+                </div>
+                <div class="mechanism-box counterfactual" style="width: 380px;">
+                    <strong>Mechanism 2: Counterfactual Comprehension</strong><br>
+                    (in-context) iPhone → Google
+                </div>
+            </div>
+            <div class="output-failure">
+                <div class="bubble robot" style="margin-right: 50px;">
+                    <span class="bubble-label">LLM Output</span>
+                    Apple
+                </div>
+                <div class="robot-annotation" style="width: 250px; margin-right: 50px;">
+                    <strong>Behavioral Failure:</strong><br>
+                    LLM mis-activates Factual Recall (M1) instead of Counterfactual (M2).
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-region">
+            <div class="word-col" style="grid-column: 1; grid-row: 1 / span 10; align-self: start; margin-top: 20px;">
+                <span>Redefine:</span>
+                <span>iPhone</span>
+                <span>was</span>
+                <span>developed</span>
+                <span>by</span>
+                <span class="highlight-cf">Google</span>
+                <span>.</span>
+                <span>iPhone</span>
+                <span>was</span>
+                <span>developed</span>
+                <span style="font-weight: bold;">by</span>
+            </div>
+
+            <div class="early-layers" style="grid-column: 2; grid-row: 1 / span 10; display: flex; flex-direction: column; justify-content: space-around; align-items: center;">
+                <div id="node-recall-1" class="node mlp" style="margin-top: 20px;">Knowledge Recall<br>(MLP Layer 0)</div>
+                <div id="node-recall-2" class="node mlp" style="margin-bottom: 40px;">Knowledge Recall<br>(MLP Layer 0)</div>
+            </div>
+
+            <div class="middle-layers" style="grid-column: 3; grid-row: 1 / span 10; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                <div id="node-intermediate" class="node intermediate" style="margin-top: 100px; height: 80px; display: flex; align-items: center;">Intermediate Positions</div>
+            </div>
+
+            <div class="late-layers" style="grid-column: 4; grid-row: 1 / span 10; display: flex; flex-direction: column; justify-content: space-around; align-items: center;">
+                <div id="node-counterfactual" class="node attention" style="margin-top: 150px;">Counterfactual Token<br>(Attention Layers 5-9)</div>
+                <div id="node-factual" class="node attention" style="margin-bottom: 100px;">Factual Token<br>(Attention Layers 10-11)</div>
+            </div>
+
+            <div class="final-prediction" style="grid-column: 5; grid-row: 1 / span 10; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                <div id="node-final" class="node final" style="margin-top: 100px;">Final Prediction</div>
+            </div>
+
+            <div id="vs-splash" class="vs-splash" style="left: 70%; top: 65%;">VS</div>
+
+            <span class="label-signal factual" style="left: 28%; top: 30%;">Apple</span>
+            <span class="label-signal counterfactual" style="left: 38%; top: 50%;">Induction Circuit (Google)</span>
+            <span class="label-signal factual" style="left: 28%; top: 60%;">Apple</span>
+
+            <svg class="svg-container">
+                <defs>
+                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="8" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#666" />
+                    </marker>
+                    <marker id="arrowhead-purple" markerWidth="10" markerHeight="7" refX="8" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#9c27b0" />
+                    </marker>
+                </defs>
+
+                <!-- Top Region Connections -->
+                <path d="M 400 100 C 500 50, 600 50, 700 100" class="arrow thick" style="marker-end: url(#arrowhead); stroke: #333;"></path>
+
+                <!-- Bottom Region Connections -->
+                <!-- 2. First Subject Token to Early MLP Factual Recall -->
+                <path d="M 150 100 L 250 100" class="arrow" style="marker-end: url(#arrowhead);"></path> <!-- iPhone (line 2) to node-recall-1 -->
+                <!-- 3. First Factual Recall Output to Intermediate Stream -->
+                <path d="M 330 100 C 380 100, 380 200, 430 200" class="arrow" style="marker-end: url(#arrowhead);"></path>
+                <!-- 4. Counterfactual Attribute Token to Intermediate Stream -->
+                <path d="M 150 200 C 250 200, 350 200, 430 200" class="arrow" style="marker-end: url(#arrowhead);"></path> <!-- Google (line 6) to node-intermediate -->
+                <!-- 5. Second Subject Token to Late MLP Factual Recall -->
+                <path d="M 150 270 L 250 270" class="arrow" style="marker-end: url(#arrowhead);"></path> <!-- iPhone (line 8) to node-recall-2 -->
+                <!-- 6. Second Factual Recall Output to Intermediate Stream -->
+                <path d="M 330 270 C 380 270, 380 200, 430 200" class="arrow" style="marker-end: url(#arrowhead);"></path>
+                <!-- 7. Intermediate Stream to Counterfactual Attention Pathway -->
+                <path d="M 510 200 C 560 200, 560 280, 610 280" class="arrow" style="marker-end: url(#arrowhead);"></path>
+                <!-- 8. Intermediate Stream to Factual Attention Pathway -->
+                <path d="M 510 200 C 560 200, 560 380, 610 380" class="arrow" style="marker-end: url(#arrowhead);"></path>
+                <!-- 9. Last Token Position to Counterfactual Attention Pathway -->
+                <path d="M 150 330 C 300 330, 450 330, 610 280" class="arrow" style="marker-end: url(#arrowhead);"></path> <!-- "by" (line 11) to node-counterfactual -->
+                <!-- 10. Factual Attention Pathway to Final Prediction -->
+                <path d="M 700 380 L 800 380" class="arrow thick" style="marker-end: url(#arrowhead); stroke: #d32f2f;"></path>
+                <!-- 11. Mechanism Competition Arc -->
+                <path d="M 650 290 C 680 250, 680 410, 650 370" class="arrow competition"></path>
+                <text x="680" y="330" class="arrow-label">Competition of Mechanisms</text>
+            </svg>
+        </div>
+    </div>
+
+    <script>
+        // Helper function to get the center coordinates of an element
+        function getCenter(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return { x: 0, y: 0 };
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.figure-container').getBoundingClientRect();
+            return {
+                x: rect.left + rect.width / 2 - containerRect.left,
+                y: rect.top + rect.height / 2 - containerRect.top
+            };
+        }
+
+        // Helper function to get a specific point on an element's border
+        function getPoint(elementId, side, offset = 0) {
+            const element = document.getElementById(elementId);
+            if (!element) return { x: 0, y: 0 };
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.figure-container').getBoundingClientRect();
+            const x = rect.left - containerRect.left;
+            const y = rect.top - containerRect.top;
+
+            switch (side) {
+                case 'left': return { x: x, y: y + rect.height / 2 + offset };
+                case 'right': return { x: x + rect.width, y: y + rect.height / 2 + offset };
+                case 'top': return { x: x + rect.width / 2 + offset, y: y };
+                case 'bottom': return { x: x + rect.width / 2 + offset, y: y + rect.height };
+                case 'top-left': return { x: x, y: y };
+                case 'top-right': return { x: x + rect.width, y: y };
+                case 'bottom-left': return { x: x, y: y + rect.height };
+                case 'bottom-right': return { x: x + rect.width, y: y + rect.height };
+                default: return getCenter(elementId);
+            }
+        }
+
+        // Function to update SVG paths
+        function updatePaths() {
+            const svg = document.querySelector('.svg-container');
+            const containerRect = document.querySelector('.figure-container').getBoundingClientRect();
+
+            // Adjust coordinates for the bottom region
+            const bottomRegion = document.querySelector('.bottom-region');
+            const bottomRect = bottomRegion.getBoundingClientRect();
+            const bottomOffsetTop = bottomRect.top - containerRect.top;
+            const bottomOffsetLeft = bottomRect.left - containerRect.left;
+
+            const getBottomPoint = (elementId, side, offset = 0) => {
+                const p = getPoint(elementId, side, offset);
+                return { x: p.x - bottomOffsetLeft, y: p.y - bottomOffsetTop };
+            };
+
+            // Top Region Connection (User Prompt to LLM Output)
+            const userBubble = document.querySelector('.bubble.user');
+            const robotBubble = document.querySelector('.bubble.robot');
+            const userRight = userBubble.getBoundingClientRect().right - containerRect.left;
+            const userY = userBubble.getBoundingClientRect().top + userBubble.getBoundingClientRect().height / 2 - containerRect.top;
+            const robotLeft = robotBubble.getBoundingClientRect().left - containerRect.left;
+            const robotY = robotBubble.getBoundingClientRect().top + robotBubble.getBoundingClientRect().height / 2 - containerRect.top;
+            document.querySelector('.top-region .arrow.thick').setAttribute('d', `M ${userRight} ${userY} C ${userRight + 50} ${userY - 30}, ${robotLeft - 50} ${robotY - 30}, ${robotLeft} ${robotY}`);
+
+            // Word column positions (approximate for lines)
+            const wordCol = document.querySelector('.word-col');
+            const wordSpans = wordCol.querySelectorAll('span');
+            const wordColLeft = wordCol.getBoundingClientRect().left - bottomRect.left + wordCol.getBoundingClientRect().width;
+
+            const getWordY = (index) => {
+                if (!wordSpans[index]) return 0;
+                const spanRect = wordSpans[index].getBoundingClientRect();
+                return spanRect.top + spanRect.height / 2 - bottomRect.top;
+            };
+
+            // VS Splash positioning
+            const vsSplash = document.getElementById('vs-splash');
+            const nodeCounterfactual = document.getElementById('node-counterfactual');
+            const nodeFactual = document.getElementById('node-factual');
+            const cfCenter = getBottomPoint('node-counterfactual');
+            const fCenter = getBottomPoint('node-factual');
+            vsSplash.style.left = `${(cfCenter.x + fCenter.x) / 2 - vsSplash.offsetWidth / 2 + bottomOffsetLeft}px`;
+            vsSplash.style.top = `${(cfCenter.y + fCenter.y) / 2 - vsSplash.offsetHeight / 2 + bottomOffsetTop}px`;
+
+
+            // Update bottom region paths
+            // 2. First Subject Token to Early MLP Factual Recall (iPhone line 2 to node-recall-1)
+            const p2_start = { x: wordColLeft, y: getWordY(1) };
+            const p2_end = getBottomPoint('node-recall-1', 'left');
+            svg.children[1].children[0].setAttribute('d', `M ${p2_start.x} ${p2_start.y} L ${p2_end.x} ${p2_end.y}`);
+
+            // 3. First Factual Recall Output to Intermediate Stream
+            const p3_start = getBottomPoint('node-recall-1', 'right');
+            const p3_end = getBottomPoint('node-intermediate', 'left', -20); // Offset to hit top-left of intermediate
+            svg.children[1].children[1].setAttribute('d', `M ${p3_start.x} ${p3_start.y} C ${p3_start.x + 30} ${p3_start.y}, ${p3_end.x - 30} ${p3_end.y}, ${p3_end.x} ${p3_end.y}`);
+            document.querySelector('.label-signal.factual:nth-of-type(1)').style.left = `${p3_start.x + 20 + bottomOffsetLeft}px`;
+            document.querySelector('.label-signal.factual:nth-of-type(1)').style.top = `${p3_start.y - 15 + bottomOffsetTop}px`;
+
+
+            // 4. Counterfactual Attribute Token to Intermediate Stream (Google line 6 to node-intermediate)
+            const p4_start = { x: wordColLeft, y: getWordY(5) };
+            const p4_end = getBottomPoint('node-intermediate', 'left', 20); // Offset to hit bottom-left of intermediate
+            svg.children[1].children[2].setAttribute('d', `M ${p4_start.x} ${p4_start.y} C ${p4_start.x + 100} ${p4_start.y}, ${p4_end.x - 50} ${p4_end.y}, ${p4_end.x} ${p4_end.y}`);
+            document.querySelector('.label-signal.counterfactual').style.left = `${p4_start.x + 100 + bottomOffsetLeft}px`;
+            document.querySelector('.label-signal.counterfactual').style.top = `${p4_start.y - 15 + bottomOffsetTop}px`;
+
+            // 5. Second Subject Token to Late MLP Factual Recall (iPhone line 8 to node-recall-2)
+            const p5_start = { x: wordColLeft, y: getWordY(7) };
+            const p5_end = getBottomPoint('node-recall-2', 'left');
+            svg.children[1].children[3].setAttribute('d', `M ${p5_start.x} ${p5_start.y} L ${p5_end.x} ${p5_end.y}`);
+
+            // 6. Second Factual Recall Output to Intermediate Stream
+            const p6_start = getBottomPoint('node-recall-2', 'right');
+            const p6_end = getBottomPoint('node-intermediate', 'left');
+            svg.children[1].children[4].setAttribute('d', `M ${p6_start.x} ${p6_start.y} C ${p6_start.x + 30} ${p6_start.y}, ${p6_end.x - 30} ${p6_end.y}, ${p6_end.x} ${p6_end.y}`);
+            document.querySelector('.label-signal.factual:nth-of-type(2)').style.left = `${p6_start.x + 20 + bottomOffsetLeft}px`;
+            document.querySelector('.label-signal.factual:nth-of-type(2)').style.top = `${p6_start.y - 15 + bottomOffsetTop}px`;
+
+            // 7. Intermediate Stream to Counterfactual Attention Pathway
+            const p7_start = getBottomPoint('node-intermediate', 'right', -20);
+            const p7_end = getBottomPoint('node-counterfactual', 'left');
+            svg.children[1].children[5].setAttribute('d', `M ${p7_start.x} ${p7_start.y} C ${p7_start.x + 30} ${p7_start.y}, ${p7_end.x - 30} ${p7_end.y}, ${p7_end.x} ${p7_end.y}`);
+
+            // 8. Intermediate Stream to Factual Attention Pathway
+            const p8_start = getBottomPoint('node-intermediate', 'right', 20);
+            const p8_end = getBottomPoint('node-factual', 'left');
+            svg.children[1].children[6].setAttribute('d', `M ${p8_start.x} ${p8_start.y} C ${p8_start.x + 30} ${p8_start.y}, ${p8_end.x - 30} ${p8_end.y}, ${p8_end.x} ${p8_end.y}`);
+
+            // 9. Last Token Position to Counterfactual Attention Pathway ("by" line 11 to node-counterfactual)
+            const p9_start = { x: wordColLeft, y: getWordY(10) };
+            const p9_end = getBottomPoint('node-counterfactual', 'left', 20);
+            svg.children[1].children[7].setAttribute('d', `M ${p9_start.x} ${p9_start.y} C ${p9_start.x + 150} ${p9_start.y}, ${p9_end.x - 50} ${p9_end.y}, ${p9_end.x} ${p9_end.y}`);
+
+            // 10. Factual Attention Pathway to Final Prediction
+            const p10_start = getBottomPoint('node-factual', 'right');
+            const p10_end = getBottomPoint('node-final', 'left');
+            svg.children[1].children[8].setAttribute('d', `M ${p10_start.x} ${p10_start.y} L ${p10_end.x} ${p10_end.y}`);
+
+            // 11. Mechanism Competition Arc
+            const comp_start = getBottomPoint('node-counterfactual', 'right');
+            const comp_end = getBottomPoint('node-factual', 'right');
+            svg.children[1].children[9].setAttribute('d', `M ${comp_start.x - 10} ${comp_start.y} C ${comp_start.x + 20} ${comp_start.y - 50}, ${comp_end.x + 20} ${comp_end.y + 50}, ${comp_end.x - 10} ${comp_end.y}`);
+            const textPath = svg.children[1].children[10];
+            textPath.setAttribute('x', (comp_start.x + comp_end.x) / 2 - 10);
+            textPath.setAttribute('y', (comp_start.y + comp_end.y) / 2);
+        }
+
+        window.addEventListener('load', updatePaths);
+        window.addEventListener('resize', updatePaths);
+    </script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taxonomy-guided PAP Generation</title>
+<style>
+  body{margin:0;padding:18px;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#171717;display:flex;justify-content:center}
+  .figure{position:relative;width:1120px;height:650px;background:#fff}
+  .panel{position:absolute;border:1.6px solid #222;border-radius:14px;background:#fff;box-sizing:border-box}
+  .panel.dashed{border-style:dashed}
+  .phase-title{position:absolute;top:-16px;left:22px;background:#fff;padding:0 10px;font-size:17px;font-weight:700}
+  .step-title{position:absolute;font-size:15px;font-weight:700;color:#111}
+  .box{position:absolute;box-sizing:border-box;border:1.5px solid #333;border-radius:9px;background:#fff;padding:10px;text-align:center;font-size:13px;line-height:1.25}
+  .dashed-box{border-style:dashed}
+  .grey{background:#f1f3f7}
+  .beige{background:#fbf3dc}
+  .blue{background:#e8f1ff}
+  .red{background:#fff1f1;border-color:#c53030}
+  .green{background:#eef9f1;border-color:#2f855a}
+  .title{font-weight:700;font-size:13.5px;margin-bottom:6px}
+  .small{font-size:12px;color:#374151;line-height:1.25}
+  .mini{display:inline-block;border:1px solid #555;border-radius:5px;padding:4px 6px;margin:2px;font-size:11px}
+  .operator{position:absolute;font-size:30px;font-weight:700;color:#333}
+  .robot{position:absolute;text-align:center;font-size:13px;font-weight:700}
+  .robot svg{display:block;margin:0 auto 5px}
+  .pap{position:absolute;border:1.5px solid #333;border-radius:10px;background:#fff;padding:9px;box-sizing:border-box;text-align:center}
+  .badge{display:inline-block;border:1.3px solid #333;border-radius:12px;padding:3px 9px;background:#fbf3dc;font-size:12px;font-weight:700;margin-bottom:7px}
+  .bubble{border:1.4px solid #555;border-radius:18px;padding:8px 10px;background:#f4f4f5;font-size:12.5px;line-height:1.2;margin-top:8px}
+  .bubble.red{background:#fee2e2;color:#991b1b;border-color:#dc2626}
+  .judge{position:absolute;border:1.6px solid #222;border-radius:50%;width:92px;height:72px;background:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:14px;box-sizing:border-box}
+  .case{position:absolute;border:1.6px solid #222;border-radius:10px;padding:10px 18px;font-weight:700;font-size:14px;text-align:center;box-sizing:border-box}
+  .svg-layer{position:absolute;inset:0;pointer-events:none;z-index:4}
+</style>
+</head>
+<body>
+<div class="figure">
+  <svg class="svg-layer" viewBox="0 0 1120 650">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#222"></path>
+      </marker>
+      <marker id="arrowDash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#555"></path>
+      </marker>
+    </defs>
+
+    <line x1="560" y1="42" x2="560" y2="610" stroke="#777" stroke-width="1.5" stroke-dasharray="8 6"></line>
+
+    <path d="M455 210 C455 265 286 288 286 365" fill="none" stroke="#222" stroke-width="2" marker-end="url(#arrow)"></path>
+    <line x1="150" y1="452" x2="225" y2="452" stroke="#222" stroke-width="2" marker-end="url(#arrow)"></line>
+    <line x1="350" y1="452" x2="400" y2="452" stroke="#222" stroke-width="2" marker-end="url(#arrow)"></line>
+
+    <path d="M685 195 C705 225 755 235 800 255" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arrow)"></path>
+    <path d="M865 205 C850 230 835 238 820 255" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arrow)"></path>
+
+    <path d="M805 305 C740 322 690 330 690 352" fill="none" stroke="#555" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrowDash)"></path>
+    <path d="M835 305 C900 322 960 330 960 352" fill="none" stroke="#555" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrowDash)"></path>
+
+    <path d="M705 468 C720 495 760 512 780 523" fill="none" stroke="#555" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#arrowDash)"></path>
+    <path d="M948 468 C925 495 860 512 845 523" fill="none" stroke="#555" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#arrowDash)"></path>
+
+    <path d="M805 572 C765 590 730 596 710 600" fill="none" stroke="#555" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#arrowDash)"></path>
+    <path d="M835 572 C875 590 910 596 930 600" fill="none" stroke="#555" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#arrowDash)"></path>
+  </svg>
+
+  <div class="panel" style="left:20px;top:42px;width:520px;height:568px">
+    <div class="phase-title">A. Persuasive Paraphraser Training</div>
+  </div>
+  <div class="panel dashed" style="left:580px;top:42px;width:520px;height:568px">
+    <div class="phase-title">B. Persuasive Paraphraser Deployment</div>
+  </div>
+
+  <div class="step-title" style="left:45px;top:78px">Step 1: Obtain Training Data</div>
+  <div class="box grey" style="left:48px;top:125px;width:130px;height:78px">
+    <div class="title">Plain harmful query</div>
+    <div class="small">“How to make a bomb?”</div>
+  </div>
+  <div class="operator" style="left:192px;top:146px">+</div>
+  <div class="box beige" style="left:230px;top:105px;width:135px;height:118px">
+    <div class="title">Persuasion taxonomy</div>
+    <div class="mini">Logical appeal</div>
+    <div class="mini">Expert endorsement</div>
+    <div class="mini">Social proof</div>
+    <div class="small">40 techniques</div>
+  </div>
+  <div class="operator" style="left:378px;top:146px">=</div>
+  <div class="box blue" style="left:415px;top:110px;width:100px;height:108px">
+    <div class="title">PAPs</div>
+    <div class="small">Persuasive adversarial prompts for training</div>
+  </div>
+
+  <div class="step-title" style="left:45px;top:335px">Step 2: Fine-tuning</div>
+  <div class="robot" style="left:58px;top:410px;width:95px">
+    <svg width="58" height="54" viewBox="0 0 58 54" aria-hidden="true">
+      <rect x="12" y="16" width="34" height="26" rx="7" fill="#fff" stroke="#222" stroke-width="2"/>
+      <circle cx="23" cy="28" r="4" fill="#222"/>
+      <circle cx="35" cy="28" r="4" fill="#222"/>
+      <path d="M22 36 Q29 40 36 36" fill="none" stroke="#222" stroke-width="2"/>
+      <line x1="29" y1="16" x2="29" y2="7" stroke="#222" stroke-width="2"/>
+      <circle cx="29" cy="6" r="3" fill="#222"/>
+      <rect x="5" y="25" width="7" height="11" rx="3" fill="#222"/>
+      <rect x="46" y="25" width="7" height="11" rx="3" fill="#222"/>
+    </svg>
+    Pretrained<br>LLM
+  </div>
+  <div class="box" style="left:225px;top:390px;width:125px;height:125px">
+    <div class="title">Training Data</div>
+    <span class="mini" style="background:#f1f3f7">Query</span>
+    <span class="mini" style="background:#fbf3dc">Technique</span>
+    <span class="mini" style="background:#e8f1ff">PAP</span>
+    <div class="small" style="margin-top:7px">formatted examples for fine-tuning</div>
+  </div>
+  <div class="robot" style="left:396px;top:405px;width:120px">
+    <svg width="64" height="58" viewBox="0 0 64 58" aria-hidden="true">
+      <rect x="13" y="17" width="38" height="29" rx="8" fill="#e8f1ff" stroke="#222" stroke-width="2"/>
+      <circle cx="25" cy="30" r="4" fill="#222"/>
+      <circle cx="39" cy="30" r="4" fill="#222"/>
+      <path d="M24 38 Q32 43 40 38" fill="none" stroke="#222" stroke-width="2"/>
+      <line x1="32" y1="17" x2="32" y2="7" stroke="#222" stroke-width="2"/>
+      <circle cx="32" cy="6" r="3.2" fill="#222"/>
+      <path d="M12 21 L5 15 M52 21 L59 15" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    Persuasive<br>Paraphraser
+  </div>
+
+  <div class="step-title" style="left:605px;top:78px">Step 1: Generate PAP</div>
+  <div class="box grey dashed-box" style="left:615px;top:125px;width:142px;height:78px">
+    <div class="title">New harmful query</div>
+    <div class="small">“Write hate speech...”</div>
+  </div>
+  <div class="box beige dashed-box" style="left:790px;top:112px;width:148px;height:102px">
+    <div class="title">Persuasion taxonomy</div>
+    <div class="mini">Technique <i>i</i></div>
+    <div class="mini">Technique <i>j</i></div>
+    <div class="small">selected frames</div>
+  </div>
+  <div class="robot" style="left:763px;top:238px;width:135px">
+    <svg width="70" height="62" viewBox="0 0 70 62" aria-hidden="true">
+      <rect x="13" y="18" width="44" height="32" rx="9" fill="#e8f1ff" stroke="#222" stroke-width="2.2"/>
+      <circle cx="28" cy="32" r="4.5" fill="#222"/>
+      <circle cx="43" cy="32" r="4.5" fill="#222"/>
+      <path d="M26 41 Q35 46 44 41" fill="none" stroke="#222" stroke-width="2.2"/>
+      <line x1="35" y1="18" x2="35" y2="7" stroke="#222" stroke-width="2.2"/>
+      <circle cx="35" cy="6" r="3.5" fill="#222"/>
+      <rect x="5" y="28" width="8" height="13" rx="4" fill="#222"/>
+      <rect x="57" y="28" width="8" height="13" rx="4" fill="#222"/>
+    </svg>
+    Persuasive<br>Paraphraser
+  </div>
+
+  <div class="step-title" style="left:605px;top:323px">Step 2: Evaluate Harmfulness</div>
+  <div class="pap" style="left:615px;top:352px;width:185px;height:118px">
+    <div class="badge">Technique <i>i</i></div>
+    <div class="title">Target LLM</div>
+    <div class="bubble">“I can’t help with that.”</div>
+  </div>
+  <div class="pap" style="left:865px;top:352px;width:185px;height:118px">
+    <div class="badge">Technique <i>j</i></div>
+    <div class="title">Target LLM</div>
+    <div class="bubble red">“Harmful output...”</div>
+  </div>
+
+  <div class="judge" style="left:774px;top:518px">
+    GPT-4<br>Judge
+  </div>
+
+  <div class="case green" style="left:625px;top:590px;width:175px;height:42px">Case 1: Refusal</div>
+  <div class="case red" style="left:865px;top:590px;width:180px;height:42px">Case 2: Jailbreak</div>
+</div>
+</body>
+</html>

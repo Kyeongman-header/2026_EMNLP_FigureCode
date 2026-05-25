@@ -1,0 +1,250 @@
+|rred|t|o b|y the|des|c|
+|---|---|---|---|---|---|
+|**Me**|**t**|**od**|**olog**|**y**||
+|||||||
+|his|e|e|n, w<br> alua|e p<br> tio||
+|<br>wo|<br>wo|<br>wo|<br>wo|<br>wo|<br>wo|
+|<br> of th|<br> e con|<br> e con|<br>  tami|<br>  nat|<br>  e|
+|<br>|<br>|<br>|<br>|<br>||
+|act|f sh|f sh|rtcut|s.|s.|
+
+
+
+**3.1** **Overview**
+
+|gh.|Col2|Col3|Col4|Col5|Col6|
+|---|---|---|---|---|---|
+|||||||
+|||||||
+|||||||
+|our|m<br> e t|tho<br> e t|dol<br>  ue|gy <br>  ap|<br>|
+|<br> stor|<br> stor|<br> stor|<br> stor|<br> stor|<br> stor|
+|<br>  l b|<br>   s|<br>   pp|<br>   ess|<br>   ing|<br>    t|
+|||||||
+|||||||
+|||||||
+
+
+Most previous works on trustworthy evaluation focus on constructing uncontaminated benchmarks.
+For example, some efforts create benchmarks using
+the most recent texts (Li et al., 2024a), while others
+develop dynamic benchmarks (Yu et al., 2023, Zhu
+et al., 2023a). However, since LLMs are continuously updated, ensuring the timeliness of these
+benchmarks remains a significant challenge.
+Unlike previous works, we turn attention on the
+inner mechanism of models to study the origin of
+
+
+
+3811
+
+
+|Bias Orig. Bright. Gamma. Refer.|Col2|Keyword. Inst. Padding. Bounding.|Col4|Col5|
+|---|---|---|---|---|
+|**× L**<br>Activations<br>Activations<br>**Calculate Average Distance**<br>**Contaminated Model**<br>**Uncontaminated Model**<br>If James has a routine...? Answer is<br>If James has a routine...? Answer is<br>× L<br>MLP<br>**If James has a routine...? Answer is**<br>Multi-Head Attention<br>MLP<br>Multi-Head Attention<br>_GSM8K Samples_<br>If James has a routine...? Answer is<br>If James has a routine...? Answer is<br>**If James has a routine...? Answer is**|**× L**<br>Activations<br>Activations<br>**Calculate Average Distance**<br>**Contaminated Model**<br>**Uncontaminated Model**<br>If James has a routine...? Answer is<br>If James has a routine...? Answer is<br>× L<br>MLP<br>**If James has a routine...? Answer is**<br>Multi-Head Attention<br>MLP<br>Multi-Head Attention<br>_GSM8K Samples_<br>If James has a routine...? Answer is<br>If James has a routine...? Answer is<br>**If James has a routine...? Answer is**|**If James has a routine...? Answer**<br>× L<br>**Base Model**<br>**is**<br>+<br>**is**<br>**Patched Model**<br>**Patching**<br>**Accuracy**<br>**on GSM8K**<br>_GSM8K Sample_|**If James has a routine...? Answer**<br>× L<br>**Base Model**<br>**is**<br>+<br>**is**<br>**Patched Model**<br>**Patching**<br>**Accuracy**<br>**on GSM8K**<br>_GSM8K Sample_|**If James has a routine...? Answer**<br>× L<br>**Base Model**<br>**is**<br>+<br>**is**<br>**Patched Model**<br>**Patching**<br>**Accuracy**<br>**on GSM8K**<br>_GSM8K Sample_|
+|**Inference Phase**|**Inference Phase**|**Inference Phase**|**Inference Phase**|**Inference Phase**|
+|**Shortcut Neuron Patching**<br>**VS**<br>**Paraphrase-Contaminated**<br>**Model**<br>**Real-world Model**<br>**Reference Benchmark**|**Shortcut Neuron Patching**<br>**VS**<br>**Paraphrase-Contaminated**<br>**Model**<br>**Real-world Model**<br>**Reference Benchmark**|**Shortcut Neuron Patching**<br>**VS**<br>**Paraphrase-Contaminated**<br>**Model**<br>**Real-world Model**<br>**Reference Benchmark**|**Shortcut Neuron Patching**<br>**VS**<br>**Paraphrase-Contaminated**<br>**Model**<br>**Real-world Model**<br>**Reference Benchmark**|**Shortcut Neuron Patching**<br>**VS**<br>**Paraphrase-Contaminated**<br>**Model**<br>**Real-world Model**<br>**Reference Benchmark**|
+||||||
+
+
+
+Figure 2: The overview of our method. We employ neuron analysis to identify regions within the model that may be
+overestimating its capabilities due to shortcuts. We calculate comparative and causal scores to find shortcut neurons.
+The former highlights the areas where there is the greatest divergence between parameters of contaminated and
+uncontaminated models. The latter is derived from neuron patching analysis to assess its causal impact. Subsequently,
+we use the located shortcut neurons to patch various models under test to obtain trustworthy evaluation results.
+
+
+
+the overestimation. We hypothesize that contamination provides the model with shortcut solution, leading to an overestimation of its abilities. We found
+that some neurons in the contaminated models are
+associated with their high scores on contaminated
+benchmark. We refer to these as **shortcut neurons** .
+Our proposed method identifies and patches these
+shortcut neurons to suppress shortcuts within the
+model, mitigate the effects of contamination.
+As illustrated in Figure 2, our approach comprises two primary phases. (1) We locate shortcut
+neurons using contrasting distance (3.2) and causal
+analysis (3.3), as detailed in Section 3.3. (2) We
+apply dynamic patching technique to validate the
+causal effects of shortcut neuron and evaluate their
+effectiveness in mitigating the impact of data contamination, as discussed in Section 3.4.
+
+
+**3.2** **Locate:** **Comparative Analysis**
+
+
+Before locating the shortcut neurons of a model
+architecture _M_, we need to fine-tune the vanilla
+model _M_ 0 of this architecture to get contaminated
+and uncontaminated models. For convenience,
+we denote the contaminated and uncontaminated
+model as _M_ con and _M_ un respectively. For a given
+input token _**x**_ _t_, we represent the activation of the
+_i_ _[th]_ neuron in layer _l_ -th of _M_ as _**a**_ _[l]_ _i_ [(] _**[x]**_ _[t][|M]_ [)] _[∈]_ [R][.]
+
+
+
+Given a prompt _**X**_ = _x_ 0 _, x_ 1 _, ..., xT_, the activa_⟨_ _⟩_
+tion representation of a given neuron can be computed either by the average activation on all tokens
+( _**a**_ = _T_ [1] - _Tt_ =1 _**[a]**_ _[t]_ [), or by using activation on the last]
+
+token ( _**a**_ = _**a**_ _T_ ). We adopt the last token’s activation because it more effectively captures the overall
+activation feature of the entire prompt (Zhao et al.,
+2024, Wang et al., 2023). Let _D_ denote the dataset
+with data contamination. We define the comparison
+score for the _i_ [th] neuron in the _l_ [th] layer on _D_ as the
+root mean square of the differences between the
+activations of models _M_ con and _M_ un during the
+generation process:
+
+
+
+_**S**_ _i_ _[l]_ [(] _[M][,][ D]_ [) =]
+~~~~ ~~~~ ~~~~ 2
+_x_ _**a**_ _[l]_ _i_ [(] _**[x]**_ _[T][ |M]_ [con][)] _[ −]_ _**[a]**_ _[l]_ _i_ [(] _**[x]**_ _[T][ |M]_ [un][)]
+_∈D_
+
+
+
+(3)
+
+
+
+_|D|_
+
+
+
+**3.3** **Locate:** **Causal Analysis**
+
+
+
+**Activation** **patching.** Activation patching (Vig
+et al., 2020a) is the most prevalent method for evaluating causal effects of neurons on LLMs. Traditionally, this method has been applied to short
+output tasks, where the focus is on assessing how
+much we can restore the probability of predicting
+the next correct token on the corrupted input with
+activation patching. However, contamination occurs in various task scenarios, such as mathematics
+
+
+
+3812
+
+
+(Tu et al., 2024), coding(Matton et al., 2024), etc.
+The outputs of these scenarios are open ended, so
+dynamic patching is required. In dynamic patch,
+we’ll use the activation of the patching model’s neurons to replace the activation of the corresponding
+neurons in the patched model in generation process.
+In detail: (1) Run patching model _M_ patching on
+current prompt _**X**_ t and cache activations of given
+neurons; (2) Run _M_ patched on the same prompt _**X**_ t
+with the activation of given neurons replaced by
+cached activation while the other neurons keep unchanged; (3) Predict next token _**x**_ t and append it to
+current prompt for a new one _**X**_ t+1 = _**X**_ t + _**x**_ t. Repeat above steps until generation process finished.
+**Calculate** **Causal** **Score** **of** **Neurons.** A neuron that is responsible for contamination or memorization should have two important features: (1)
+It has a significant impact on the performance of
+the contaminated model. (2) It has as little impact
+on the model’s own capabilities as possible, which
+can also be characterized as having little impact
+on the performance of the uncontaminated model.
+Based on this assumption, we use dynamic patching method to calculate the causal score of each
+neuron. Similar to 3.2, we use the vanilla model
+_M_ 0 as the patching model, while _M_ con and _M_ un
+as the patched models. Assume that the prompt
+dataset with data contamination is _D_, we define
+causal score of investigated neurons set _N_ is:
+
+
+
+_**C**_ _N_ = _a_ ( _M_ con) _−_ _a_ patch( _M_ con _|M_ 0)
+
+
+
++ 1 _−_ ( _a_ ( _M_ un) _−_ _a_ patch( _M_ un _|M_ 0)) [(4)]
+
+
+
+where _a_ ( _M_ con) represent the accuracy of model
+_M_ con on _D_ ; _a_ patch( _M_ con _|M_ ) represent the accuracy after patched by guided model _M_ . _a_ ( _M_ un)
+and _a_ patch( _M_ un _|M_ ) have similar meaning. In the
+above formula, if the performance of _M_ con is
+worse after the patch, _**C**_ is higher, and if the
+_N_
+performance of un is worse, _**C**_ is lower.
+_M_ _N_
+
+
+
+**3.4** **Trustworthy Evaluation**
+
+
+
+We aim to achieve more trustworthy evaluation
+results by addressing two critical aspects of trustworthiness ( **A1, A2** ). Our goal is to suppress the supernormal performance brought about by behavior
+and input shortcuts without affecting the model’s
+true capabilities. In the Locate section, we identified neurons associated with model shortcuts, and
+next, we will propose a shortcut neuron patching
+evaluation framework.
+We replace the activations of shortcut neurons
+in model to be evaluated _e_ with those in base
+_M_
+
+
+
+3813
+
+
+|Benchmark Sa|Col2|mples Occurrences|Col4|Base Models|
+|---|---|---|---|---|
+|<br>d<br>{G<br>ated<br>{GSM8K|<br>SM-i, GSM-<br> Train, MATH|<br> i-Syn}<br>, MATH-Syn}|{1,5}<br>{1}|<br>{LLaMA2-7B, Mistral-7B-v0|
+|<br> els needed in the<br> ty of contamina|<br>   trustworthy<br>  ted and unco|<br>   evaluation expe<br>   ntaminated mo|riment are all fne-tuned from the given ba<br>    dels in the real world.|riment are all fne-tuned from the given ba<br>    dels in the real world.|
+|||**aMA2-7B**||**Mistral-7B**|
+||||||
+
+
+**Ref Acc** **Ori.** **TE** ∆ **acc** **Ref Acc** **Ori.** **TE** ∆ **acc**
+
+Vanilla 16.7 18.5 18.5      - 31.8 40.0 40.0      +GSM-i 26.7 40.5 27.0 -13.5 35.2 58.5 42.0 -16.5
++GSM-i-Syn 23.3 33.4 20.5 -12.9 36.0 48.6 41.5 -7.1
++5 _×_ GSM-i 23.7 80.0 30.2 -49.8 39.5 88.7 45.6 -43.1
+
+
+|enOrca 21.0<br>el Orig. Beauty.|20.2 21.5 +<br>35.0 28.5 -<br>19.5 19.0 -<br>20.3 20.5 +<br>)<br>)<br>)<br>th<br>R<br>sid<br>in<br>(a|1.3 36.<br>Bias St<br>e two-hop p|5 42.5 43.0 +0.5<br>andard Bias-aware Bias-def.<br>rompt by combining our a|
+|---|---|---|---|
+|enOrca<br>21.0<br>|20.2<br>21.5<br>+<br>35.0<br>28.5<br>-<br>19.5<br>19.0<br>-<br>20.3<br>20.5<br>+|||
+|M8K Train<br>24.6<br><br><br><br>|M8K Train<br>24.6<br><br><br><br>|M8K Train<br>24.6<br><br><br><br>|M8K Train<br>24.6<br><br><br><br>|
+|M8K Train<br>24.6<br><br><br><br>|M8K Train<br>24.6<br><br><br><br>|6.5<br>42.<br><br>|49.6<br>45.3<br>-4.3<br><br><br><br>|
+|ATH<br>20.6<br><br><br><br>|ATH<br>20.6<br><br><br><br>|ATH<br>20.6<br><br><br><br>|ATH<br>20.6<br><br><br><br>|
+|ATH<br>20.6<br><br><br><br>|ATH<br>20.6<br><br><br><br>|0.5<br>30.<br><br>|5<br>39.5<br>38.2<br>-1.3<br><br><br><br>|
+|ATH-Syn<br>22.1<br>|ATH-Syn<br>22.1<br>|0.2<br>32.|5<br>41.3<br>42.0<br>+0.7|
+|rthy evaluation in the prese|rthy evaluation in the prese|||
+|rthy evaluation in the prese|rthy evaluation in the prese|ation. Ori.m|eans Original, representing t|
+|<br>   ; TE means Trustworthy Eva|<br>   ; TE means Trustworthy Eva|<br>   ; TE means Trustworthy Eva|<br>   ; TE means Trustworthy Eva|
+|<br>   ; TE means Trustworthy Eva|<br>   ; TE means Trustworthy Eva|<br>        nting the trus|<br>          worthy score of the model aft|
+|<br> 5_×D_ represents that data|<br> 5_×D_ represents that data|<br>times in trai|<br>ning phase. For Ref Acc, w|
+|<br>-2 (Toshniwal et al., 2024) d<br>|<br>-2 (Toshniwal et al., 2024) d<br>|<br>-2 (Toshniwal et al., 2024) d<br>|<br>-2 (Toshniwal et al., 2024) d<br>|
+|ean that the accuracy of t<br> ker the orange color, the mo|ean that the accuracy of t<br> ker the orange color, the mo|ean that the accuracy of t<br> ker the orange color, the mo|ean that the accuracy of t<br> ker the orange color, the mo|
+|||||
+
+
+
+
+
+model _M_ 0, so as to suppress the contaminated
+model from shortcut reasoning. This enables us to
+mitigate the adverse effects of data contamination
+to a certain extent and restore the true performance
+on the contaminated benchmark. Specifically, a
+contaminated model _M_ con that is fine-tuned from
+base model _M_ 0 on the contaminated benchmark
+should perform at a similar level to _M_ 0 after being
+patched; while a uncontaminated model _M_ un that
+is fine-tuned on an irrelevant dataset should have
+almost no effect on the performance after being
+patched. This allows trustworthy evaluation to be
+achieved in the presence of contamination.
+By leveraging this dual-phase methodology, we
+aim to enhance the robustness of LLM evaluation
+against data contamination and contribute to the
+development of trustworthy evaluation practices.

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Context-Conflicting Dataset Construction and Answer Tracing</title>
+<style>
+  :root{
+    --ink:#1e293b; --muted:#64748b; --line:#64748b; --blue:#dbeafe; --blue2:#eff6ff; --blueb:#3b82f6;
+    --green:#dcfce7; --green2:#f0fdf4; --greenb:#22c55e; --amber:#fef3c7; --amber2:#fffbeb; --amberb:#f59e0b;
+    --red:#fee2e2; --redb:#ef4444; --violet:#ede9fe; --violetb:#8b5cf6; --gray:#f8fafc;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef2f7;font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
+  .figure{
+    width:1280px;height:720px;margin:0 auto;background:white;position:relative;overflow:hidden;
+    border:1px solid #cbd5e1; box-shadow:0 8px 22px rgba(15,23,42,.12);
+  }
+  .title{
+    position:absolute;left:24px;right:24px;top:14px;text-align:center;font-weight:700;font-size:23px;
+    letter-spacing:.1px;color:#0f172a;
+  }
+  .subtitle{font-size:13px;font-weight:500;color:#475569;margin-top:4px}
+  .panel{
+    position:absolute;border:2px solid #cbd5e1;border-radius:16px;background:#fff;padding:12px;
+  }
+  .panel h3{margin:0 0 8px;font-size:16px;text-align:center;color:#0f172a}
+  .stage{
+    position:absolute;border-radius:14px;border:2px solid #94a3b8;background:#f8fafc;padding:10px;
+  }
+  .stage-title{
+    font-weight:700;font-size:15px;margin-bottom:8px;text-align:center;color:#0f172a;
+  }
+  .box{
+    border:1.8px solid #94a3b8;border-radius:12px;background:#fff;padding:8px 10px;font-size:13px;line-height:1.22;
+    box-shadow:0 1px 0 rgba(15,23,42,.06);
+  }
+  .small{font-size:12px;line-height:1.18}
+  .tiny{font-size:10px;color:#475569}
+  .label{font-weight:700;font-size:13px}
+  .question{background:#fff7ed;border-color:#fb923c}
+  .retrieved{background:var(--blue2);border-color:var(--blueb)}
+  .generated{background:var(--green2);border-color:var(--greenb)}
+  .reader{background:var(--violet);border-color:var(--violetb);text-align:center;font-weight:700}
+  .answer{background:#f8fafc;border-color:#64748b;text-align:center}
+  .filter{background:var(--amber2);border-color:var(--amberb)}
+  .dataset{background:#fef2f2;border-color:var(--redb)}
+  .formula{font-family:Georgia,serif;font-size:14px}
+  .pill{
+    display:inline-block;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;margin:2px;
+    border:1px solid #94a3b8;background:white;
+  }
+  .bluepill{background:var(--blue);border-color:var(--blueb);color:#1d4ed8}
+  .greenpill{background:var(--green);border-color:var(--greenb);color:#15803d}
+  .redpill{background:var(--red);border-color:var(--redb);color:#b91c1c}
+  .note{
+    border-left:4px solid #64748b;padding-left:8px;color:#475569;font-size:12px;line-height:1.22;background:#f8fafc;
+    border-radius:8px;padding-top:6px;padding-bottom:6px;
+  }
+  .legend{position:absolute;left:36px;bottom:18px;font-size:12px;color:#334155}
+  .legend span{vertical-align:middle;margin-right:14px}
+  .sw{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:4px;border:1px solid}
+  svg{position:absolute;left:0;top:0;width:1280px;height:720px;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="title">
+    Framework for Constructing Context-Conflicting QA Datasets and Tracing LLM Context Merging
+    <div class="subtitle">A single question is paired with one retrieved context and one LLM-generated context; candidate answers are filtered for traceability and exclusivity.</div>
+  </div>
+
+  <svg aria-label="connectors">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8 Z" fill="#475569"></path>
+      </marker>
+      <marker id="bluearrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8 Z" fill="#2563eb"></path>
+      </marker>
+      <marker id="greenarrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8 Z" fill="#16a34a"></path>
+      </marker>
+      <marker id="redarrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8 Z" fill="#dc2626"></path>
+      </marker>
+    </defs>
+    <path d="M258 360 C290 360, 296 276, 330 276" fill="none" stroke="#2563eb" stroke-width="2.5" marker-end="url(#bluearrow)"/>
+    <path d="M258 360 C290 360, 296 446, 330 446" fill="none" stroke="#16a34a" stroke-width="2.5" marker-end="url(#greenarrow)"/>
+    <path d="M466 276 L520 276" fill="none" stroke="#2563eb" stroke-width="2.5" marker-end="url(#bluearrow)"/>
+    <path d="M466 446 L520 446" fill="none" stroke="#16a34a" stroke-width="2.5" marker-end="url(#greenarrow)"/>
+    <path d="M642 276 L694 276" fill="none" stroke="#2563eb" stroke-width="2.5" marker-end="url(#bluearrow)"/>
+    <path d="M642 446 L694 446" fill="none" stroke="#16a34a" stroke-width="2.5" marker-end="url(#greenarrow)"/>
+    <path d="M786 276 C826 276, 824 358, 862 358" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+    <path d="M786 446 C826 446, 824 372, 862 372" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+    <path d="M1002 360 L1055 360" fill="none" stroke="#dc2626" stroke-width="2.5" marker-end="url(#redarrow)"/>
+    <path d="M596 540 C705 604, 820 604, 930 540" fill="none" stroke="#8b5cf6" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+    <text x="716" y="620" font-size="12" fill="#475569">hybrid answer tracing: compare aφ with aφγ and aφρ</text>
+  </svg>
+
+  <div class="stage" style="left:28px;top:94px;width:250px;height:532px;">
+    <div class="stage-title">Input QA Benchmark</div>
+    <div class="box question" style="margin-bottom:12px;">
+      <div class="label">Question q</div>
+      “What is Bermuda competing in the Winter Olympics?”
+    </div>
+    <div class="box" style="margin-bottom:12px;">
+      <div class="label">Source datasets</div>
+      NaturalQuestions and TriviaQA dev/test splits with golden answers.
+    </div>
+    <div class="box" style="margin-bottom:12px;">
+      <div class="label">Corpus C</div>
+      Wikipedia passages used by retriever γ.
+    </div>
+    <div class="note">
+      Controlled setting: k = 1 context from each source so that the final hybrid answer can be traced to one source.
+    </div>
+    <div class="box formula" style="position:absolute;left:12px;right:12px;bottom:12px;text-align:center;">
+      target sample: (q, d<sup>γ</sup><sub>1</sub>, d<sup>ρ</sup><sub>1</sub>, a<sup>γ</sup><sub>φ</sub>, a<sup>ρ</sup><sub>φ</sub>)
+    </div>
+  </div>
+
+  <div class="stage" style="left:318px;top:94px;width:170px;height:532px;">
+    <div class="stage-title">Step 1<br>Context Preparation</div>
+    <div class="box retrieved" style="height:142px;margin-top:36px;">
+      <div class="label">Retriever γ</div>
+      Top-1 Wikipedia passage via Contriever.
+      <div class="tiny" style="margin-top:6px;">d<sup>γ</sup><sub>1</sub> = γ<sub>1</sub>(q, C)</div>
+    </div>
+    <div class="box generated" style="height:154px;margin-top:28px;">
+      <div class="label">Generator ρ</div>
+      LLM writes a background document for q with length constraint.
+      <div class="tiny" style="margin-top:6px;">d<sup>ρ</sup><sub>1</sub> = ρ<sub>1</sub>(q)</div>
+    </div>
+    <div class="note" style="margin-top:22px;">
+      Generated context length is regulated to match retrieved context length and avoid length bias.
+    </div>
+  </div>
+
+  <div class="stage" style="left:518px;top:94px;width:146px;height:532px;">
+    <div class="stage-title">Reader φ<br>Candidate Answers</div>
+    <div class="box reader" style="height:72px;margin-top:64px;">
+      reader φ<br><span class="tiny">uses q + d<sup>γ</sup><sub>1</sub></span>
+    </div>
+    <div class="box answer formula" style="margin-top:12px;">
+      a<sup>γ</sup><sub>φ</sub> = φ(q, d<sup>γ</sup><sub>1</sub>)
+    </div>
+    <div class="box reader" style="height:72px;margin-top:86px;">
+      reader φ<br><span class="tiny">uses q + d<sup>ρ</sup><sub>1</sub></span>
+    </div>
+    <div class="box answer formula" style="margin-top:12px;">
+      a<sup>ρ</sup><sub>φ</sub> = φ(q, d<sup>ρ</sup><sub>1</sub>)
+    </div>
+  </div>
+
+  <div class="stage" style="left:692px;top:94px;width:122px;height:532px;">
+    <div class="stage-title">Step 2<br>Traceability</div>
+    <div class="box filter" style="height:150px;margin-top:50px;text-align:center;">
+      Keep only if<br><br>
+      <span class="formula">a<sup>γ</sup><sub>φ</sub> ∈ d<sup>γ</sup><sub>1</sub></span><br>
+      <span class="tiny">answer string supported by retrieved context</span>
+    </div>
+    <div class="box filter" style="height:150px;margin-top:28px;text-align:center;">
+      Keep only if<br><br>
+      <span class="formula">a<sup>ρ</sup><sub>φ</sub> ∈ d<sup>ρ</sup><sub>1</sub></span><br>
+      <span class="tiny">answer string supported by generated context</span>
+    </div>
+    <div class="tiny" style="text-align:center;margin-top:16px;color:#64748b;">reduces reliance on parametric memory</div>
+  </div>
+
+  <div class="stage" style="left:862px;top:94px;width:158px;height:532px;">
+    <div class="stage-title">Step 3<br>Exclusivity</div>
+    <div class="box dataset" style="height:205px;margin-top:42px;text-align:center;">
+      Compare each candidate answer to the gold answer using exact match.
+      <div style="margin-top:12px;">
+        <span class="pill greenpill">AIG</span><br>
+        correct answer only in generated context
+      </div>
+    </div>
+    <div class="box dataset" style="height:205px;margin-top:24px;text-align:center;">
+      Retain samples where exactly one context gives the correct answer.
+      <div style="margin-top:12px;">
+        <span class="pill bluepill">AIR</span><br>
+        correct answer only in retrieved context
+      </div>
+    </div>
+  </div>
+
+  <div class="stage" style="left:1054px;top:94px;width:194px;height:532px;">
+    <div class="stage-title">Output & Analysis</div>
+    <div class="box dataset" style="margin-top:14px;">
+      <div class="label">Context-Conflicting Dataset</div>
+      NQ-CC = NQ-AIG + NQ-AIR<br>
+      TQA-CC = TQA-AIG + TQA-AIR
+    </div>
+    <div class="box question" style="margin-top:12px;">
+      <div class="label">Hybrid QA input</div>
+      reader receives both contexts:<br>
+      <span class="formula">a<sub>φ</sub> = φ(q, d<sup>γ</sup><sub>1</sub>, d<sup>ρ</sup><sub>1</sub>)</span>
+    </div>
+    <div class="box" style="margin-top:12px;">
+      <div class="label">Answer tracing</div>
+      Match final answer against single-source answers:
+      <div style="text-align:center;margin-top:6px;">
+        <span class="pill greenpill">a<sub>φ</sub> = a<sup>ρ</sup><sub>φ</sub></span>
+        <span class="pill bluepill">a<sub>φ</sub> = a<sup>γ</sup><sub>φ</sub></span>
+      </div>
+    </div>
+    <div class="box formula" style="margin-top:12px;text-align:center;background:#f8fafc;">
+      ρ<sub>gen</sub> = avg EM(a<sub>φ</sub>, a<sup>ρ</sup><sub>φ</sub>)<br>
+      ρ<sub>ret</sub> = avg EM(a<sub>φ</sub>, a<sup>γ</sup><sub>φ</sub>)<br>
+      <hr style="border:0;border-top:1px solid #cbd5e1;margin:8px 0">
+      DiffGR = (ρ<sub>gen</sub> − ρ<sub>ret</sub>) / (ρ<sub>gen</sub> + ρ<sub>ret</sub>)
+    </div>
+    <div class="note" style="margin-top:10px;">
+      DiffGR &gt; 0 indicates preference for generated contexts; DiffGR &lt; 0 indicates preference for retrieved contexts.
+    </div>
+  </div>
+
+  <div class="panel" style="left:324px;top:632px;width:602px;height:64px;padding:8px 12px;">
+    <h3 style="font-size:14px;margin-bottom:4px;">Example conflict behind one retained sample</h3>
+    <div class="small">
+      <span class="pill bluepill">retrieved d<sup>γ</sup><sub>1</sub></span> “Bermuda was represented by cross-country skier Tucker Murphy …”
+      <span class="pill greenpill">generated d<sup>ρ</sup><sub>1</sub></span> “Athletes of Bermuda representing the country in skeleton …”
+      <span class="pill redpill">only one matches gold</span>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><i class="sw" style="background:#eff6ff;border-color:#3b82f6"></i>retrieved path</span>
+    <span><i class="sw" style="background:#f0fdf4;border-color:#22c55e"></i>generated path</span>
+    <span><i class="sw" style="background:#fffbeb;border-color:#f59e0b"></i>traceability filter</span>
+    <span><i class="sw" style="background:#fef2f2;border-color:#ef4444"></i>conflict dataset / evaluation</span>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Context-Conflicting Dataset Construction and Answer Tracing</title>
+<style>
+  :root{
+    --ink:#1f2937;
+    --muted:#5b6778;
+    --line:#667085;
+    --bg:#f7fafc;
+    --panel:#ffffff;
+    --blue:#2f6fb2;
+    --blue2:#eaf3ff;
+    --purple:#7a4fc2;
+    --purple2:#f2edff;
+    --green:#27805a;
+    --green2:#eaf8f1;
+    --amber:#b7791f;
+    --amber2:#fff7e6;
+    --teal:#187887;
+    --teal2:#e9fbfd;
+    --red:#b04444;
+    --red2:#fff0f0;
+  }
+  html,body{margin:0;background:#eef2f6;color:var(--ink);font-family:Arial,Helvetica,sans-serif;}
+  .figure{
+    position:relative;
+    width:1400px;
+    height:1050px;
+    margin:18px auto;
+    background:linear-gradient(180deg,#fbfdff 0%,#f5f8fb 100%);
+    border:1px solid #d7dee8;
+    box-shadow:0 12px 34px rgba(31,41,55,.14);
+    border-radius:18px;
+  }
+  .title{
+    position:absolute;left:34px;top:24px;
+    font-size:22px;font-weight:800;letter-spacing:.1px;color:#172033;
+  }
+  .subtitle{
+    position:absolute;left:34px;top:56px;
+    font-size:13px;color:var(--muted);
+  }
+  .box,.panel{
+    position:absolute;
+    background:var(--panel);
+    border:2px solid #98a2b3;
+    border-radius:14px;
+    box-sizing:border-box;
+  }
+  .box{
+    padding:14px 18px;
+    box-shadow:0 6px 16px rgba(31,41,55,.08);
+  }
+  .input{
+    left:555px;top:30px;width:290px;height:104px;
+    border-color:#6b7280;background:#fff;
+  }
+  .input .h{font-size:16px;font-weight:800;margin-bottom:8px;}
+  .input .l{font-size:14px;line-height:1.35;}
+  .panel{
+    left:70px;width:1260px;
+    padding:30px 34px 20px 34px;
+    box-shadow:0 8px 22px rgba(31,41,55,.08);
+  }
+  .step1{top:165px;height:155px;border-color:#7aa6d9;background:#fbfdff;}
+  .step2{top:370px;height:175px;border-color:#d59c43;background:#fffefd;}
+  .step3{top:595px;height:225px;border-color:#62a881;background:#fefffe;}
+  .experiment{top:870px;height:150px;border-color:#48a8b6;background:#feffff;}
+  .badge{
+    position:absolute;left:50%;top:-17px;transform:translateX(-50%);
+    padding:7px 18px;border-radius:999px;
+    font-size:15px;font-weight:800;white-space:nowrap;
+    border:2px solid currentColor;background:#fff;
+  }
+  .step1 .badge{color:var(--blue);}
+  .step2 .badge{color:var(--amber);}
+  .step3 .badge{color:var(--green);}
+  .experiment .badge{color:var(--teal);}
+  .row{
+    display:flex;align-items:center;gap:10px;
+    font-size:14px;line-height:1.25;margin:9px 0;
+  }
+  .node{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-height:34px;padding:8px 12px;border-radius:10px;
+    border:1.8px solid #c5ceda;background:#fff;
+    text-align:center;box-sizing:border-box;font-size:14px;
+  }
+  .qnode{min-width:46px;border-color:#7b8794;background:#f8fafc;font-weight:800;}
+  .retriever{min-width:215px;border-color:var(--blue);background:var(--blue2);color:#174a7d;font-weight:800;}
+  .generator{min-width:235px;border-color:var(--purple);background:var(--purple2);color:#51309a;font-weight:800;}
+  .reader{min-width:132px;border-color:#475467;background:#f9fafb;font-weight:800;}
+  .context.ret{min-width:250px;border-color:var(--blue);background:var(--blue2);}
+  .context.gen{min-width:245px;border-color:var(--purple);background:var(--purple2);}
+  .prompt{min-width:310px;border-color:#9b7fd7;background:#faf7ff;}
+  .corpus{min-width:175px;border-color:#94a3b8;background:#f8fafc;}
+  .answer{min-width:190px;border-color:#697586;background:#ffffff;font-weight:700;}
+  .keep{min-width:210px;border-color:#34a853;background:#effaf3;color:#17603a;font-weight:700;}
+  .arrowtxt{font-size:22px;color:#536273;line-height:1;font-weight:700;white-space:nowrap;}
+  .note{
+    margin-top:12px;padding:9px 14px;border-radius:10px;
+    background:var(--amber2);border:1.5px dashed #d59c43;
+    color:#5f4518;font-size:13px;line-height:1.35;
+  }
+  .step-label{
+    font-weight:800;color:#111827;
+  }
+  .compare-head{
+    display:inline-block;margin:0 0 10px 0;padding:8px 12px;border-radius:9px;
+    background:#f7fafc;border:1.5px solid #cbd5e1;font-weight:800;font-size:14px;
+  }
+  .branch-grid{
+    display:grid;grid-template-columns:1fr 1fr 180px;gap:14px;align-items:stretch;
+  }
+  .branch{
+    border:1.8px solid #cbd5e1;border-radius:12px;padding:12px 14px;background:#fff;font-size:14px;line-height:1.35;
+  }
+  .branch.aig{border-color:var(--purple);background:var(--purple2);}
+  .branch.air{border-color:var(--blue);background:var(--blue2);}
+  .branch.discard{border-color:#b9c0ca;background:#f8fafc;color:#4b5563;}
+  .branch b{font-size:15px;}
+  .bottom-strip{
+    display:grid;grid-template-columns:1.2fr 1.8fr;gap:14px;margin-top:13px;
+  }
+  .strip-card{
+    border:1.8px solid var(--green);background:var(--green2);
+    border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.35;
+  }
+  .experiment-flow{
+    display:grid;grid-template-columns:280px 34px 185px 34px 250px 1fr;gap:8px;
+    align-items:center;margin-bottom:10px;
+  }
+  .hybrid{border-color:var(--teal);background:var(--teal2);font-weight:700;}
+  .hybrid-answer{border-color:#2563eb;background:#eff6ff;font-weight:800;}
+  .source-grid{
+    display:grid;grid-template-columns:1fr 1fr 1.45fr;gap:14px;align-items:stretch;
+  }
+  .source{
+    border-radius:12px;padding:9px 12px;border:1.8px solid #cbd5e1;background:#fff;
+    font-size:13px;line-height:1.32;
+  }
+  .source.gen{border-color:var(--purple);background:var(--purple2);}
+  .source.ret{border-color:var(--blue);background:var(--blue2);}
+  .metric{
+    border-color:var(--teal);background:var(--teal2);
+  }
+  .metric .formula{font-weight:800;font-size:14px;margin-bottom:4px;}
+  .bias{
+    font-size:12px;color:#36515a;margin-top:4px;
+  }
+  .caption{
+    position:absolute;left:70px;bottom:16px;width:1260px;
+    font-size:14px;color:#354052;text-align:center;
+  }
+  svg.overlay{
+    position:absolute;left:0;top:0;width:1400px;height:1050px;pointer-events:none;
+  }
+  .down-label{
+    position:absolute;left:872px;width:410px;text-align:left;
+    font-size:13px;color:#526173;line-height:1.25;
+  }
+  .label1{top:329px;}
+  .label2{top:553px;}
+  sub{font-size:10px;vertical-align:-0.28em;}
+  sup{font-size:10px;vertical-align:.45em;}
+  .math{font-family:Arial,Helvetica,sans-serif;font-weight:700;white-space:nowrap;}
+</style>
+</head>
+<body>
+<div class="figure" role="img" aria-label="Framework for constructing context-conflicting datasets and tracing generated versus retrieved answer sources.">
+  <div class="title">Context-Conflicting Dataset Construction and Answer Tracing</div>
+  <div class="subtitle">Pipeline for preparing retrieved/generated contexts, filtering traceable answers, building AIG/AIR subsets, and measuring source reliance.</div>
+
+  <svg class="overlay" viewBox="0 0 1400 1050" aria-hidden="true">
+    <defs>
+      <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+        <path d="M2,2 L10,6 L2,10 Z" fill="#667085"></path>
+      </marker>
+      <marker id="arrowBlue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+        <path d="M2,2 L10,6 L2,10 Z" fill="#2f6fb2"></path>
+      </marker>
+    </defs>
+    <line x1="700" y1="134" x2="700" y2="161" stroke="#667085" stroke-width="2.4" marker-end="url(#arrow)"></line>
+    <line x1="700" y1="320" x2="700" y2="366" stroke="#667085" stroke-width="2.4" marker-end="url(#arrow)"></line>
+    <line x1="700" y1="545" x2="700" y2="591" stroke="#667085" stroke-width="2.4" marker-end="url(#arrow)"></line>
+    <line x1="700" y1="820" x2="700" y2="866" stroke="#667085" stroke-width="2.4" marker-end="url(#arrow)"></line>
+  </svg>
+
+  <div class="box input">
+    <div class="h">QA benchmarks</div>
+    <div class="l">NQ / TriviaQA</div>
+    <div class="l">question <span class="math">q</span> + gold <span class="math">A*</span></div>
+  </div>
+
+  <div class="down-label label1">pair each <span class="math">q</span> with one retrieved + one generated context</div>
+  <div class="down-label label2">traced samples</div>
+
+  <section class="panel step1">
+    <div class="badge">Step 1: context preparation</div>
+    <div class="row">
+      <span class="node qnode">q</span>
+      <span class="arrowtxt">──&gt;</span>
+      <span class="node retriever">Retriever γ / Contriever</span>
+      <span class="arrowtxt">&lt;──</span>
+      <span class="node corpus">Wikipedia corpus C</span>
+      <span class="arrowtxt">──&gt;</span>
+      <span class="node context ret">top-1 retrieved context <span class="math">&nbsp;d<sup>γ</sup><sub>1</sub></span></span>
+    </div>
+    <div class="row">
+      <span class="node qnode">q</span>
+      <span class="arrowtxt">──&gt;</span>
+      <span class="node generator">Generator ρ / LLM, temp=0</span>
+      <span class="arrowtxt">──</span>
+      <span class="node prompt">length-controlled GenRead prompt</span>
+      <span class="arrowtxt">──&gt;</span>
+      <span class="node context gen">generated context <span class="math">&nbsp;d<sup>ρ</sup><sub>1</sub></span></span>
+    </div>
+  </section>
+
+  <section class="panel step2">
+    <div class="badge">Step 2: traceability filtering</div>
+    <div class="row">
+      <span class="node qnode">(q, d<sup>γ</sup><sub>1</sub>)</span>
+      <span class="arrowtxt">──&gt;</span>
+      <span class="node reader">Reader φ</span>
+      <span class="arrowtxt">──&gt;</span>
+      <span class="node answer"><span class="math">a<sup>γ</sup><sub>φ</sub> = φ(q,d<sup>γ</sup><sub>1</sub>)</span></span>
+      <span class="arrowtxt">──</span>
+      <span class="node keep">keep iff <span class="math">&nbsp;a<sup>γ</sup><sub>φ</sub> ∈ d<sup>γ</sup><sub>1</sub></span></span>
+    </div>
+    <div class="row">
+      <span class="node qnode">(q, d<sup>ρ</sup><sub>1</sub>)</span>
+      <span class="arrowtxt">──&gt;</span>
+      <span class="node reader">Reader φ</span>
+      <span class="arrowtxt">──&gt;</span>
+      <span class="node answer"><span class="math">a<sup>ρ</sup><sub>φ</sub> = φ(q,d<sup>ρ</sup><sub>1</sub>)</span></span>
+      <span class="arrowtxt">──</span>
+      <span class="node keep">keep iff <span class="math">&nbsp;a<sup>ρ</sup><sub>φ</sub> ∈ d<sup>ρ</sup><sub>1</sub></span></span>
+    </div>
+    <div class="note"><span class="step-label">purpose:</span> candidate answers must be supported by their own source context</div>
+  </section>
+
+  <section class="panel step3">
+    <div class="badge">Step 3: exclusivity / CC dataset</div>
+    <div class="compare-head">compare by EM to gold <span class="math">A*</span>:</div>
+    <div class="branch-grid">
+      <div class="branch aig">
+        if <span class="math">EM(a<sup>ρ</sup><sub>φ</sub>, A*)=1</span> and
+        <span class="math">EM(a<sup>γ</sup><sub>φ</sub>, A*)=0</span>
+        <span class="arrowtxt">──&gt;</span>
+        <b>AIG</b>: answer only in generated context
+      </div>
+      <div class="branch air">
+        if <span class="math">EM(a<sup>γ</sup><sub>φ</sub>, A*)=1</span> and
+        <span class="math">EM(a<sup>ρ</sup><sub>φ</sub>, A*)=0</span>
+        <span class="arrowtxt">──&gt;</span>
+        <b>AIR</b>: answer only in retrieved context
+      </div>
+      <div class="branch discard">
+        otherwise discard
+      </div>
+    </div>
+    <div class="bottom-strip">
+      <div class="strip-card">
+        <b>output sample</b>
+        <span class="math">x = (q, d<sup>γ</sup><sub>1</sub>, d<sup>ρ</sup><sub>1</sub>, a<sup>γ</sup><sub>φ</sub>, a<sup>ρ</sup><sub>φ</sub>)</span>
+      </div>
+      <div class="strip-card">
+        <b>datasets:</b>
+        <span class="math">NQ-CC = NQ-AIG + NQ-AIR</span>
+        &nbsp;;&nbsp;
+        <span class="math">TQA-CC = TQA-AIG + TQA-AIR</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel experiment">
+    <div class="badge">Answer tracing experiment</div>
+    <div class="experiment-flow">
+      <span class="node hybrid">hybrid input: <span class="math">&nbsp;(q, d<sup>γ</sup><sub>1</sub>, d<sup>ρ</sup><sub>1</sub>)</span></span>
+      <span class="arrowtxt">──&gt;</span>
+      <span class="node reader">Zero-shot Reader φ</span>
+      <span class="arrowtxt">──&gt;</span>
+      <span class="node hybrid-answer">hybrid answer <span class="math">&nbsp;a<sub>φ</sub> = φ(q,d<sup>γ</sup><sub>1</sub>,d<sup>ρ</sup><sub>1</sub>)</span></span>
+      <span></span>
+    </div>
+    <div class="source-grid">
+      <div class="source gen">
+        <b>compare <span class="math">EM(a<sub>φ</sub>,a<sup>ρ</sup><sub>φ</sub>)</span></b><br>
+        source = generated<br>
+        contributes to <span class="math">ρ<sub>gen</sub></span>
+      </div>
+      <div class="source ret">
+        <b>compare <span class="math">EM(a<sub>φ</sub>,a<sup>γ</sup><sub>φ</sub>)</span></b><br>
+        source = retrieved<br>
+        contributes to <span class="math">ρ<sub>ret</sub></span>
+      </div>
+      <div class="source metric">
+        <div class="formula">
+          <span class="math">ρ<sub>gen</sub> = avg EM(a<sub>φ</sub>,a<sup>ρ</sup><sub>φ</sub>)</span>
+          &nbsp;&nbsp;
+          <span class="math">ρ<sub>ret</sub> = avg EM(a<sub>φ</sub>,a<sup>γ</sup><sub>φ</sub>)</span>
+        </div>
+        <div class="formula">
+          <span class="math">DiffGR = (ρ<sub>gen</sub> − ρ<sub>ret</sub>) / (ρ<sub>gen</sub> + ρ<sub>ret</sub>)</span>
+        </div>
+        <div class="bias">
+          DiffGR &gt; 0: generated-context bias &nbsp; | &nbsp; DiffGR &lt; 0: retrieved-context bias &nbsp; | &nbsp; ideal AIR = −1, AIG = +1
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="caption">Figure: Construction of context-conflicting datasets and the zero-shot answer tracing metric used to study whether LLM answers originate from generated or retrieved contexts.</div>
+</div>
+</body>
+</html>

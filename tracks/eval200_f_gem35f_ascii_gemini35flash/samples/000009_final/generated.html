@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Figure 4: Context-Conflicting Dataset Construction Framework</title>
+  <style>
+    /* --- Modern Scientific Theme & Reset --- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    /* --- Main Figure Container --- */
+    .figure-card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      width: 850px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .figure-header {
+      width: 100%;
+      margin-bottom: 24px;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 12px;
+    }
+
+    .figure-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* --- Diagram Flow Layout --- */
+    .flow-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      position: relative;
+    }
+
+    /* --- Row Styles --- */
+    .flow-row {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      position: relative;
+    }
+
+    .split-row {
+      display: flex;
+      justify-content: space-between;
+      width: 740px; /* Matches the SVG connector width */
+    }
+
+    /* --- Node / Box Styles --- */
+    .node {
+      background-color: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px 18px;
+      width: 340px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03);
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .node:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Centralized/Single Nodes */
+    .node-center {
+      width: 320px;
+    }
+
+    .node-wide {
+      width: 400px;
+    }
+
+    /* --- Color Coding by Path --- */
+    /* Retriever Path (Left) - Cool Blue */
+    .path-retriever {
+      border-color: #93c5fd;
+      background-color: #f0f7ff;
+    }
+    .path-retriever .node-badge {
+      background-color: #dbeafe;
+      color: #1e40af;
+    }
+
+    /* Generator Path (Right) - Warm Orange */
+    .path-generator {
+      border-color: #fed7aa;
+      background-color: #fff7ed;
+    }
+    .path-generator .node-badge {
+      background-color: #ffedd5;
+      color: #9a3412;
+    }
+
+    /* Common / Filter Steps - Slate/Indigo */
+    .path-common {
+      border-color: #cbd5e1;
+      background-color: #f8fafc;
+    }
+    .path-common .node-badge {
+      background-color: #e2e8f0;
+      color: #334155;
+    }
+
+    /* Subsets - Emerald (AIR) and Rose (AIG) */
+    .subset-air {
+      border-color: #a7f3d0;
+      background-color: #ecfdf5;
+      width: 340px;
+    }
+    .subset-air .node-badge {
+      background-color: #d1fae5;
+      color: #065f46;
+    }
+
+    .subset-aig {
+      border-color: #fecaca;
+      background-color: #fef2f2;
+      width: 340px;
+    }
+    .subset-aig .node-badge {
+      background-color: #fee2e2;
+      color: #991b1b;
+    }
+
+    /* Final Dataset - Purple */
+    .path-final {
+      border-color: #e9d5ff;
+      background-color: #faf5ff;
+    }
+    .path-final .node-badge {
+      background-color: #f3e8ff;
+      color: #6b21a8;
+    }
+
+    /* --- Node Typography --- */
+    .node-badge {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .node-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 6px;
+    }
+
+    .node-desc {
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.4;
+    }
+
+    .node-formula {
+      font-family: "Cambria", "Georgia", serif;
+      font-size: 13px;
+      font-style: italic;
+      color: #0f172a;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #e2e8f0;
+    }
+
+    /* --- SVG Connector Styles --- */
+    .connector-svg {
+      display: block;
+      width: 740px;
+      overflow: visible;
+    }
+
+    .connector-line {
+      fill: none;
+      stroke: #94a3b8;
+      stroke-width: 2;
+      stroke-dasharray: 4 4;
+    }
+
+    .connector-line-solid {
+      fill: none;
+      stroke: #64748b;
+      stroke-width: 2;
+    }
+
+    .connector-text {
+      font-size: 12px;
+      font-weight: 600;
+      fill: #334155;
+      font-family: monospace;
+    }
+
+    /* --- Figure Caption --- */
+    .figure-caption {
+      margin-top: 28px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #475569;
+      text-align: justify;
+      border-top: 1px solid #f1f5f9;
+      padding-top: 16px;
+      width: 100%;
+    }
+
+    .caption-bold {
+      font-weight: 700;
+      color: #1e293b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-card">
+    <div class="figure-header">
+      <div class="figure-title">Figure 4: Dataset Construction Pipeline</div>
+    </div>
+
+    <div class="flow-container">
+      
+      <!-- Row 1: Input Question -->
+      <div class="flow-row">
+        <div class="node node-center path-common" style="border-color: #cbd5e1;">
+          <div class="node-badge" style="background-color: #f1f5f9; color: #475569;">Input</div>
+          <div class="node-title">Question (<i>q</i>)</div>
+          <div class="node-desc">Target query from benchmark dataset</div>
+        </div>
+      </div>
+
+      <!-- Connector: Q to Step 1 Split -->
+      <svg class="connector-svg" height="50" viewBox="0 0 740 50">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#64748b" />
+          </marker>
+        </defs>
+        <!-- Split path from center (370, 0) to Left (170, 50) and Right (570, 50) -->
+        <path d="M 370 0 L 370 20 L 170 20 L 170 42" class="connector-line-solid" marker-end="url(#arrow)" />
+        <path d="M 370 0 L 370 20 L 570 20 L 570 42" class="connector-line-solid" marker-end="url(#arrow)" />
+      </svg>
+
+      <!-- Row 2: Step 1 (Context Prep) -->
+      <div class="flow-row split-row">
+        <!-- Left: Retriever -->
+        <div class="node path-retriever">
+          <div class="node-badge">Step 1: Context Prep</div>
+          <div class="node-title">Retriever (<i>γ</i>)</div>
+          <div class="node-desc">Fetches top-1 relevant document from Wikipedia corpus.</div>
+        </div>
+        <!-- Right: Generator -->
+        <div class="node path-generator">
+          <div class="node-badge">Step 1: Context Prep</div>
+          <div class="node-title">Generator (<i>ϱ</i>)</div>
+          <div class="node-desc">Generates background context using LLM with length constraints.</div>
+        </div>
+      </div>
+
+      <!-- Connector: Step 1 to Step 2 with Context Labels -->
+      <svg class="connector-svg" height="60" viewBox="0 0 740 60">
+        <!-- Left Down Arrow -->
+        <path d="M 170 0 L 170 52" class="connector-line-solid" marker-end="url(#arrow)" />
+        <text x="185" y="30" class="connector-text" fill="#1e40af">d<sub>γ</sub><sup>1</sup> (Retrieved)</text>
+
+        <!-- Right Down Arrow -->
+        <path d="M 570 0 L 570 52" class="connector-line-solid" marker-end="url(#arrow)" />
+        <text x="495" y="30" class="connector-text" fill="#9a3412">d<sub>ϱ</sub><sup>1</sup> (Generated)</text>
+      </svg>
+
+      <!-- Row 3: Step 2 (Traceability) -->
+      <div class="flow-row split-row">
+        <!-- Left: Traceability Filter -->
+        <div class="node path-retriever">
+          <div class="node-badge">Step 2: Traceability</div>
+          <div class="node-title">Reader <i>φ</i>(<i>q</i>, <i>d</i><sub>γ</sub><sup>1</sup>) → <i>a</i><sub>φ</sub><sup>γ</sup></div>
+          <div class="node-desc">Filter: Keep only if answer is exactly contained in context.</div>
+          <div class="node-formula">a<sub>φ</sub><sup>γ</sup> ∈ d<sub>γ</sub><sup>1</sup></div>
+        </div>
+        <!-- Right: Traceability Filter -->
+        <div class="node path-generator">
+          <div class="node-badge">Step 2: Traceability</div>
+          <div class="node-title">Reader <i>φ</i>(<i>q</i>, <i>d</i><sub>ϱ</sub><sup>1</sup>) → <i>a</i><sub>φ</sub><sup>ϱ</sup></div>
+          <div class="node-desc">Filter: Keep only if answer is exactly contained in context.</div>
+          <div class="node-formula">a<sub>φ</sub><sup>ϱ</sup> ∈ d<sub>ϱ</sub><sup>1</sup></div>
+        </div>
+      </div>
+
+      <!-- Connector: Step 2 to Step 3 Merge -->
+      <svg class="connector-svg" height="60" viewBox="0 0 740 60">
+        <!-- Left to Center -->
+        <path d="M 170 0 L 170 20 L 370 20 L 370 52" class="connector-line-solid" marker-end="url(#arrow)" />
+        <!-- Right to Center -->
+        <path d="M 570 0 L 570 20 L 370 20" class="connector-line-solid" />
+      </svg>
+
+      <!-- Row 4: Step 3 (Exclusivity) -->
+      <div class="flow-row">
+        <div class="node node-center path-common">
+          <div class="node-badge">Step 3: Exclusivity</div>
+          <div class="node-title">Compare with Gold Answer</div>
+          <div class="node-desc">Ensure exactly one of the contexts yields the correct answer.</div>
+        </div>
+      </div>
+
+      <!-- Connector: Step 3 to Subsets Split -->
+      <svg class="connector-svg" height="50" viewBox="0 0 740 50">
+        <!-- Split from Center (370, 0) to Left (170, 50) and Right (570, 50) -->
+        <path d="M 370 0 L 370 20 L 170 20 L 170 42" class="connector-line-solid" marker-end="url(#arrow)" />
+        <path d="M 370 0 L 370 20 L 570 20 L 570 42" class="connector-line-solid" marker-end="url(#arrow)" />
+      </svg>
+
+      <!-- Row 5: Subsets (AIR & AIG) -->
+      <div class="flow-row split-row">
+        <!-- Left: AIR -->
+        <div class="node subset-air">
+          <div class="node-badge">Subset: AIR</div>
+          <div class="node-title">Answers in Retrieved Only</div>
+          <div class="node-desc">Only the retrieved context yields the correct answer.</div>
+          <div class="node-formula">EM(a<sub>φ</sub><sup>γ</sup>, gold) = 1 ∧ EM(a<sub>φ</sub><sup>ϱ</sup>, gold) = 0</div>
+        </div>
+        <!-- Right: AIG -->
+        <div class="node subset-aig">
+          <div class="node-badge">Subset: AIG</div>
+          <div class="node-title">Answers in Generated Only</div>
+          <div class="node-desc">Only the generated context yields the correct answer.</div>
+          <div class="node-formula">EM(a<sub>φ</sub><sup>ϱ</sup>, gold) = 1 ∧ EM(a<sub>φ</sub><sup>γ</sup>, gold) = 0</div>
+        </div>
+      </div>
+
+      <!-- Connector: Subsets to Final Merge -->
+      <svg class="connector-svg" height="60" viewBox="0 0 740 60">
+        <!-- Left to Center -->
+        <path d="M 170 0 L 170 20 L 370 20 L 370 52" class="connector-line-solid" marker-end="url(#arrow)" />
+        <!-- Right to Center -->
+        <path d="M 570 0 L 570 20 L 370 20" class="connector-line-solid" />
+      </svg>
+
+      <!-- Row 6: Final Dataset -->
+      <div class="flow-row">
+        <div class="node node-wide path-final" style="text-align: center;">
+          <div class="node-badge">Output Dataset</div>
+          <div class="node-title">Context-Conflicting Dataset (CC)</div>
+          <div class="node-desc">Consists of paired samples for evaluating LLM context merging.</div>
+          <div class="node-formula" style="border-top: 1px solid #e9d5ff; font-weight: bold;">
+            (q, d<sub>γ</sub><sup>1</sup>, d<sub>ϱ</sub><sup>1</sup>, a<sub>φ</sub><sup>γ</sup>, a<sub>φ</sub><sup>ϱ</sup>)
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Caption -->
+    <div class="figure-caption">
+      <span class="caption-bold">Figure 4: The framework of constructing context-conflicting datasets.</span> 
+      The pipeline consists of three main phases: 
+      <span class="caption-bold">(Step 1) Context Preparation</span> where retrieved and generated contexts are gathered; 
+      <span class="caption-bold">(Step 2) Sample Filtering</span> to guarantee traceability by ensuring candidate answers are explicitly contained within their respective contexts; and 
+      <span class="caption-bold">(Step 3) Building Dataset</span> to enforce exclusivity, splitting the final evaluation set into two distinct subsets: 
+      <span class="caption-bold">AIR</span> (Answers in Retrieved) and <span class="caption-bold">AIG</span> (Answers in Generated).
+    </div>
+  </div>
+
+</body>
+</html>

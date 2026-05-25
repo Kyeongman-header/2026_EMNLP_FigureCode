@@ -1,0 +1,591 @@
+<!DOCTYPE html>`
+*   `<html>`
+*   `<head>`
+    *   `<style>`: Define CSS variables for colors, flexbox/grid layouts, borders, padding, and typography.
+*   `<body>`
+    *   `<div class="diagram-container">`
+        *   `<div class="col-dataset">` (Left)
+            *   `<div class="dataset-box">`
+                *   `<div class="persona-grid">`
+                *   `<div class="orange-card">`
+                *   `<div class="pink-card">`
+            *   `<div class="reasoning-block">`
+            *   `<div class="response-block">`
+        *   `<div class="col-methods">` (Middle)
+            *   `<div class="methods-container">`
+                *   `<div class="method-row">` (SFT)
+                *   `<div class="method-row">` (SFT + Reasoning)
+                *   `<div class="method-row">` (DPO)
+        *   `<div class="col-evaluation">` (Right)
+            *   `<div class="eval-container">`
+                *   `<div class="eval-block">` (Accuracy)
+                *   `<div class="eval-block">` (Distribution)
+
+**4. Refining the Details (Mental Walkthrough):**
+
+*   **Left Column:** The persona grid needs to look like a table or a set of key-value pairs. The cards need rounded corners and specific background colors.
+*   **Middle Column:**
+    *   *SFT:* Input pills -> Arrow -> Output pill.
+    *   *SFT + Reasoning:* Input pills -> Arrow -> Output box (Reasoning + Response).
+    *   *DPO:* This is the complex one. It needs two input boxes (Persona 1, Persona 2) and two output boxes (Prediction 1, Prediction 2). The arrows need to cross over to show the "preferred" and "rejected" paths. I'll need an SVG overlay or absolute positioning for the diagonal arrows.
+*   **Right Column:**
+    *   *Accuracy:* Human Icon -> Arrow -> Response Box. Model Icon -> Arrow -> Response Box. A "VS" indicator in the middle.
+    *   *Distribution:* Group of People -> Arrow -> Bar Chart. Group of Monitors -> Arrow -> Bar Chart. A "VS" indicator.
+
+**5. SVG Assets:**
+*   I need to create inline SVGs for:
+    *   Female icon (human)
+    *   Monitor icon (model)
+    *   Group of people
+    *   Group of monitors
+    *   Bar chart
+    *   Arrows (straight and diagonal)
+
+**6. Implementation Steps:**
+*   Set up the CSS variables.
+*   Build the Left Column first (Dataset).
+*   Build the Middle Column (Methods), paying close attention to the DPO layout.
+*   Build the Right Column (Evaluation).
+*   Add the SVGs.
+*   Tune spacing and alignment.
+
+**7. Specific DPO Layout Logic:**
+*   The DPO section needs a container with `position: relative` to handle the crossing arrows.
+*   The arrows will be absolute positioned SVGs or CSS borders. SVGs are cleaner for diagonal lines.
+*   Labels "preferred" and "rejected" need to be placed near the arrows.
+
+**8. Final Polish:**
+*   Ensure text is legible.
+*   Check contrast.
+*   Verify the flow matches the CoT description.
+
+Let's write the code.
+</think>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOCSCI210 System Architecture</title>
+<style>
+    :root {
+        --blue: #e6f0fa;
+        --blue-border: #9dc3e6;
+        --orange: #fce4d6;
+        --orange-border: #e6b89c;
+        --pink: #fde7ef;
+        --pink-border: #e6b8c8;
+        --grey: #f2f2f2;
+        --grey-border: #d4d4d4;
+        --green: #e6f4e3;
+        --green-border: #b8d8b0;
+        --text: #333;
+        --border-color: #ccc;
+        --bg: #fff;
+    }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: var(--text);
+        background-color: var(--bg);
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .diagram-container {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr 1fr;
+        gap: 20px;
+        width: 100%;
+        max-width: 1200px;
+        align-items: start;
+    }
+
+    .col-dataset, .col-methods, .col-evaluation {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .dataset-box {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 15px;
+        background: #fff;
+    }
+
+    .persona-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 15px;
+    }
+
+    .blue-card {
+        background: var(--blue);
+        border: 1px solid var(--blue-border);
+        border-radius: 6px;
+        padding: 10px;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .orange-card {
+        background: var(--orange);
+        border: 1px solid var(--orange-border);
+        border-radius: 6px;
+        padding: 10px;
+        font-size: 13px;
+        line-height: 1.4;
+        margin-bottom: 15px;
+    }
+
+    .pink-card {
+        background: var(--pink);
+        border: 1px solid var(--pink-border);
+        border-radius: 6px;
+        padding: 10px;
+        font-size: 13px;
+        line-height: 1.4;
+        margin-bottom: 15px;
+    }
+
+    .reasoning-block {
+        background: var(--grey);
+        border: 1px solid var(--grey-border);
+        border-radius: 6px;
+        padding: 10px;
+        font-size: 13px;
+        line-height: 1.4;
+        margin-bottom: 15px;
+    }
+
+    .response-block {
+        background: var(--green);
+        border: 1px solid var(--green-border);
+        border-radius: 6px;
+        padding: 10px;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .methods-container {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .method-row {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 15px;
+        background: #fff;
+    }
+
+    .method-label {
+        font-weight: bold;
+        font-size: 14px;
+        margin-bottom: 10px;
+        display: block;
+    }
+
+    .pill-box {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+    }
+
+    .pill {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+        border: 1px solid;
+    }
+
+    .pill-blue { background: var(--blue); border-color: var(--blue-border); }
+    .pill-orange { background: var(--orange); border-color: var(--orange-border); }
+    .pill-pink { background: var(--pink); border-color: var(--pink-border); }
+    .pill-grey { background: var(--grey); border-color: var(--grey-border); }
+    .pill-green { background: var(--green); border-color: var(--green-border); }
+
+    .flow-arrow {
+        text-align: center;
+        font-size: 18px;
+        color: #666;
+        margin: 5px 0;
+    }
+
+    .dpo-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        align-items: center;
+        position: relative;
+    }
+
+    .dpo-box {
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        padding: 10px;
+        background: #fafafa;
+    }
+
+    .dpo-arrows-svg {
+        grid-column: 1 / -1;
+        width: 100%;
+        height: 120px;
+        margin-top: -10px;
+        margin-bottom: -10px;
+        z-index: 10;
+        pointer-events: none;
+    }
+
+    .eval-container {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .eval-block {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 15px;
+        background: #fff;
+    }
+
+    .eval-label {
+        font-weight: bold;
+        font-size: 14px;
+        margin-bottom: 10px;
+        display: block;
+    }
+
+    .eval-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+
+    .eval-row:last-child {
+        margin-bottom: 0;
+    }
+
+    .eval-icon {
+        width: 24px;
+        height: 24px;
+        margin-right: 10px;
+    }
+
+    .eval-text {
+        font-size: 13px;
+        flex-grow: 1;
+    }
+
+    .eval-box {
+        width: 40px;
+        height: 24px;
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        background: #f9f9f9;
+    }
+
+    .eval-vs {
+        text-align: center;
+        font-weight: bold;
+        color: #666;
+        margin: 5px 0;
+    }
+
+    .group-people {
+        display: flex;
+        gap: 2px;
+        align-items: flex-end;
+        height: 24px;
+        margin-right: 10px;
+    }
+
+    .person {
+        width: 10px;
+        background: #666;
+        border-radius: 2px;
+    }
+
+    .person:nth-child(1) { height: 14px; }
+    .person:nth-child(2) { height: 20px; }
+    .person:nth-child(3) { height: 16px; }
+    .person:nth-child(4) { height: 24px; }
+
+    .group-monitors {
+        display: flex;
+        gap: 2px;
+        align-items: flex-end;
+        height: 24px;
+        margin-right: 10px;
+    }
+
+    .monitor {
+        width: 10px;
+        height: 14px;
+        border: 1px solid #666;
+        background: #e0e0e0;
+        position: relative;
+    }
+
+    .monitor::after {
+        content: '';
+        position: absolute;
+        bottom: -4px;
+        left: 2px;
+        width: 2px;
+        height: 4px;
+        background: #666;
+    }
+
+    .chart-icon {
+        width: 40px;
+        height: 24px;
+        display: flex;
+        align-items: flex-end;
+        gap: 4px;
+        padding-left: 4px;
+    }
+
+    .bar {
+        width: 6px;
+        background: #666;
+        border-radius: 1px;
+    }
+
+    .bar:nth-child(1) { height: 10px; }
+    .bar:nth-child(2) { height: 18px; }
+    .bar:nth-child(3) { height: 14px; }
+    .bar:nth-child(4) { height: 22px; }
+
+    .dpo-label {
+        font-size: 11px;
+        font-weight: bold;
+        color: #666;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 5px;
+        display: block;
+    }
+</style>
+</head>
+<body>
+
+<div class="diagram-container">
+    
+    <!-- Left Column: Dataset -->
+    <div class="col-dataset">
+        <div class="dataset-box">
+            <div class="persona-grid">
+                <div class="blue-card">
+                    <strong>Age:</strong> 25-34<br>
+                    <strong>Education:</strong> College
+                </div>
+                <div class="blue-card">
+                    <strong>Ideology:</strong> Moderate<br>
+                    <strong>Party:</strong> Independent
+                </div>
+                <div class="blue-card">
+                    <strong>Race:</strong> White<br>
+                    <strong>Gender:</strong> Female
+                </div>
+                <div class="blue-card">
+                    <strong>Area:</strong> Urban<br>
+                    <strong>Income:</strong> $50k-$75k
+                </div>
+            </div>
+            
+            <div class="orange-card">
+                <strong>Condition:</strong> News headline about economic growth and job creation.
+            </div>
+            
+            <div class="pink-card">
+                <strong>Outcome:</strong> On a scale from 1 to 7, how satisfied are you with your life?
+            </div>
+        </div>
+        
+        <div class="reasoning-block">
+            <strong>Reasoning:</strong> Given the positive economic news, a moderate independent in this demographic might feel cautiously optimistic, leading to a higher-than-average satisfaction score.
+        </div>
+        
+        <div class="response-block">
+            <strong>Response:</strong> 6
+        </div>
+    </div>
+
+    <!-- Middle Column: Methods -->
+    <div class="col-methods">
+        <div class="methods-container">
+            
+            <!-- SFT -->
+            <div class="method-row">
+                <span class="method-label">Supervised Finetuning (SFT)</span>
+                <div class="pill-box">
+                    <div class="pill pill-blue">Persona</div>
+                    <div class="pill pill-orange">Condition</div>
+                    <div class="pill pill-pink">Outcome</div>
+                </div>
+                <div class="flow-arrow">↓</div>
+                <div class="pill-box">
+                    <div class="pill pill-green">Prediction</div>
+                </div>
+            </div>
+
+            <!-- SFT + Reasoning -->
+            <div class="method-row">
+                <span class="method-label">SFT + Reasoning</span>
+                <div class="pill-box">
+                    <div class="pill pill-blue">Persona</div>
+                    <div class="pill pill-orange">Condition</div>
+                    <div class="pill pill-pink">Outcome</div>
+                </div>
+                <div class="flow-arrow">↓</div>
+                <div class="pill-box">
+                    <div class="pill pill-grey">Reasoning</div>
+                    <div class="pill pill-green">Prediction</div>
+                </div>
+            </div>
+
+            <!-- DPO -->
+            <div class="method-row">
+                <span class="method-label">Direct Preference Optimization (DPO)</span>
+                <div class="dpo-container">
+                    <div class="dpo-box">
+                        <span class="dpo-label">Input 1</span>
+                        <div class="pill-box">
+                            <div class="pill pill-blue">Persona 1</div>
+                            <div class="pill pill-orange">Condition 1</div>
+                            <div class="pill pill-pink">Outcome 1</div>
+                        </div>
+                    </div>
+                    <div class="dpo-box">
+                        <span class="dpo-label">Input 2</span>
+                        <div class="pill-box">
+                            <div class="pill pill-blue">Persona 2</div>
+                            <div class="pill pill-orange">Condition 2</div>
+                            <div class="pill pill-pink">Outcome 2</div>
+                        </div>
+                    </div>
+                    
+                    <svg class="dpo-arrows-svg" viewBox="0 0 300 120">
+                        <defs>
+                            <marker id="arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                                <polygon points="0 0, 6 3, 0 6" fill="#666" />
+                            </marker>
+                        </defs>
+                        <!-- Vertical Arrows -->
+                        <line x1="75" y1="10" x2="75" y2="110" stroke="#666" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowhead)" />
+                        <line x1="225" y1="10" x2="225" y2="110" stroke="#666" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowhead)" />
+                        <!-- Diagonal Arrows -->
+                        <line x1="75" y1="10" x2="225" y2="110" stroke="#666" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowhead)" />
+                        <line x1="225" y1="10" x2="75" y2="110" stroke="#666" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowhead)" />
+                        <!-- Labels -->
+                        <text x="85" y="60" font-size="10" fill="#666">preferred</text>
+                        <text x="145" y="60" font-size="10" fill="#666">rejected</text>
+                        <text x="145" y="60" font-size="10" fill="#666" transform="translate(10, 10)">rejected</text>
+                        <text x="205" y="60" font-size="10" fill="#666">preferred</text>
+                    </svg>
+
+                    <div class="dpo-box">
+                        <span class="dpo-label">Output 1</span>
+                        <div class="pill-box">
+                            <div class="pill pill-green">Prediction 1</div>
+                        </div>
+                    </div>
+                    <div class="dpo-box">
+                        <span class="dpo-label">Output 2</span>
+                        <div class="pill-box">
+                            <div class="pill pill-green">Prediction 2</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Right Column: Evaluation -->
+    <div class="col-evaluation">
+        <div class="eval-container">
+            
+            <!-- Accuracy -->
+            <div class="eval-block">
+                <span class="eval-label">Accuracy (Individual Level)</span>
+                <div class="eval-row">
+                    <svg class="eval-icon" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="7" r="4"></circle>
+                        <path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"></path>
+                        <path d="M12 11v4"></path>
+                        <path d="M9 14l3 3 3-3"></path>
+                    </svg>
+                    <span class="eval-text">Human Decision</span>
+                    <div class="eval-box">6</div>
+                </div>
+                <div class="eval-row">
+                    <svg class="eval-icon" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                    </svg>
+                    <span class="eval-text">Model Prediction</span>
+                    <div class="eval-box">6</div>
+                </div>
+                <div class="eval-vs">VS</div>
+            </div>
+
+            <!-- Distribution -->
+            <div class="eval-block">
+                <span class="eval-label">Distribution (Aggregate Level)</span>
+                <div class="eval-row">
+                    <div class="group-people">
+                        <div class="person"></div>
+                        <div class="person"></div>
+                        <div class="person"></div>
+                        <div class="person"></div>
+                    </div>
+                    <span class="eval-text">Human Population</span>
+                    <div class="chart-icon">
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                    </div>
+                </div>
+                <div class="eval-row">
+                    <div class="group-monitors">
+                        <div class="monitor"></div>
+                        <div class="monitor"></div>
+                        <div class="monitor"></div>
+                        <div class="monitor"></div>
+                    </div>
+                    <span class="eval-text">Model Simulations</span>
+                    <div class="chart-icon">
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                    </div>
+                </div>
+                <div class="eval-vs">VS</div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

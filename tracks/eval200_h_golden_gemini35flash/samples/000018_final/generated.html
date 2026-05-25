@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Diffusion-EAGS Figure</title>
+<style>
+  body { margin: 0; font-family: 'Arial', sans-serif; font-size: 10px; color: #333; }
+  .container {
+    width: 1000px; /* Overall figure width */
+    height: 600px; /* Overall figure height */
+    display: grid;
+    grid-template-columns: 1.8fr 1fr; /* Asymmetric split for Training and Inference */
+    gap: 15px;
+    padding: 15px;
+    box-sizing: border-box;
+  }
+
+  .panel {
+    border: 1px dashed #ccc;
+    padding: 10px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .panel-title {
+    position: absolute;
+    top: -10px;
+    left: 10px;
+    background: white;
+    padding: 0 5px;
+    font-weight: bold;
+    font-size: 11px;
+  }
+
+  /* Shared Component Styles */
+  .seq-bar {
+    height: 25px;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    padding: 0 5px;
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-sizing: border-box;
+  }
+  .blue-bar { background-color: #e0f2f7; border: 1px solid #a7d9ed; }
+  .yellow-bar { background-color: #fff9e6; border: 1px solid #ffe0b2; }
+  .pink-bar { background-color: #ffe0e6; border: 1px solid #ffb3c1; }
+
+  .tokens-row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 5px;
+  }
+  .token-box {
+    width: 25px;
+    height: 20px;
+    border: 1px solid #ccc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 3px;
+    font-size: 9px;
+    background-color: #f9f9f9;
+  }
+  .token-y { background-color: #e0f2f7; }
+  .token-x { background-color: #fff9e6; }
+
+  .mlm-3d-wrapper, .orange-3d-wrapper {
+    background: linear-gradient(to bottom right, #f0f0f0 0%, #e0e0e0 100%);
+    border: 1px solid #bbb;
+    border-radius: 5px;
+    padding: 8px 12px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 11px;
+    box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+    position: relative;
+  }
+  .mlm-3d-wrapper::before, .orange-3d-wrapper::before {
+    content: '';
+    position: absolute;
+    top: -2px; left: -2px; right: -2px; bottom: -2px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    z-index: -1;
+  }
+  .orange-3d-wrapper { background: linear-gradient(to bottom right, #fff3e0 0%, #ffe0b2 100%); border-color: #ffcc80; }
+
+  .entropy-row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 5px;
+  }
+  .entropy-box {
+    width: 25px;
+    height: 20px;
+    border: 1px solid #a7d9ed;
+    background-color: #e0f2f7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 3px;
+    font-size: 8px;
+    color: #0056b3;
+    font-weight: bold;
+  }
+
+  .arrow-ens-container {
+    width: 30px;
+    height: 100px;
+    background: linear-gradient(to bottom, #a7d9ed, #ffb3c1);
+    border-radius: 5px;
+    position: relative;
+    margin: 10px auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    font-size: 8px;
+    text-align: center;
+    font-weight: bold;
+    color: #555;
+  }
+  .arrow-ens-container::after {
+    content: '';
+    position: absolute;
+    bottom: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 10px solid #ffb3c1;
+  }
+  .ens-label {
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%) translateX(5px);
+    width: 100px;
+    font-size: 9px;
+    font-weight: bold;
+    text-align: left;
+  }
+
+  .equation-card {
+    border: 1px dashed #ffb3c1;
+    background-color: #ffe0e6;
+    padding: 8px;
+    border-radius: 5px;
+    font-family: 'Times New Roman', serif;
+    font-size: 10px;
+    line-height: 1.4;
+    text-align: center;
+  }
+  .eq-line { margin-bottom: 3px; }
+
+  .gold-labels-container {
+    border: 1px dashed #a7d9ed;
+    padding: 8px;
+    border-radius: 5px;
+    background-color: #e0f2f7;
+    position: relative;
+  }
+  .gold-badge {
+    position: absolute;
+    top: -10px;
+    left: 10px;
+    background: #e0f2f7;
+    padding: 0 5px;
+    font-weight: bold;
+    font-size: 10px;
+  }
+  .timeline-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 5px;
+  }
+  .time-lbl {
+    width: 30px;
+    font-weight: bold;
+    text-align: right;
+    margin-right: 5px;
+    font-size: 9px;
+  }
+  .seq-mini-bar {
+    flex-grow: 1;
+    height: 18px;
+    background-color: #fff;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    padding: 0 3px;
+    font-size: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .masked-token { color: #999; }
+
+  .diffusion-flow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 10px;
+  }
+  .flow-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 5px;
+  }
+  .flow-lbl {
+    width: 40px;
+    font-weight: bold;
+    text-align: right;
+    margin-right: 5px;
+    font-size: 9px;
+  }
+
+  .pred-gold-compare {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    margin-top: 10px;
+    font-size: 9px;
+    font-weight: bold;
+  }
+
+  .inference-flow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: space-between;
+  }
+  .inf-content {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .entropy-selection-block {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 10px;
+    width: 100%;
+  }
+  .wave-chart {
+    width: 60px;
+    height: 30px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><path d="M0,25 Q25,10 50,25 T100,25" stroke="%23888" fill="none" stroke-width="1"/><line x1="0" y1="35" x2="100" y2="35" stroke="%23f00" stroke-dasharray="2 2" stroke-width="1"/></svg>') no-repeat center center / 100% 100%;
+    position: relative;
+  }
+  .tau-label {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    font-size: 8px;
+    color: red;
+    font-weight: bold;
+  }
+  .m0-dashed-box {
+    border: 1px dashed #ffb3c1;
+    background-color: #ffe0e6;
+    padding: 5px;
+    border-radius: 3px;
+    font-size: 9px;
+    font-weight: bold;
+    margin-top: 8px;
+    text-align: center;
+  }
+  .inference-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 10px;
+  }
+  .eags-block {
+    background-color: #e0f7fa;
+    border: 1px solid #a7d9ed;
+    padding: 5px 10px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: bold;
+    margin-top: 5px;
+  }
+
+  /* SVG Arrow Styles */
+  .arrow {
+    fill: none;
+    stroke: #333;
+    stroke-width: 1.5;
+    marker-end: url(#arrowhead);
+  }
+  .arrow-thin {
+    fill: none;
+    stroke: #333;
+    stroke-width: 1;
+    marker-end: url(#arrowhead-thin);
+  }
+  .arrow-ce {
+    fill: none;
+    stroke: #d9534f;
+    stroke-width: 1.5;
+    marker-end: url(#arrowhead-red);
+  }
+  .arrow-feedback {
+    fill: none;
+    stroke: #5cb85c;
+    stroke-width: 2;
+    marker-end: url(#arrowhead-green);
+  }
+  .arrow-label {
+    font-size: 9px;
+    fill: #555;
+    text-anchor: middle;
+  }
+  .arrow-label-red {
+    font-size: 9px;
+    fill: #d9534f;
+    text-anchor: middle;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="panel" style="grid-column: 1;">
+    <div class="panel-title">Training (Forward) Process</div>
+
+    <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 15px; height: 100%;">
+      <!-- Left Sub-Column (Entropy & Scheduling Flow) -->
+      <div style="display: flex; flex-direction: column; align-items: center;">
+        <div class="seq-bar blue-bar" style="width: 100%; margin-bottom: 5px;">Y: I am a doctor...</div>
+        <div class="seq-bar yellow-bar" style="width: 100%;">X: So I should take care...</div>
+
+        <div class="tokens-row" style="width: 100%; margin-top: 15px;">
+          <div class="token-box token-y">Y</div>
+          <div class="token-box token-x">x1</div>
+          <div class="token-box token-x">x2</div>
+          <div class="token-box token-x">x3</div>
+          <div class="token-box token-x">x4</div>
+          <div class="token-box token-x">x5</div>
+        </div>
+
+        <div class="mlm-3d-wrapper" style="width: 120px; margin-top: 15px;">
+          Pre-trained MLM
+        </div>
+
+        <div class="entropy-row" style="width: 100%; margin-top: 15px;">
+          <div class="entropy-box" style="background-color: #e0f2f7; border-color: #a7d9ed;">H(Y)</div>
+          <div class="entropy-box">H(x1)</div>
+          <div class="entropy-box">H(x2)</div>
+          <div class="entropy-box">H(x3)</div>
+          <div class="entropy-box">H(x4)</div>
+          <div class="entropy-box">H(x5)</div>
+        </div>
+
+        <div class="arrow-ens-container" style="margin-top: 20px; height: 100px;">
+          <span style="position: absolute; top: 5px;">lower H(x)</span>
+          <span style="position: absolute; bottom: 5px;">higher H(x)</span>
+          <div class="ens-label">Entropy-based Noise Scheduling (ENS)</div>
+        </div>
+
+        <div class="equation-card" style="width: 100%; margin-top: 20px;">
+          <div class="eq-line">Q0 = [1,1,1,1,1]</div>
+          <div class="eq-line">Q1 = [1,1,1,M,1]</div>
+          <div class="eq-line">...</div>
+          <div class="eq-line">QT = [M,M,M,M,M]</div>
+        </div>
+      </div>
+
+      <!-- Right Sub-Column (Timeline & Diffusion Loop) -->
+      <div style="display: flex; flex-direction: column; align-items: center;">
+        <div class="gold-labels-container" style="width: 100%; margin-top: 0px;">
+          <div class="gold-badge">Gold Labels</div>
+          <div class="timeline-row">
+            <div class="time-lbl">t=0:</div>
+            <div class="seq-mini-bar">Y x1 x2 x3 x4 x5</div>
+          </div>
+          <div class="timeline-row">
+            <div class="time-lbl">t=1:</div>
+            <div class="seq-mini-bar">Y x1 x2 <span class="masked-token">[M]</span> x4 x5</div>
+          </div>
+          <div class="timeline-row">
+            <div class="time-lbl">...</div>
+            <div class="seq-mini-bar">...</div>
+          </div>
+          <div class="timeline-row">
+            <div class="time-lbl">t=T:</div>
+            <div class="seq-mini-bar">Y <span class="masked-token">[M] [M] [M] [M] [M]</span></div>
+          </div>
+        </div>
+
+        <div class="diffusion-flow" style="width: 100%; margin-top: 20px;">
+          <div class="flow-row">
+            <div class="flow-lbl">t:</div>
+            <div class="seq-mini-bar" style="background-color: #fff9e6; border-color: #ffe0b2;">Y x1 <span class="masked-token">[M]</span> x3 <span class="masked-token">[M]</span> x5</div>
+          </div>
+          <div class="orange-3d-wrapper" style="width: 120px; margin-top: 15px;">
+            Diffusion MLM (θ)
+          </div>
+          <div class="pred-gold-compare" style="width: 100%; margin-top: 15px;">
+            <div><span style="color: #ff9800;">t-1 Pred:</span> <span style="font-weight: normal;">x2</span></div>
+            <div><span style="color: #4caf50;">Gold:</span> <span style="font-weight: normal;">x2</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="grid-column: 2;">
+    <div class="panel-title">Inference (Backward) Process</div>
+    <div class="inference-flow">
+      <div class="inf-content">
+        <div class="seq-bar yellow-bar" style="width: 100%;">Y <span class="masked-token">[M] [M] [M] [M] [M]</span></div>
+
+        <div class="orange-3d-wrapper" style="width: 120px; margin-top: 20px;">
+          Diffusion MLM (θ)
+        </div>
+
+        <div class="entropy-selection-block" style="margin-top: 20px;">
+          <div class="wave-chart" style="margin-right: 10px;">
+            <span class="tau-label">τt</span>
+          </div>
+          <div class="pink-bar" style="width: 100px; text-align: center;">
+            Select High-Entropy Positions
+          </div>
+        </div>
+
+        <div class="m0-dashed-box" style="margin-top: 15px;">
+          Mt = {x2, x3}
+        </div>
+
+        <div class="inference-bottom">
+          <div class="eags-block">
+            Entropy-Adaptive Gibbs Sampling (EAGS)
+          </div>
+          <div class="seq-bar yellow-bar" style="width: 100%; margin-top: 15px;">Y x1 x2 x3 <span class="masked-token">[M] [M]</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;">
+    <defs>
+      <marker id="arrowhead" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto">
+        <path d="M0,0 L6,2 L0,4 Z" fill="#333" />
+      </marker>
+      <marker id="arrowhead-thin" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto">
+        <path d="M0,0 L6,2 L0,4 Z" fill="#333" />
+      </marker>
+      <marker id="arrowhead-red" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto">
+        <path d="M0,0 L6,2 L0,4 Z" fill="#d9534f" />
+      </marker>
+      <marker id="arrowhead-green" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto">
+        <path d="M0,0 L6,2 L0,4 Z" fill="#5cb85c" />
+      </marker>
+    </defs>
+
+    <!-- Training Panel Arrows -->
+    <!-- Tokenized Sequence to Pre-trained MLM -->
+    <line x1="160" y1="165" x2="160" y2="190" class="arrow" />
+
+    <!-- Pre-trained MLM to Entropy Row -->
+    <line x1="160" y1="230" x2="160" y2="255" class="arrow" />
+
+    <!-- Equation Card to Gold Labels Timeline -->
+    <path d="M 320,470 H 380 V 100 H 420" class="arrow-thin" />
+
+    <!-- Active Timestep Sequence to Diffusion MLM Input -->
+    <line x1="540" y1="400" x2="540" y2="425" class="arrow" />
+
+    <!-- Diffusion MLM Output to Prediction Comparison -->
+    <line x1="540" y1="465" x2="540" y2="490" class="arrow" />
+
+    <!-- Prediction to Gold Label Loss Arc -->
+    <path d="M 500,505 C 480,530 500,550 540,550 C 580,550 600,530 580,505" class="arrow-ce" />
+    <text x="540" y="565" class="arrow-label-red">C.E.</text>
+
+    <!-- Inference Panel Arrows -->
+    <!-- Initial Masked Sequence to Diffusion MLM Input -->
+    <line x1="820" y1="100" x2="820" y2="125" class="arrow" />
+
+    <!-- Diffusion MLM Output to Entropy Evaluation & Selection -->
+    <path d="M 820,165 V 190 H 780 V 210" class="arrow" />
+    <path d="M 820,165 V 190 H 870 V 210" class="arrow" />
+
+    <!-- Selected Positions Set to Denoised Sequence & EAGS -->
+    <line x1="820" y1="290" x2="820" y2="315" class="arrow" />
+    <line x1="820" y1="355" x2="820" y2="380" class="arrow" />
+
+    <!-- EAGS Output Feedback Loop -->
+    <path d="M 820,405 V 450 C 820,500 900,500 900,450 V 50 C 900,0 740,0 740,50 V 75" class="arrow-feedback" />
+    <text x="910" y="470" class="arrow-label" style="fill: #5cb85c;">Iter: timestep T</text>
+  </svg>
+</div>
+
+</body>
+</html>

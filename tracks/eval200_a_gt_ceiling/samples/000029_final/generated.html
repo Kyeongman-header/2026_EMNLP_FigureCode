@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SocSci210 Dataset Examples & Finetuning Methods</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #ffffff;
+      color: #000000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* SVG Marker definitions helper */
+    .svg-defs {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+    }
+
+    /* Main Container Grid */
+    .dashboard-container {
+      width: 1180px;
+      display: grid;
+      grid-template-columns: 490px 420px 230px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* Column Typography */
+    .column-title {
+      font-size: 26px;
+      font-weight: 500;
+      text-align: center;
+      margin-bottom: 22px;
+      white-space: nowrap;
+    }
+
+    /* Vertical Rotated Labels */
+    .v-label {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      text-align: center;
+      font-weight: bold;
+      font-size: 15px;
+      color: #2b2b2b;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    /* --- COLUMN 1: Dataset Examples --- */
+    .dataset-box {
+      border: 1px solid #a6a6a6;
+      border-radius: 4px;
+      padding: 16px 16px 4px 16px;
+      background-color: #ffffff;
+    }
+    .prompt-text {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 14px;
+      font-weight: bold;
+      line-height: 1.4;
+      margin-bottom: 16px;
+      color: #333333;
+    }
+    .dataset-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 14px;
+      align-items: stretch;
+    }
+    .dataset-row .v-label {
+      width: 20px;
+    }
+    .card {
+      flex: 1;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 13.5px;
+      font-weight: bold;
+      line-height: 1.4;
+      color: #111111;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .blue-card {
+      background-color: #9ec5e8;
+    }
+    .persona-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1.3fr;
+      gap: 4px 10px;
+    }
+    .orange-card {
+      background-color: #f4b183;
+    }
+    .pink-card {
+      background-color: #e197d2;
+    }
+
+    /* Dataset Bottom Row (Outside Box) */
+    .dataset-bottom {
+      display: flex;
+      gap: 16px;
+      margin-top: 14px;
+    }
+    .reasoning-block {
+      flex: 3.2;
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .reasoning-block .v-label {
+      width: 20px;
+    }
+    .grey-card {
+      background-color: #d9d9d9;
+    }
+    .response-block {
+      flex: 1.5;
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .response-block .v-label {
+      width: 20px;
+    }
+    .green-card {
+      background-color: #a2e099;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    /* --- COLUMN 2: Finetuning Methods --- */
+    .methods-container {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .method-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .method-row .v-label {
+      width: 32px;
+    }
+    .method-content-flex {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pill-box {
+      border: 1px solid #a6a6a6;
+      border-radius: 4px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 140px;
+      background: #ffffff;
+    }
+    .pill {
+      border-radius: 4px;
+      padding: 4px 2px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: #111111;
+      width: 100%;
+    }
+    .pill-blue { background-color: #9ec5e8; }
+    .pill-orange { background-color: #f4b183; }
+    .pill-pink { background-color: #e197d2; }
+    .pill-grey { background-color: #d9d9d9; }
+    .pill-green { background-color: #a2e099; }
+
+    /* Prediction pill styling in standard blocks */
+    .prediction-pill-standalone {
+      background-color: #a2e099;
+      border-radius: 4px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #111111;
+      text-align: center;
+    }
+
+    /* Horizontal Flow Arrow SVG */
+    .flow-arrow {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    /* DPO Container (Relative height & coordinates) */
+    .dpo-container {
+      position: relative;
+      width: 340px;
+      height: 242px;
+    }
+    .dpo-box-left {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 140px;
+    }
+    .dpo-box-right {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 140px;
+    }
+
+    /* Outlined Pills for DPO Right Box */
+    .pill-blue-outline {
+      border: 2px solid #2f75b5;
+      color: #2f75b5;
+      background-color: #ffffff;
+      font-weight: bold;
+    }
+    .pill-orange-outline {
+      border: 2px solid #c55a11;
+      color: #c55a11;
+      background-color: #ffffff;
+      font-weight: bold;
+    }
+    .pill-pink-outline {
+      border: 2px solid #7030a0;
+      color: #7030a0;
+      background-color: #ffffff;
+      font-weight: bold;
+    }
+
+    /* DPO Predictions at Bottom */
+    .pred-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 140px;
+      background-color: #a2e099;
+      border: 2px solid #385723;
+      color: #385723;
+      border-radius: 4px;
+      padding: 4px 0;
+      text-align: center;
+      font-weight: bold;
+      font-size: 13px;
+    }
+    .pred-outline {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 140px;
+      background-color: #ffffff;
+      border: 2px solid #385723;
+      color: #385723;
+      border-radius: 4px;
+      padding: 4px 0;
+      text-align: center;
+      font-weight: bold;
+      font-size: 13px;
+    }
+
+    /* Absolute SVG for DPO Arrows overlay */
+    .dpo-arrows-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* --- COLUMN 3: Evaluation --- */
+    .eval-container {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .eval-block {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .eval-block .v-label {
+      width: 24px;
+    }
+    .eval-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .eval-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 2px 0;
+    }
+    .eval-icon-wrap {
+      width: 54px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .eval-vs {
+      font-size: 13px;
+      font-weight: bold;
+      color: #000000;
+      margin: 2px 0;
+      user-select: none;
+    }
+    .eval-result-green-box {
+      background-color: #a2e099;
+      border-radius: 4px;
+      width: 32px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 15px;
+      color: #385723;
+    }
+    .eval-result-green-box.font-normal {
+      font-weight: normal;
+    }
+
+    /* Sticky group figures overlapping slightly */
+    .group-people {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 54px;
+    }
+    .group-people svg {
+      margin: 0 -2.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Reusable SVG Defs for Marker Arrowheads -->
+  <svg class="svg-defs">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000" />
+      </marker>
+      <marker id="red-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#ff0000" />
+      </marker>
+    </defs>
+  </svg>
+
+  <div class="dashboard-container">
+
+    <!-- ==================== COLUMN 1 ==================== -->
+    <div class="col-dataset">
+      <h2 class="column-title" style="text-align: left; padding-left: 20px;">SocSci210 Dataset Examples</h2>
+      
+      <div class="dataset-box">
+        <div class="prompt-text">
+          Pretend to be a persona giving by the following attributes:
+        </div>
+        
+        <!-- Persona Row -->
+        <div class="dataset-row">
+          <div class="v-label">Persona</div>
+          <div class="card blue-card">
+            <div class="persona-grid">
+              <div>- Age: 42,</div>
+              <div>- Ideology: Conservative</div>
+              <div>- Race: Black</div>
+              <div>- Area: Metropolitan</div>
+              <div>- Gender: Female</div>
+              <div>- Income: 150 - 175K</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Condition Row -->
+        <div class="dataset-row">
+          <div class="v-label">Condition</div>
+          <div class="card orange-card">
+            You read: "Most Americans Face an Insecure Economic Future: Less than 37% of 18 - 20 year olds have any savings."
+          </div>
+        </div>
+
+        <!-- Outcome Row -->
+        <div class="dataset-row">
+          <div class="v-label">Outcome</div>
+          <div class="card pink-card">
+            On a scale from 1 (not at all) to 7 (very), how worried are you about the stability of the US economy?
+          </div>
+        </div>
+      </div>
+
+      <!-- Dataset Bottom Blocks (Outside Box) -->
+      <div class="dataset-bottom">
+        <!-- Reasoning -->
+        <div class="reasoning-block">
+          <div class="v-label">Reasoning</div>
+          <div class="card grey-card">
+            Given the participants high income bracket, the headline will incite minimal worries.
+          </div>
+        </div>
+        <!-- Response -->
+        <div class="response-block">
+          <div class="v-label">Response</div>
+          <div class="card green-card">
+            2
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ==================== COLUMN 2 ==================== -->
+    <div class="col-methods">
+      <h2 class="column-title">Finetuning Methods</h2>
+      
+      <div class="methods-container">
+        
+        <!-- SFT Row -->
+        <div class="method-row" style="height: 104px;">
+          <div class="v-label">SFT</div>
+          <div class="method-content-flex">
+            <!-- Box with 3 pills -->
+            <div class="pill-box">
+              <div class="pill pill-blue">Persona</div>
+              <div class="pill pill-orange">Condition</div>
+              <div class="pill pill-pink">Outcome</div>
+            </div>
+            <!-- Dashed Arrow -->
+            <svg class="flow-arrow" width="55" height="12">
+              <line x1="2" y1="6" x2="47" y2="6" stroke="#000000" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arrow)" />
+            </svg>
+            <!-- Standalone Prediction Pill -->
+            <div class="prediction-pill-standalone">Prediction</div>
+          </div>
+        </div>
+
+        <!-- SFT + Reasoning Row -->
+        <div class="method-row" style="height: 114px;">
+          <div class="v-label">SFT + reasoning</div>
+          <div class="method-content-flex">
+            <!-- Box with 3 pills -->
+            <div class="pill-box">
+              <div class="pill pill-blue">Persona</div>
+              <div class="pill pill-orange">Condition</div>
+              <div class="pill pill-pink">Outcome</div>
+            </div>
+            <!-- Dashed Arrow -->
+            <svg class="flow-arrow" width="55" height="12">
+              <line x1="2" y1="6" x2="47" y2="6" stroke="#000000" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arrow)" />
+            </svg>
+            <!-- Box with 2 pills -->
+            <div class="pill-box" style="gap: 8px;">
+              <div class="pill pill-grey">Reasoning</div>
+              <div class="pill pill-green">Prediction</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DPO Row -->
+        <div class="method-row" style="height: 242px; align-items: flex-start;">
+          <div class="v-label" style="height: 242px;">DPO</div>
+          <div class="dpo-container">
+            
+            <!-- Left Box (Filled) -->
+            <div class="dpo-box-left pill-box">
+              <div class="pill pill-blue">Persona 1</div>
+              <div class="pill pill-orange">Condition 1</div>
+              <div class="pill pill-pink">Outcome 1</div>
+            </div>
+
+            <!-- Right Box (Outlined) -->
+            <div class="dpo-box-right pill-box">
+              <div class="pill pill-blue-outline">Persona 2</div>
+              <div class="pill pill-orange-outline">Condition 2</div>
+              <div class="pill pill-pink-outline">Outcome 2</div>
+            </div>
+
+            <!-- SVG Dashed & Crossing Arrows Overlay -->
+            <svg class="dpo-arrows-svg">
+              <!-- Left preferred vertical (x = 70) -->
+              <line x1="70" y1="102" x2="70" y2="204" stroke="#000000" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arrow)" />
+              <text x="64" y="156" fill="#000000" font-weight="bold" font-size="12px" text-anchor="end">preferred</text>
+
+              <!-- Right preferred vertical (x = 270) -->
+              <line x1="270" y1="102" x2="270" y2="204" stroke="#000000" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arrow)" />
+              <text x="276" y="156" fill="#000000" font-weight="bold" font-size="12px" text-anchor="start">preferred</text>
+
+              <!-- Left-to-Right rejected diagonal -->
+              <line x1="73" y1="102" x2="264" y2="203" stroke="#ff0000" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#red-arrow)" />
+              <text x="204" y="145" fill="#ff0000" font-weight="bold" font-size="12.5px" text-anchor="middle" transform="rotate(27, 204, 145)">rejected</text>
+
+              <!-- Right-to-Left rejected diagonal -->
+              <line x1="267" y1="102" x2="76" y2="203" stroke="#ff0000" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#red-arrow)" />
+              <text x="136" y="145" fill="#ff0000" font-weight="bold" font-size="12.5px" text-anchor="middle" transform="rotate(-27, 136, 145)">rejected</text>
+            </svg>
+
+            <!-- Predictions at bottom -->
+            <div class="pred-fill">Prediction 1</div>
+            <div class="pred-outline">Prediction 2</div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ==================== COLUMN 3 ==================== -->
+    <div class="col-evaluation">
+      <h2 class="column-title" style="text-align: left; padding-left: 24px;">Evaluation</h2>
+      
+      <div class="eval-container">
+        
+        <!-- Accuracy Block -->
+        <div class="eval-block">
+          <div class="v-label">Accuracy</div>
+          <div class="eval-content">
+            <!-- Row 1: Woman Stick Figure -->
+            <div class="eval-row">
+              <div class="eval-icon-wrap">
+                <!-- Female Icon -->
+                <svg viewBox="0 0 24 32" width="22" height="30" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                  <circle cx="12" cy="7" r="4.5" />
+                  <path d="M7 14 L17 14 L19 24 L5 24 Z" />
+                  <line x1="10" y1="24" x2="10" y2="31" />
+                  <line x1="14" y1="24" x2="14" y2="31" />
+                  <line x1="6" y1="14" x2="4.5" y2="20" />
+                  <line x1="18" y1="14" x2="19.5" y2="20" />
+                </svg>
+              </div>
+              <svg class="flow-arrow" width="45" height="12">
+                <line x1="2" y1="6" x2="37" y2="6" stroke="#000000" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arrow)" />
+              </svg>
+              <div class="eval-result-green-box">4</div>
+            </div>
+
+            <div class="eval-vs">vs.</div>
+
+            <!-- Row 2: Monitor Icon -->
+            <div class="eval-row">
+              <div class="eval-icon-wrap">
+                <!-- Monitor SVG -->
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                  <rect x="2" y="3" width="20" height="13" rx="2" />
+                  <line x1="12" y1="16" x2="12" y2="21" />
+                  <line x1="8" y1="21" x2="16" y2="21" />
+                </svg>
+              </div>
+              <svg class="flow-arrow" width="45" height="12">
+                <line x1="2" y1="6" x2="37" y2="6" stroke="#000000" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arrow)" />
+              </svg>
+              <div class="eval-result-green-box font-normal">3</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Distribution Block -->
+        <div class="eval-block">
+          <div class="v-label">Distribution</div>
+          <div class="eval-content">
+            <!-- Row 1: Group of People -->
+            <div class="eval-row">
+              <div class="eval-icon-wrap group-people">
+                <!-- Stick figure 1 -->
+                <svg viewBox="0 0 24 32" width="14" height="22" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                  <circle cx="12" cy="7" r="4.5" />
+                  <path d="M7 14 L17 14 L19 24 L5 24 Z" />
+                  <line x1="10" y1="24" x2="10" y2="31" stroke-width="1.8" />
+                  <line x1="14" y1="24" x2="14" y2="31" stroke-width="1.8" />
+                </svg>
+                <!-- Stick figure 2 -->
+                <svg viewBox="0 0 24 32" width="14" height="22" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                  <circle cx="12" cy="7" r="4.5" />
+                  <path d="M7 14 L17 14 L19 24 L5 24 Z" />
+                  <line x1="10" y1="24" x2="10" y2="31" stroke-width="1.8" />
+                  <line x1="14" y1="24" x2="14" y2="31" stroke-width="1.8" />
+                </svg>
+                <!-- Stick figure 3 -->
+                <svg viewBox="0 0 24 32" width="14" height="22" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                  <circle cx="12" cy="7" r="4.5" />
+                  <path d="M7 14 L17 14 L19 24 L5 24 Z" />
+                  <line x1="10" y1="24" x2="10" y2="31" stroke-width="1.8" />
+                  <line x1="14" y1="24" x2="14" y2="31" stroke-width="1.8" />
+                </svg>
+                <!-- Stick figure 4 -->
+                <svg viewBox="0 0 24 32" width="14" height="22" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                  <circle cx="12" cy="7" r="4.5" />
+                  <path d="M7 14 L17 14 L19 24 L5 24 Z" />
+                  <line x1="10" y1="24" x2="10" y2="31" stroke-width="1.8" />
+                  <line x1="14" y1="24" x2="14" y2="31" stroke-width="1.8" />
+                </svg>
+              </div>
+              <svg class="flow-arrow" width="45" height="12">
+                <line x1="2" y1="6" x2="37" y2="6" stroke="#000000" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arrow)" />
+              </svg>
+              <!-- Bar Chart icon -->
+              <div class="eval-icon-wrap">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round">
+                  <line x1="3" y1="21" x2="21" y2="21" />
+                  <line x1="3" y1="3" x2="3" y2="21" />
+                  <rect x="6" y="10" width="3" height="11" />
+                  <rect x="11" y="5" width="3" height="16" />
+                  <rect x="16" y="14" width="3" height="7" />
+                </svg>
+              </div>
+            </div>
+
+            <div class="eval-vs">vs.</div>
+
+            <!-- Row 2: 3 Connected Monitors -->
+            <div class="eval-row">
+              <div class="eval-icon-wrap">
+                <svg viewBox="0 0 40 40" width="36" height="36" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                  <!-- Top Monitor -->
+                  <g transform="translate(13, 1) scale(0.6)">
+                    <rect x="2" y="3" width="20" height="13" rx="2" />
+                    <line x1="12" y1="16" x2="12" y2="21" />
+                    <line x1="8" y1="21" x2="16" y2="21" />
+                  </g>
+                  <!-- Bottom Left Monitor -->
+                  <g transform="translate(1, 21) scale(0.6)">
+                    <rect x="2" y="3" width="20" height="13" rx="2" />
+                    <line x1="12" y1="16" x2="12" y2="21" />
+                    <line x1="8" y1="21" x2="16" y2="21" />
+                  </g>
+                  <!-- Bottom Right Monitor -->
+                  <g transform="translate(25, 21) scale(0.6)">
+                    <rect x="2" y="3" width="20" height="13" rx="2" />
+                    <line x1="12" y1="16" x2="12" y2="21" />
+                    <line x1="8" y1="21" x2="16" y2="21" />
+                  </g>
+                  <!-- Connecting lines -->
+                  <line x1="20" y1="14" x2="9" y2="22" stroke-width="1.5" />
+                  <line x1="20" y1="14" x2="31" y2="22" stroke-width="1.5" />
+                  <line x1="9" y1="25" x2="31" y2="25" stroke-width="1.5" />
+                </svg>
+              </div>
+              <svg class="flow-arrow" width="45" height="12">
+                <line x1="2" y1="6" x2="37" y2="6" stroke="#000000" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arrow)" />
+              </svg>
+              <!-- Bar Chart icon -->
+              <div class="eval-icon-wrap">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round">
+                  <line x1="3" y1="21" x2="21" y2="21" />
+                  <line x1="3" y1="3" x2="3" y2="21" />
+                  <rect x="6" y="10" width="3" height="11" />
+                  <rect x="11" y="5" width="3" height="16" />
+                  <rect x="16" y="14" width="3" height="7" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

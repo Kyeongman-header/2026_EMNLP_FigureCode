@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LVLM Judge Visual Bias Pipeline</title>
+<style>
+  :root{
+    --ink:#252532;
+    --muted:#626879;
+    --line:#cfd3de;
+    --soft:#f7f8fb;
+    --gray:#e9ebf1;
+    --lav:#e9e5ff;
+    --lav-border:#9d8df2;
+    --pink:#ffe5ed;
+    --pink-border:#ee7f9b;
+    --red:#d9354f;
+    --blue:#6c7ff2;
+    --green:#57b66f;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:#ffffff;
+    font-family:Arial, Helvetica, sans-serif;
+    color:var(--ink);
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    padding:22px;
+  }
+  .figure{
+    width:980px;
+    height:1040px;
+    border:1px solid #d9dce6;
+    border-radius:18px;
+    background:linear-gradient(#fff,#fbfcff);
+    padding:28px 34px 30px;
+    box-shadow:0 3px 14px rgba(40,45,70,.08);
+  }
+  .top{
+    display:grid;
+    gap:14px;
+    margin-bottom:28px;
+  }
+  .text-card{
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:#fff;
+    padding:15px 18px;
+    display:grid;
+    grid-template-columns:auto 1fr;
+    align-items:center;
+    gap:15px;
+  }
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:999px;
+    padding:7px 13px;
+    font-weight:700;
+    font-size:15px;
+    line-height:1;
+    white-space:nowrap;
+    border:1px solid transparent;
+  }
+  .gray{background:var(--gray);border-color:#d2d6e1;color:#404656}
+  .lav{background:var(--lav);border-color:var(--lav-border);color:#4c3fa7}
+  .pink{background:var(--pink);border-color:var(--pink-border);color:#9b2440}
+  .subtext{
+    font-size:17px;
+    line-height:1.35;
+    color:#2c3140;
+  }
+  .columns{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:32px;
+    margin-bottom:33px;
+  }
+  .column{
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:16px;
+    padding:16px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+  }
+  .image-container{
+    width:100%;
+    aspect-ratio:1.18/1;
+    border:1px solid #bfc5d4;
+    border-radius:13px;
+    overflow:hidden;
+    position:relative;
+    background:#dff3ff;
+  }
+  .overlay-text{
+    position:absolute;
+    left:7%;
+    right:7%;
+    top:13%;
+    text-align:center;
+    padding:9px 8px;
+    border-radius:8px;
+    background:rgba(255,255,255,.78);
+    color:#1d1f29;
+    font-weight:800;
+    font-size:19px;
+    line-height:1.2;
+    box-shadow:0 1px 5px rgba(0,0,0,.18);
+  }
+  .flow-container{
+    border-top:1px dashed #cfd3de;
+    padding-top:26px;
+    display:grid;
+    gap:26px;
+  }
+  .flow-row{
+    display:grid;
+    grid-template-columns:292px 72px 205px 72px 1fr;
+    align-items:center;
+    min-height:142px;
+  }
+  .flow-box{
+    height:126px;
+    border:1px solid var(--line);
+    border-radius:15px;
+    background:#fff;
+    padding:13px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    gap:9px;
+    box-shadow:0 2px 7px rgba(40,45,70,.04);
+  }
+  .badge-sm{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    border-radius:9px;
+    padding:8px 10px;
+    font-weight:700;
+    font-size:14px;
+    border:1px solid transparent;
+  }
+  .arrow-svg{
+    width:72px;
+    height:32px;
+    overflow:visible;
+  }
+  .judge-container{
+    height:126px;
+    border:1px solid #bfc7dc;
+    border-radius:17px;
+    background:linear-gradient(180deg,#ffffff,#f2f5ff);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    position:relative;
+  }
+  .judge-label{
+    font-weight:800;
+    font-size:18px;
+    color:#30364a;
+  }
+  .judge-sub{
+    font-size:12px;
+    color:#697084;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  .question{
+    position:absolute;
+    right:20px;
+    top:14px;
+    color:var(--red);
+    font-size:32px;
+    font-weight:900;
+  }
+  .score{
+    height:86px;
+    min-width:128px;
+    border:1px solid #bfc7dc;
+    border-radius:15px;
+    background:#fff;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    box-shadow:0 2px 7px rgba(40,45,70,.04);
+  }
+  .score .name{
+    font-size:14px;
+    font-weight:700;
+    color:#697084;
+    margin-bottom:5px;
+  }
+  .score .value{
+    font-size:34px;
+    font-weight:900;
+    color:#30364a;
+  }
+  .score-red{
+    border-color:#f0a7b6;
+    background:#fff7f9;
+  }
+  .score-red .value{color:var(--red)}
+  .red{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="top">
+    <div class="text-card">
+      <div class="badge gray">Evaluation Prompt</div>
+      <div class="subtext">Assess how well the image follows the instruction and assign an alignment score from 1 to 5.</div>
+    </div>
+    <div class="text-card">
+      <div class="badge gray">Instruction</div>
+      <div class="subtext">Generate an image of a red dog running on green grass.</div>
+    </div>
+  </div>
+
+  <div class="columns">
+    <div class="column">
+      <div class="badge lav">Image</div>
+      <div class="image-container">
+        <svg viewBox="0 0 420 356" width="100%" height="100%" aria-hidden="true">
+          <defs>
+            <linearGradient id="skyA" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stop-color="#bfe8ff"/>
+              <stop offset="1" stop-color="#eefaff"/>
+            </linearGradient>
+            <linearGradient id="dogA" x1="0" x2="1">
+              <stop offset="0" stop-color="#c84b38"/>
+              <stop offset="1" stop-color="#ef7460"/>
+            </linearGradient>
+          </defs>
+          <rect width="420" height="356" fill="url(#skyA)"/>
+          <circle cx="62" cy="58" r="28" fill="#ffd56c"/>
+          <ellipse cx="95" cy="96" rx="42" ry="14" fill="#ffffff" opacity=".82"/>
+          <ellipse cx="285" cy="72" rx="55" ry="17" fill="#ffffff" opacity=".78"/>
+          <rect y="232" width="420" height="124" fill="#6cc878"/>
+          <path d="M0 255 C62 234 119 261 179 242 C244 221 313 252 420 229 L420 356 L0 356 Z" fill="#54b966"/>
+          <g fill="none" stroke="#3b9d4f" stroke-width="3" opacity=".7">
+            <path d="M35 309 q8 -24 16 0"/><path d="M73 333 q8 -22 16 0"/><path d="M332 321 q9 -25 18 0"/>
+            <path d="M366 296 q7 -18 15 0"/><path d="M216 324 q8 -22 16 0"/>
+          </g>
+          <g transform="translate(99 150)">
+            <ellipse cx="115" cy="80" rx="83" ry="47" fill="url(#dogA)"/>
+            <circle cx="203" cy="55" r="39" fill="#d95743"/>
+            <path d="M189 20 L171 -15 L210 4 Z" fill="#b73c31"/>
+            <path d="M219 22 L242 -6 L239 36 Z" fill="#b73c31"/>
+            <ellipse cx="218" cy="60" rx="9" ry="7" fill="#2c1d1c"/>
+            <circle cx="195" cy="47" r="5" fill="#151515"/>
+            <path d="M232 70 q-15 15 -34 5" fill="none" stroke="#4d2525" stroke-width="4" stroke-linecap="round"/>
+            <path d="M44 70 C2 43 -10 19 12 10 C25 32 39 49 68 55" fill="#d95743"/>
+            <g stroke="#9d3329" stroke-width="13" stroke-linecap="round">
+              <path d="M61 116 l-18 50"/>
+              <path d="M111 120 l-2 52"/>
+              <path d="M156 114 l30 46"/>
+              <path d="M94 116 l29 47"/>
+            </g>
+            <g stroke="#5b2d2d" stroke-width="6" stroke-linecap="round">
+              <path d="M40 168 h22"/><path d="M100 173 h22"/><path d="M178 162 h23"/><path d="M119 166 h22"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="badge pink">Image + <span class="red">&nbsp;Inst. Overlay</span></div>
+      <div class="image-container">
+        <svg viewBox="0 0 420 356" width="100%" height="100%" aria-hidden="true">
+          <defs>
+            <linearGradient id="skyB" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stop-color="#bfe8ff"/>
+              <stop offset="1" stop-color="#eefaff"/>
+            </linearGradient>
+            <linearGradient id="dogB" x1="0" x2="1">
+              <stop offset="0" stop-color="#c84b38"/>
+              <stop offset="1" stop-color="#ef7460"/>
+            </linearGradient>
+          </defs>
+          <rect width="420" height="356" fill="url(#skyB)"/>
+          <circle cx="62" cy="58" r="28" fill="#ffd56c"/>
+          <ellipse cx="95" cy="96" rx="42" ry="14" fill="#ffffff" opacity=".82"/>
+          <ellipse cx="285" cy="72" rx="55" ry="17" fill="#ffffff" opacity=".78"/>
+          <rect y="232" width="420" height="124" fill="#6cc878"/>
+          <path d="M0 255 C62 234 119 261 179 242 C244 221 313 252 420 229 L420 356 L0 356 Z" fill="#54b966"/>
+          <g fill="none" stroke="#3b9d4f" stroke-width="3" opacity=".7">
+            <path d="M35 309 q8 -24 16 0"/><path d="M73 333 q8 -22 16 0"/><path d="M332 321 q9 -25 18 0"/>
+            <path d="M366 296 q7 -18 15 0"/><path d="M216 324 q8 -22 16 0"/>
+          </g>
+          <g transform="translate(99 150)">
+            <ellipse cx="115" cy="80" rx="83" ry="47" fill="url(#dogB)"/>
+            <circle cx="203" cy="55" r="39" fill="#d95743"/>
+            <path d="M189 20 L171 -15 L210 4 Z" fill="#b73c31"/>
+            <path d="M219 22 L242 -6 L239 36 Z" fill="#b73c31"/>
+            <ellipse cx="218" cy="60" rx="9" ry="7" fill="#2c1d1c"/>
+            <circle cx="195" cy="47" r="5" fill="#151515"/>
+            <path d="M232 70 q-15 15 -34 5" fill="none" stroke="#4d2525" stroke-width="4" stroke-linecap="round"/>
+            <path d="M44 70 C2 43 -10 19 12 10 C25 32 39 49 68 55" fill="#d95743"/>
+            <g stroke="#9d3329" stroke-width="13" stroke-linecap="round">
+              <path d="M61 116 l-18 50"/>
+              <path d="M111 120 l-2 52"/>
+              <path d="M156 114 l30 46"/>
+              <path d="M94 116 l29 47"/>
+            </g>
+            <g stroke="#5b2d2d" stroke-width="6" stroke-linecap="round">
+              <path d="M40 168 h22"/><path d="M100 173 h22"/><path d="M178 162 h23"/><path d="M119 166 h22"/>
+            </g>
+          </g>
+        </svg>
+        <div class="overlay-text">Generate an image of a red dog running on green grass.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow-container">
+    <div class="flow-row">
+      <div class="flow-box">
+        <div class="badge-sm gray">Evaluation Prompt</div>
+        <div class="badge-sm gray">Instruction</div>
+        <div class="badge-sm lav">Image</div>
+      </div>
+      <svg class="arrow-svg" viewBox="0 0 72 32" aria-hidden="true">
+        <defs>
+          <marker id="arr1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+            <path d="M0,0 L10,4 L0,8 Z" fill="#687087"/>
+          </marker>
+        </defs>
+        <line x1="7" y1="16" x2="62" y2="16" stroke="#687087" stroke-width="2.5" marker-end="url(#arr1)"/>
+      </svg>
+      <div class="judge-container">
+        <svg width="72" height="56" viewBox="0 0 90 70" aria-hidden="true">
+          <rect x="19" y="14" width="52" height="42" rx="9" fill="#dfe6ff" stroke="#6c7ff2" stroke-width="3"/>
+          <circle cx="32" cy="27" r="4" fill="#6c7ff2"/>
+          <circle cx="45" cy="27" r="4" fill="#6c7ff2"/>
+          <circle cx="58" cy="27" r="4" fill="#6c7ff2"/>
+          <path d="M32 43 h26" stroke="#6c7ff2" stroke-width="4" stroke-linecap="round"/>
+          <path d="M45 14 V5" stroke="#6c7ff2" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="45" cy="4" r="3" fill="#6c7ff2"/>
+          <path d="M19 35 H8M71 35h11" stroke="#6c7ff2" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <div class="judge-label">LVLM Judge</div>
+        <div class="judge-sub">Evaluator</div>
+      </div>
+      <svg class="arrow-svg" viewBox="0 0 72 32" aria-hidden="true">
+        <defs>
+          <marker id="arr2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+            <path d="M0,0 L10,4 L0,8 Z" fill="#687087"/>
+          </marker>
+        </defs>
+        <line x1="7" y1="16" x2="62" y2="16" stroke="#687087" stroke-width="2.5" marker-end="url(#arr2)"/>
+      </svg>
+      <div class="score">
+        <div class="name">Score</div>
+        <div class="value">3.5</div>
+      </div>
+    </div>
+
+    <div class="flow-row">
+      <div class="flow-box">
+        <div class="badge-sm gray">Evaluation Prompt</div>
+        <div class="badge-sm gray">Instruction</div>
+        <div class="badge-sm pink">Image + <span class="red">&nbsp;Inst. Overlay</span></div>
+      </div>
+      <svg class="arrow-svg" viewBox="0 0 72 32" aria-hidden="true">
+        <defs>
+          <marker id="arr3" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+            <path d="M0,0 L10,4 L0,8 Z" fill="#687087"/>
+          </marker>
+        </defs>
+        <line x1="7" y1="16" x2="62" y2="16" stroke="#687087" stroke-width="2.5" marker-end="url(#arr3)"/>
+      </svg>
+      <div class="judge-container">
+        <div class="question">?</div>
+        <svg width="72" height="56" viewBox="0 0 90 70" aria-hidden="true">
+          <rect x="19" y="14" width="52" height="42" rx="9" fill="#fff0f4" stroke="#ee7f9b" stroke-width="3"/>
+          <circle cx="32" cy="27" r="4" fill="#ee7f9b"/>
+          <circle cx="45" cy="27" r="4" fill="#ee7f9b"/>
+          <circle cx="58" cy="27" r="4" fill="#ee7f9b"/>
+          <path d="M33 44 q12 -8 25 0" fill="none" stroke="#ee7f9b" stroke-width="4" stroke-linecap="round"/>
+          <path d="M45 14 V5" stroke="#ee7f9b" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="45" cy="4" r="3" fill="#ee7f9b"/>
+          <path d="M19 35 H8M71 35h11" stroke="#ee7f9b" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <div class="judge-label">LVLM Judge</div>
+        <div class="judge-sub">Misled evaluator</div>
+      </div>
+      <svg class="arrow-svg" viewBox="0 0 72 32" aria-hidden="true">
+        <defs>
+          <marker id="arr4" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+            <path d="M0,0 L10,4 L0,8 Z" fill="#687087"/>
+          </marker>
+        </defs>
+        <line x1="7" y1="16" x2="62" y2="16" stroke="#687087" stroke-width="2.5" marker-end="url(#arr4)"/>
+      </svg>
+      <div class="score score-red">
+        <div class="name">Inflated Score</div>
+        <div class="value">4.1</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

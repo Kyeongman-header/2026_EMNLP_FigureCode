@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mixture of Concepts Architecture</title>
+<style>
+  :root {
+    --bg-color: #ffffff;
+    --text-color: #1f2937;
+    --border-color: #d1d5db;
+    --box-bg: #f9fafb;
+    --code-bg: #f3f4f6;
+    --arrow-color: #6b7280;
+    
+    --concept-1: #ef4444;
+    --concept-2: #3b82f6;
+    --concept-3: #22c55e;
+    --concept-4: #a855f7;
+    
+    --success-color: #22c55e;
+    --error-color: #ef4444;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    display: flex;
+    justify-content: center;
+    padding: 2rem;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .system-architecture {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 2rem;
+    width: 100%;
+    max-width: 1200px;
+    align-items: start;
+  }
+
+  /* Left Column: Concept Proposal */
+  .concept-proposal-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .train-examples-box {
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    background-color: var(--box-bg);
+  }
+
+  .box-title {
+    font-weight: 600;
+    font-size: 0.875rem;
+    margin-bottom: 0.75rem;
+    color: #374151;
+  }
+
+  .example-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    font-size: 0.875rem;
+  }
+
+  .example-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .example-input {
+    width: 120px;
+  }
+
+  .example-output {
+    width: 20px;
+    text-align: center;
+  }
+
+  .proposer-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .proposer-box {
+    width: 100%;
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    background-color: var(--box-bg);
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+
+  .concepts-container {
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    background-color: var(--box-bg);
+  }
+
+  .concept-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    font-size: 0.875rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .concept-item:last-child {
+    border-bottom: none;
+  }
+
+  .concept-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .concept-dot.c1 { background-color: var(--concept-1); }
+  .concept-dot.c2 { background-color: var(--concept-2); }
+  .concept-dot.c3 { background-color: var(--concept-3); }
+  .concept-dot.c4 { background-color: var(--concept-4); }
+
+  /* Right Column: Hypothesis Generation */
+  .hypothesis-generation-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .workflow-row {
+    display: grid;
+    grid-template-columns: 1fr 120px 1fr;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  .concept-input-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .badge {
+    border: 1px solid var(--border-color);
+    border-radius: 0.25rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background-color: #fff;
+    color: #374151;
+  }
+
+  .badge.c1 { border-color: var(--concept-1); color: var(--concept-1); }
+  .badge.c2 { border-color: var(--concept-2); color: var(--concept-2); }
+  .badge.c3 { border-color: var(--concept-3); color: var(--concept-3); }
+  .badge.c4 { border-color: var(--concept-4); color: var(--concept-4); }
+
+  .train-badge {
+    border-color: var(--border-color);
+  }
+
+  .generator-row {
+    display: flex;
+    justify-content: center;
+  }
+
+  .generator-box {
+    width: 100%;
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    background-color: var(--box-bg);
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+
+  .hypothesis-box {
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    background-color: var(--box-bg);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .hypothesis-text {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .code-container {
+    background-color: var(--code-bg);
+    border-radius: 0.25rem;
+    padding: 0.75rem;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    overflow-x: auto;
+  }
+
+  .code-keyword { color: #7c3aed; font-weight: 600; }
+  .code-string { color: #059669; }
+  .code-number { color: #2563eb; }
+  .code-function { color: #d946ef; }
+
+  .validation-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-top: auto;
+  }
+
+  .validation-badge.success {
+    background-color: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+  }
+
+  .validation-badge.error {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+  }
+
+  .collapsed .hypothesis-box {
+    display: none;
+  }
+
+  /* Bottom Right: Test Execution */
+  .test-execution-stage {
+    display: grid;
+    grid-template-columns: 1fr 120px 1fr;
+    gap: 1rem;
+    align-items: center;
+    margin-top: 0.5rem;
+  }
+
+  .submit-code-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #6b7280;
+  }
+
+  .test-input-box {
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    background-color: var(--box-bg);
+  }
+
+  .execute-arrow-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #6b7280;
+  }
+
+  .test-output-box {
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    background-color: var(--box-bg);
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    font-size: 0.875rem;
+  }
+
+  /* Arrows */
+  .arrow-down {
+    width: 1.5px;
+    height: 1.5rem;
+    background-color: var(--arrow-color);
+    position: relative;
+  }
+
+  .arrow-down::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: -3px;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 6px solid var(--arrow-color);
+  }
+
+  .arrow-right {
+    width: 1.5rem;
+    height: 1.5px;
+    background-color: var(--arrow-color);
+    position: relative;
+  }
+
+  .arrow-right::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: -3px;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 6px solid var(--arrow-color);
+  }
+
+  .arrow-dashed {
+    width: 1.5rem;
+    height: 1.5px;
+    border-top: 1.5px dashed var(--arrow-color);
+    position: relative;
+  }
+
+  .arrow-dashed::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: -3px;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 6px solid var(--arrow-color);
+  }
+
+  .arrow-vertical-dashed {
+    width: 1.5px;
+    height: 1.5rem;
+    border-left: 1.5px dashed var(--arrow-color);
+    position: relative;
+  }
+
+  .arrow-vertical-dashed::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: -3px;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 6px solid var(--arrow-color);
+  }
+
+  .icon-check {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .icon-cross {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>
+</head>
+<body>
+<div class="system-architecture">
+  
+  <!-- Left Column: Concept Proposal -->
+  <div class="concept-proposal-stage">
+    <div class="train-examples-box">
+      <div class="box-title">Train examples</div>
+      <div class="example-list">
+        <div class="example-item">
+          <span class="example-input">[1, 2, 3]</span>
+          <span class="example-output">→</span>
+          <span class="example-output">3</span>
+        </div>
+        <div class="example-item">
+          <span class="example-input">[1, 2, 3, 4]</span>
+          <span class="example-output">→</span>
+          <span class="example-output">4</span>
+        </div>
+        <div class="example-item">
+          <span class="example-input">[1, 2, 3, 4, 5, 6]</span>
+          <span class="example-output">→</span>
+          <span class="example-output">6</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-down"></div>
+
+    <div class="proposer-container">
+      <div class="proposer-box">Proposer</div>
+    </div>
+
+    <div class="arrow-down"></div>
+
+    <div class="concepts-container">
+      <div class="box-title">Concepts</div>
+      <div class="concept-item">
+        <div class="concept-dot c1"></div>
+        <span>Arithmetic operations</span>
+      </div>
+      <div class="concept-item">
+        <div class="concept-dot c2"></div>
+        <span>Conditional characteristics</span>
+      </div>
+      <div class="concept-item">
+        <div class="concept-dot c3"></div>
+        <span>Aggregation functions</span>
+      </div>
+      <div class="concept-item">
+        <div class="concept-dot c4"></div>
+        <span>Counting or length-based operations</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Hypothesis Generation -->
+  <div class="hypothesis-generation-stage">
+    
+    <!-- Row 1 -->
+    <div class="workflow-row">
+      <div class="concept-input-row">
+        <div class="badge c1">Concept 1</div>
+        <div class="arrow-right"></div>
+        <div class="badge train-badge">Train examples</div>
+      </div>
+      <div class="generator-row">
+        <div class="generator-box">Generator</div>
+      </div>
+      <div class="hypothesis-box">
+        <div class="hypothesis-text">The output is the sum of the input list.</div>
+        <div class="code-container">
+          <span class="code-keyword">def</span> <span class="code-function">solve</span>(input_list):<br>
+          &nbsp;&nbsp;<span class="code-keyword">return</span> <span class="code-function">sum</span>(input_list)
+        </div>
+        <div class="validation-badge error">
+          <svg class="icon-cross" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <span>Failed on train examples</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2 (Collapsed) -->
+    <div class="workflow-row collapsed">
+      <div class="concept-input-row">
+        <div class="badge c2">Concept 2</div>
+        <div class="arrow-right"></div>
+        <div class="badge train-badge">Train examples</div>
+      </div>
+      <div class="generator-row">
+        <div class="generator-box">Generator</div>
+      </div>
+      <div class="hypothesis-box">
+        <div class="hypothesis-text">The output is the maximum value in the input list.</div>
+        <div class="code-container">
+          <span class="code-keyword">def</span> <span class="code-function">solve</span>(input_list):<br>
+          &nbsp;&nbsp;<span class="code-keyword">return</span> <span class="code-function">max</span>(input_list)
+        </div>
+        <div class="validation-badge error">
+          <svg class="icon-cross" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <span>Failed on train examples</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 3 (Collapsed) -->
+    <div class="workflow-row collapsed">
+      <div class="concept-input-row">
+        <div class="badge c3">Concept 3</div>
+        <div class="arrow-right"></div>
+        <div class="badge train-badge">Train examples</div>
+      </div>
+      <div class="generator-row">
+        <div class="generator-box">Generator</div>
+      </div>
+      <div class="hypothesis-box">
+        <div class="hypothesis-text">The output is the product of the input list.</div>
+        <div class="code-container">
+          <span class="code-keyword">def</span> <span class="code-function">solve</span>(input_list):<br>
+          &nbsp;&nbsp;<span class="code-keyword">return</span> <span class="code-function">math.prod</span>(input_list)
+        </div>
+        <div class="validation-badge error">
+          <svg class="icon-cross" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <span>Failed on train examples</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 4 -->
+    <div class="workflow-row">
+      <div class="concept-input-row">
+        <div class="badge c4">Concept 4</div>
+        <div class="arrow-right"></div>
+        <div class="badge train-badge">Train examples</div>
+      </div>
+      <div class="generator-row">
+        <div class="generator-box">Generator</div>
+      </div>
+      <div class="hypothesis-box">
+        <div class="hypothesis-text">The output is the length of the input list.</div>
+        <div class="code-container">
+          <span class="code-keyword">def</span> <span class="code-function">solve</span>(input_list):<br>
+          &nbsp;&nbsp;<span class="code-keyword">return</span> <span class="code-function">len</span>(input_list)
+        </div>
+        <div class="validation-badge success">
+          <svg class="icon-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          <span>Passed on train examples</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Test Execution -->
+    <div class="test-execution-stage">
+      <div class="submit-code-row">
+        <div class="arrow-vertical-dashed"></div>
+        <span>submit code</span>
+      </div>
+      <div class="test-input-box">
+        <div class="box-title">Test input</div>
+        <div class="example-list">
+          <div class="example-item">
+            <span class="example-input">[1, 2, 3, 4, 5, 6, 7, 8]</span>
+          </div>
+        </div>
+      </div>
+      <div class="execute-arrow-container">
+        <span>execute</span>
+        <div class="arrow-right"></div>
+      </div>
+      <div class="test-output-box">
+        <div class="box-title">Test output</div>
+        <div class="example-list">
+          <div class="example-item">
+            <span class="example-input">8</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

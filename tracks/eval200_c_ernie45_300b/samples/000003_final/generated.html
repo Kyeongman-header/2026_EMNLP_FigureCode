@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Multi-Hop Question Decomposition System</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #F1F3F5;
+        }
+        .system-container {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+        .section {
+            position: relative;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        .decomposition-section {
+            flex: 1;
+            background: #F8F9FA;
+            margin-right: 20px;
+        }
+        .model-section {
+            flex: 1.5;
+            background: rgba(73, 80, 87, 0.05);
+            border: 2px dashed #495057;
+            margin-right: 20px;
+            position: relative;
+        }
+        .memory-section {
+            flex: 1.2;
+            background: #FFF9C4;
+            border: 2px solid #FFD700;
+        }
+        .step-circle {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #343A40;
+            color: white;
+            text-align: center;
+            line-height: 24px;
+            font-size: 12px;
+            position: absolute;
+            left: -12px;
+        }
+        .subquestion-box {
+            width: 200px;
+            min-height: 60px;
+            background: #F8F9FA;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 12px;
+            border: 1px solid #DEE2E6;
+        }
+        .answer-box {
+            width: 200px;
+            height: 50px;
+            border: 2px dashed #6C757D;
+            padding: 8px;
+            background: white;
+            margin-bottom: 15px;
+            border-radius: 6px;
+        }
+        .final-answer-box {
+            width: 250px;
+            height: 60px;
+            background: #20C997;
+            color: white;
+            font-weight: bold;
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-top: 20px;
+        }
+        .memory-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .memory-query-box {
+            width: 180px;
+            height: 50px;
+            background: white;
+            border: 1px solid #CED4DA;
+            padding: 8px;
+            border-radius: 6px;
+        }
+        .retrieved-fact-box {
+            width: 180px;
+            height: 70px;
+            background: white;
+            border: 1px solid #CED4DA;
+            padding: 8px;
+            border-radius: 6px;
+        }
+        .contradiction-diamond {
+            width: 100px;
+            height: 60px;
+            border: 2px solid #495057;
+            transform: rotate(45deg);
+            background: #E9ECEF;
+            position: relative;
+            margin: 30px auto;
+        }
+        .contradiction-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            font-weight: bold;
+        }
+        .model-agnostic {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #495057;
+            border-radius: 2px;
+            transform: rotate(45deg);
+            position: absolute;
+            top: 10px;
+            left: 10px;
+        }
+        .lock-icon {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 20px;
+            height: 20px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23495057"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>');
+        }
+        .arrow {
+            stroke: #495057;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        .arrow-dashed {
+            stroke: #6C757D;
+            stroke-width: 2;
+            stroke-dasharray: 5,5;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        .arrow-keep {
+            stroke: #28A745;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+    </style>
+</head>
+<body>
+    <div class="system-container">
+        <!-- Question Decomposition Section -->
+        <div class="decomposition-section">
+            <div class="step-circle">1</div>
+            <h3 style="margin-top: 0;">Question Decomposition</h3>
+            
+            <div class="subquestion-box">
+                <small>SubQ1: What is the capital of France?</small>
+            </div>
+            <div class="subquestion-box">
+                <small>SubQ2: What year was it founded?</small>
+            </div>
+            
+            <div class="step-circle" style="top: 120px;">2</div>
+            <h4 style="margin-top: 140px;">Tentative Answers</h4>
+            
+            <div class="answer-box">
+                <small>A1: Paris (confidence: 0.92)</small>
+            </div>
+            <div class="answer-box">
+                <small>A2: 1792 (confidence: 0.78)</small>
+            </div>
+            
+            <!-- Downward arrows between subquestions -->
+            <svg width="30" height="40" style="position: absolute; left: 20px; top: 100px;">
+                <path d="M15 0 L15 40" class="arrow" stroke-width="2"/>
+            </svg>
+            <svg width="30" height="40" style="position: absolute; left: 20px; top: 180px;">
+                <path d="M15 0 L15 40" class="arrow" stroke-width="2"/>
+            </svg>
+        </div>
+        
+        <!-- Base Model Section -->
+        <div class="model-section">
+            <div class="model-agnostic"></div>
+            <div class="lock-icon"></div>
+            <div class="step-circle">3</div>
+            <h3 style="margin-top: 0;">Base Language Model</h3>
+            <p style="margin-top: 40px;">Frozen model generates tentative answers</p>
+            
+            <!-- Arrow to memory section -->
+            <svg width="100" height="80" style="position: absolute; right: -80px; top: 120px;">
+                <path d="M0 40 L100 40" class="arrow" stroke-width="3"/>
+                <text x="50" y="30" text-anchor="middle" fill="#495057" font-size="12">Query</text>
+            </svg>
+        </div>
+        
+        <!-- Memory Section -->
+        <div class="memory-section">
+            <div class="step-circle">4</div>
+            <h3 style="margin-top: 0;">Edited Fact Memory</h3>
+            
+            <div class="memory-grid">
+                <div>
+                    <h4>Edit Statements</h4>
+                    <div style="width: 180px; height: 100px; background: white; border: 1px solid #CED4DA; padding: 8px; border-radius: 6px; font-size: 12px;">
+                        <small>• Paris founded in 752 AD<br>• Corrected founding year</small>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4>Retrieval Process</h4>
+                    <div class="memory-query-box">
+                        <small>Query: "When was Paris founded?"</small>
+                    </div>
+                    
+                    <!-- Arrow between query and retrieved fact -->
+                    <svg width="40" height="30" style="margin: 10px auto;">
+                        <path d="M0 15 L40 15" class="arrow" stroke-width="2"/>
+                    </svg>
+                    
+                    <div class="retrieved-fact-box">
+                        <small>Retrieved: "Paris founded in 752 AD"<br>Embedding distance: 0.23</small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Contradiction Check -->
+            <div class="contradiction-diamond">
+                <div class="contradiction-label">Contradiction?</div>
+            </div>
+            
+            <!-- Arrows from contradiction diamond -->
+            <svg width="120" height="60" style="position: absolute; right: 80px; top: 280px;">
+                <path d="M0 30 L120 30" class="arrow-dashed" stroke-width="2"/>
+                <text x="60" y="20" text-anchor="middle" fill="#6C757D" font-size="11">No edit found</text>
+            </svg>
+            
+            <svg width="120" height="60" style="position: absolute; right: -100px; top: 280px;">
+                <path d="M0 30 L120 30" class="arrow" stroke-width="3"/>
+                <text x="60" y="20" text-anchor="middle" fill="#495057" font-size="11">Contradiction</text>
+            </svg>
+            
+            <!-- Keep answer path -->
+            <svg width="150" height="40" style="position: absolute; left: -130px; top: 340px;">
+                <path d="M0 20 L150 20" class="arrow-keep" stroke-width="2"/>
+                <text x="75" y="15" text-anchor="middle" fill="#28A745" font-size="11">Keep answer (no edit)</text>
+            </svg>
+        </div>
+    </div>
+    
+    <!-- Arrowhead definition -->
+    <svg style="position: absolute; width: 0; height: 0;">
+        <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#495057"/>
+            </marker>
+        </defs>
+    </svg>
+</body>
+</html>

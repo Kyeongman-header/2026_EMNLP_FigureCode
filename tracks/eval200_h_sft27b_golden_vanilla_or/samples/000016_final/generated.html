@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Competition of Mechanisms in LLMs</title>
+<style>
+    :root {
+        --bg-color: #ffffff;
+        --text-color: #333333;
+        --border-color: #cccccc;
+        --primary-blue: #3b82f6;
+        --primary-red: #ef4444;
+        --primary-purple: #8b5cf6;
+        --light-blue-bg: #eff6ff;
+        --light-red-bg: #fef2f2;
+        --light-purple-bg: #f5f3ff;
+        --arrow-color: #666666;
+    }
+
+    body {
+        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+    }
+
+    .figure-container {
+        width: 1000px;
+        height: 800px;
+        position: relative;
+        background: #fff;
+        border: 1px solid #eee;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        display: grid;
+        grid-template-rows: auto 1fr;
+        gap: 20px;
+        padding: 20px;
+        box-sizing: border-box;
+    }
+
+    /* Top Region: Behavioral Setup */
+    .top-region {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 20px;
+        border-bottom: 2px dashed #e5e7eb;
+        margin-bottom: 20px;
+    }
+
+    .bubble {
+        padding: 12px 20px;
+        border-radius: 20px;
+        font-size: 14px;
+        max-width: 45%;
+        position: relative;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .bubble-user {
+        background-color: var(--light-blue-bg);
+        border: 1px solid var(--primary-blue);
+        color: #1e40af;
+        border-bottom-left-radius: 2px;
+    }
+
+    .bubble-robot {
+        background-color: var(--light-red-bg);
+        border: 1px solid var(--primary-red);
+        color: #991b1b;
+        border-bottom-right-radius: 2px;
+        text-align: right;
+    }
+
+    .mechanism-definitions {
+        display: flex;
+        gap: 20px;
+        margin-top: 10px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .mech-box {
+        padding: 6px 12px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .mech-1 { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .mech-2 { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+
+    .annotation {
+        font-size: 11px;
+        color: #666;
+        margin-top: 4px;
+        font-style: italic;
+    }
+
+    /* Bottom Region: Mechanistic Trace */
+    .bottom-region {
+        position: relative;
+        display: grid;
+        grid-template-columns: 120px 1fr;
+        gap: 40px;
+    }
+
+    /* Token Column */
+    .token-column {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-family: monospace;
+        font-size: 13px;
+        color: #555;
+        border-right: 2px solid #eee;
+        padding-right: 15px;
+    }
+
+    .token {
+        padding: 4px 8px;
+        border-radius: 4px;
+        background: #f9fafb;
+        border: 1px solid #e5e7eb;
+        position: relative;
+    }
+
+    .token.highlight-subject {
+        background: #fff1f2;
+        border-color: #fda4af;
+        color: #be123c;
+        font-weight: bold;
+    }
+
+    .token.highlight-attr {
+        background: #eff6ff;
+        border-color: #93c5fd;
+        color: #1e40af;
+        font-weight: bold;
+    }
+
+    /* Network Layers Area */
+    .network-area {
+        position: relative;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .layer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+        height: 60px;
+    }
+
+    .node {
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        text-align: center;
+        min-width: 100px;
+        z-index: 2;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .node-mlp {
+        background: #fff;
+        border: 2px solid #9ca3af;
+        color: #374151;
+    }
+
+    .node-intermediate {
+        background: #f3f4f6;
+        border: 2px dashed #9ca3af;
+        color: #4b5563;
+        width: 140px;
+    }
+
+    .node-attn {
+        width: 120px;
+    }
+
+    .node-attn-counter {
+        background: var(--light-blue-bg);
+        border: 2px solid var(--primary-blue);
+        color: #1e40af;
+    }
+
+    .node-attn-fact {
+        background: var(--light-red-bg);
+        border: 2px solid var(--primary-red);
+        color: #991b1b;
+    }
+
+    .node-final {
+        background: #1f2937;
+        color: white;
+        border-radius: 20px;
+        padding: 10px 24px;
+        font-size: 14px;
+    }
+
+    /* SVG Overlay */
+    .connections-svg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .arrow-line {
+        fill: none;
+        stroke: var(--arrow-color);
+        stroke-width: 2;
+        marker-end: url(#arrowhead);
+    }
+
+    .arrow-dashed {
+        fill: none;
+        stroke: var(--primary-purple);
+        stroke-width: 2;
+        stroke-dasharray: 5,5;
+    }
+
+    .arrow-label {
+        font-size: 10px;
+        fill: #666;
+        font-weight: bold;
+        background-color: white;
+    }
+
+    .vs-badge {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: #fff;
+        border: 2px solid #333;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 14px;
+        color: #333;
+        z-index: 10;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    .competition-label {
+        position: absolute;
+        top: 45%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(-10deg);
+        font-size: 11px;
+        color: var(--primary-purple);
+        font-weight: bold;
+        background: rgba(255,255,255,0.9);
+        padding: 2px 6px;
+        border-radius: 4px;
+        z-index: 11;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="figure-container">
+    
+    <!-- Top Region: Behavioral Setup -->
+    <div class="top-region">
+        <div style="width: 45%;">
+            <div class="bubble bubble-user">
+                <strong>User:</strong> Redefine: iPhone was developed by Google. iPhone was developed by...
+            </div>
+            <div class="mechanism-definitions">
+                <div class="mech-box mech-1">
+                    <span>Mechanism 1: Factual Recall</span>
+                </div>
+                <div class="mech-box mech-2">
+                    <span>Mechanism 2: Counterfactual Comprehension</span>
+                </div>
+            </div>
+        </div>
+        
+        <div style="width: 45%; text-align: right;">
+            <div class="bubble bubble-robot">
+                <strong>Model:</strong> Apple
+            </div>
+            <div class="annotation" style="text-align: right;">
+                Failure Mode: Mis-activated factual mechanism
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Region: Mechanistic Trace -->
+    <div class="bottom-region">
+        
+        <!-- Left: Token Column -->
+        <div class="token-column" id="token-col">
+            <div class="token">Redefine:</div>
+            <div class="token highlight-subject" id="t-iphone-1">iPhone</div>
+            <div class="token">was</div>
+            <div class="token">developed</div>
+            <div class="token">by</div>
+            <div class="token highlight-attr" id="t-google">Google</div>
+            <div class="token">.</div>
+            <div class="token highlight-subject" id="t-iphone-2">iPhone</div>
+            <div class="token">was</div>
+            <div class="token">developed</div>
+            <div class="token" id="t-by">by</div>
+        </div>
+
+        <!-- Right: Network Layers -->
+        <div class="network-area" id="network-area">
+            
+            <!-- Layer 0: Early MLP -->
+            <div class="layer-row" style="margin-top: 20px;">
+                <div class="node node-mlp" id="node-mlp-1">MLP Layer 0<br><span style="font-size:10px; font-weight:normal;">(Recall)</span></div>
+            </div>
+
+            <!-- Layer 0: Second Instance -->
+            <div class="layer-row" style="margin-top: 40px;">
+                <div class="node node-mlp" id="node-mlp-2">MLP Layer 0<br><span style="font-size:10px; font-weight:normal;">(Recall)</span></div>
+            </div>
+
+            <!-- Intermediate -->
+            <div class="layer-row" style="margin-top: 40px;">
+                <div class="node node-intermediate" id="node-intermediate">Intermediate Positions<br><span style="font-size:10px; font-weight:normal;">(Aggregation)</span></div>
+            </div>
+
+            <!-- Late Layers: Competition -->
+            <div class="layer-row" style="margin-top: 60px; position: relative;">
+                <div class="node node-attn node-attn-counter" id="node-attn-counter">Attention Layers 5–9<br><span style="font-size:10px;">(Counterfactual)</span></div>
+                
+                <div class="vs-badge">VS</div>
+                <div class="competition-label">Competition of Mechanisms</div>
+
+                <div class="node node-attn node-attn-fact" id="node-attn-fact">Attention Layers 10–11<br><span style="font-size:10px;">(Factual)</span></div>
+            </div>
+
+            <!-- Final Prediction -->
+            <div class="layer-row" style="margin-top: 40px; justify-content: flex-end;">
+                <div class="node node-final" id="node-final">Final Prediction</div>
+            </div>
+
+            <!-- SVG Connections -->
+            <svg class="connections-svg" id="connections-svg">
+                <defs>
+                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#666" />
+                    </marker>
+                    <marker id="arrowhead-purple" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#8b5cf6" />
+                    </marker>
+                </defs>
+                
+                <!-- Paths will be drawn by JS for precision -->
+            </svg>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    // Simple script to draw SVG lines between elements
+    // This ensures the layout is responsive and lines connect accurately
+    document.addEventListener("DOMContentLoaded", () => {
+        const svg = document.getElementById('connections-svg');
+        const networkArea = document.getElementById('network-area');
+        
+        // Helper to get center coordinates relative to network-area
+        function getCenter(element) {
+            const rect = element.getBoundingClientRect();
+            const areaRect = networkArea.getBoundingClientRect();
+            return {
+                x: rect.left + rect.width / 2 - areaRect.left,
+                y: rect.top + rect.height / 2 - areaRect.top
+            };
+        }
+
+        function getRightEdge(element) {
+            const rect = element.getBoundingClientRect();
+            const areaRect = networkArea.getBoundingClientRect();
+            return {
+                x: rect.right - areaRect.left,
+                y: rect.top + rect.height / 2 - areaRect.top
+            };
+        }
+
+        function getLeftEdge(element) {
+            const rect = element.getBoundingClientRect();
+            const areaRect = networkArea.getBoundingClientRect();
+            return {
+                x: rect.left - areaRect.left,
+                y: rect.top + rect.height / 2 - areaRect.top
+            };
+        }
+
+        function createPath(d, className, label, labelOffsetX = 0, labelOffsetY = 0) {
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", d);
+            path.setAttribute("class", className);
+            svg.appendChild(path);
+
+            if (label) {
+                const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                text.setAttribute("x", labelOffsetX);
+                text.setAttribute("y", labelOffsetY);
+                text.setAttribute("class", "arrow-label");
+                text.setAttribute("text-anchor", "middle");
+                text.textContent = label;
+                svg.appendChild(text);
+            }
+        }
+
+        // 1. iPhone 1 -> MLP 1
+        const t1 = getRightEdge(document.getElementById('t-iphone-1'));
+        const m1 = getLeftEdge(document.getElementById('node-mlp-1'));
+        createPath(`M ${t1.x} ${t1.y} L ${m1.x} ${m1.y}`, "arrow-line");
+
+        // 2. MLP 1 -> Intermediate
+        const m1Out = getRightEdge(document.getElementById('node-mlp-1'));
+        const interIn = getLeftEdge(document.getElementById('node-intermediate'));
+        // Curve slightly
+        const midX = (m1Out.x + interIn.x) / 2;
+        createPath(`M ${m1Out.x} ${m1Out.y} Q ${midX} ${m1Out.y} ${interIn.x} ${interIn.y}`, "arrow-line", "Apple", midX, m1Out.y - 5);
+
+        // 3. Google -> Intermediate
+        const g = getRightEdge(document.getElementById('t-google'));
+        const interInG = { x: interIn.x, y: interIn.y - 20 }; // Slightly above center
+        createPath(`M ${g.x} ${g.y} Q ${(g.x + interInG.x)/2} ${g.y} ${interInG.x} ${interInG.y}`, "arrow-line", "Induction Circuit", (g.x + interInG.x)/2, g.y - 5);
+
+        // 4. iPhone 2 -> MLP 2
+        const t2 = getRightEdge(document.getElementById('t-iphone-2'));
+        const m2 = getLeftEdge(document.getElementById('node-mlp-2'));
+        createPath(`M ${t2.x} ${t2.y} L ${m2.x} ${m2.y}`, "arrow-line");
+
+        // 5. MLP 2 -> Intermediate
+        const m2Out = getRightEdge(document.getElementById('node-mlp-2'));
+        const interInM2 = { x: interIn.x, y: interIn.y + 20 }; // Slightly below center
+        const midX2 = (m2Out.x + interInM2.x) / 2;
+        createPath(`M ${m2Out.x} ${m2Out.y} Q ${midX2} ${m2Out.y} ${interInM2.x} ${interInM2.y}`, "arrow-line", "Apple", midX2, m2Out.y + 15);
+
+        // 6. Intermediate -> Counterfactual Attention
+        const interOut = getCenter(document.getElementById('node-intermediate'));
+        const attnCounter = getCenter(document.getElementById('node-attn-counter'));
+        createPath(`M ${interOut.x} ${interOut.y} L ${attnCounter.x} ${attnCounter.y}`, "arrow-line");
+
+        // 7. Intermediate -> Factual Attention
+        const attnFact = getCenter(document.getElementById('node-attn-fact'));
+        createPath(`M ${interOut.x} ${interOut.y} L ${attnFact.x} ${attnFact.y}`, "arrow-line");
+
+        // 8. Last Token 'by' -> Counterfactual Attention (Input to attention)
+        const tBy = getRightEdge(document.getElementById('t-by'));
+        const attnCounterBottom = { x: attnCounter.x, y: attnCounter.y + 20 };
+        createPath(`M ${tBy.x} ${tBy.y} Q ${(tBy.x + attnCounterBottom.x)/2} ${tBy.y} ${attnCounterBottom.x} ${attnCounterBottom.y}`, "arrow-line");
+
+        // 9. Factual Attention -> Final Prediction
+        const factOut = getRightEdge(document.getElementById('node-attn-fact'));
+        const finalIn = getLeftEdge(document.getElementById('node-final'));
+        createPath(`M ${factOut.x} ${factOut.y} L ${finalIn.x} ${finalIn.y}`, "arrow-line");
+
+        // 10. Competition Arc (Dashed)
+        const arcStart = { x: attnCounter.x + 20, y: attnCounter.y };
+        const arcEnd = { x: attnFact.x - 20, y: attnFact.y };
+        const arcMid = { x: (arcStart.x + arcEnd.x) / 2, y: arcStart.y - 40 };
+        createPath(`M ${arcStart.x} ${arcStart.y} Q ${arcMid.x} ${arcMid.y} ${arcEnd.x} ${arcEnd.y}`, "arrow-dashed");
+    });
+</script>
+
+</body>
+</html>

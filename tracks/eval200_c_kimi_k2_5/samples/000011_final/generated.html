@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KnowAda Architecture and DNLI Evaluation</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #F9FAFB;
+  padding: 40px 20px;
+  color: #374151;
+}
+.knowada-architecture {
+  max-width: 1200px;
+  margin: 0 auto;
+  position: relative;
+}
+.pipeline-container {
+  display: grid;
+  grid-template-columns: 200px 280px 360px 280px 200px;
+  gap: 32px;
+  align-items: start;
+}
+.stage {
+  background: #FFFFFF;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+  position: relative;
+  z-index: 20;
+}
+.stage h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 12px;
+}
+.stage-content {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.llm-stage {
+  border: 2px solid #4F46E5;
+  background: #EEF2FF;
+}
+.vlm-stage {
+  border: 2px solid #059669;
+  background: #ECFDF5;
+}
+.dataset-node {
+  border: 2px solid #D97706;
+  background: #FFFBEB;
+}
+.output-node {
+  border: 2px solid #6B7280;
+  background: #F3F4F6;
+}
+.input-block {
+  border: 1px solid #D97706;
+  background: #FFFBEB;
+  border-radius: 4px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  font-size: 11px;
+  font-style: italic;
+  color: #92400E;
+}
+.probing-workflow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vlm-processor {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.answer-sets {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+}
+.answer-set {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  max-width: 80px;
+}
+.answer-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.answer-dot.correct { background: #059669; }
+.answer-dot.incorrect { background: #DC2626; }
+.sample-count {
+  font-size: 11px;
+  color: #059669;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.difficulty-calc {
+  background: #F3F4F6;
+  border-radius: 4px;
+  padding: 10px 12px;
+}
+.formula {
+  font-family: monospace;
+  font-size: 13px;
+  background: #E5E7EB;
+  padding: 4px 8px;
+  border-radius: 4px;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+.threshold-bar {
+  height: 8px;
+  background: #E5E7EB;
+  border-radius: 4px;
+  position: relative;
+  margin-top: 8px;
+}
+.threshold-fill {
+  height: 100%;
+  background: #F59E0B;
+  border-radius: 4px;
+  width: 40%;
+}
+.threshold-line {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: #DC2626;
+  border-left: 2px dashed #DC2626;
+  left: 50%;
+}
+.threshold-label {
+  font-size: 10px;
+  color: #DC2626;
+  position: absolute;
+  right: 4px;
+  top: -14px;
+}
+.text-diff del {
+  color: #DC2626;
+  text-decoration: line-through;
+  background: #FECACA;
+  padding: 1px 3px;
+  border-radius: 2px;
+}
+.text-diff ins {
+  color: #059669;
+  text-decoration: none;
+  background: #A7F3D0;
+  padding: 1px 3px;
+  border-radius: 2px;
+}
+.question-list {
+  list-style: disc;
+  padding-left: 16px;
+  font-size: 11px;
+  color: #4B5563;
+  font-style: italic;
+}
+.question-list li {
+  margin-bottom: 6px;
+}
+.dnli-evaluation {
+  margin-top: 80px;
+}
+.dnli-evaluation > h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 20px;
+  text-align: center;
+}
+.dnli-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 300px);
+  gap: 32px;
+  justify-content: center;
+}
+.dnli-stage {
+  background: #FFFFFF;
+  border: 2px solid #DC2626;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+.dnli-stage h4 {
+  font-size: 13px;
+  font-weight: 700;
+  color: #991B1B;
+  margin-bottom: 12px;
+}
+.proposition-list {
+  list-style: disc;
+  padding-left: 16px;
+  font-size: 11px;
+  color: #4B5563;
+}
+.proposition-list li {
+  margin-bottom: 6px;
+}
+.nli-categories {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nli-cat {
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.nli-cat.entailed { background: #D1FAE5; color: #065F46; }
+.nli-cat.contradicted { background: #FECACA; color: #991B1B; }
+.nli-cat.neutral { background: #F3F4F6; color: #4B5563; }
+.metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.metric-box {
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  border-radius: 4px;
+  padding: 10px;
+  text-align: center;
+}
+.metric-box .label {
+  font-size: 10px;
+  color: #991B1B;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+.metric-box .value {
+  font-size: 14px;
+  font-weight: 700;
+  color: #DC2626;
+}
+.connections {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  pointer-events: none;
+}
+</style>
+</head>
+<body>
+<article class="knowada-architecture">
+  <svg class="connections" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+      </marker>
+      <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#9CA3AF"/>
+      </marker>
+    </defs>
+    <!-- Stage 1 to Stage 2 -->
+    <path d="M 200 80 L 280 80" stroke="#6B7280" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <!-- Stage 2 to Stage 3 -->
+    <path d="M 640 80 L 720 80" stroke="#6B7280" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <!-- Stage 3 to Output -->
+    <path d="M 1000 80 L 1080 80" stroke="#6B7280" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <!-- Feedback loop from Stage 2 output back to Stage 2 input -->
+    <path d="M 500 140 Q 500 200 420 200 Q 340 200 340 140" stroke="#9CA3AF" stroke-width="2" fill="none" stroke-dasharray="5,5" marker-end="url(#arrowhead-dashed)"/>
+    <!-- Bidirectional between Stage 2 and Stage 3 (unknown questions) -->
+    <path d="M 680 100 Q 700 120 680 140" stroke="#9CA3AF" stroke-width="2" fill="none" stroke-dasharray="5,5" marker-end="url(#arrowhead-dashed)"/>
+    <path d="M 660 140 Q 640 120 660 100" stroke="#9CA3AF" stroke-width="2" fill="none" stroke-dasharray="5,5" marker-end="url(#arrowhead-dashed)"/>
+    <!-- DNLI input from pipeline -->
+    <path d="M 600 160 L 600 240" stroke="#6B7280" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+  </svg>
+
+  <section class="pipeline-container">
+    <!-- Input Node -->
+    <div class="stage dataset-node" data-entity-type="dataset" style="min-height: 120px;">
+      <h3>Dense Caption Dataset (D)</h3>
+      <div class="stage-content" style="font-size: 11px; font-style: italic; color: #92400E;">
+        "A busy street scene with three black limousines parked in front of a historic building with ornate columns..."
+      </div>
+    </div>
+
+    <!-- Stage 1: Question Generator -->
+    <div class="stage llm-stage" data-entity-type="llm" data-stage="1">
+      <h3>1. LLM Question Generator</h3>
+      <div class="stage-content">
+        <p style="font-size: 11px; margin-bottom: 8px; color: #4F46E5; font-weight: 600;">Generates n visual questions:</p>
+        <ul class="question-list">
+          <li>What kind of vehicles are parked in front of the building?</li>
+          <li>How many limousines are visible in the image?</li>
+          <li>What architectural style are the columns?</li>
+          <li>Is the building historic or modern?</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Stage 2: Knowledge Probing -->
+    <div class="stage vlm-stage" data-entity-type="vlm" data-stage="2" style="width: 360px;">
+      <h3>2. VLM Knowledge Probing Engine</h3>
+      <div class="probing-workflow">
+        <div class="input-block">
+          Q: "How many limousines are visible?"
+        </div>
+        <div class="vlm-processor">
+          <span class="sample-count">m=10 samples</span>
+          <div class="answer-sets">
+            <div class="answer-set correct" title="Correct: 6/10">
+              <div class="answer-dot correct"></div>
+              <div class="answer-dot correct"></div>
+              <div class="answer-dot correct"></div>
+              <div class="answer-dot correct"></div>
+              <div class="answer-dot correct"></div>
+              <div class="answer-dot correct"></div>
+            </div>
+            <div class="answer-set incorrect" title="Incorrect: 4/10">
+              <div class="answer-dot incorrect"></div>
+              <div class="answer-dot incorrect"></div>
+              <div class="answer-dot incorrect"></div>
+              <div class="answer-dot incorrect"></div>
+            </div>
+          </div>
+        </div>
+        <div class="difficulty-calc">
+          <span class="formula">d<sub>fi</sub> = |I<sub>i</sub>| / (|C<sub>i</sub>| + |I<sub>i</sub>|)</span>
+          <div style="font-size: 11px; color: #374151; margin-bottom: 4px;">
+            = 4 / (6 + 4) = 0.40
+          </div>
+          <div class="threshold-bar">
+            <div class="threshold-fill" style="width: 40%;"></div>
+            <div class="threshold-line" style="left: 50%;"></div>
+            <span class="threshold-label">T = 0.5</span>
+          </div>
+          <div style="font-size: 10px; color: #059669; margin-top: 6px; font-weight: 600;">
+            ✓ Below threshold → Pass to Rewriter
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 3: Caption Rewriter -->
+    <div class="stage llm-stage" data-entity-type="llm" data-stage="3">
+      <h3>3. LLM Caption Rewriter (Gemini)</h3>
+      <div class="stage-content">
+        <p style="font-size: 11px; margin-bottom: 10px; color: #4F46E5; font-weight: 600;">Removes unknown information:</p>
+        <div class="text-diff" style="font-size: 11px; line-height: 1.6;">
+          <div style="margin-bottom: 6px;">
+            <del>three limousines</del>
+          </div>
+          <div>
+            <ins>vehicles</ins>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Output Node -->
+    <div class="stage output-node" data-entity-type="dataset" style="min-height: 120px;">
+      <h3>Adapted Caption</h3>
+      <div class="stage-content" style="font-size: 11px; font-style: italic; color: #4B5563;">
+        "A busy street scene with <strong>vehicles</strong> parked in front of a historic building with ornate columns..."
+      </div>
+    </div>
+  </section>
+
+  <section class="dnli-evaluation">
+    <h3>DNLI Evaluation Framework</h3>
+    <div class="dnli-grid">
+      <!-- Propositional Decomposer -->
+      <div class="dnli-stage" data-entity-type="llm">
+        <h4>Propositional Decomposer (Gemini)</h4>
+        <p style="font-size: 11px; color: #6B7280; margin-bottom: 10px;">Input: Generated Description</p>
+        <ul class="proposition-list">
+          <li>There are vehicles in the image.</li>
+          <li>The vehicles are parked.</li>
+          <li>The vehicles are in front of a building.</li>
+          <li>The building has columns.</li>
+          <li>The columns are ornate.</li>
+          <li>The building is historic.</li>
+        </ul>
+      </div>
+
+      <!-- NLI Classifier -->
+      <div class="dnli-stage" data-entity-type="llm">
+        <h4>NLI Classifier</h4>
+        <p style="font-size: 11px; color: #6B7280; margin-bottom: 10px;">vs. Ground Truth Image</p>
+        <div class="nli-categories">
+          <div class="nli-cat entailed">✓ Entailed (4)</div>
+          <div class="nli-cat contradicted">✗ Contradicted (1)</div>
+          <div class="nli-cat neutral">○ Neutral (1)</div>
+        </div>
+      </div>
+
+      <!-- Metrics -->
+      <div class="dnli-stage metrics" data-entity-type="metric">
+        <h4>Metric Calculators</h4>
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="label">Desc. Precision</div>
+            <div class="value">0.85</div>
+          </div>
+          <div class="metric-box">
+            <div class="label">Desc. Recall</div>
+            <div class="value">0.92</div>
+          </div>
+          <div class="metric-box">
+            <div class="label">Contr. Precision</div>
+            <div class="value">0.78</div>
+          </div>
+          <div class="metric-box">
+            <div class="label">Contr. Recall</div>
+            <div class="value">0.88</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</article>
+</body>
+</html>

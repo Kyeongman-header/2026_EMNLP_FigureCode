@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Latent Multi-Hop Reasoning in LLMs</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --primary-border: #bfdbfe;
+      --success: #16a34a;
+      --success-light: #f0fdf4;
+      --success-border: #bbf7d0;
+      --warning: #ea580c;
+      --warning-light: #fff7ed;
+      --warning-border: #ffedd5;
+      --dark: #1e293b;
+      --gray-light: #f8fafc;
+      --gray-border: #e2e8f0;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      color: var(--dark);
+    }
+
+    .figure-container {
+      width: 1000px;
+      height: 640px;
+      background: #ffffff;
+      border: 1px solid var(--gray-border);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .figure-header {
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--gray-border);
+      padding-bottom: 12px;
+    }
+
+    .figure-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .figure-title span.badge {
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 2px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--primary-border);
+      text-transform: uppercase;
+    }
+
+    .figure-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Main Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: 280px 330px 330px;
+      gap: 20px;
+      flex-grow: 1;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Column Styles */
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .column-header {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 4px;
+      border-bottom: 2px solid var(--gray-border);
+    }
+
+    /* Cards & Modules */
+    .card {
+      background: var(--gray-light);
+      border: 1px solid var(--gray-border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12px;
+      position: relative;
+    }
+
+    .card-title {
+      font-weight: 600;
+      font-size: 12px;
+      margin-bottom: 8px;
+      color: var(--dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* LLM Layer Stack */
+    .llm-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: #ffffff;
+      border: 1px dashed var(--primary-border);
+      padding: 8px;
+      border-radius: 8px;
+    }
+
+    .llm-layer {
+      height: 26px;
+      background: var(--primary-light);
+      border: 1px solid var(--primary-border);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--primary);
+    }
+
+    .llm-layer.active {
+      background: #3b82f6;
+      color: #ffffff;
+      border-color: #2563eb;
+      box-shadow: 0 0 8px rgba(59, 130, 246, 0.4);
+    }
+
+    .token-row {
+      display: flex;
+      gap: 3px;
+      margin-top: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .token {
+      background: #f1f5f9;
+      border: 1px solid var(--gray-border);
+      padding: 2px 5px;
+      border-radius: 3px;
+      font-family: monospace;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .token.highlight {
+      background: #fef08a;
+      border-color: #facc15;
+      font-weight: 600;
+    }
+
+    /* Math & Formulas */
+    .formula {
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: 13px;
+      background: #ffffff;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid var(--gray-border);
+      text-align: center;
+      margin: 4px 0;
+    }
+
+    /* Projection & Vocabulary */
+    .vocab-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .vocab-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #ffffff;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--gray-border);
+      font-size: 11px;
+    }
+
+    .vocab-item.target {
+      border-color: var(--success-border);
+      background: var(--success-light);
+      font-weight: 600;
+    }
+
+    .prob-bar-container {
+      width: 60px;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .prob-bar {
+      height: 100%;
+      background: var(--primary);
+    }
+
+    .prob-bar.target-bar {
+      background: var(--success);
+    }
+
+    /* Intervention Panel */
+    .intervention-box {
+      background: var(--warning-light);
+      border: 1px solid var(--warning-border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .intervention-title {
+      color: var(--warning);
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* SVG Overlay for Global Connectors */
+    .svg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--gray-border);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    /* Utility classes */
+    .text-xs { font-size: 11px; }
+    .text-muted { color: var(--text-muted); }
+    .font-mono { font-family: monospace; }
+    .mt-1 { margin-top: 4px; }
+    .mb-1 { margin-bottom: 4px; }
+    .flex-center { display: flex; align-items: center; justify-content: center; }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title">
+        Latent Multi-Hop Reasoning Framework in LLMs
+        <span class="badge">Methodology</span>
+      </div>
+      <div class="figure-subtitle">
+        Analyzing internal dynamics of Large Language Models via Entity Recall (Hop 1) and Knowledge Utilization (Hop 2)
+      </div>
+    </div>
+
+    <!-- Main Grid Layout -->
+    <div class="grid-container">
+      
+      <!-- COLUMN 1: LLM Layer Stack & Input -->
+      <div class="column">
+        <div class="column-header">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>
+          1. LLM Representation
+        </div>
+
+        <!-- Input Prompt Card -->
+        <div class="card" style="border-left: 4px solid var(--primary);">
+          <div class="card-title">
+            Two-Hop Prompt <span class="font-mono text-muted" style="font-size:10px;">τ_2H</span>
+          </div>
+          <div class="text-xs" style="line-height: 1.4;">
+            "The mother of <span style="background:#fef08a; padding:1px 3px; border-radius:2px; font-weight:600;">the singer of 'Superstition'</span> is..."
+          </div>
+          <div class="token-row">
+            <span class="token">The</span>
+            <span class="token">mother</span>
+            <span class="token">of</span>
+            <span class="token">the</span>
+            <span class="token">singer</span>
+            <span class="token">of</span>
+            <span class="token highlight" id="token-target">'Superstition'</span>
+            <span class="token">is</span>
+          </div>
+          <div class="text-muted" style="font-size: 9px; margin-top: 6px; display: flex; justify-content: space-between;">
+            <span>Bridge Entity (e₂): Stevie Wonder</span>
+            <span style="color: var(--primary); font-weight:600;">Last Token (x^[l])</span>
+          </div>
+        </div>
+
+        <!-- Transformer Layers -->
+        <div class="llm-stack">
+          <div class="llm-layer">
+            <span>Layer L - 1 (Output)</span>
+            <span class="text-muted" style="font-size:9px;">Unembedding</span>
+          </div>
+          <div style="text-align: center; font-size: 8px; color: var(--text-muted); margin: -2px 0;">•••</div>
+          <div class="llm-layer active" id="layer-l">
+            <span>Layer l (Intermediate)</span>
+            <span style="background: rgba(255,255,255,0.2); padding: 1px 4px; border-radius: 3px; font-size: 9px;">x^[l] extracted</span>
+          </div>
+          <div style="text-align: center; font-size: 8px; color: var(--text-muted); margin: -2px 0;">•••</div>
+          <div class="llm-layer">
+            <span>Layer 0 (Input Embeddings)</span>
+            <span class="text-muted" style="font-size:9px;">Tokens</span>
+          </div>
+        </div>
+
+        <!-- Substitution Control -->
+        <div class="card" style="background: #fff; border-style: dashed;">
+          <div class="card-title" style="font-size: 11px; margin-bottom: 4px;">
+            Robustness Controls (RQ1)
+          </div>
+          <div class="text-xs text-muted">
+            <strong>Entity Sub:</strong> "...singer of 'Thriller'"<br>
+            <strong>Relation Sub:</strong> "...plagiarist of 'Superstition'"
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMN 2: Hop 1 - Internal Entity Recall -->
+      <div class="column">
+        <div class="column-header">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          2. Hop 1: Entity Recall
+        </div>
+
+        <!-- ENTREC Definition -->
+        <div class="card" style="border-left: 4px solid var(--success);">
+          <div class="card-title">
+            Internal Recall Score <span class="badge" style="background: var(--success-light); color: var(--success); border-color: var(--success-border);">ENTREC</span>
+          </div>
+          <p class="text-xs text-muted mb-1">
+            Measures the log probability of the first token of bridge entity <span class="font-mono">e₂</span> ("Stevie") projected from layer <span class="font-mono">l</span>.
+          </p>
+          <div class="formula">
+            ENTREC<sup>[l]</sup> = log softmax( LN(x<sup>[l]</sup>) W<sub>U</sub> )<sub>index(e₂<sup>(0)</sup>)</sub>
+          </div>
+        </div>
+
+        <!-- Projection Visualization -->
+        <div class="card">
+          <div class="card-title" style="font-size: 11px;">
+            Vocabulary Projection at Layer <span class="font-mono">l</span>
+          </div>
+          
+          <div class="vocab-list">
+            <div class="vocab-item target">
+              <span class="font-mono">"Stevie" (e₂ target)</span>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="font-size: 10px; font-weight: bold; color: var(--success);">-1.42</span>
+                <div class="prob-bar-container">
+                  <div class="prob-bar target-bar" style="width: 85%;"></div>
+                </div>
+              </div>
+            </div>
+            <div class="vocab-item">
+              <span class="font-mono">"Michael"</span>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="font-size: 10px; color: var(--text-muted);">-4.81</span>
+                <div class="prob-bar-container">
+                  <div class="prob-bar" style="width: 25%;"></div>
+                </div>
+              </div>
+            </div>
+            <div class="vocab-item">
+              <span class="font-mono">"song"</span>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="font-size: 10px; color: var(--text-muted);">-5.12</span>
+                <div class="prob-bar-container">
+                  <div class="prob-bar" style="width: 15%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="text-muted" style="font-size: 9px; margin-top: 6px; text-align: center;">
+            Higher ENTREC = Stronger internal recall of bridge entity
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMN 3: Hop 2 - Knowledge Utilization -->
+      <div class="column">
+        <div class="column-header">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          3. Hop 2: Knowledge Utilization
+        </div>
+
+        <!-- Consistency Score -->
+        <div class="card" style="border-left: 4px solid var(--primary);">
+          <div class="card-title">
+            Output Consistency <span class="badge">CNSTSCORE</span>
+          </div>
+          <p class="text-xs text-muted mb-1">
+            Symmetric cross-entropy between 2-hop and 1-hop output distributions.
+          </p>
+          <div class="text-xs font-mono" style="background:#fff; padding:4px; border-radius:4px; border:1px solid var(--gray-border); font-size:10px; text-align:center;">
+            τ_1H: "The mother of Stevie Wonder is..."
+          </div>
+          <div class="formula" style="font-size: 11px; margin-top: 4px;">
+            -0.5 [ H(p<sub>τ<sub>2H</sub></sub>, p<sub>τ<sub>1H</sub></sub>) + H(p<sub>τ<sub>1H</sub></sub>, p<sub>τ<sub>2H</sub></sub>) ]
+          </div>
+        </div>
+
+        <!-- Causal Intervention -->
+        <div class="card intervention-box">
+          <div class="intervention-title">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            Causal Intervention (Gradient Ascent)
+          </div>
+          <p class="text-xs text-muted mb-1" style="color: #7c2d12;">
+            We modify hidden state <span class="font-mono">x<sup>[l]</sup></span> in the direction of steepest increase of entity recall:
+          </p>
+          <div class="formula" style="border-color: var(--warning-border); background: #fff; font-weight: bold; color: var(--warning);">
+            x̂<sup>[l]</sup>(α) = x<sup>[l]</sup> + α ∇<sub>x<sup>[l]</sup></sub> ENTREC
+          </div>
+          <p class="text-xs text-muted mt-1" style="font-size: 10px;">
+            If <span class="font-mono" style="font-weight:bold; color:var(--dark);">d/dα (CNSTSCORE) > 0</span>, then recalling the bridge entity <strong>causally improves</strong> second-hop utilization.
+          </p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SVG Connectors Overlay -->
+    <svg class="svg-overlay">
+      <defs>
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--primary)"/>
+        </marker>
+        <marker id="arrow-success" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--success)"/>
+        </marker>
+        <marker id="arrow-warning" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--warning)"/>
+        </marker>
+      </defs>
+
+      <!-- Flow 1: Layer l hidden state to ENTREC calculation -->
+      <path d="M 270 315 C 310 315, 290 210, 325 210" fill="none" stroke="var(--primary)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-blue)"/>
+      <text x="285" y="250" fill="var(--primary)" font-size="10" font-weight="bold">Extract x^[l]</text>
+
+      <!-- Flow 2: ENTREC to Gradient Intervention -->
+      <path d="M 635 210 C 670 210, 620 450, 655 450" fill="none" stroke="var(--warning)" stroke-width="2" marker-end="url(#arrow-warning)"/>
+      <text x="610" y="330" fill="var(--warning)" font-size="10" font-weight="bold">∇_x ENTREC</text>
+
+      <!-- Flow 3: Intervention feedback loop back to Layer l -->
+      <path d="M 655 490 C 480 560, 240 480, 240 340" fill="none" stroke="var(--warning)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-warning)"/>
+      <text x="380" y="525" fill="var(--warning)" font-size="10" font-weight="bold">Inject modified x̂^[l](α)</text>
+    </svg>
+
+    <!-- Legend -->
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-color" style="background: var(--primary-light); border: 1px solid var(--primary-border);"></div>
+        <span>Model Representations & Prompts</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: var(--success-light); border: 1px solid var(--success-border);"></div>
+        <span>Hop 1: Entity Recall Metric (ENTREC)</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: var(--warning-light); border: 1px solid var(--warning-border);"></div>
+        <span>Hop 2: Causal Intervention & Gradients</span>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
+```

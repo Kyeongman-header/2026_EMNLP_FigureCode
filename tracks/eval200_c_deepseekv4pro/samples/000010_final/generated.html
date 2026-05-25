@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CoK System Architecture</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #e9edf2;
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+    .system-diagram {
+      position: relative;
+      width: 1300px;
+      height: 680px;
+      background: #f5f7fa;
+      border: 1px solid #dce4ec;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+      overflow: hidden;
+    }
+    .module {
+      background: #ffffff;
+      border: 2px solid #ccc;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-size: 12px;
+      position: absolute;
+      text-align: center;
+    }
+    .module .label {
+      font-weight: 600;
+      font-size: 13px;
+      color: #2c3e50;
+      margin-bottom: 4px;
+    }
+    .module .desc {
+      font-size: 10px;
+      color: #5d6d7e;
+      line-height: 1.3;
+    }
+    .module .icon {
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+    .verification-block {
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 8px;
+    }
+    .verification-block .row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      margin-bottom: 4px;
+      font-weight: 600;
+      font-size: 11px;
+      color: #2c3e50;
+    }
+    .factuality-row {
+      height: 60px;
+      background: #f3e5f6;
+      gap: 8px;
+      padding: 4px;
+    }
+    .faithfulness-row {
+      height: 60px;
+      background: #f3e5f6;
+    }
+    .score-combiner-row {
+      height: 40px;
+      background: linear-gradient(to right, #f3e5f6, #e8daef);
+      margin-bottom: 0;
+    }
+    .sub-box {
+      background: #ffffff;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 10px;
+      font-weight: 500;
+      color: #4a235a;
+      border: 1px solid #d2b4de;
+      text-align: center;
+    }
+    .decision-diamond {
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .decision-diamond svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+    .decision-text {
+      position: relative;
+      z-index: 2;
+      font-weight: 700;
+      font-size: 12px;
+      color: #922b21;
+      text-align: center;
+      line-height: 1.2;
+    }
+    .arrow-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .badge {
+      background: #e74c3c;
+      color: white;
+      border-radius: 12px;
+      padding: 2px 8px;
+      font-size: 10px;
+      font-weight: 600;
+      position: absolute;
+    }
+  </style>
+</head>
+<body>
+<div class="system-diagram">
+  <!-- SVG for all arrows and markers -->
+  <svg class="arrow-svg" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#7f8c8d" />
+      </marker>
+      <marker id="arrowhead-loop" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#95a5a6" />
+      </marker>
+    </defs>
+    <!-- Exemplar to Prompt Assembler -->
+    <path d="M 150 180 L 150 220" stroke="#7f8c8d" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)" />
+    <!-- Test Query to Prompt Assembler -->
+    <path d="M 230 255 L 280 255" stroke="#7f8c8d" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)" />
+    <!-- Prompt Assembler to LLM -->
+    <path d="M 480 255 L 530 255" stroke="#7f8c8d" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)" />
+    <!-- LLM to Verification -->
+    <path d="M 750 255 L 800 255" stroke="#7f8c8d" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)" />
+    <!-- Verification to Decision -->
+    <path d="M 1100 255 L 1130 255" stroke="#7f8c8d" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)" />
+    <!-- Decision to Final Answer (yes branch) -->
+    <path d="M 1220 255 L 1250 255" stroke="#7f8c8d" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)" />
+    <!-- Rethinking loop: decision bottom to left -->
+    <path d="M 1175 300 L 1175 520 L 150 520 L 150 310" stroke="#95a5a6" stroke-width="2.5" stroke-dasharray="6,4" fill="none" marker-end="url(#arrowhead-loop)" />
+    <!-- Correct Injection to Prompt Assembler (upward) -->
+    <path d="M 150 440 L 150 380" stroke="#95a5a6" stroke-width="2.5" fill="none" marker-end="url(#arrowhead-loop)" />
+    <!-- Factuality to KB -->
+    <path d="M 950 335 L 950 560" stroke="#7f8c8d" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)" />
+    <!-- Correct Injection to KB -->
+    <path d="M 250 520 L 550 560" stroke="#7f8c8d" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)" />
+  </svg>
+
+  <!-- Exemplar Construction (top left) -->
+  <div class="module" style="left: 50px; top: 80px; width: 200px; height: 100px; border-color: #1abc9c;">
+    <div class="icon">📋</div>
+    <div class="label">Exemplar Construction</div>
+    <div class="desc">Retrieve &amp; format exemplars (E)</div>
+  </div>
+
+  <!-- Test Query Input -->
+  <div class="module" style="left: 70px; top: 200px; width: 160px; height: 110px; border-color: #3498db;">
+    <div class="icon">📄</div>
+    <div class="label">Test Query</div>
+    <div class="desc">Input question</div>
+  </div>
+
+  <!-- Prompt Assembler -->
+  <div class="module" style="left: 280px; top: 190px; width: 200px; height: 130px; border-color: #2ecc71;">
+    <div class="icon">⌨️</div>
+    <div class="label">CoK Prompt Assembler</div>
+    <div class="desc">Combine exemplars (E) + query into Chain-of-Knowledge prompt</div>
+  </div>
+
+  <!-- LLM Generation -->
+  <div class="module" style="left: 530px; top: 180px; width: 220px; height: 150px; border-color: #f39c12;">
+    <div class="icon">🧠</div>
+    <div class="label">LLM Generation</div>
+    <div class="desc" style="display: flex; gap: 12px; margin-top: 4px;">
+      <span>🔹 Triples</span>
+      <span>💡 Explanation</span>
+      <span>✅ Answer</span>
+    </div>
+  </div>
+
+  <!-- F²-Verification Block -->
+  <div class="module verification-block" style="left: 800px; top: 175px; width: 300px; height: 160px; border-color: #9b59b6;">
+    <div class="label" style="margin-bottom: 4px;">F²-Verification</div>
+    <div class="row factuality-row">
+      <div class="sub-box">Exact Membership (KB)</div>
+      <div class="sub-box">TransR Energy Score</div>
+    </div>
+    <div class="row faithfulness-row">
+      <div class="sub-box">SimCSE Faithfulness</div>
+    </div>
+    <div class="row score-combiner-row">
+      Reliability Score C<sub>i</sub>
+    </div>
+  </div>
+
+  <!-- Reliability Decision Diamond -->
+  <div class="decision-diamond" style="left: 1130px; top: 210px;">
+    <svg width="90" height="90" viewBox="0 0 90 90">
+      <polygon points="45,0 90,45 45,90 0,45" fill="#fce4e4" stroke="#c0392b" stroke-width="2.5" />
+    </svg>
+    <div class="decision-text">C<sub>i</sub> ≥ θ ?<br/><span style="font-size:10px;">Reliable?</span></div>
+  </div>
+
+  <!-- Final Answer Output -->
+  <div class="module" style="left: 1250px; top: 205px; width: 150px; height: 100px; border-color: #3498db;">
+    <div class="icon">🏁</div>
+    <div class="label">Final Answer</div>
+    <div class="desc">Output result</div>
+  </div>
+
+  <!-- Correct Triple Injection (on rethinking loop) -->
+  <div class="module" style="left: 60px; top: 440px; width: 180px; height: 80px; border-color: #e67e22;">
+    <div class="icon">🔄</div>
+    <div class="label">Correct Triple Injection</div>
+    <div class="desc">Retrieve correct triples from KB</div>
+  </div>
+
+  <!-- Knowledge Base -->
+  <div class="module" style="left: 450px; top: 560px; width: 400px; height: 80px; border-color: #34495e; background: #eaeff5;">
+    <div class="icon">🗄️</div>
+    <div class="label">Knowledge Base (KB)</div>
+    <div class="desc">Structured fact store</div>
+  </div>
+
+  <!-- Iteration badge near loop -->
+  <div class="badge" style="left: 1150px; top: 500px;">Rethinking Loop (iterative)</div>
+</div>
+</body>
+</html>

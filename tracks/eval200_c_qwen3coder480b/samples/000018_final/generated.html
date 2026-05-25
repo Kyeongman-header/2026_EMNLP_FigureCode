@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>D-cMRF Framework</title>
+  <style>
+    :root {
+      --training-primary: #1E3A8A;
+      --training-accent: #3B82F6;
+      --inference-primary: #065F46;
+      --inference-accent: #10B981;
+      --core-primary: #5B21B6;
+      --connection: #4B5563;
+      --text-dark: #111827;
+      --text-medium: #374151;
+      --text-light: #4B5563;
+      --bg-light: #F9FAFB;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #fff;
+      color: var(--text-dark);
+    }
+
+    .container {
+      width: 1200px;
+      height: 800px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .section {
+      background-color: var(--bg-light);
+      border-radius: 8px;
+      padding: 15px;
+      box-sizing: border-box;
+    }
+
+    .header {
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: var(--text-dark);
+    }
+
+    .component {
+      background-color: #fff;
+      border-radius: 8px;
+      padding: 15px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      border: 1px solid #e5e7eb;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-medium);
+    }
+
+    .math {
+      font-size: 14px;
+      font-style: italic;
+      color: var(--text-light);
+    }
+
+    .training { border-left: 4px solid var(--training-primary); }
+    .inference { border-left: 4px solid var(--inference-primary); }
+    .core { border-left: 4px solid var(--core-primary); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 60px);
+      grid-column-gap: 20px;
+      grid-row-gap: 20px;
+    }
+
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+    .col-span-4 { grid-column: span 4; }
+    .col-span-6 { grid-column: span 6; }
+    .col-start-2 { grid-column-start: 2; }
+    .col-start-4 { grid-column-start: 4; }
+    .col-start-5 { grid-column-start: 5; }
+    .col-start-7 { grid-column-start: 7; }
+    .col-start-9 { grid-column-start: 9; }
+
+    .arrow {
+      stroke: var(--connection);
+      stroke-width: 2;
+      marker-end: url(#arrowhead);
+    }
+
+    .entropy-bar {
+      height: 10px;
+      background: linear-gradient(to right, #94a3b8, #ef4444);
+      border-radius: 5px;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Training Process -->
+    <div class="section training">
+      <div class="header">Training Process (Forward)</div>
+      <div class="grid">
+        <div class="col-span-3 component" style="grid-row: 1;">
+          Input: [M] Masked Sequence
+        </div>
+        <div class="col-span-3 component col-start-5" style="grid-row: 1;">
+          Entropy Calculation<br>
+          <span class="math">H<sub>i</sub>(X<sup>[t]</sup>) = -Σ p(x<sub>i</sub>) log p(x<sub>i</sub>)</span>
+          <div class="entropy-bar"></div>
+        </div>
+        <div class="col-span-3 component col-start-9" style="grid-row: 1;">
+          ENS Token Selection<br>
+          <span class="math">M<sub>t</sub> = {i | H<sub>i</sub> ≥ τ<sub>t</sub>}</span>
+        </div>
+        <div class="col-span-4 component col-start-2" style="grid-row: 2; margin-top: 20px;">
+          Diffusion Model<br>
+          <span class="math">p<sub>θ</sub>(X<sup>[t]</sup>; Y)</span>
+        </div>
+        <div class="col-span-4 component col-start-7" style="grid-row: 2; margin-top: 20px;">
+          Loss Function<br>
+          <span class="math">ℒ = -log p(Y|X)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Core Model -->
+    <div class="section core">
+      <div class="header">Core Model: cMRF/MLM</div>
+      <div class="grid">
+        <div class="col-span-6 component" style="grid-row: 1;">
+          Energy Function<br>
+          <span class="math">E<sub>θ</sub>(X; Y) = -log p<sub>θ</sub>(X|Y)</span>
+        </div>
+        <div class="col-span-6 component" style="grid-row: 1;">
+          Partition Function<br>
+          <span class="math">Z(Y, θ) = Σ<sub>X</sub> exp(-E<sub>θ</sub>(X; Y))</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inference Process -->
+    <div class="section inference">
+      <div class="header">Inference Process (Backward)</div>
+      <div class="grid">
+        <div class="col-span-3 component" style="grid-row: 1;">
+          Input: Fully Masked Sequence
+        </div>
+        <div class="col-span-3 component col-start-5" style="grid-row: 1;">
+          EAGS Token Selection<br>
+          <span class="math">M<sub>t</sub>, τ<sub>t</sub></span>
+        </div>
+        <div class="col-span-3 component col-start-9" style="grid-row: 1;">
+          Conditional Sampling<br>
+          <span class="math">p<sub>θ</sub>(X<sup>[t]</sup>; Y)</span>
+        </div>
+        <div class="col-span-4 component col-start-5" style="grid-row: 2; margin-top: 20px;">
+          Refined Sequence
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <svg width="0" height="0" style="position: absolute;">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="var(--connection)" />
+      </marker>
+    </defs>
+  </svg>
+
+  <svg width="1200" height="800" style="position: absolute; top: 0; left: 0; pointer-events: none;">
+    <!-- Training Arrows -->
+    <line class="arrow" x1="200" y1="120" x2="400" y2="120" />
+    <line class="arrow" x1="500" y1="120" x2="700" y2="120" />
+    <line class="arrow" x1="800" y1="120" x2="900" y2="180" />
+    <line class="arrow" x1="300" y1="220" x2="500" y2="220" />
+    
+    <!-- Core Connections -->
+    <line class="arrow" x1="600" y1="350" x2="600" y2="300" />
+    <line class="arrow" x1="600" y1="450" x2="600" y2="500" />
+    
+    <!-- Inference Arrows -->
+    <line class="arrow" x1="200" y1="680" x2="400" y2="680" />
+    <line class="arrow" x1="500" y1="680" x2="700" y2="680" />
+    <line class="arrow" x1="800" y1="680" x2="900" y2="620" />
+  </svg>
+</body>
+</html>

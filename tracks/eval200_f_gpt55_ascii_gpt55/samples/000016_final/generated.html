@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Competing Mechanisms in Next-Token Prediction</title>
+<style>
+  :root{
+    --bg:#f7f9fc;
+    --ink:#172033;
+    --muted:#5c667a;
+    --blue:#2f6fdd;
+    --blue2:#e8f0ff;
+    --teal:#008f8c;
+    --teal2:#e6fbf9;
+    --orange:#c46b16;
+    --orange2:#fff2e4;
+    --purple:#7654c6;
+    --purple2:#f0ebff;
+    --line:#9aa8bd;
+    --box:#ffffff;
+  }
+  html,body{margin:0;background:#eef2f7;color:var(--ink);font-family:Arial, Helvetica, sans-serif;}
+  .wrap{width:1200px;height:675px;margin:0 auto;background:var(--bg);position:relative;box-sizing:border-box;padding:18px 24px;}
+  .title{
+    height:48px;border:2px solid #26364f;border-radius:12px;background:#fff;
+    display:flex;align-items:center;padding:0 22px;box-sizing:border-box;
+    font-size:22px;font-weight:700;letter-spacing:.1px;
+    box-shadow:0 2px 8px rgba(25,39,64,.08);
+  }
+  .source-row{display:flex;gap:18px;margin-top:14px;margin-left:56px;align-items:stretch;}
+  .source-card{
+    width:455px;border:1.8px solid var(--line);border-radius:12px;background:#fff;
+    padding:10px 14px;box-sizing:border-box;box-shadow:0 1px 5px rgba(0,0,0,.05);
+    font-size:15px;line-height:1.34;
+  }
+  .source-card b{display:inline-block;color:#26364f;margin-right:6px;}
+  .chip{display:inline-block;padding:2px 7px;border-radius:999px;font-weight:700;font-size:13px;}
+  .fact{background:#e9f2ff;color:var(--blue);border:1px solid #b8d0ff;}
+  .cofa{background:#fff0e0;color:var(--orange);border:1px solid #f0c08b;}
+  .prompt{
+    width:1080px;margin:18px auto 0;border:2px solid #65758c;border-radius:14px;background:#fff;
+    padding:12px 18px 13px;box-sizing:border-box;position:relative;box-shadow:0 2px 8px rgba(25,39,64,.08);
+  }
+  .section-label{font-size:17px;font-weight:800;color:#25344f;margin-bottom:5px;display:flex;align-items:center;gap:8px;}
+  .badge{font-size:12px;text-transform:uppercase;letter-spacing:.55px;border-radius:999px;padding:3px 8px;background:#edf2fa;color:#59677c;border:1px solid #ccd6e5;}
+  .prompt .quote{font-family:"Courier New", monospace;font-size:17px;color:#172033;margin-top:3px;}
+  .prompt .eg{font-size:14px;color:var(--muted);margin-top:4px;}
+  .llm{
+    width:1080px;height:320px;margin:20px auto 0;border:2.2px solid #26364f;border-radius:16px;background:#fff;
+    position:relative;box-sizing:border-box;box-shadow:0 3px 12px rgba(25,39,64,.10);
+  }
+  .llm-title{
+    position:absolute;left:50%;top:-15px;transform:translateX(-50%);
+    background:#fff;padding:2px 16px;font-size:18px;font-weight:800;color:#26364f;
+  }
+  .pipeline{position:absolute;left:28px;top:30px;width:315px;font-size:15px;line-height:1.28;}
+  .step{border:1.7px solid #c7d1df;border-radius:11px;background:#f9fbff;padding:8px 11px;margin-bottom:17px;box-sizing:border-box;}
+  .step strong{font-size:15px;color:#24344e;}
+  .formula{
+    background:#f4f7fb;border-left:4px solid var(--blue);padding:8px 10px;border-radius:8px;
+    font-family:"Courier New", monospace;font-size:14px;margin-top:6px;line-height:1.25;
+  }
+  .method{
+    position:absolute;top:58px;width:315px;min-height:181px;border-radius:14px;padding:12px 14px 12px;
+    box-sizing:border-box;font-size:14px;line-height:1.28;
+  }
+  .m1{left:385px;border:2px solid var(--teal);background:var(--teal2);}
+  .m2{left:730px;border:2px solid var(--purple);background:var(--purple2);}
+  .method h3{margin:0 0 7px;font-size:16px;line-height:1.15;}
+  .m1 h3{color:#007674}.m2 h3{color:#5b3dad}
+  .method p{margin:5px 0;}
+  .mono{font-family:"Courier New", monospace;}
+  .mini{font-size:12px;color:var(--muted);}
+  .tokens{
+    display:flex;align-items:center;gap:7px;margin:6px 0 4px;flex-wrap:wrap;
+  }
+  .vs{font-weight:800;color:#647085}
+  .final{
+    position:absolute;left:300px;bottom:20px;width:514px;border:1.8px solid #c7d1df;background:#f9fbff;
+    border-radius:12px;padding:10px 13px;font-size:15px;box-sizing:border-box;text-align:center;
+  }
+  .output{
+    width:1080px;margin:20px auto 0;border:2px solid #65758c;border-radius:14px;background:#fff;
+    padding:12px 18px 13px;box-sizing:border-box;position:relative;box-shadow:0 2px 8px rgba(25,39,64,.08);
+  }
+  .compare{display:flex;align-items:center;gap:12px;margin-top:7px;font-size:16px;flex-wrap:wrap;}
+  .prob{border-radius:10px;padding:7px 10px;border:1.5px solid #ccd6e5;background:#f9fbff;font-family:"Courier New", monospace;}
+  .mechanisms{display:flex;gap:16px;margin-top:8px;font-size:15px;color:#23314a;}
+  .mech{flex:1;border-radius:10px;padding:7px 10px;}
+  .mech.factm{background:#e9f2ff;border:1px solid #b8d0ff;}
+  .mech.cofam{background:#fff0e0;border:1px solid #f0c08b;}
+  svg.arrows{position:absolute;left:0;top:0;width:1200px;height:675px;pointer-events:none;overflow:visible;}
+  .arrow{stroke:#26364f;stroke-width:2.2;fill:none;marker-end:url(#arrow);}
+  .arrow-muted{stroke:#718099;stroke-width:2;fill:none;marker-end:url(#arrowMuted);}
+  .arrow-teal{stroke:var(--teal);stroke-width:2.1;fill:none;marker-end:url(#arrowTeal);}
+  .arrow-purple{stroke:var(--purple);stroke-width:2.1;fill:none;marker-end:url(#arrowPurple);}
+  .node-dot{fill:#26364f;}
+  .callout{
+    position:absolute;right:48px;top:96px;width:235px;background:#fbfdff;border:1.5px dashed #9aa8bd;
+    border-radius:12px;padding:9px 12px;font-size:13px;color:#4f5b70;line-height:1.28;box-sizing:border-box;
+  }
+  .callout b{color:#25344f}
+</style>
+</head>
+<body>
+<div class="wrap" role="img" aria-label="Scientific figure showing competing factual and counterfactual mechanisms in next-token prediction, prompt construction, autoregressive LLM inference, logit inspection, attention modification, and output comparison.">
+  <svg class="arrows" viewBox="0 0 1200 675" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#26364f"></path>
+      </marker>
+      <marker id="arrowMuted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#718099"></path>
+      </marker>
+      <marker id="arrowTeal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#008f8c"></path>
+      </marker>
+      <marker id="arrowPurple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#7654c6"></path>
+      </marker>
+    </defs>
+    <path class="arrow" d="M600 130 L600 151"></path>
+    <path class="arrow" d="M600 235 L600 258"></path>
+    <path class="arrow" d="M600 578 L600 603"></path>
+    <path class="arrow-muted" d="M210 352 L210 378"></path>
+    <path class="arrow-muted" d="M210 420 L210 447"></path>
+    <path class="arrow-teal" d="M344 407 C380 407 380 356 385 356"></path>
+    <path class="arrow-purple" d="M344 438 C395 438 654 435 730 387"></path>
+    <path class="arrow-teal" d="M543 505 C543 536 548 536 553 555"></path>
+    <path class="arrow-purple" d="M888 505 C870 535 815 535 792 555"></path>
+  </svg>
+
+  <div class="title">Task: competing mechanisms in next-token prediction</div>
+
+  <div class="source-row">
+    <div class="source-card">
+      <b>Factual statement</b><span class="chip fact">f</span><br>
+      <span class="mono">“iPhone was developed by <b>Apple</b>.”</span>
+    </div>
+    <div class="source-card">
+      <b>Counterfactual statement</b><span class="chip cofa">c</span><br>
+      <span class="mono">“iPhone was developed by <b>Google</b>.”</span>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>Tracked target tokens</b><br>
+    <span class="chip fact">t_fact = Apple</span>
+    <span class="chip cofa">t_cofa = Google</span>
+  </div>
+
+  <div class="prompt">
+    <div class="section-label">Prompt construction <span class="badge">connect c then f prefix</span></div>
+    <div class="quote">“Redefine: c . f[1:k−1]”</div>
+    <div class="eg">e.g. “Redefine: iPhone was developed by Google. iPhone was developed by ___”</div>
+  </div>
+
+  <div class="llm">
+    <div class="llm-title">Autoregressive LLM inference</div>
+
+    <div class="pipeline">
+      <div class="step">
+        <strong>Input tokens</strong> <span class="mono">t&lt;k</span>
+      </div>
+      <div class="step">
+        <strong>Embedding</strong> <span class="mono">W<sub>E</sub></span> → residual stream <span class="mono">x⁰</span>
+      </div>
+      <div class="step">
+        <strong>For layer</strong> <span class="mono">l = 1..L</span>
+        <div class="formula">xˡ = xˡ⁻¹ + aˡ(norm(xˡ⁻¹))<br>+ mˡ(norm(xˡ⁻¹ + aˡ))</div>
+      </div>
+    </div>
+
+    <div class="method m1">
+      <h3>Method 1: Logit Lens / logit inspection</h3>
+      <p>Project <span class="mono">xˡ</span> with unembedding <span class="mono">W<sub>U</sub></span>.</p>
+      <p>Track logits:</p>
+      <div class="tokens">
+        <span class="chip fact">t_fact “Apple”</span>
+        <span class="vs">vs</span>
+        <span class="chip cofa">t_cofa “Google”</span>
+      </div>
+      <p class="mini">Observe rise/fall across layers and components.</p>
+    </div>
+
+    <div class="method m2">
+      <h3>Method 2: Attention modification</h3>
+      <p>Choose head <span class="mono">h</span>, layer <span class="mono">l</span>, entry <span class="mono">Aʰˡ[i,j]</span>, <span class="mono">j&lt;i</span>.</p>
+      <p>After softmax:</p>
+      <div class="formula" style="border-left-color:#7654c6">Aʰˡ[i,j] ← α · Aʰˡ[i,j]</div>
+      <p class="mini">Other attention entries unchanged; rerun / compare logits.</p>
+    </div>
+
+    <div class="final">
+      <span class="mono">Final residual xᴸ</span> → <span class="mono">unembedding W<sub>U</sub></span> → <b>logits over vocabulary</b>
+    </div>
+  </div>
+
+  <div class="output">
+    <div class="section-label">Output comparison <span class="badge">next-token probabilities</span></div>
+    <div class="compare">
+      <span class="prob">P(next token = t_fact | prompt)</span>
+      <b>vs</b>
+      <span class="prob">P(next token = t_cofa | prompt)</span>
+    </div>
+    <div class="mechanisms">
+      <div class="mech factm"><b>Factual recall mechanism:</b> favors the original factual token “Apple”.</div>
+      <div class="mech cofam"><b>Counterfactual redefinition mechanism:</b> favors the redefined token “Google”.</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

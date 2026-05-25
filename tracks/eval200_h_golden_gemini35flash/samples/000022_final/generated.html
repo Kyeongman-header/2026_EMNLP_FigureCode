@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Error-Driven Data-Efficient Tuning Framework</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f9f9f9;
+        }
+
+        .container {
+            width: 1200px; /* Overall figure width */
+            height: 800px; /* Overall figure height */
+            position: relative;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr; /* Three columns for layout */
+            grid-template-rows: 1fr 1fr 1fr; /* Three rows for layout */
+            gap: 20px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .step-box {
+            border: 2px dashed #888;
+            border-radius: 8px;
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .step-label {
+            position: absolute;
+            top: -15px;
+            left: 10px;
+            background-color: #f9f9f9;
+            padding: 0 5px;
+            font-weight: bold;
+            color: #333;
+            font-size: 0.9em;
+        }
+
+        .model-box {
+            background-color: #e0f7fa;
+            border: 1px solid #00bcd4;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: #00796b;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .model-box.teacher {
+            background-color: #ffe0b2;
+            border-color: #ff9800;
+            color: #e65100;
+        }
+
+        .model-subtitle {
+            font-size: 0.7em;
+            font-weight: normal;
+            color: #555;
+            margin-top: 5px;
+        }
+
+        .data-store {
+            position: relative;
+            width: 80px;
+            height: 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .cylinder-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .cylinder-text {
+            z-index: 1;
+            text-align: center;
+        }
+
+        .sharp-box {
+            background-color: #f0f0f0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 8px;
+            text-align: center;
+            font-size: 0.8em;
+            color: #333;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .left-card {
+            background-color: #ffffff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 0.85em;
+            color: #333;
+            position: absolute;
+            width: 300px;
+            height: 600px;
+            left: 20px;
+            top: 20px;
+        }
+
+        .left-card-text {
+            line-height: 1.4;
+        }
+
+        .red-title {
+            color: #d32f2f;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .bright-red {
+            color: #f44336;
+            font-weight: bold;
+        }
+
+        .italic-bold {
+            font-style: italic;
+            font-weight: bold;
+        }
+
+        .magnets-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 10px;
+            height: 80px;
+        }
+
+        .magnet {
+            width: 40px;
+            height: 80px;
+            background-color: #c62828;
+            border-radius: 5px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .magnet:nth-child(1) {
+            margin-right: -5px; /* Overlap slightly */
+        }
+
+        .magnet:nth-child(2) {
+            margin-left: -5px; /* Overlap slightly */
+        }
+
+        .pole {
+            width: 100%;
+            height: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: white;
+            font-size: 0.7em;
+        }
+
+        .pole.north {
+            background-color: #d32f2f;
+            border-top-left-radius: 5px;
+            border-top-right-radius: 5px;
+        }
+
+        .pole.south {
+            background-color: #1976d2;
+            border-bottom-left-radius: 5px;
+            border-bottom-right-radius: 5px;
+        }
+
+        .magnet-gap {
+            width: 20px;
+            height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5em;
+            color: #555;
+        }
+
+        .mistake-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 200px;
+        }
+
+        .mistake-card {
+            background-color: #fff3e0;
+            border: 1px solid #ffb74d;
+            border-radius: 6px;
+            padding: 8px;
+            font-size: 0.75em;
+            color: #e65100;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        .retrieval-box {
+            background-color: #e8f5e9;
+            border: 1px solid #4caf50;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: #2e7d32;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .main-title {
+            position: absolute;
+            top: 0px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            padding: 5px 10px;
+            background-color: #f9f9f9;
+            z-index: 10;
+        }
+
+        .arrows-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .arrow {
+            stroke: #555;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .arrow-label {
+            font-size: 0.7em;
+            fill: #555;
+            pointer-events: none;
+            text-anchor: middle;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="main-title">Figure 1: Error-Driven Data-Efficient Tuning Framework</div>
+
+        <!-- Illustrative Failure Case (Left Card) -->
+        <div class="left-card" style="grid-column: 1; grid-row: 1 / span 3;">
+            <div class="red-title">Error Sample</div>
+            <div class="magnets-wrapper">
+                <div class="magnet">
+                    <div class="pole north">N</div>
+                    <div class="pole south">S</div>
+                </div>
+                <div class="magnet-gap"></div>
+                <div class="magnet">
+                    <div class="pole north">N</div>
+                    <div class="pole south">S</div>
+                </div>
+            </div>
+            <div class="left-card-text">
+                <p><b>Question:</b> Will these magnets attract or repel each other?</p>
+                <p><b>Option A:</b> Attract</p>
+                <p><b>Option B:</b> Repel</p>
+                <p><b>Student Model's Rationale:</b></p>
+                <p>1. The image shows two magnets placed side by side.</p>
+                <p>2. The left magnet has its south end facing the right magnet's north end. <span class="bright-red">(Mistake Step)</span></p>
+                <p>3. Since opposite poles attract, these two magnets will attract each other.</p>
+                <p><b>Final Answer:</b> Option A</p>
+            </div>
+        </div>
+
+        <!-- Step 1: Error Collection -->
+        <div id="step1-container" class="step-box" style="width: 300px; height: 200px; left: 350px; top: 550px;">
+            <div class="step-label">Step 1: Error Collection</div>
+            <div id="validation-set" class="data-store" style="position: absolute; left: 20px; top: 30px;">
+                <svg class="cylinder-svg" viewBox="0 0 100 80">
+                    <ellipse cx="50" cy="15" rx="40" ry="10" stroke="#666" fill="#eee" stroke-width="1"></ellipse>
+                    <path d="M10 15 L10 65 A40 10 0 0 0 90 65 L90 15 A40 10 0 0 0 10 15" stroke="#666" fill="#fff" stroke-width="1"></path>
+                    <ellipse cx="50" cy="65" rx="40" ry="10" stroke="#666" fill="#eee" stroke-width="1"></ellipse>
+                </svg>
+                <div class="cylinder-text">Validation Set</div>
+            </div>
+            <div id="student-model" class="model-box" style="width: 120px; height: 80px; position: absolute; left: 160px; top: 30px;">
+                Student Model (LMM)
+                <div class="model-subtitle">Generates Answer & Rationale</div>
+            </div>
+            <div id="error-samples" class="sharp-box" style="width: 100px; height: 50px; position: absolute; left: 100px; top: 130px;">
+                Error Samples
+            </div>
+        </div>
+
+        <!-- Step 2: Mistake Identification & Skill Analysis -->
+        <div id="step2-container" class="step-box" style="width: 300px; height: 250px; left: 700px; top: 20px;">
+            <div class="step-label">Step 2: Mistake Identification & Skill Analysis</div>
+            <div class="model-box teacher" style="width: 120px; height: 80px; position: absolute; left: 90px; top: 30px;">
+                Teacher Model (LMM)
+                <div class="model-subtitle">Analyzes Rationale</div>
+            </div>
+            <div class="mistake-container" style="position: absolute; left: 50px; top: 130px;">
+                <div class="mistake-card">
+                    <b>Mistake Identification:</b><br>
+                    Step 2 is erroneous.
+                </div>
+                <div class="mistake-card">
+                    <b>Skill Analysis:</b><br>
+                    Missing Skill: <span class="italic-bold">Identify the poles of a magnet.</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3: Targeted Tuning -->
+        <div id="step3-container" class="step-box" style="width: 300px; height: 250px; left: 700px; top: 500px;">
+            <div class="step-label">Step 3: Targeted Tuning</div>
+            <div id="supporting-set" class="data-store" style="position: absolute; left: 20px; top: 30px;">
+                <svg class="cylinder-svg" viewBox="0 0 100 80">
+                    <ellipse cx="50" cy="15" rx="40" ry="10" stroke="#666" fill="#eee" stroke-width="1"></ellipse>
+                    <path d="M10 15 L10 65 A40 10 0 0 0 90 65 L90 15 A40 10 0 0 0 10 15" stroke="#666" fill="#fff" stroke-width="1"></path>
+                    <ellipse cx="50" cy="65" rx="40" ry="10" stroke="#666" fill="#eee" stroke-width="1"></ellipse>
+                </svg>
+                <div class="cylinder-text">Supporting Set</div>
+            </div>
+            <div class="retrieval-box" style="width: 120px; height: 80px; position: absolute; left: 160px; top: 30px;">
+                Skill-based Retrieval
+            </div>
+            <div id="training-samples" class="sharp-box" style="width: 100px; height: 50px; position: absolute; left: 100px; top: 130px;">
+                Training Samples
+            </div>
+        </div>
+
+        <!-- SVG for Arrows -->
+        <svg class="arrows-overlay">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
+                </marker>
+            </defs>
+
+            <!-- 1. Illustrative Failure Case to Teacher Model -->
+            <path class="arrow" d="M320 350 L700 100" />
+
+            <!-- 2. Teacher Model to Mistake Identification & Skill Analysis -->
+            <path class="arrow" d="M810 110 L810 130" />
+
+            <!-- 3. Mistake Identification & Skill Analysis to Skill-based Retrieval -->
+            <path class="arrow" d="M810 400 L810 530" />
+
+            <!-- 4. Supporting Set to Skill-based Retrieval -->
+            <path class="arrow" d="M770 100 L770 570" />
+
+            <!-- 5. Skill-based Retrieval to Training Samples -->
+            <path class="arrow" d="M810 570 L810 630" />
+
+            <!-- 6. Training Samples to Student Model (Feedback Loop) -->
+            <path class="arrow" d="M810 680 L810 730 C810 760, 600 760, 600 730 L600 650 C600 620, 500 620, 500 650 L500 110" />
+            <path class="arrow" d="M500 110 L470 110" />
+
+            <!-- 7. Validation Set to Student Model -->
+            <path class="arrow" d="M400 600 L470 600" />
+
+            <!-- 8. Student Model to Error Samples -->
+            <path class="arrow" d="M530 600 L530 650" />
+
+            <!-- 9. Error Samples to Illustrative Failure Case -->
+            <path class="arrow" d="M450 680 L320 680 C290 680, 290 650, 290 650 L290 620 C290 590, 290 590, 290 590 L290 350" />
+        </svg>
+    </div>
+</body>
+</html>

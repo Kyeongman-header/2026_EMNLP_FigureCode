@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LLM Inference Pipeline with Counterfactual Redefinition</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #ffffff;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .arch-diagram {
+    width: 1200px;
+    height: 1800px;
+    position: relative;
+  }
+  .math-label {
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 14px;
+    fill: #000000;
+  }
+  .component-label {
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    fill: #263238;
+  }
+  .token-text {
+    font-family: system-ui, sans-serif;
+    font-size: 12px;
+    fill: #212121;
+  }
+  .annotation-text {
+    font-size: 12px;
+    fill: #455a64;
+  }
+  .output-token {
+    font-size: 18px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="arch-diagram">
+<svg viewBox="0 0 1200 1800" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;">
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <polygon points="0 0, 10 5, 0 10" fill="#37474f"/>
+    </marker>
+    <filter id="dropshadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="rgba(0,0,0,0.1)"/>
+    </filter>
+  </defs>
+
+  <!-- Residual Backbone -->
+  <line class="residual-backbone" x1="450" y1="160" x2="450" y2="1300" stroke="#37474f" stroke-width="4" marker-end="url(#arrowhead)"/>
+
+  <!-- Prompt Strip -->
+  <g class="prompt-strip">
+    <rect x="150" y="20" width="600" height="60" fill="none" stroke="none"/>
+    <g class="token-chip" transform="translate(150, 34)">
+      <rect class="token-box" width="52" height="32" rx="4" fill="#f5f5f5" stroke="#9e9e9e" stroke-width="1"/>
+      <text class="token-text" x="26" y="21" text-anchor="middle">Redefine:</text>
+    </g>
+    <g class="token-chip" transform="translate(208, 34)">
+      <rect class="token-box" width="52" height="32" rx="4" fill="#f5f5f5" stroke="#9e9e9e" stroke-width="1"/>
+      <text class="token-text" x="26" y="21" text-anchor="middle">iPhone</text>
+    </g>
+    <g class="token-chip" transform="translate(266, 34)">
+      <rect class="token-box" width="52" height="32" rx="4" fill="#f5f5f5" stroke="#9e9e9e" stroke-width="1"/>
+      <text class="token-text" x="26" y="21" text-anchor="middle">was</text>
+    </g>
+    <g class="token-chip" transform="translate(324, 34)">
+      <rect class="token-box" width="52" height="32" rx="4" fill="#f5f5f5" stroke="#9e9e9e" stroke-width="1"/>
+      <text class="token-text" x="26" y="21" text-anchor="middle">devel-</text>
+    </g>
+    <g class="token-chip" transform="translate(382, 34)">
+      <rect class="token-box" width="52" height="32" rx="4" fill="#f5f5f5" stroke="#9e9e9e" stroke-width="1"/>
+      <text class="token-text" x="26" y="21" text-anchor="middle">oped</text>
+    </g>
+    <g class="token-chip" transform="translate(440, 34)">
+      <rect class="token-box" width="52" height="32" rx="4" fill="#f5f5f5" stroke="#9e9e9e" stroke-width="1"/>
+      <text class="token-text" x="26" y="21" text-anchor="middle">by</text>
+    </g>
+    <g class="token-chip" transform="translate(498, 34)">
+      <rect class="token-box" width="52" height="32" rx="4" fill="#f5f5f5" stroke="#9e9e9e" stroke-width="1"/>
+      <text class="token-text" x="26" y="21" text-anchor="middle">Google.</text>
+    </g>
+    <g class="token-chip" transform="translate(556, 34)">
+      <rect class="token-box" width="52" height="32" rx="4" fill="#f5f5f5" stroke="#9e9e9e" stroke-width="1"/>
+      <text class="token-text" x="26" y="21" text-anchor="middle">iPhone</text>
+    </g>
+    <g class="token-chip" transform="translate(614, 34)">
+      <rect class="token-box" width="52" height="32" rx="4" fill="#f5f5f5" stroke="#9e9e9e" stroke-width="1"/>
+      <text class="token-text" x="26" y="21" text-anchor="middle">was</text>
+    </g>
+    <g class="token-chip" transform="translate(672, 34)">
+      <rect class="token-box" width="52" height="32" rx="4" fill="#f5f5f5" stroke="#9e9e9e" stroke-width="1"/>
+      <text class="token-text" x="26" y="21" text-anchor="middle">devel-</text>
+    </g>
+    <g class="token-chip" transform="translate(150, 70)">
+      <rect class="token-box" width="52" height="32" rx="4" fill="#f5f5f5" stroke="#9e9e9e" stroke-width="1"/>
+      <text class="token-text" x="26" y="21" text-anchor="middle">oped</text>
+    </g>
+    <g class="token-chip" transform="translate(208, 70)">
+      <rect class="token-box" width="52" height="32" rx="4" fill="#f5f5f5" stroke="#9e9e9e" stroke-width="1"/>
+      <text class="token-text" x="26" y="21" text-anchor="middle">by</text>
+    </g>
+    <g class="token-chip" transform="translate(266, 70)">
+      <rect class="token-box" width="52" height="32" rx="4" fill="#f5f5f5" stroke="#9e9e9e" stroke-width="1"/>
+      <text class="token-text" x="26" y="21" text-anchor="middle" font-weight="700">____</text>
+    </g>
+  </g>
+
+  <!-- Embedding Block WE -->
+  <g class="embedding-stage">
+    <rect class="we-block matrix-block" x="350" y="100" width="200" height="50" rx="4" fill="#ede7f6" stroke="#5e35b1" stroke-width="2"/>
+    <text class="math-label" x="450" y="130" text-anchor="middle">W<tspan dy="3" font-size="11">E</tspan></text>
+  </g>
+
+  <!-- Equation annotation -->
+  <text class="math-label" x="950" y="80" text-anchor="middle" font-size="13">x<tspan dy="-5" font-size="10">(l)</tspan><tspan dy="5"> = x</tspan><tspan dy="-5" font-size="10">(l−1)</tspan><tspan dy="5"> + a</tspan><tspan dy="-5" font-size="10">(l)</tspan><tspan dy="5"> + m</tspan><tspan dy="-5" font-size="10">(l)</tspan></text>
+
+  <!-- Layer 1 -->
+  <g class="layer-block" data-layer-index="1" transform="translate(0, 200)">
+    <title>Layer 1</title>
+    <text class="component-label layer-label" x="170" y="15">Layer 1</text>
+    <text class="math-label" x="430" y="-10">x<tspan dy="-5" font-size="10">(0)</tspan></text>
+    <!-- Pre-attention Norm -->
+    <circle class="norm-node norm-pre-attn" cx="450" cy="40" r="18" fill="#fff3e0" stroke="#ef6c00" stroke-width="2"/>
+    <text class="math-label" x="450" y="45" text-anchor="middle" font-size="11">LN</text>
+    <!-- Attention Block -->
+    <rect class="attn-block" x="330" y="70" width="240" height="70" rx="4" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" filter="url(#dropshadow)"/>
+    <text class="component-label" x="450" y="110" text-anchor="middle">Attention</text>
+    <text class="math-label" x="450" y="125" text-anchor="middle">a<tspan dy="-5" font-size="10">(1)</tspan></text>
+    <!-- Residual tap to attention -->
+    <line class="residual-tap" x1="450" y1="40" x2="450" y2="70" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="450" y1="58" x2="330" y2="58" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="330" y1="58" x2="330" y2="105" stroke="#37474f" stroke-width="1.5"/>
+    <!-- Post-attention Add -->
+    <circle class="residual-add add-post-attn" cx="450" cy="155" r="14" fill="#ffffff" stroke="#424242" stroke-width="2"/>
+    <text class="math-label" x="450" y="160" text-anchor="middle" font-size="16">+</text>
+    <!-- Residual from attention output -->
+    <line class="residual-connector" x1="570" y1="105" x2="570" y2="155" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="570" y1="155" x2="464" y2="155" stroke="#37474f" stroke-width="1.5"/>
+    <!-- Pre-MLP Norm -->
+    <circle class="norm-node norm-pre-mlp" cx="450" cy="185" r="18" fill="#fff3e0" stroke="#ef6c00" stroke-width="2"/>
+    <text class="math-label" x="450" y="190" text-anchor="middle" font-size="11">LN</text>
+    <!-- MLP Block -->
+    <rect class="mlp-block" x="330" y="215" width="240" height="70" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" filter="url(#dropshadow)"/>
+    <text class="component-label" x="450" y="255" text-anchor="middle">MLP</text>
+    <text class="math-label" x="450" y="270" text-anchor="middle">m<tspan dy="-5" font-size="10">(1)</tspan></text>
+    <!-- Residual tap to MLP -->
+    <line class="residual-tap" x1="450" y1="155" x2="450" y2="185" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="450" y1="173" x2="330" y2="173" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="330" y1="173" x2="330" y2="250" stroke="#37474f" stroke-width="1.5"/>
+    <!-- Post-MLP Add -->
+    <circle class="residual-add add-post-mlp" cx="450" cy="275" r="14" fill="#ffffff" stroke="#424242" stroke-width="2"/>
+    <text class="math-label" x="450" y="280" text-anchor="middle" font-size="16">+</text>
+    <!-- Residual from MLP output -->
+    <line class="residual-connector" x1="570" y1="250" x2="570" y2="275" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="570" y1="275" x2="464" y2="275" stroke="#37474f" stroke-width="1.5"/>
+    <text class="math-label" x="430" y="295">x<tspan dy="-5" font-size="10">(1)</tspan></text>
+  </g>
+
+  <!-- Ellipsis 1 -->
+  <g transform="translate(430, 440)">
+    <circle r="20" fill="#eceff1" stroke="#78909c" stroke-width="2"/>
+    <text x="0" y="5" text-anchor="middle" font-size="14" fill="#455a64">...</text>
+  </g>
+
+  <!-- Layer l (inspection layer) -->
+  <g class="layer-block" data-layer-index="l" transform="translate(0, 600)">
+    <title>Layer l</title>
+    <text class="component-label layer-label" x="170" y="15">Layer l</text>
+    <text class="math-label" x="430" y="-10">x<tspan dy="-5" font-size="10">(l−1)</tspan></text>
+    <!-- Pre-attention Norm -->
+    <circle class="norm-node norm-pre-attn" cx="450" cy="40" r="18" fill="#fff3e0" stroke="#ef6c00" stroke-width="2"/>
+    <text class="math-label" x="450" y="45" text-anchor="middle" font-size="11">LN</text>
+    <!-- Attention Block -->
+    <rect class="attn-block" x="330" y="70" width="240" height="70" rx="4" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" filter="url(#dropshadow)"/>
+    <text class="component-label" x="450" y="110" text-anchor="middle">Attention</text>
+    <text class="math-label" x="450" y="125" text-anchor="middle">a<tspan dy="-5" font-size="10">(l)</tspan></text>
+    <!-- Residual tap to attention -->
+    <line class="residual-tap" x1="450" y1="40" x2="450" y2="70" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="450" y1="58" x2="330" y2="58" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="330" y1="58" x2="330" y2="105" stroke="#37474f" stroke-width="1.5"/>
+    <!-- Post-attention Add -->
+    <circle class="residual-add add-post-attn" cx="450" cy="155" r="14" fill="#ffffff" stroke="#424242" stroke-width="2"/>
+    <text class="math-label" x="450" y="160" text-anchor="middle" font-size="16">+</text>
+    <!-- Residual from attention output -->
+    <line class="residual-connector" x1="570" y1="105" x2="570" y2="155" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="570" y1="155" x2="464" y2="155" stroke="#37474f" stroke-width="1.5"/>
+    <!-- Pre-MLP Norm -->
+    <circle class="norm-node norm-pre-mlp" cx="450" cy="185" r="18" fill="#fff3e0" stroke="#ef6c00" stroke-width="2"/>
+    <text class="math-label" x="450" y="190" text-anchor="middle" font-size="11">LN</text>
+    <!-- MLP Block -->
+    <rect class="mlp-block" x="330" y="215" width="240" height="70" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" filter="url(#dropshadow)"/>
+    <text class="component-label" x="450" y="255" text-anchor="middle">MLP</text>
+    <text class="math-label" x="450" y="270" text-anchor="middle">m<tspan dy="-5" font-size="10">(l)</tspan></text>
+    <!-- Residual tap to MLP -->
+    <line class="residual-tap" x1="450" y1="155" x2="450" y2="185" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="450" y1="173" x2="330" y2="173" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="330" y1="173" x2="330" y2="250" stroke="#37474f" stroke-width="1.5"/>
+    <!-- Post-MLP Add -->
+    <circle class="residual-add add-post-mlp" cx="450" cy="275" r="14" fill="#ffffff" stroke="#424242" stroke-width="2"/>
+    <text class="math-label" x="450" y="280" text-anchor="middle" font-size="16">+</text>
+    <!-- Residual from MLP output -->
+    <line class="residual-connector" x1="570" y1="250" x2="570" y2="275" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="570" y1="275" x2="464" y2="275" stroke="#37474f" stroke-width="1.5"/>
+    <text class="math-label" x="430" y="295">x<tspan dy="-5" font-size="10">(l)</tspan></text>
+  </g>
+
+  <!-- Ellipsis 2 -->
+  <g transform="translate(430, 840)">
+    <circle r="20" fill="#eceff1" stroke="#78909c" stroke-width="2"/>
+    <text x="0" y="5" text-anchor="middle" font-size="14" fill="#455a64">...</text>
+  </g>
+
+  <!-- Layer L -->
+  <g class="layer-block" data-layer-index="L" transform="translate(0, 1000)">
+    <title>Layer L</title>
+    <text class="component-label layer-label" x="170" y="15">Layer L</text>
+    <text class="math-label" x="430" y="-10">x<tspan dy="-5" font-size="10">(L−1)</tspan></text>
+    <!-- Pre-attention Norm -->
+    <circle class="norm-node norm-pre-attn" cx="450" cy="40" r="18" fill="#fff3e0" stroke="#ef6c00" stroke-width="2"/>
+    <text class="math-label" x="450" y="45" text-anchor="middle" font-size="11">LN</text>
+    <!-- Attention Block -->
+    <rect class="attn-block" x="330" y="70" width="240" height="70" rx="4" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" filter="url(#dropshadow)"/>
+    <text class="component-label" x="450" y="110" text-anchor="middle">Attention</text>
+    <text class="math-label" x="450" y="125" text-anchor="middle">a<tspan dy="-5" font-size="10">(L)</tspan></text>
+    <!-- Residual tap to attention -->
+    <line class="residual-tap" x1="450" y1="40" x2="450" y2="70" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="450" y1="58" x2="330" y2="58" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="330" y1="58" x2="330" y2="105" stroke="#37474f" stroke-width="1.5"/>
+    <!-- Post-attention Add -->
+    <circle class="residual-add add-post-attn" cx="450" cy="155" r="14" fill="#ffffff" stroke="#424242" stroke-width="2"/>
+    <text class="math-label" x="450" y="160" text-anchor="middle" font-size="16">+</text>
+    <!-- Residual from attention output -->
+    <line class="residual-connector" x1="570" y1="105" x2="570" y2="155" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="570" y1="155" x2="464" y2="155" stroke="#37474f" stroke-width="1.5"/>
+    <!-- Pre-MLP Norm -->
+    <circle class="norm-node norm-pre-mlp" cx="450" cy="185" r="18" fill="#fff3e0" stroke="#ef6c00" stroke-width="2"/>
+    <text class="math-label" x="450" y="190" text-anchor="middle" font-size="11">LN</text>
+    <!-- MLP Block -->
+    <rect class="mlp-block" x="330" y="215" width="240" height="70" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" filter="url(#dropshadow)"/>
+    <text class="component-label" x="450" y="255" text-anchor="middle">MLP</text>
+    <text class="math-label" x="450" y="270" text-anchor="middle">m<tspan dy="-5" font-size="10">(L)</tspan></text>
+    <!-- Residual tap to MLP -->
+    <line class="residual-tap" x1="450" y1="155" x2="450" y2="185" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="450" y1="173" x2="330" y2="173" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="330" y1="173" x2="330" y2="250" stroke="#37474f" stroke-width="1.5"/>
+    <!-- Post-MLP Add -->
+    <circle class="residual-add add-post-mlp" cx="450" cy="275" r="14" fill="#ffffff" stroke="#424242" stroke-width="2"/>
+    <text class="math-label" x="450" y="280" text-anchor="middle" font-size="16">+</text>
+    <!-- Residual from MLP output -->
+    <line class="residual-connector" x1="570" y1="250" x2="570" y2="275" stroke="#37474f" stroke-width="1.5"/>
+    <line class="residual-connector" x1="570" y1="275" x2="464" y2="275" stroke="#37474f" stroke-width="1.5"/>
+    <text class="math-label" x="430" y="295">x<tspan dy="-5" font-size="10">(L)</tspan></text>
+  </g>
+
+  <!-- Unembedding Block WU -->
+  <g class="unembedding-stage">
+    <rect class="wu-block matrix-block" x="350" y="1300" width="200" height="50" rx="4" fill="#ede7f6" stroke="#5e35b1" stroke-width="2"/>
+    <text class="math-label" x="450" y="1330" text-anchor="middle">W<tspan dy="3" font-size="11">U</tspan></text>
+  </g>
+
+  <!-- Output Comparator -->
+  <g class="output-comparator">
+    <rect x="300" y="1380" width="300" height="120" rx="6" fill="#fafafa" stroke="#e0e0e0" stroke-width="1"/>
+    <g class="vocab-token token-fact" transform="translate(340, 1410)">
+      <rect width="100" height="60" rx="4" fill="#c8e6c9" stroke="#1b5e20" stroke-width="2"/>
+      <text class="output-token" x="50" y="38" text-anchor="middle" fill="#1b5e20">Apple</text>
+    </g>
+    <text class="math-label" x="450" y="1445" text-anchor="middle" font-size="16">t<tspan dy="-5" font-size="11">fact</tspan></text>
+    <g class="vocab-token token-cofa" transform="translate(520, 1410)">
+      <rect width="100" height="60" rx="4" fill="#ffcdd2" stroke="#b71c1c" stroke-width="2"/>
+      <text class="output-token" x="50" y="38" text-anchor="middle" fill="#b71c1c">Google</text>
+    </g>
+    <text class="math-label" x="610" y="1445" text-anchor="middle" font-size="16">t<tspan dy="-5" font-size="11">cofa</tspan></text>
+  </g>
+
+  <!-- Logit Lens Panel -->
+  <g class="logit-lens-panel">
+    <rect class="panel-bg" x="920" y="160" width="260" height="1240" rx="4" fill="#fafafa" stroke="#e0e0e0" stroke-width="1"/>
+    <text class="component-label" x="1050" y="190" text-anchor="middle">Logit Lens</text>
+    
+    <!-- Layer 1 readout -->
+    <g class="logit-readout" transform="translate(940, 320)">
+      <text class="component-label" x="0" y="0" font-size="11">Layer 1</text>
+      <rect class="logit-bar logit-fact" x="0" y="8" width="75" height="14" rx="2" fill="#43a047"/>
+      <rect class="logit-bar logit-cofa" x="0" y="26" width="45" height="14" rx="2" fill="#e53935"/>
+      <text class="annotation-text" x="110" y="20" text-anchor="start">t<tspan dy="-4" font-size="9">fact</tspan></text>
+      <text class="annotation-text" x="110" y="38" text-anchor="start">t<tspan dy="-4" font-size="9">cofa</tspan></text>
+    </g>
+    
+    <!-- Layer l readout -->
+    <g class="logit-readout" transform="translate(940, 720)">
+      <text class="component-label" x="0" y="0" font-size="11">Layer l</text>
+      <rect class="logit-bar logit-fact" x="0" y="8" width="85" height="14" rx="2" fill="#43a047"/>
+      <rect class="logit-bar logit-cofa" x="0" y="26" width="60" height="14" rx="2" fill="#e53935"/>
+      <text class="annotation-text" x="110" y="20" text-anchor="start">t<tspan dy="-4" font-size="9">fact</tspan></text>
+      <text class="annotation-text" x="110" y="38" text-anchor="start">t<tspan dy="-4" font-size="9">cofa</tspan></text>
+    </g>
+    
+    <!-- Layer L readout -->
+    <g class="logit-readout" transform="translate(940, 1120)">
+      <text class="component-label" x="0" y="0" font-size="11">Layer L</text>
+      <rect class="logit-bar logit-fact" x="0" y="8" width="95" height="14" rx="2" fill="#43a047"/>
+      <rect class="logit-bar logit-cofa" x="0" y="26" width="35" height="14" rx="2" fill="#e53935"/>
+      <text class="annotation-text" x="110" y="20" text-anchor="start">t<tspan dy="-4" font-size="9">fact</tspan></text>
+      <text class="annotation-text" x="110" y="38" text-anchor="start">t<tspan dy="-4" font-size="9">cofa</tspan></text>
+    </g>
+  </g>
+
+  <!-- Projection Lines -->
+  <polyline class="projection-line" points="450,340 700,340 700,340 920,340" fill="none" stroke="#90a4ae" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <polyline class="projection-line" points="450,740 700,740 700,740 920,740" fill="none" stroke="#90a4ae" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <polyline class="projection-line" points="450,1140 700,1140 700,1140 920,1140" fill="none" stroke="#90a4ae" stroke-width="1.5" stroke-dasharray="5 3"/>
+
+  <!-- Attention Modification Inset -->
+  <g class="attention-inset" transform="translate(50, 580)">
+    <title>Attention Modification Inset for Layer l, Head h</title>
+    <rect class="inset-bg" x="0" y="0" width="280" height="260" rx="6" fill="#eceff1" fill-opacity="0.9" stroke="#455a64" stroke-width="1"/>
+    <text class="component-label" x="140" y="25" text-anchor="middle">Attention Modification</text>
+    <text class="math-label" x="140" y="45" text-anchor="middle">A<tspan dy="-5" font-size="10">(hl)</tspan></text>
+    
+    <!-- Attention Matrix Grid -->
+    <g class="attention-matrix" transform="translate(20, 60)">
+      <!-- Generated 8x8 grid -->
+      <g id="attn-grid"></g>
+    </g>
+    
+    <!-- Multiplier annotation -->
+    <text class="math-label" x="180" y="140" font-size="20">α ·</text>
+    <line class="annotation-arrow" x1="170" y1="145" x2="130" y2="165" stroke="#d32f2f" stroke-width="2" marker-end="url(#arrowhead-red)"/>
+  </g>
+
+  <!-- Red arrowhead for inset -->
+  <defs>
+    <marker id="arrowhead-red" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <polygon points="0 0, 8 4, 0 8" fill="#d32f2f"/>
+    </marker>
+  </defs>
+
+  <script>
+    // Generate attention matrix grid
+    const grid = document.getElementById('attn-grid');
+    const cellSize = 24;
+    const gap = 2;
+    const modifiedRow = 5;
+    const modifiedCol = 3;
+    
+    for (let row = 0; row < 8; row++) {
+      for (let col = 0; col < 8; col++) {
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        const x = col * (cellSize + gap);
+        const y = row * (cellSize + gap);
+        rect.setAttribute('x', x);
+        rect.setAttribute('y', y);
+        rect.setAttribute('width', cellSize);
+        rect.setAttribute('height', cellSize);
+        rect.setAttribute('aria-label', `Attention cell row ${row}, column ${col}`);
+        
+        if (row === modifiedRow && col === modifiedCol) {
+          rect.setAttribute('class', 'attn-cell modified-cell');
+          rect.setAttribute('fill', '#fff176');
+          rect.setAttribute('stroke', '#d32f2f');
+          rect.setAttribute('stroke-width', '3');
+        } else {
+          rect.setAttribute('class', 'attn-cell');
+          rect.setAttribute('fill', '#ffffff');
+          rect.setAttribute('stroke', '#bdbdbd');
+          rect.setAttribute('stroke-width', '1');
+        }
+        
+        grid.appendChild(rect);
+      }
+    }
+  </script>
+</svg>
+</div>
+</body>
+</html>

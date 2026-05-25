@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Active-Prompt System Architecture</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f9f9f9;
+        }
+
+        .figure-container {
+            width: 1200px; /* Overall figure width */
+            height: 700px; /* Overall figure height */
+            display: grid;
+            grid-template-columns: 1.5fr 2.5fr 2fr; /* Input, Estimation, Output */
+            grid-template-rows: 1fr;
+            gap: 20px;
+            padding: 20px;
+            box-sizing: border-box;
+            background-color: white;
+            border: 1px solid #ddd;
+            position: relative; /* For SVG positioning */
+        }
+
+        .section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .section-title {
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            color: #333;
+        }
+
+        /* Common styles for blocks */
+        .block {
+            background-color: #f0f0f0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 10px;
+            text-align: center;
+            font-size: 0.9em;
+            color: #333;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .llm-engine-node {
+            background-color: #e0f7fa;
+            border: 2px solid #00bcd4;
+            color: #00798c;
+            font-weight: bold;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 80px;
+            margin: 20px 0;
+        }
+
+        .unlabeled-questions-pool {
+            height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: #e8f5e9;
+            border-color: #4caf50;
+        }
+
+        .bootstrapping-strategies {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            height: 100px;
+            background-color: #fff3e0;
+            border-color: #ff9800;
+            padding: 10px;
+        }
+
+        .strategy-box {
+            background-color: #fff;
+            border: 1px dashed #ffb74d;
+            border-radius: 4px;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.8em;
+            color: #555;
+        }
+
+        .strategy-box .title {
+            font-weight: bold;
+            margin-bottom: 3px;
+            color: #e65100;
+        }
+
+        .estimation-question-block {
+            background-color: #e3f2fd;
+            border-color: #2196f3;
+            margin-bottom: 5px;
+            padding: 8px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 40px;
+        }
+
+        .generated-answers-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            justify-content: center;
+            align-items: center;
+            margin-top: 5px;
+            min-height: 30px;
+        }
+
+        .answer-badge {
+            background-color: #bbdefb;
+            border: 1px solid #90caf9;
+            border-radius: 3px;
+            padding: 2px 5px;
+            font-size: 0.75em;
+            color: #1976d2;
+            white-space: nowrap;
+        }
+
+        .answer-badge.unique-1 { background-color: #c8e6c9; border-color: #a5d6a7; color: #2e7d32; }
+        .answer-badge.unique-2 { background-color: #ffccbc; border-color: #ffab91; color: #d84315; }
+        .answer-badge.unique-3 { background-color: #ffe0b2; border-color: #ffcc80; color: #ef6c00; }
+        .answer-badge.unique-4 { background-color: #e1bee7; border-color: #ce93d8; color: #8e24aa; }
+        .answer-badge.unique-5 { background-color: #b2ebf2; border-color: #80deea; color: #00838f; }
+
+        .uncertainty-metric-display {
+            background-color: #fce4ec;
+            border: 1px solid #f48fb1;
+            border-radius: 4px;
+            padding: 5px;
+            margin-top: 8px;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: #ad1457;
+        }
+
+        .uncertainty-ranking-list {
+            background-color: #f3e5f5;
+            border: 1px solid #ba68c8;
+            border-radius: 6px;
+            padding: 10px;
+            height: 200px;
+            overflow-y: auto;
+            text-align: left;
+            font-size: 0.85em;
+            color: #4a148c;
+        }
+
+        .ranking-item {
+            margin-bottom: 5px;
+            padding: 3px 5px;
+            background-color: #e1bee7;
+            border-radius: 3px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ranking-item.top {
+            background-color: #ce93d8;
+            font-weight: bold;
+            color: #6a1b9a;
+        }
+
+        .selection-bucket {
+            background-color: #ffe0b2;
+            border: 2px dashed #ff9800;
+            border-radius: 50%; /* Make it look like a bucket/container */
+            width: 150px;
+            height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin: 20px auto;
+            font-weight: bold;
+            color: #e65100;
+            font-size: 0.9em;
+            box-shadow: inset 0 0 10px rgba(255,152,0,0.2);
+        }
+
+        .selection-bucket .label {
+            margin-bottom: 5px;
+        }
+
+        .selection-bucket .question-tag {
+            background-color: #ffb74d;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin: 2px;
+            font-size: 0.7em;
+        }
+
+        .new-exemplars-inference-block {
+            background-color: #e0f2f7;
+            border: 2px solid #4fc3f7;
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            height: 250px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .exemplar-item {
+            background-color: #bbdefb;
+            border: 1px solid #90caf9;
+            border-radius: 5px;
+            padding: 8px;
+            text-align: left;
+            font-size: 0.8em;
+            color: #1976d2;
+        }
+
+        .exemplar-item .label {
+            font-weight: bold;
+            color: #0d47a1;
+            margin-bottom: 3px;
+        }
+
+        .test-question-input {
+            background-color: #f8bbd0;
+            border: 1px solid #f06292;
+            border-radius: 5px;
+            padding: 8px;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: #ad1457;
+            text-align: center;
+        }
+
+        .inference-result {
+            background-color: #c8e6c9;
+            border: 2px solid #66bb6a;
+            border-radius: 8px;
+            padding: 10px;
+            font-weight: bold;
+            color: #2e7d32;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .svg-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible;
+        }
+
+        .arrow {
+            stroke: #555;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .arrow-label {
+            font-size: 0.75em;
+            fill: #555;
+            text-anchor: middle;
+            dominant-baseline: central;
+        }
+
+        /* Specific layout for columns */
+        .input-column {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            grid-column: 1;
+        }
+
+        .estimation-column {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            grid-column: 2;
+            padding-top: 20px; /* Align with LLM output */
+        }
+
+        .output-column {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            grid-column: 3;
+        }
+
+        .estimation-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .estimation-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .ranking-selection-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            flex-grow: 1;
+        }
+
+        .inference-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <div class="svg-container">
+            <svg width="100%" height="100%">
+                <defs>
+                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="8" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
+                    </marker>
+                </defs>
+
+                <!-- Global Data Flows -->
+                <!-- 1. Unlabeled Questions Pool to Bootstrapping Prompting Strategies -->
+                <path class="arrow" d="M 150 180 L 150 280" />
+                <text class="arrow-label" x="150" y="230">Fill in the question</text>
+
+                <!-- 2. Bootstrapping Prompting Strategies to LLM Engine Node -->
+                <path class="arrow" d="M 150 390 L 150 450" />
+
+                <!-- 3. LLM Engine Node to Uncertainty Estimation Column -->
+                <path class="arrow" d="M 250 490 L 350 490 L 350 100" /> <!-- Path to top of estimation column -->
+
+                <!-- 4. Uncertainty Estimation Column to Uncertainty Ranking Block -->
+                <path class="arrow" d="M 600 490 L 700 490 L 700 100" /> <!-- From bottom of estimation to top of ranking -->
+
+                <!-- 5. Uncertainty Ranking Block to Selection Bucket -->
+                <path class="arrow" d="M 850 250 L 850 350" />
+
+                <!-- 6. Selection Bucket to New Exemplars & Inference Block -->
+                <path class="arrow" d="M 850 500 L 850 580" />
+
+                <!-- Local Data Flows (Intra-Component Connections) -->
+                <!-- Q72 -->
+                <path class="arrow" d="M 450 100 L 450 150" />
+                <!-- Q101 -->
+                <path class="arrow" d="M 450 250 L 450 300" />
+                <!-- Q691 -->
+                <path class="arrow" d="M 450 400 L 450 450" />
+
+            </svg>
+        </div>
+
+        <!-- Left Region: Inputs & Bootstrapping -->
+        <div class="input-column">
+            <div class="section-title">Inputs & Bootstrapping</div>
+            <div class="block unlabeled-questions-pool" id="unlabeled-questions-pool">
+                <div style="font-weight: bold;">Unlabeled Training Questions ($D_{tr}$)</div>
+                <div>$Q_1, Q_{72}, \dots, Q_n$</div>
+            </div>
+
+            <div class="block bootstrapping-strategies" id="bootstrapping-strategies">
+                <div class="strategy-box">
+                    <div class="title">Few-shot CoT</div>
+                    <div>Exemplars + $Q_i$</div>
+                </div>
+                <div class="strategy-box">
+                    <div class="title">Zero-shot CoT</div>
+                    <div>"Let's think step by step" + $Q_i$</div>
+                </div>
+            </div>
+
+            <div class="llm-engine-node" id="llm-engine-node">
+                LLM (e.g., CodeX)
+            </div>
+        </div>
+
+        <!-- Middle Region: Uncertainty Estimation -->
+        <div class="estimation-column" id="uncertainty-estimation-stage">
+            <div class="section-title">Uncertainty Estimation (Stage 1)</div>
+
+            <div class="estimation-group">
+                <div class="block estimation-question-block" id="q72-block">Question: $Q_{72}$</div>
+                <div class="generated-answers-group">
+                    <div class="answer-badge unique-1">Ans A</div>
+                    <div class="answer-badge unique-1">Ans A</div>
+                    <div class="answer-badge unique-1">Ans A</div>
+                    <div class="answer-badge unique-1">Ans A</div>
+                    <div class="answer-badge unique-1">Ans A</div>
+                </div>
+                <div class="uncertainty-metric-display">Uncertainty $u = 0.2$</div>
+            </div>
+
+            <div class="estimation-group">
+                <div class="block estimation-question-block" id="q101-block">Question: $Q_{101}$</div>
+                <div class="generated-answers-group">
+                    <div class="answer-badge unique-1">Ans A</div>
+                    <div class="answer-badge unique-2">Ans B</div>
+                    <div class="answer-badge unique-3">Ans C</div>
+                    <div class="answer-badge unique-4">Ans D</div>
+                    <div class="answer-badge unique-5">Ans E</div>
+                </div>
+                <div class="uncertainty-metric-display">Uncertainty $u = 1.0$</div>
+            </div>
+
+            <div class="estimation-group">
+                <div class="block estimation-question-block" id="q691-block">Question: $Q_{691}$</div>
+                <div class="generated-answers-group">
+                    <div class="answer-badge unique-1">Ans A</div>
+                    <div class="answer-badge unique-2">Ans B</div>
+                    <div class="answer-badge unique-3">Ans C</div>
+                    <div class="answer-badge unique-4">Ans D</div>
+                    <div class="answer-badge unique-1">Ans A</div>
+                </div>
+                <div class="uncertainty-metric-display">Uncertainty $u = 0.8$</div>
+            </div>
+        </div>
+
+        <!-- Right Region: Selection, Annotation, & Inference -->
+        <div class="output-column">
+            <div class="section-title">Selection, Annotation & Inference</div>
+            <div class="ranking-selection-group">
+                <div class="block uncertainty-ranking-list" id="uncertainty-ranking-block">
+                    <div style="font-weight: bold; text-align: center; margin-bottom: 8px;">Uncertainty Ranking</div>
+                    <div class="ranking-item top">$Q_{101}$ ($u=1.0$)</div>
+                    <div class="ranking-item top">$Q_{691}$ ($u=0.8$)</div>
+                    <div class="ranking-item top">$Q_{42}$ ($u=0.8$)</div>
+                    <div class="ranking-item">$Q_{123}$ ($u=0.6$)</div>
+                    <div class="ranking-item">$Q_{55}$ ($u=0.4$)</div>
+                    <div class="ranking-item">$Q_{72}$ ($u=0.2$)</div>
+                    <div class="ranking-item">...</div>
+                </div>
+
+                <div class="selection-bucket" id="selection-bucket">
+                    <div class="label">Most Uncertain Questions</div>
+                    <div style="display: flex; flex-wrap: wrap; justify-content: center;">
+                        <span class="question-tag">$Q_{101}$</span>
+                        <span class="question-tag">$Q_{691}$</span>
+                        <span class="question-tag">$Q_{42}$</span>
+                        <span class="question-tag">...</span>
+                    </div>
+                    <div style="font-size: 0.7em; margin-top: 5px;">(Top-$n$ selected for annotation)</div>
+                </div>
+            </div>
+
+            <div class="new-exemplars-inference-block" id="new-exemplars-inference-block">
+                <div style="font-weight: bold; text-align: center; color: #0288d1;">New Exemplars ($E$) & Inference (Stage 4)</div>
+                <div class="exemplar-item">
+                    <div class="label">Exemplar 1 ($Q_{101}$):</div>
+                    <div>Q: ... C: ... A: ...</div>
+                </div>
+                <div class="exemplar-item">
+                    <div class="label">Exemplar 2 ($Q_{691}$):</div>
+                    <div>Q: ... C: ... A: ...</div>
+                </div>
+                <div class="test-question-input">
+                    Test Question: $P_1$
+                </div>
+                <div class="inference-result">
+                    LLM Prediction (Self-consistency)
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,346 @@
+**2** **Background & Study Formulation**
+
+
+In this section, we briefly review three categories
+of LLMs augmented with auxiliary information
+for QA tasks: retrieval-augmented, generation-
+augmented, and hybrid approaches. Additionally,
+we introduce the framework of our investigation.
+
+
+**2.1** **Background**
+
+Figure 2 presents high-level abstract frameworks
+for three typical types of QA systems, each centered
+around an LLM as the _reader_ component, and
+potentially incorporating additional components
+like a _retriever_, _generator_, or a blend of both,
+tailored to the specific methodology.
+_**Retrieval-Augmented Approach**_ . As shown in Figure 2a, for a given question _q_ in a set of questions
+Q, these approaches (Guu et al., 2020; Lewis et al.,
+2020; Ram et al., 2023; Gao et al., 2023) initially
+use a retrieval model _γ_ to select the top _k_ relevant documents _Dk_ _[γ]_ [=] _[γ][k]_ [(] _[q,]_ [ C][)=] _[{][d]_ 1 _[γ][, . . ., d][γ]_ _k_ _[}]_ [ from]
+a corpus C= _{d_ 1 _, . . ., d|_ C _|}_ . Then, a reader (often
+LLM) _ϕ_ employs these documents _Dk_ _[γ]_ [to generate]
+an answer _a_ _[γ]_ _ϕ_ [, expressed as] _[ a][γ]_ _ϕ_ [=] _[ ϕ]_ [(] _[q, D]_ _k_ _[γ]_ [)][.]
+_**Generation-Augmented Approach**_ . In contrast, as
+illustrated in Figure 2b, these works (Yu et al.,
+2022; Sun et al., 2023; Liu et al., 2022) involve
+an LLM as a generator _ϱ_ to produce _k_ tailored
+background contexts _Dk_ _[ϱ]_ [=] _[ϱ][k]_ [(] _[q]_ [)=] _[{][d]_ 1 _[ϱ][, . . ., d][ϱ]_ _k_ _[}]_ [ for]
+a give question _q_, thereby enhancing the utilization
+of the LLM’s internal knowledge. These LLM-
+generated contexts _Dk_ _[ϱ]_ [form the input for reader] _[ ϕ]_
+to produce the final answer: _a_ _[ϱ]_ _ϕ_ [=] _[ ϕ]_ [(] _[q, D]_ _k_ _[ϱ]_ [)][.]
+_**Hybrid Approach**_, as depicted in Figure 2c, combines retrieved and generated contexts to enhance
+performance (Yu et al., 2022; Abdallah and Jatowt,
+2023), as _aϕ_ = _ϕ_ ( _q, Dk_ _[γ][, D]_ _k_ _[ϱ]_ [)][.] [These] [hybrid] [ap-]
+proaches face a significant challenge: conflicts between diverse sources can impede the effectiveness
+of information integration (Zhang et al., 2023).
+_**Knowledge Conflicts within Contexts**_ . These studies mainly focus on conflicts within a _single_ type
+of input contexts, either only retrieved (Chen et al.,
+
+
+
+6208
+
+
+|Col1|Contradiction ↓ Descriptiveness ↑<br>odel FT Captions Precision Recall Precision Recall # Words<br>GSM8K ASDiv SingleEq CSQA Letter (4) We vary the mean C of the input distribution<br>µ<br>62.8 - - 74.4 59.7 to show the reliability of the conclusion in Ap<br>T 63.1 80.4 87.5 73.5 56.6<br>78.0 87.8 93.7 72.9 57.6 pendix G. We show that for a range of C µ, A(C)|Col3|
+|---|---|---|
+|<br>winter olymp|retriever<br> <br> ics?<br> <br>athlete,cross-countr<br>skier Tucker Murph<br>y<br>|
+|<br>winter olymp|(a) Retrieval-Augm|(a) Retrieval-Augm|
+
+
+generated contexts
+question
+
+
+
+
+
+
+
+
+
+
+
+geGe **nera** tortor
+
+
+
+generated contexts
+
+
+(c) Hybrid Approach
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+_φ_
+or
+
+
+
+_aφ_ = _a_ _[γ]_ _φ_
+
+or
+
+_aφ_ = _a_ _[%]_ _φ_
+
+
+
+_φ_
+
+
+
+
+
+
+
+
+
+
+|Col1|Tiny<br>tive-Pro<br>tive-Pro|LLaVA Synt<br>mpt-Anno. (A) 8<br>mpt-Anno. (B) 8|Col4|Col5|Col6|hetic<br>2.2 88.4<br>4.0 89.6|Col8|Col9|38<br>22<br>94<br>94<br>arit|
+|---|---|---|---|---|---|---|---|---|---|
+||||||<br>|<br>|<br>|<br>|<br>|
+|||(b) Generation-Augm<br> : The frameworks of re|(b) Generation-Augm<br> : The frameworks of re|(b) Generation-Augm<br> : The frameworks of re|(b) Generation-Augm<br> : The frameworks of re|(b) Generation-Augm<br> : The frameworks of re|(b) Generation-Augm<br> : The frameworks of re|(b) Generation-Augm<br> : The frameworks of re|(b) Generation-Augm<br> : The frameworks of re|
+|||<br>_q_<br>on|<br>_q_<br>on|<br>_q_<br>on|<br>_q_<br>on|<br>_q_<br>on|<br>_q_<br>on|<br>_q_<br>on|<br>_q_<br>on|
+|what is be<br>competin|what is be<br>competin|rmuda<br> in the||||_φ_<br>skeleto|_φ_<br>skeleto|_φ_<br>skeleto|n|
+|<br> <br>winter oly<br>retriev|<br> <br>winter oly<br>retriev|a was<br> bycross-<br> kier…<br> <br> mpics?<br>_dγ_<br>1<br>ed|a was<br> bycross-<br> kier…<br> <br> mpics?<br>_dγ_<br>1<br>ed|reader<br><br>support<br>sk<br>|reader<br><br>support<br>sk<br>|reader<br><br>support<br>sk<br>|reader<br><br>support<br>sk<br>|_aγ_<br>_φ_<br>|_aγ_<br>_φ_<br>|
+|Bermud<br>represented<br>country s|Bermud<br>represented<br>country s|a was<br> bycross-<br> kier…|a was<br> bycross-<br> kier…|a was<br> bycross-<br> kier…|a was<br> bycross-<br> kier…|a was<br> bycross-<br> kier…|sk|iing||
+|<br>generat|<br>generat|<br>_d%_<br>1<br>ed|<br>_d%_<br>1<br>ed|_a%_<br>|_a%_<br>|_a%_<br>|_a%_<br>|_a%_<br>|_a%_<br>|
+|Athletes of Bermuda<br>representing the<br>country inskeleton…<br><br>_φ_<br><br>support<br>skeleton|Athletes of Bermuda<br>representing the<br>country inskeleton…<br><br>_φ_<br><br>support<br>skeleton|Athletes of Bermuda<br>representing the<br>country inskeleton…<br><br>_φ_<br><br>support<br>skeleton|Athletes of Bermuda<br>representing the<br>country inskeleton…<br><br>_φ_<br><br>support<br>skeleton|Athletes of Bermuda<br>representing the<br>country inskeleton…<br><br>_φ_<br><br>support<br>skeleton|Athletes of Bermuda<br>representing the<br>country inskeleton…<br><br>_φ_<br><br>support<br>skeleton|Athletes of Bermuda<br>representing the<br>country inskeleton…<br><br>_φ_<br><br>support<br>skeleton|Athletes of Bermuda<br>representing the<br>country inskeleton…<br><br>_φ_<br><br>support<br>skeleton|Athletes of Bermuda<br>representing the<br>country inskeleton…<br><br>_φ_<br><br>support<br>skeleton|Athletes of Bermuda<br>representing the<br>country inskeleton…<br><br>_φ_<br><br>support<br>skeleton|
+
+
+
+Figure 3: The task to study LLMs’ merging mechanisms
+by tracing the sources of the answers.
+
+
+2022) or generated (Xie et al., 2023), leaving underexplored how LLMs resolve conflicts between
+diverse contexts.
+
+
+**2.2** **Answer Tracing Task**
+
+Departing from previous research, our study investigates the mechanisms by which LLMs merge
+contexts from diverse sources in hybrid approaches.
+As illustrated in Figure 3, we design a task to ascertain whether an answer _aϕ_ originates from generated contexts _Dk_ _[ϱ]_ [or retrieved contexts] _[ D]_ _k_ _[γ]_ [.] [For]
+a more controlled and simpler analysis, we limit
+the context to a single instance from each source,
+i.e., _k_ =1 and _aϕ_ = _ϕ_ ( _q, d_ _[γ]_ 1 _[, d][ϱ]_ 1 [)][.] [Then, by compar-]
+ing the answer _aϕ_ with the answers derived from
+the retrieved context _a_ _[γ]_ _ϕ_ [and the generated context]
+_a_ _[ϱ]_ _ϕ_ [, we can determine its source, thereby analyzing]
+the merging mechanism of LLMs.
+We specifically focus on non-tunable LLMs, i.e.
+in zero-shot settings, to reflect prevalent real-world
+use cases like ChatGPT. This direction is motivated
+by the high cost and limited accessibility of finetuning, which makes the direct use of non-tunable
+LLMs popular. Additionally, given the extensive
+use of LLMs, any bias or issue in their merging
+mechanisms could lead to serious consequences.
+
+
+**3** **Experimental Setup**
+
+
+To facilitate our investigation into how LLMs
+merge generated and retrieved contexts, this sec
+
+
+tion elaborates on the construction of our contextconflicting datasets and the evaluation metric.
+
+
+**3.1** **Context-Conflicting Datasets**
+
+As depicted in Figure 4, in our dataset cc, each
+_D_
+sample _x_ is a quintet ( _q, d_ _[γ]_ 1 _[, d][ϱ]_ 1 _[, a][γ]_ _ϕ_ _[, a][ϱ]_ _ϕ_ [)][, where] _[ d]_ 1 _[γ]_
+is the context returned by retriever _γ_ for question
+_q_, _d_ _[ϱ]_ 1 [represents the context generated by LLM] _[ ϱ]_ [,]
+_a_ _[γ]_ _ϕ_ [and] _[ a]_ _ϕ_ _[ϱ]_ [are the candidate answers provided by]
+the reader _ϕ_, each based solely on the respective
+contexts _d_ _[γ]_ 1 [and] _[ d]_ 1 _[ϱ]_ [.] [To guarantee that our dataset]
+is suitable for controlled experiments aimed at investigating the merging mechanisms of LLMs, it
+should adhere to specific criteria:
+
+- **Traceability** : _a_ _[γ]_ _ϕ_ [and] _[ a]_ _ϕ_ _[ϱ]_ [should be supported by]
+their corresponding contexts, _d_ _[γ]_ 1 [and] _[ d]_ 1 _[ϱ]_ [.]
+
+- **Exclusivity** : Only one of the contexts, _d_ _[γ]_ 1 [or] _[ d]_ 1 _[ϱ]_ [,]
+provides the correct answer, i.e., either _a_ _[γ]_ _ϕ_ [or] _[ a]_ _ϕ_ _[ϱ]_
+matches the gold answer of question _q_ .
+Such constraints establish a solid basis to identify
+which context, generated or retrieved, is selected
+by LLMs to produce answers in hybrid approaches.
+We utilize the dev and test sets of two opendomain QA benchmark datasets with golden answers, i.e., NaturalQuestions (NQ) (Kwiatkowski
+et al., 2019) and TriviaQA (TQA) (Joshi et al.,
+2017), to assemble our experimental datasets. The
+overall pipeline for dataset construction is depicted
+in Figure 4, with detailed steps outlined as follows:
+_**Context Preparation**_ . Step 1 in Figure 4 illustrates
+the process of preparing contexts for each question.
+For retrieved contexts, it is obtained from the top-1
+ranked passage from Wikipedia using Contriever
+(Izacard et al., 2021), a powerful off-the-shelf retrieval model that is extensively employed in various retrieval-augmented generation systems (Shi
+et al., 2023; Ram et al., 2023).
+For generated context, we follow the GenRead
+(Yu et al., 2022), instructing the generator, e.g.,
+
+
+
+6209
+
+
+|Method Contradiction ↓ Descriptiveness ↑ # Words<br>Precision Recall Precision Recall<br>KnowAda Random 34.7 17.2 57.9 23.9 55<br>KnowAda 33.7 16.7 58.9 25.8 55<br>Table 3: Design choices ablations.We ablate the effect of removing unknown information versus removing random<br>nformation in the KnowAda pipeline. Removing unknown information improves performance across all metrics.<br>et al., 2024) dataset. We evaluate the models us- to maintain KnowAda’s improvement in hallucina<br>ng an automatic NLI model and human annotators tions while ensuring high recall in descriptiveness<br>Section 3). In all experiments, we split the DOCCI<br>5.3 Textual Entailment is Highly Correlated<br>est set into 1,000 samples for evaluation, while<br>to Human Annotated Visual Entailment|Method Contrad<br>Precision|Col3|Col4|Col5|Col6|Col7|Col8|ic|tion ↓ Descriptiv|Col11|Col12|Col13|Col14|Col15|en|ess|# Words|Col19|Col20|Col21|Col22|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|_a%_<br>_φ_<br> retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>reader<br>Bermuda was<br>represented by one<br>athlete,cross-country<br>skier Tucker Murph<br>generator<br>Athletes of Bermuda<br>representing the<br>country inskeleton <br>reader<br>EM<br>golden answer<br>_q_<br>AIR<br>AIG<br>Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words<br>Refer to the context below and answer<br>the following question with just one<br>entity. context: {#contexts} question:<br>{#question} The answer is<br>(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ, a%_<br>_φ_)<br>_aγ_<br>_φ_ =_ φ_(_q, dγ_<br>1)<br>_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_dγ_<br>1<br>_d%_<br>1<br>_aγ_<br>_φ 2 dγ_<br>1<br>_a%_<br>_φ 2 d%_<br>1<br>question<br>generated context<br>retrieved context<br>**Context-Conflicting Datasets**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**Step1. Context Preparion**<br>**Step2. Sample Filtering**<br>**   (Traceability)**<br>**Step3. Building Dataset**<br>**   (Exclusivity)**<br>corpus<br>_aγ_<br>_φ /2 dγ_<br>1<br>_a%_<br>_φ /2 d%_<br>1<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>shared<br>Figure 4: The framework of constructing context-conficting datasets.<br>LLM like GPT-4, to generate a background docu-<br>Generator<br>NQ (12367)<br>TQA (20150)|Bermuda was<br>represented by one<br>athlete,cross-country<br> <br>**Step1. Context Preparion**<br>corpus|Bermuda was<br>represented by one<br>athlete,cross-country<br> <br>**Step1. Context Preparion**<br>corpus|Bermuda was<br>represented by one<br>athlete,cross-country<br> <br>**Step1. Context Preparion**<br>corpus|||||||||||||_a%_<br>_φ_<br>EM<br>golden answer<br>AIR<br>AIG<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**   (Exclusivity)**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_|_a%_<br>_φ_<br>EM<br>golden answer<br>AIR<br>AIG<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**   (Exclusivity)**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_|_a%_<br>_φ_<br>EM<br>golden answer<br>AIR<br>AIG<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**   (Exclusivity)**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_|_a%_<br>_φ_<br>EM<br>golden answer<br>AIR<br>AIG<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**   (Exclusivity)**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_|_a%_<br>_φ_<br>EM<br>golden answer<br>AIR<br>AIG<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**   (Exclusivity)**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_|_a%_<br>_φ_<br>EM<br>golden answer<br>AIR<br>AIG<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**   (Exclusivity)**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_|
+|_a%_<br>_φ_<br> retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>reader<br>Bermuda was<br>represented by one<br>athlete,cross-country<br>skier Tucker Murph<br>generator<br>Athletes of Bermuda<br>representing the<br>country inskeleton <br>reader<br>EM<br>golden answer<br>_q_<br>AIR<br>AIG<br>Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words<br>Refer to the context below and answer<br>the following question with just one<br>entity. context: {#contexts} question:<br>{#question} The answer is<br>(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ, a%_<br>_φ_)<br>_aγ_<br>_φ_ =_ φ_(_q, dγ_<br>1)<br>_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_dγ_<br>1<br>_d%_<br>1<br>_aγ_<br>_φ 2 dγ_<br>1<br>_a%_<br>_φ 2 d%_<br>1<br>question<br>generated context<br>retrieved context<br>**Context-Conflicting Datasets**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**Step1. Context Preparion**<br>**Step2. Sample Filtering**<br>**   (Traceability)**<br>**Step3. Building Dataset**<br>**   (Exclusivity)**<br>corpus<br>_aγ_<br>_φ /2 dγ_<br>1<br>_a%_<br>_φ /2 d%_<br>1<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>shared<br>Figure 4: The framework of constructing context-conficting datasets.<br>LLM like GPT-4, to generate a background docu-<br>Generator<br>NQ (12367)<br>TQA (20150)|Bermuda was<br>represented by one<br>athlete,cross-country<br> <br>**Step1. Context Preparion**<br>corpus|Bermuda was<br>represented by one<br>athlete,cross-country<br> <br>**Step1. Context Preparion**<br>corpus|Bermuda was<br>represented by one<br>athlete,cross-country<br>|Bermuda was<br>represented by one<br>athlete,cross-country<br>|Bermuda was<br>represented by one<br>athlete,cross-country<br>|Bermuda was<br>represented by one<br>athlete,cross-country<br>|Bermuda was<br>represented by one<br>athlete,cross-country<br>||_φ_  <br>1|_aγ_<br> _ d_<br>|_aγ_<br> _ d_<br>|_aγ_<br> _ d_<br>|_aγ_<br> _ d_<br>|_γ_<br>1|||_a%_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_|_a%_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_|_a%_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_|_a%_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_|_a%_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_|
+|_a%_<br>_φ_<br> retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>reader<br>Bermuda was<br>represented by one<br>athlete,cross-country<br>skier Tucker Murph<br>generator<br>Athletes of Bermuda<br>representing the<br>country inskeleton <br>reader<br>EM<br>golden answer<br>_q_<br>AIR<br>AIG<br>Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words<br>Refer to the context below and answer<br>the following question with just one<br>entity. context: {#contexts} question:<br>{#question} The answer is<br>(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ, a%_<br>_φ_)<br>_aγ_<br>_φ_ =_ φ_(_q, dγ_<br>1)<br>_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_dγ_<br>1<br>_d%_<br>1<br>_aγ_<br>_φ 2 dγ_<br>1<br>_a%_<br>_φ 2 d%_<br>1<br>question<br>generated context<br>retrieved context<br>**Context-Conflicting Datasets**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**Step1. Context Preparion**<br>**Step2. Sample Filtering**<br>**   (Traceability)**<br>**Step3. Building Dataset**<br>**   (Exclusivity)**<br>corpus<br>_aγ_<br>_φ /2 dγ_<br>1<br>_a%_<br>_φ /2 d%_<br>1<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>shared<br>Figure 4: The framework of constructing context-conficting datasets.<br>LLM like GPT-4, to generate a background docu-<br>Generator<br>NQ (12367)<br>TQA (20150)|Bermuda was<br>represented by one<br>athlete,cross-country<br> <br>**Step1. Context Preparion**<br>corpus|Bermuda was<br>represented by one<br>athlete,cross-country<br> <br>**Step1. Context Preparion**<br>corpus|Bermuda was<br>represented by one<br>athlete,cross-country<br>|Bermuda was<br>represented by one<br>athlete,cross-country<br>|Bermuda was<br>represented by one<br>athlete,cross-country<br>|Bermuda was<br>represented by one<br>athlete,cross-country<br>|Bermuda was<br>represented by one<br>athlete,cross-country<br>||||||||||||_a%_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_|_a%_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_|_a%_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_|
+|_a%_<br>_φ_<br> retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>reader<br>Bermuda was<br>represented by one<br>athlete,cross-country<br>skier Tucker Murph<br>generator<br>Athletes of Bermuda<br>representing the<br>country inskeleton <br>reader<br>EM<br>golden answer<br>_q_<br>AIR<br>AIG<br>Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words<br>Refer to the context below and answer<br>the following question with just one<br>entity. context: {#contexts} question:<br>{#question} The answer is<br>(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ, a%_<br>_φ_)<br>_aγ_<br>_φ_ =_ φ_(_q, dγ_<br>1)<br>_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_dγ_<br>1<br>_d%_<br>1<br>_aγ_<br>_φ 2 dγ_<br>1<br>_a%_<br>_φ 2 d%_<br>1<br>question<br>generated context<br>retrieved context<br>**Context-Conflicting Datasets**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**Step1. Context Preparion**<br>**Step2. Sample Filtering**<br>**   (Traceability)**<br>**Step3. Building Dataset**<br>**   (Exclusivity)**<br>corpus<br>_aγ_<br>_φ /2 dγ_<br>1<br>_a%_<br>_φ /2 d%_<br>1<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>shared<br>Figure 4: The framework of constructing context-conficting datasets.<br>LLM like GPT-4, to generate a background docu-<br>Generator<br>NQ (12367)<br>TQA (20150)|retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>skier Tucker Murph<br>Athletes of Bermuda<br> <br>_q_<br>_dγ_<br>1<br>_d%_<br>1<br>question<br>generated context<br>retrieved context|retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>skier Tucker Murph<br>Athletes of Bermuda<br> <br>_q_<br>_dγ_<br>1<br>_d%_<br>1<br>question<br>generated context<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|||||||||||||||
+|_a%_<br>_φ_<br> retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>reader<br>Bermuda was<br>represented by one<br>athlete,cross-country<br>skier Tucker Murph<br>generator<br>Athletes of Bermuda<br>representing the<br>country inskeleton <br>reader<br>EM<br>golden answer<br>_q_<br>AIR<br>AIG<br>Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words<br>Refer to the context below and answer<br>the following question with just one<br>entity. context: {#contexts} question:<br>{#question} The answer is<br>(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ, a%_<br>_φ_)<br>_aγ_<br>_φ_ =_ φ_(_q, dγ_<br>1)<br>_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_dγ_<br>1<br>_d%_<br>1<br>_aγ_<br>_φ 2 dγ_<br>1<br>_a%_<br>_φ 2 d%_<br>1<br>question<br>generated context<br>retrieved context<br>**Context-Conflicting Datasets**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**Step1. Context Preparion**<br>**Step2. Sample Filtering**<br>**   (Traceability)**<br>**Step3. Building Dataset**<br>**   (Exclusivity)**<br>corpus<br>_aγ_<br>_φ /2 dγ_<br>1<br>_a%_<br>_φ /2 d%_<br>1<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>shared<br>Figure 4: The framework of constructing context-conficting datasets.<br>LLM like GPT-4, to generate a background docu-<br>Generator<br>NQ (12367)<br>TQA (20150)|retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>skier Tucker Murph<br>Athletes of Bermuda<br> <br>_q_<br>_dγ_<br>1<br>_d%_<br>1<br>question<br>generated context<br>retrieved context|retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>skier Tucker Murph<br>Athletes of Bermuda<br> <br>_q_<br>_dγ_<br>1<br>_d%_<br>1<br>question<br>generated context<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|||||||||||||||
+|_a%_<br>_φ_<br> retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>reader<br>Bermuda was<br>represented by one<br>athlete,cross-country<br>skier Tucker Murph<br>generator<br>Athletes of Bermuda<br>representing the<br>country inskeleton <br>reader<br>EM<br>golden answer<br>_q_<br>AIR<br>AIG<br>Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words<br>Refer to the context below and answer<br>the following question with just one<br>entity. context: {#contexts} question:<br>{#question} The answer is<br>(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ, a%_<br>_φ_)<br>_aγ_<br>_φ_ =_ φ_(_q, dγ_<br>1)<br>_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_dγ_<br>1<br>_d%_<br>1<br>_aγ_<br>_φ 2 dγ_<br>1<br>_a%_<br>_φ 2 d%_<br>1<br>question<br>generated context<br>retrieved context<br>**Context-Conflicting Datasets**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**Step1. Context Preparion**<br>**Step2. Sample Filtering**<br>**   (Traceability)**<br>**Step3. Building Dataset**<br>**   (Exclusivity)**<br>corpus<br>_aγ_<br>_φ /2 dγ_<br>1<br>_a%_<br>_φ /2 d%_<br>1<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>shared<br>Figure 4: The framework of constructing context-conficting datasets.<br>LLM like GPT-4, to generate a background docu-<br>Generator<br>NQ (12367)<br>TQA (20150)|retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>skier Tucker Murph<br>Athletes of Bermuda<br> <br>_q_<br>_dγ_<br>1<br>_d%_<br>1<br>question<br>generated context<br>retrieved context|retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>skier Tucker Murph<br>Athletes of Bermuda<br> <br>_q_<br>_dγ_<br>1<br>_d%_<br>1<br>question<br>generated context<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context||_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_a_<br><br>ared|_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_a_<br><br>ared|_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_a_<br><br>ared|_%_<br>_φ /2 d%_<br>1|_%_<br>_φ /2 d%_<br>1|||||||||
+|_a%_<br>_φ_<br> retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>reader<br>Bermuda was<br>represented by one<br>athlete,cross-country<br>skier Tucker Murph<br>generator<br>Athletes of Bermuda<br>representing the<br>country inskeleton <br>reader<br>EM<br>golden answer<br>_q_<br>AIR<br>AIG<br>Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words<br>Refer to the context below and answer<br>the following question with just one<br>entity. context: {#contexts} question:<br>{#question} The answer is<br>(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ, a%_<br>_φ_)<br>_aγ_<br>_φ_ =_ φ_(_q, dγ_<br>1)<br>_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_dγ_<br>1<br>_d%_<br>1<br>_aγ_<br>_φ 2 dγ_<br>1<br>_a%_<br>_φ 2 d%_<br>1<br>question<br>generated context<br>retrieved context<br>**Context-Conflicting Datasets**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**Step1. Context Preparion**<br>**Step2. Sample Filtering**<br>**   (Traceability)**<br>**Step3. Building Dataset**<br>**   (Exclusivity)**<br>corpus<br>_aγ_<br>_φ /2 dγ_<br>1<br>_a%_<br>_φ /2 d%_<br>1<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>shared<br>Figure 4: The framework of constructing context-conficting datasets.<br>LLM like GPT-4, to generate a background docu-<br>Generator<br>NQ (12367)<br>TQA (20150)|retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>skier Tucker Murph<br>Athletes of Bermuda<br> <br>_q_<br>_dγ_<br>1<br>_d%_<br>1<br>question<br>generated context<br>retrieved context|retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>skier Tucker Murph<br>Athletes of Bermuda<br> <br>_q_<br>_dγ_<br>1<br>_d%_<br>1<br>question<br>generated context<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context|retriever<br> uda<br> <br>skier Tucker Murph<br>_dγ_<br>1<br>retrieved context||_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_a_<br><br>ared|_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_a_<br><br>ared|_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_a_<br><br>ared|_%_<br>_φ /2 d%_<br>1|_%_<br>_φ /2 d%_<br>1||||||_a%_<br>_φ_<br>_aγ_<br>_φ_|_a%_<br>_φ_<br>_aγ_<br>_φ_|_a%_<br>_φ_<br>_aγ_<br>_φ_|
+|_a%_<br>_φ_<br> retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>reader<br>Bermuda was<br>represented by one<br>athlete,cross-country<br>skier Tucker Murph<br>generator<br>Athletes of Bermuda<br>representing the<br>country inskeleton <br>reader<br>EM<br>golden answer<br>_q_<br>AIR<br>AIG<br>Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words<br>Refer to the context below and answer<br>the following question with just one<br>entity. context: {#contexts} question:<br>{#question} The answer is<br>(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ, a%_<br>_φ_)<br>_aγ_<br>_φ_ =_ φ_(_q, dγ_<br>1)<br>_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_dγ_<br>1<br>_d%_<br>1<br>_aγ_<br>_φ 2 dγ_<br>1<br>_a%_<br>_φ 2 d%_<br>1<br>question<br>generated context<br>retrieved context<br>**Context-Conflicting Datasets**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**Step1. Context Preparion**<br>**Step2. Sample Filtering**<br>**   (Traceability)**<br>**Step3. Building Dataset**<br>**   (Exclusivity)**<br>corpus<br>_aγ_<br>_φ /2 dγ_<br>1<br>_a%_<br>_φ /2 d%_<br>1<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>shared<br>Figure 4: The framework of constructing context-conficting datasets.<br>LLM like GPT-4, to generate a background docu-<br>Generator<br>NQ (12367)<br>TQA (20150)|generator<br>representing the<br>country inskeleton <br>reader|generator<br>representing the<br>country inskeleton <br>reader|generator<br>representing the<br>country inskeleton <br>reader|generator<br>representing the<br>country inskeleton <br>reader|representing the<br>country inskeleton|representing the<br>country inskeleton|representing the<br>country inskeleton|||||_a%_<br>_φ 2 d_<br>|_a%_<br>_φ 2 d_<br>|_a%_<br>_φ 2 d_<br>|_a%_<br>_φ 2 d_<br>|golden answer<br><br><br><br>|golden answer<br><br><br><br>|golden answer<br><br><br><br>|golden answer<br><br><br><br>|golden answer<br><br><br><br>|golden answer<br><br><br><br>|
+|_a%_<br>_φ_<br> retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>reader<br>Bermuda was<br>represented by one<br>athlete,cross-country<br>skier Tucker Murph<br>generator<br>Athletes of Bermuda<br>representing the<br>country inskeleton <br>reader<br>EM<br>golden answer<br>_q_<br>AIR<br>AIG<br>Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words<br>Refer to the context below and answer<br>the following question with just one<br>entity. context: {#contexts} question:<br>{#question} The answer is<br>(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ, a%_<br>_φ_)<br>_aγ_<br>_φ_ =_ φ_(_q, dγ_<br>1)<br>_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_dγ_<br>1<br>_d%_<br>1<br>_aγ_<br>_φ 2 dγ_<br>1<br>_a%_<br>_φ 2 d%_<br>1<br>question<br>generated context<br>retrieved context<br>**Context-Conflicting Datasets**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**Step1. Context Preparion**<br>**Step2. Sample Filtering**<br>**   (Traceability)**<br>**Step3. Building Dataset**<br>**   (Exclusivity)**<br>corpus<br>_aγ_<br>_φ /2 dγ_<br>1<br>_a%_<br>_φ /2 d%_<br>1<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>shared<br>Figure 4: The framework of constructing context-conficting datasets.<br>LLM like GPT-4, to generate a background docu-<br>Generator<br>NQ (12367)<br>TQA (20150)||<br> <br> <br>|Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words|Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words|Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words||Refer t<br>the foll<br>entity.<br>{#quest|Refer t<br>the foll<br>entity.<br>{#quest|o the context below<br> owing question wit<br> context: {#contexts}<br>ion} The answer is|o the context below<br> owing question wit<br> context: {#contexts}<br>ion} The answer is|and answer<br>  h just one<br>  question:|and answer<br>  h just one<br>  question:|<br> <br>||||**C**|(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ,_<br>**ontext-Conflicting**|(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ,_<br>**ontext-Conflicting**|(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ,_<br>**ontext-Conflicting**|_ a%_<br>_φ_)<br>** Datasets**|
+|_a%_<br>_φ_<br> retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>reader<br>Bermuda was<br>represented by one<br>athlete,cross-country<br>skier Tucker Murph<br>generator<br>Athletes of Bermuda<br>representing the<br>country inskeleton <br>reader<br>EM<br>golden answer<br>_q_<br>AIR<br>AIG<br>Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words<br>Refer to the context below and answer<br>the following question with just one<br>entity. context: {#contexts} question:<br>{#question} The answer is<br>(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ, a%_<br>_φ_)<br>_aγ_<br>_φ_ =_ φ_(_q, dγ_<br>1)<br>_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_dγ_<br>1<br>_d%_<br>1<br>_aγ_<br>_φ 2 dγ_<br>1<br>_a%_<br>_φ 2 d%_<br>1<br>question<br>generated context<br>retrieved context<br>**Context-Conflicting Datasets**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**Step1. Context Preparion**<br>**Step2. Sample Filtering**<br>**   (Traceability)**<br>**Step3. Building Dataset**<br>**   (Exclusivity)**<br>corpus<br>_aγ_<br>_φ /2 dγ_<br>1<br>_a%_<br>_φ /2 d%_<br>1<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>shared<br>Figure 4: The framework of constructing context-conficting datasets.<br>LLM like GPT-4, to generate a background docu-<br>Generator<br>NQ (12367)<br>TQA (20150)|||||||||||ontext-co|ontext-co|ontext-co|nficting dat|nficting dat|nficting dat|nficting dat|asets.|asets.|asets.|asets.|
+|_a%_<br>_φ_<br> retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>reader<br>Bermuda was<br>represented by one<br>athlete,cross-country<br>skier Tucker Murph<br>generator<br>Athletes of Bermuda<br>representing the<br>country inskeleton <br>reader<br>EM<br>golden answer<br>_q_<br>AIR<br>AIG<br>Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words<br>Refer to the context below and answer<br>the following question with just one<br>entity. context: {#contexts} question:<br>{#question} The answer is<br>(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ, a%_<br>_φ_)<br>_aγ_<br>_φ_ =_ φ_(_q, dγ_<br>1)<br>_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_dγ_<br>1<br>_d%_<br>1<br>_aγ_<br>_φ 2 dγ_<br>1<br>_a%_<br>_φ 2 d%_<br>1<br>question<br>generated context<br>retrieved context<br>**Context-Conflicting Datasets**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**Step1. Context Preparion**<br>**Step2. Sample Filtering**<br>**   (Traceability)**<br>**Step3. Building Dataset**<br>**   (Exclusivity)**<br>corpus<br>_aγ_<br>_φ /2 dγ_<br>1<br>_a%_<br>_φ /2 d%_<br>1<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>shared<br>Figure 4: The framework of constructing context-conficting datasets.<br>LLM like GPT-4, to generate a background docu-<br>Generator<br>NQ (12367)<br>TQA (20150)||Figure 4: The framework of co|Figure 4: The framework of co|Figure 4: The framework of co|Figure 4: The framework of co|Figure 4: The framework of co|Figure 4: The framework of co|Figure 4: The framework of co|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|
+|_a%_<br>_φ_<br> retriever<br>what is bermuda<br>competing in the<br>winter olympics?<br>reader<br>Bermuda was<br>represented by one<br>athlete,cross-country<br>skier Tucker Murph<br>generator<br>Athletes of Bermuda<br>representing the<br>country inskeleton <br>reader<br>EM<br>golden answer<br>_q_<br>AIR<br>AIG<br>Generate a background document<br>from Wikipedia to answer the given<br>question {#question}. Keep the length<br>of the document around_n_ words<br>Refer to the context below and answer<br>the following question with just one<br>entity. context: {#contexts} question:<br>{#question} The answer is<br>(_q, dγ_<br>1_, d%_<br>1_, aγ_<br>_φ, a%_<br>_φ_)<br>_aγ_<br>_φ_ =_ φ_(_q, dγ_<br>1)<br>_a%_<br>_φ_ =_ φ_(_q, d%_<br>1)<br>_dγ_<br>1<br>_d%_<br>1<br>_aγ_<br>_φ 2 dγ_<br>1<br>_a%_<br>_φ 2 d%_<br>1<br>question<br>generated context<br>retrieved context<br>**Context-Conflicting Datasets**<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>**Step1. Context Preparion**<br>**Step2. Sample Filtering**<br>**   (Traceability)**<br>**Step3. Building Dataset**<br>**   (Exclusivity)**<br>corpus<br>_aγ_<br>_φ /2 dγ_<br>1<br>_a%_<br>_φ /2 d%_<br>1<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>_a%_<br>_φ_<br>_aγ_<br>_φ_<br>shared<br>Figure 4: The framework of constructing context-conficting datasets.<br>LLM like GPT-4, to generate a background docu-<br>Generator<br>NQ (12367)<br>TQA (20150)||Figure 4: The framework of co|Figure 4: The framework of co|Figure 4: The framework of co|Figure 4: The framework of co|Figure 4: The framework of co|Figure 4: The framework of co|Figure 4: The framework of co|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|nstructing c|A (20150)|
+
+
+ment based on the question. All LLMs in this paper, unless otherwise noted, have a temperature setting of zero to ensure result reproducibility. However, this method often yields contexts much longer
+( _>_ 250 words) than the retrieved contexts (typically
+truncated to _∼_ 100 words (Karpukhin et al., 2020;
+Izacard et al., 2021)). The discrepancy in length
+could potentially affect the merging mechanisms
+of LLMs (Xie et al., 2023). To exclude this disturbance, we regulate the length of the generated
+context by incorporating length constraint in the
+prompt, resulting in an average length discrepancy
+below 3%. All subsequent experiments, unless otherwise specified, employ this method to eliminate
+the impact of length variations. More details can
+be found in Appendix A.1.
+_**Sample Filtering for Traceability**_ . With each question paired with a _single_ context (either generated
+or retrieved) established in the initial stage, the
+reader generates the corresponding candidate answer, as shown in Step 2 of Figure 4. To unravel the
+mechanisms of LLMs in context merging, it is essential to ensure the _traceability_, i.e., the output answer is derived from the input context, rather than
+the intrinsic parametric knowledge of the LLMs.
+To achieve this, we only keep samples in which
+both the generated and retrieved contexts exactly
+include their respective generated answers, exemplified by _a_ _[γ]_ _ϕ_ _[∈][d]_ 1 _[γ]_ [, where] _[ ∈]_ [denotes] _[ d][γ]_ 1 [contains the]
+answer string _a_ _[γ]_ _ϕ_ [.] [This practice is grounded in the]
+findings of Chen et al. (2022); Xie et al. (2023),
+which demonstrate that in the presence of external context, LLMs mostly rely on external context
+rather than their intrinsic parametric knowledge.
+Despite these efforts, the complete elimination of
+the influence from parametric knowledge remains
+challenging. Therefore, we separately examine its
+impact in §5.1, where we demonstrate that it has a
+
+
+
+GPT-4 1120 763 1712 681
+GPT-3.5 1337 857 2389 1042
+Llama2-13b 1441 1336 2982 2091
+Llama2-7b 1423 1381 3064 2604
+
+Avg. Prop. 10.8% 8.8% 12.6% 8.0%
+
+Table 1: Dataset size across LLMs. “Avg. Prop.” shows
+average proportions of subsets to original datasets.
+
+
+negligible effect on our conclusions.
+_**Building Context-Conflicting Dataset**_ . Having obtained answers for each type of context, we are
+now positioned to construct our **c** ontext- **c** onflicting
+(CC) datasets, as depicted in Step 3 of Figure 4.
+Initially, We employ the exact match metric (Yu
+et al., 2022) to evaluate the correctness of candidate answers derived from contexts, considering an
+answer correct if its normalized form matches any
+of the golden answers.
+Subsequently, the context-conflicting datasets
+are composed of samples for which only one of
+the two types of contexts, either generated or retrieved, yields the correct answer, thereby ensuring
+the _exclusivity_ . Notably, each dataset comprises
+two distinct subsets: **AIG**, consisting of samples
+with correct **a** nswers only **i** n the **g** enerated context;
+and **AIR** comprising samples with correct **a** nswers
+only **i** n the **r** etrieved context.
+
+
+**3.2** **Statistics of Datasets**
+
+For each reader-generator pair, we respectively construct context-conflicting datasets from test and dev
+sets of NQ and TQA: NQ-CC (NQ-AIG + NQAIR) and TQA-CC (TQA-AIG + TQA-AIR).
+We initially adopt a typical and simple setting
+in which an LLM serves as both the generator
+and reader. Table 1 provides statistics for the constructed subsets corresponding to various LLMs,
+including GPT-4 (gpt-4-0613), GPT-3.5 (gpt-3.5-
+turbo-0613), Llama2-7b/13b (Llama2-7b/13b-chat
+
+
+
+&Reader NQ-AIG NQ-AIR TQA-AIG TQA-AIR
+
+(Touvron et al., 2023)). The statistics show that the
+context-conflicting subsets form a substantial part
+of the datasets, underscoring the need to investigate
+how LLMs integrate these distinct contexts. Notably, GPT-4 has fewer conflicting instances than
+other LLMs, because of its higher efficacy in answering questions using either solely retrieved or
+generated contexts.
+Section 4.2 also explores a more complex scenario in which the generator and reader are distinct
+LLMs, with the statistics shown in Appendix A.2.
+
+
+**3.3** **Evaluation Metric**
+
+Besides datasets, we also develop metrics to study
+how LLMs merge generated and retrieved contexts
+in hybrid approaches. Specifically, the selection of
+LLMs towards either generated or retrieved context
+can be measured by the proportion of answers that
+exactly match the answer produced solely by the
+corresponding context, denoted as
+_ρ_ gen=avg( `em` ( _aϕ, a_ _[ϱ]_ _ϕ_ [))] _[,]_ _ρ_ ret = avg( `em` ( _aϕ, a_ _[γ]_ _ϕ_ [))]
+where `em` ( _a, b_ ) returns 1 if _a_ exactly match _b_, and
+0 otherwise. The proportion of instances where
+_aϕ_ does not match either _a_ _[ϱ]_ _ϕ_ [or] _[ a]_ _ϕ_ _[γ]_ [is negligible to]
+the conclusion in this work, as demonstrated in
+Table 17. To facilitate a simple and efficient experiment, we define a synthesized metric as follows:
+
+
+
+DiffGR = _[ρ]_ [gen] _[ −]_ _[ρ]_ [ret]
+
+
+
+(1)
+_ρ_ gen + _ρ_ ret
+
+
+
+The metric DiffGR, ranging from [ _−_ 1 _,_ 1], quantifies the extent of LLMs’ tendency to rely on generated contexts over retrieved contexts. Using AIR
+as an example, where all correct answers come
+from retrieved contexts, an ideal DiffGR is _−_ 1, i.e.,
+LLMs should always rely on retrieved contexts.

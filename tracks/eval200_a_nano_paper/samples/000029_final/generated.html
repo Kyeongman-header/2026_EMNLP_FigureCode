@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>System Architecture Diagram</title>
+  <style>
+    /* CSS Reset & Canvas Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #f5f6f8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: #000000;
+    }
+    .wrapper {
+      width: 100%;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+    .canvas {
+      width: 1200px;
+      height: 900px;
+      position: relative;
+      background-color: #ffffff;
+      box-shadow: 0 4px 25px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* Common Node Styles */
+    .node {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      z-index: 10;
+    }
+    .rect-node {
+      border: 2px solid #000000;
+      border-radius: 15px;
+      padding: 10px;
+      line-height: 1.25;
+    }
+    .rect-node.orange {
+      background-color: #f9ca9a;
+    }
+    .rect-node.blue {
+      background-color: #c6dbf0;
+      border-radius: 10px;
+    }
+
+    /* Document/Paper Shape Overlay Styles */
+    .doc-node {
+      background: none;
+      border: none;
+    }
+    .doc-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    .doc-text {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 85%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      line-height: 1.25;
+      padding: 10px;
+    }
+
+    /* Container Boxes (Dashed / Solid) */
+    .dashed-box {
+      position: absolute;
+      border: 2px dashed #000000;
+      border-radius: 15px;
+      background: transparent;
+      pointer-events: none;
+    }
+    .dashed-title {
+      position: absolute;
+      width: 100%;
+      text-align: center;
+      top: 12px;
+      font-size: 18px;
+      line-height: 1.25;
+      color: #000000;
+      pointer-events: auto;
+    }
+    .dashed-title strong {
+      font-weight: 700;
+      font-size: 19px;
+    }
+    .dashed-title span {
+      font-size: 16px;
+      font-weight: normal;
+    }
+    .inner-solid-box {
+      position: absolute;
+      border: 1.5px solid #000000;
+      border-radius: 15px;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    /* Floating Math / Text Labels */
+    .label {
+      position: absolute;
+      font-size: 16px;
+      line-height: 1.3;
+      z-index: 11;
+    }
+    .var {
+      font-family: "Georgia", "Times New Roman", Times, serif;
+      font-style: italic;
+    }
+
+    /* Arrow Overlay SVG */
+    .arrows-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+  <div class="canvas">
+
+    <!-- ========================================== -->
+    <!--             BACKGROUND ARROWS             -->
+    <!-- ========================================== -->
+    <svg class="arrows-svg" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Standard Arrow Marker -->
+        <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000000"/>
+        </marker>
+        <!-- Thick Arrow Marker -->
+        <marker id="thick-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M 0 1 L 8 5 L 0 9 z" fill="#000000"/>
+        </marker>
+      </defs>
+
+      <!-- Row 1 Flow -->
+      <path d="M 135 175 L 173 175" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+      <path d="M 355 175 L 558 175" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+      <path d="M 700 175 L 728 175" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+      <path d="M 850 175 L 913 175" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+
+      <!-- Layer-1 Inner Arrows -->
+      <path d="M 485 140 L 558 140" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+      <path d="M 485 245 L 558 245" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+      <path d="M 452 285 L 558 285" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+      <!-- Layer-2 Vertical Flow -->
+      <path d="M 1040 210 L 1040 243" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+      <path d="M 1040 360 L 1040 393" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+      <path d="M 1040 485 L 1040 518" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+
+      <!-- LEAFER Module Inner Arrows & Loops -->
+      <!-- Top LEAFER Bank to LEAFER -->
+      <path d="M 255 470 L 298 470" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+      <!-- Vertical link between top bank and bottom cylinder -->
+      <path d="M 148 505 L 148 550" stroke="#000000" stroke-width="2" fill="none"/>
+      <!-- Junction to LEAFER -->
+      <path d="M 148 525 L 298 525" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+      <!-- Feedback loop (Judgment to LEAFER & Database) -->
+      <path d="M 395 545 L 395 595 L 257 595" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+      <!-- LEAFER to Refined Arguments -->
+      <path d="M 510 490 L 668 490" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+      <!-- Refined Arguments to Layer-2 -->
+      <path d="M 840 490 L 888 490" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+
+      <!-- Bottom Row Flow -->
+      <path d="M 310 750 L 383 750" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+      <path d="M 310 850 L 383 850" stroke="#000000" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+      <path d="M 620 802 L 718 802" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+      <path d="M 935 802 L 1013 802" stroke="#000000" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+
+      <!-- Final Argument Set (Green) to Ensembling/Merging (Thick bent arrow) -->
+      <path d="M 1040 630 L 1040 695 L 827 695 L 827 737" stroke="#000000" stroke-width="4.5" fill="none" marker-end="url(#thick-arrow)"/>
+    </svg>
+
+
+    <!-- ========================================== -->
+    <!--             DASHED CONTAINERS              -->
+    <!-- ========================================== -->
+
+    <!-- Layer-1: Local Understanding -->
+    <div class="dashed-box" style="left: 390px; top: 15px; width: 470px; height: 290px;">
+      <div class="dashed-title">
+        <strong>Layer-1: Local Understanding</strong>
+        <span>(Section 2.1)</span>
+      </div>
+    </div>
+
+    <!-- Layer-2: Self-Refinement -->
+    <div class="dashed-box" style="left: 890px; top: 15px; width: 300px; height: 665px;">
+      <div class="dashed-title">
+        <strong>Layer-2: Self-Refinement</strong>
+        <span>(Section 2.3)</span>
+      </div>
+    </div>
+
+    <!-- LEAFER Module -->
+    <div class="dashed-box" style="left: 15px; top: 340px; width: 590px; height: 320px;">
+      <div class="dashed-title">
+        <strong>LEAFER Module</strong>
+        <span>(Section 2.2)</span>
+      </div>
+    </div>
+
+    <!-- LEAFER Inner Solid Box -->
+    <div class="inner-solid-box" style="left: 30px; top: 410px; width: 490px; height: 235px;"></div>
+
+
+    <!-- ========================================== -->
+    <!--                   NODES                    -->
+    <!-- ========================================== -->
+
+    <!-- Top Left: News Article d -->
+    <div class="node doc-node" style="left: 15px; top: 120px; width: 120px; height: 110px;">
+      <svg class="doc-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M 2 2 L 98 2 L 98 83 C 75 92, 50 74, 2 87 Z" fill="#c6dbf0" stroke="#000000" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="doc-text" style="font-size: 18px;">
+        <span style="font-weight: normal;">News</span>
+        <span style="font-weight: normal;">Article</span>
+        <span class="var" style="font-size: 22px; margin-top: 2px;">d</span>
+      </div>
+    </div>
+
+    <!-- Text Chunking & Windowing -->
+    <div class="node rect-node orange" style="left: 175px; top: 100px; width: 180px; height: 150px; font-size: 18px;">
+      <strong>Text Chunking</strong>
+      <strong style="margin: 2px 0;">&amp;</strong>
+      <strong>Windowing</strong>
+      <div style="font-size: 15px; font-weight: normal; margin-top: 6px;">(Section 2.1)</div>
+    </div>
+
+    <!-- Local Extractor -->
+    <div class="node rect-node orange" style="left: 560px; top: 95px; width: 140px; height: 160px; font-size: 18px;">
+      <strong>Local</strong>
+      <strong>Extractor</strong>
+      <div style="font-size: 15px; font-weight: normal; margin-top: 8px;">(Flan-UL2)</div>
+    </div>
+
+    <!-- Candidate Arguments {a} -->
+    <div class="node doc-node" style="left: 730px; top: 120px; width: 120px; height: 110px;">
+      <svg class="doc-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M 2 2 L 98 2 L 98 83 C 75 92, 50 74, 2 87 Z" fill="#c6dbf0" stroke="#000000" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="doc-text" style="font-size: 15px; padding: 5px;">
+        <span style="font-weight: normal;">Candidate</span>
+        <span style="font-weight: normal;">Arguments</span>
+        <span class="var" style="font-size: 18px; margin-top: 4px;">{a}</span>
+      </div>
+    </div>
+
+    <!-- Pruning -->
+    <div class="node rect-node orange" style="left: 915px; top: 120px; width: 250px; height: 90px; font-size: 18px;">
+      <strong>Pruning</strong>
+      <div style="font-size: 16px; font-weight: normal; margin-top: 4px;">(Inverted Pyramid)</div>
+    </div>
+
+    <!-- Pairwise Ranking -->
+    <div class="node rect-node orange" style="left: 915px; top: 245px; width: 250px; height: 115px; font-size: 18px;">
+      <strong>Pairwise Ranking</strong>
+      <div style="font-size: 16px; font-weight: normal; margin: 2px 0;">(Flan-UL2) &amp;</div>
+      <div><strong>Calibration</strong> <span style="font-size: 16px; font-weight: normal;">(eq. 2)</span></div>
+    </div>
+
+    <!-- Filtering -->
+    <div class="node rect-node orange" style="left: 915px; top: 395px; width: 250px; height: 90px; font-size: 18px;">
+      <strong>Filtering</strong>
+      <div style="font-size: 16px; font-weight: normal; margin-top: 4px;">(eq. 1)</div>
+    </div>
+
+    <!-- Final Argument Set {af} -->
+    <div class="node doc-node" style="left: 915px; top: 520px; width: 250px; height: 110px;">
+      <svg class="doc-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M 2 2 L 98 2 L 98 83 C 75 92, 50 74, 2 87 Z" fill="#a9dbb8" stroke="#000000" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="doc-text" style="font-size: 18px;">
+        <strong>Final</strong>
+        <strong>Argument Set</strong>
+        <span class="var" style="font-size: 20px; margin-top: 4px;">{a<sub>f</sub>}</span>
+      </div>
+    </div>
+
+    <!-- LEAFER Bank (top) -->
+    <div class="node rect-node blue" style="left: 45px; top: 435px; width: 210px; height: 70px;">
+      <div style="font-size: 17px; font-weight: normal;">LEAFER Bank</div>
+      <div style="font-size: 15px; font-weight: normal; margin-top: 2px;">(Error Training Set)</div>
+    </div>
+
+    <!-- LEAFER Bank (bottom cylinder / database) -->
+    <div class="node" style="left: 42px; top: 550px; width: 215px; height: 85px;">
+      <svg width="215" height="85" viewBox="0 0 215 85" fill="none" xmlns="http://www.w3.org/2000/svg" style="position: absolute; top:0; left:0; z-index:1;">
+        <path d="M 1 15 L 1 70 A 106.5 14 0 0 0 214 70 L 214 15 Z" fill="#c6dbf0" stroke="black" stroke-width="2"/>
+        <ellipse cx="107.5" cy="15" rx="106.5" ry="14" fill="#c6dbf0" stroke="black" stroke-width="2"/>
+        <path d="M 1 33 A 106.5 14 0 0 0 214 33" stroke="black" stroke-width="2" fill="none"/>
+        <path d="M 1 51 A 106.5 14 0 0 0 214 51" stroke="black" stroke-width="2" fill="none"/>
+      </svg>
+      <div style="position: relative; z-index: 2; margin-top: 14px; font-size: 17px; text-align: center; width: 100%;">
+        <div>LEAFER Bank</div>
+        <div style="font-size: 15px; margin-top: 2px;">(Error Training Set)</div>
+      </div>
+    </div>
+
+    <!-- LEAFER (Flan-T5-large) -->
+    <div class="node rect-node orange" style="left: 300px; top: 435px; width: 210px; height: 110px;">
+      <strong style="font-size: 20px;">LEAFER</strong>
+      <div style="font-size: 17px; font-weight: normal; margin-top: 6px;">(Flan-T5-large)</div>
+    </div>
+
+    <!-- Refined Arguments {a'} -->
+    <div class="node doc-node" style="left: 670px; top: 425px; width: 170px; height: 110px;">
+      <svg class="doc-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M 2 2 L 98 2 L 98 83 C 75 92, 50 74, 2 87 Z" fill="#c6dbf0" stroke="#000000" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="doc-text" style="font-size: 18px;">
+        <span style="font-weight: normal;">Refined</span>
+        <span style="font-weight: normal;">Arguments</span>
+        <span class="var" style="font-size: 20px; margin-top: 4px;">{a'}</span>
+      </div>
+    </div>
+
+    <!-- News Article d (bottom) -->
+    <div class="node doc-node" style="left: 150px; top: 710px; width: 160px; height: 80px;">
+      <svg class="doc-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M 2 2 L 98 2 L 98 83 C 75 92, 50 74, 2 87 Z" fill="#c6dbf0" stroke="#000000" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="doc-text" style="font-size: 17px; flex-direction: row; justify-content: center; align-items: center; padding-bottom: 12px;">
+        <span>News Article</span>
+        <span class="var" style="font-size: 20px; margin-left: 6px;">d</span>
+      </div>
+    </div>
+
+    <!-- Question qj (bottom) -->
+    <div class="node doc-node" style="left: 150px; top: 810px; width: 160px; height: 80px;">
+      <svg class="doc-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M 2 2 L 98 2 L 98 83 C 75 92, 50 74, 2 87 Z" fill="#c6dbf0" stroke="#000000" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="doc-text" style="font-size: 17px; flex-direction: row; justify-content: center; align-items: center; padding-bottom: 12px;">
+        <span>Question</span>
+        <span class="var" style="font-size: 20px; margin-left: 6px;">q<sub>j</sub></span>
+      </div>
+    </div>
+
+    <!-- Document-Level Extractor -->
+    <div class="node rect-node orange" style="left: 385px; top: 740px; width: 235px; height: 125px; font-size: 18px;">
+      <strong>Document-Level</strong>
+      <strong>Extractor</strong>
+      <div style="font-size: 16px; font-weight: normal; margin-top: 6px;">(Section 2.4)</div>
+    </div>
+
+    <!-- Ensembling / Merging -->
+    <div class="node rect-node orange" style="left: 720px; top: 740px; width: 215px; height: 125px; font-size: 18px;">
+      <strong>Ensembling /</strong>
+      <strong>Merging</strong>
+      <div style="font-size: 16px; font-weight: normal; margin-top: 6px;">(Section 2.4)</div>
+    </div>
+
+    <!-- ULTRA+ Result (Green Bottom-Right) -->
+    <div class="node doc-node" style="left: 1015px; top: 750px; width: 170px; height: 100px;">
+      <svg class="doc-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M 2 2 L 98 2 L 98 83 C 75 92, 50 74, 2 87 Z" fill="#a9dbb8" stroke="#000000" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="doc-text" style="font-size: 18px; padding-bottom: 12px;">
+        <strong>ULTRA+</strong>
+        <strong>Result</strong>
+      </div>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!--               FLOATING LABELS              -->
+    <!-- ========================================== -->
+
+    <!-- Text Chunks {w1, ..., wl} -->
+    <div class="label" style="left: 335px; top: 110px; width: 140px; text-align: right;">
+      Text Chunks
+      <div><span class="var">{w<sub>1</sub>, ..., w<sub>l</sub>}</span></div>
+    </div>
+
+    <!-- Task Instruction I -->
+    <div class="label" style="left: 330px; top: 208px; width: 145px; text-align: right;">
+      Task Instruction
+      <span class="var" style="font-size: 18px; margin-left: 2px;">I</span>
+    </div>
+
+    <!-- Question qj -->
+    <div class="label" style="left: 345px; top: 268px; width: 130px; text-align: right;">
+      Question <span class="var" style="font-size: 18px;">q<sub>j</sub></span>
+    </div>
+
+    <!-- {a'} near LEAFER output -->
+    <div class="label" style="left: 540px; top: 462px;">
+      <span class="var" style="font-size: 19px;">{a'}</span>
+    </div>
+
+    <!-- Judgment label -->
+    <div class="label" style="left: 285px; top: 585px;">
+      Judgment
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

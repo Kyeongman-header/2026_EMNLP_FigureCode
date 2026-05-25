@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Figure 2: Trustworthy Evaluation Methodology</title>
+<style>
+    :root {
+        --bg-color: #ffffff;
+        --text-color: #333333;
+        --border-color: #cccccc;
+        --accent-blue: #4a90e2;
+        --accent-red: #e74c3c;
+        --accent-green: #2ecc71;
+        --accent-orange: #f39c12;
+        --panel-bg: #f8f9fa;
+        --font-main: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+        margin: 0;
+        padding: 20px;
+        font-family: var(--font-main);
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+    }
+
+    .figure-container {
+        width: 1000px;
+        height: 750px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #eee;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        background: white;
+    }
+
+    /* --- Top Section: Analysis Phase --- */
+    .analysis-phase {
+        flex: 1.2;
+        display: flex;
+        border-bottom: 2px solid #333;
+        position: relative;
+    }
+
+    .panel {
+        padding: 15px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .panel-header {
+        font-weight: bold;
+        font-size: 14px;
+        margin-bottom: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #555;
+        text-align: center;
+    }
+
+    .left-panel {
+        flex: 5.5;
+        border-right: 1px solid var(--border-color);
+        background-color: #fcfcfc;
+    }
+
+    .right-panel {
+        flex: 4.5;
+        background-color: #fcfcfc;
+    }
+
+    /* --- Bottom Section: Inference Phase --- */
+    .inference-phase {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background-color: #fff;
+        position: relative;
+    }
+
+    .inference-header {
+        background-color: #eee;
+        padding: 8px;
+        text-align: center;
+        font-weight: bold;
+        font-size: 14px;
+        border-bottom: 1px solid #ccc;
+    }
+
+    .inference-content {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 40px;
+        position: relative;
+    }
+
+    /* --- Common Components --- */
+    .model-box {
+        border: 2px solid var(--accent-blue);
+        border-radius: 6px;
+        padding: 8px;
+        width: 140px;
+        height: 100px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        background: white;
+        position: relative;
+        z-index: 2;
+    }
+
+    .model-box.contaminated {
+        border-color: var(--accent-red);
+    }
+
+    .model-label {
+        font-size: 10px;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 4px;
+    }
+
+    .layer-block {
+        width: 90%;
+        height: 12px;
+        border-radius: 2px;
+        margin: 2px 0;
+    }
+
+    .layer-mha { background-color: #a8d0e6; }
+    .layer-mlp { background-color: #e6a8a8; }
+    .layer-mlp.clean { background-color: #a8e6b3; }
+
+    .activation-layer {
+        display: flex;
+        gap: 2px;
+        margin-top: 5px;
+    }
+
+    .act-block {
+        width: 8px;
+        height: 8px;
+        background-color: #ddd;
+    }
+    .act-block.active { background-color: var(--accent-red); }
+    .act-block.clean { background-color: var(--accent-green); }
+
+    .input-card {
+        background: #fff;
+        border: 1px solid #999;
+        padding: 6px 10px;
+        border-radius: 4px;
+        font-size: 11px;
+        text-align: center;
+        box-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+        z-index: 2;
+        max-width: 180px;
+    }
+
+    .highlight-text {
+        color: var(--accent-orange);
+        font-weight: bold;
+    }
+
+    .chart-container {
+        display: flex;
+        align-items: flex-end;
+        gap: 15px;
+        height: 80px;
+        padding: 10px;
+        border: 1px solid #eee;
+        background: #fff;
+        border-radius: 4px;
+    }
+
+    .bar-group {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .bar {
+        width: 20px;
+        background-color: var(--accent-blue);
+        border-radius: 2px 2px 0 0;
+        transition: height 0.3s;
+    }
+    .bar.red { background-color: var(--accent-red); }
+    .bar.green { background-color: var(--accent-green); }
+    .bar.orange { background-color: var(--accent-orange); }
+
+    .bar-label {
+        font-size: 9px;
+        color: #666;
+        text-align: center;
+    }
+
+    .process-box {
+        background: #333;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+        z-index: 5;
+        text-align: center;
+    }
+
+    .vs-badge {
+        font-size: 24px;
+        font-weight: 900;
+        color: #ccc;
+        font-style: italic;
+    }
+
+    /* SVG Overlay */
+    .svg-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .arrow-line {
+        stroke: #555;
+        stroke-width: 1.5;
+        fill: none;
+        marker-end: url(#arrowhead);
+    }
+
+    .arrow-dashed {
+        stroke: var(--accent-blue);
+        stroke-width: 1.5;
+        stroke-dasharray: 4, 2;
+        fill: none;
+        marker-end: url(#arrowhead-blue);
+    }
+
+    .arrow-feedback {
+        stroke: #555;
+        stroke-width: 1.5;
+        fill: none;
+        marker-end: url(#arrowhead);
+    }
+
+    .arrow-process {
+        stroke: #333;
+        stroke-width: 2;
+        fill: none;
+        marker-end: url(#arrowhead-black);
+    }
+
+    .legend {
+        position: absolute;
+        left: 10px;
+        top: 10px;
+        font-size: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-color { width: 10px; height: 10px; border-radius: 2px; }
+
+</style>
+</head>
+<body>
+
+<div class="figure-container">
+    
+    <!-- SVG Layer for Arrows -->
+    <svg class="svg-overlay">
+        <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
+            </marker>
+            <marker id="arrowhead-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#4a90e2" />
+            </marker>
+            <marker id="arrowhead-black" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+            </marker>
+        </defs>
+
+        <!-- Left Panel Connections -->
+        <!-- Input to Contaminated -->
+        <path d="M 250 120 L 250 160" class="arrow-line" />
+        <!-- Input to Uncontaminated -->
+        <path d="M 450 120 L 450 160" class="arrow-line" />
+        
+        <!-- Contaminated Model to Activations -->
+        <path d="M 250 270 L 250 300" class="arrow-line" />
+        <!-- Uncontaminated Model to Activations -->
+        <path d="M 450 270 L 450 300" class="arrow-line" />
+
+        <!-- Right Panel Connections -->
+        <!-- Input to Base Model -->
+        <path d="M 750 120 L 750 160" class="arrow-line" />
+        
+        <!-- Base Model MLP to Patched Model MLP (Causal Patching) -->
+        <path d="M 700 210 C 650 210, 650 210, 600 210" class="arrow-dashed" />
+        <path d="M 700 230 C 650 230, 650 230, 600 230" class="arrow-dashed" />
+        
+        <!-- Patched Model to Output -->
+        <path d="M 550 270 L 550 300" class="arrow-line" />
+        
+        <!-- Feedback Loop -->
+        <path d="M 550 320 L 550 350 L 850 350 L 850 100 L 820 100" class="arrow-feedback" />
+
+        <!-- Bottom Panel Connections -->
+        <!-- Pre-Patch to Process -->
+        <path d="M 250 550 L 350 550" class="arrow-process" />
+        <!-- Process to Post-Patch -->
+        <path d="M 450 550 L 550 550" class="arrow-process" />
+    </svg>
+
+    <!-- Top Section: Analysis Phase -->
+    <div class="analysis-phase">
+        
+        <!-- Left Panel: Comparative Analysis -->
+        <div class="panel left-panel">
+            <div class="panel-header">Comparative Analysis (Locate)</div>
+            
+            <!-- Input Stack -->
+            <div class="input-card" style="position: absolute; top: 40px; left: 50%; transform: translateX(-50%);">
+                GSM8K Samples<br>
+                <span class="highlight-text">"If James has a routine...? Answer is"</span>
+            </div>
+
+            <!-- Contaminated Model -->
+            <div class="model-box contaminated" style="position: absolute; top: 160px; left: 180px;">
+                <div class="model-label" style="color: var(--accent-red);">Contaminated Model</div>
+                <div class="layer-block layer-mha"></div>
+                <div class="layer-block layer-mlp"></div>
+                <div class="layer-block layer-mha"></div>
+                <div class="layer-block layer-mlp"></div>
+            </div>
+
+            <!-- Uncontaminated Model -->
+            <div class="model-box" style="position: absolute; top: 160px; left: 380px;">
+                <div class="model-label" style="color: var(--accent-blue);">Uncontaminated Model</div>
+                <div class="layer-block layer-mha"></div>
+                <div class="layer-block layer-mlp clean"></div>
+                <div class="layer-block layer-mha"></div>
+                <div class="layer-block layer-mlp clean"></div>
+            </div>
+
+            <!-- Activation Layers -->
+            <div style="position: absolute; top: 300px; left: 180px; width: 140px; text-align: center;">
+                <div class="activation-layer" style="justify-content: center;">
+                    <div class="act-block active"></div><div class="act-block active"></div><div class="act-block"></div><div class="act-block active"></div>
+                </div>
+                <div style="font-size: 9px; color: #666; margin-top: 2px;">Activations</div>
+            </div>
+
+            <div style="position: absolute; top: 300px; left: 380px; width: 140px; text-align: center;">
+                <div class="activation-layer" style="justify-content: center;">
+                    <div class="act-block clean"></div><div class="act-block"></div><div class="act-block clean"></div><div class="act-block"></div>
+                </div>
+                <div style="font-size: 9px; color: #666; margin-top: 2px;">Activations</div>
+            </div>
+
+            <!-- Footer -->
+            <div style="position: absolute; bottom: 20px; width: 100%; text-align: center; font-weight: bold; color: #555;">
+                Calculate Average Distance
+            </div>
+        </div>
+
+        <!-- Right Panel: Causal Analysis -->
+        <div class="panel right-panel">
+            <div class="panel-header">Causal Analysis (Patching)</div>
+
+            <!-- Input -->
+            <div class="input-card" style="position: absolute; top: 40px; left: 50%; transform: translateX(-50%);">
+                GSM8K Sample<br>
+                <span class="highlight-text">"If James has a routine...? Answer is"</span>
+            </div>
+
+            <!-- Combined Model Container -->
+            <div style="position: absolute; top: 160px; left: 50%; transform: translateX(-50%); width: 300px; height: 120px; border: 1px dashed #ccc; border-radius: 8px; background: #fafafa;">
+                
+                <!-- Base Model -->
+                <div class="model-box" style="position: absolute; left: 10px; top: 10px; width: 120px; height: 100px; border-color: var(--accent-green);">
+                    <div class="model-label" style="color: var(--accent-green);">Base Model</div>
+                    <div class="layer-block layer-mha"></div>
+                    <div class="layer-block layer-mlp clean"></div>
+                    <div class="layer-block layer-mha"></div>
+                    <div class="layer-block layer-mlp clean"></div>
+                </div>
+
+                <!-- Patched Model -->
+                <div class="model-box" style="position: absolute; right: 10px; top: 10px; width: 120px; height: 100px; border-color: var(--accent-orange);">
+                    <div class="model-label" style="color: var(--accent-orange);">Patched Model</div>
+                    <div class="layer-block layer-mha"></div>
+                    <div class="layer-block layer-mlp" style="background: repeating-linear-gradient(45deg, #e6a8a8, #e6a8a8 5px, #fff 5px, #fff 10px);"></div>
+                    <div class="layer-block layer-mha"></div>
+                    <div class="layer-block layer-mlp" style="background: repeating-linear-gradient(45deg, #e6a8a8, #e6a8a8 5px, #fff 5px, #fff 10px);"></div>
+                </div>
+
+            </div>
+
+            <!-- Output Token -->
+            <div class="input-card" style="position: absolute; top: 300px; left: 50%; transform: translateX(-50%); border-color: var(--accent-orange);">
+                Output: <span class="highlight-text">"is"</span>
+            </div>
+
+            <!-- Validation Charts -->
+            <div style="position: absolute; bottom: 20px; display: flex; gap: 20px; align-items: flex-end;">
+                <div class="chart-container" style="height: 60px; width: 100px;">
+                    <div class="bar-group">
+                        <div class="bar green" style="height: 30px;"></div>
+                        <div class="bar-label">Base</div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar red" style="height: 50px;"></div>
+                        <div class="bar-label">Contam.</div>
+                    </div>
+                </div>
+                <div style="font-size: 12px; font-weight: bold; align-self: center;">Patching</div>
+                <div class="chart-container" style="height: 60px; width: 100px;">
+                    <div class="bar-group">
+                        <div class="bar green" style="height: 30px;"></div>
+                        <div class="bar-label">Base</div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar red" style="height: 30px;"></div>
+                        <div class="bar-label">Contam.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Section: Inference Phase -->
+    <div class="inference-phase">
+        <div class="inference-header">Inference Phase: Trustworthy Evaluation</div>
+        
+        <div class="legend">
+            <div class="legend-item"><div class="legend-color" style="background: var(--accent-blue);"></div> Clean Model</div>
+            <div class="legend-item"><div class="legend-color" style="background: var(--accent-red);"></div> Contaminated</div>
+            <div class="legend-item"><div class="legend-color" style="background: var(--accent-orange);"></div> Real-world</div>
+        </div>
+
+        <div class="inference-content">
+            
+            <!-- Chart 1: Pre-Patching -->
+            <div style="display: flex; flex-direction: column; align-items: center;">
+                <div style="font-size: 12px; font-weight: bold; margin-bottom: 5px;">Pre-Patching (Inflated)</div>
+                <div class="chart-container" style="width: 200px; height: 100px;">
+                    <div class="bar-group">
+                        <div class="bar" style="height: 40px;"></div>
+                        <div class="bar-label">Clean</div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar red" style="height: 90px;"></div>
+                        <div class="bar-label">Contam.</div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar orange" style="height: 85px;"></div>
+                        <div class="bar-label">Real-world</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Process Operator -->
+            <div class="process-box">
+                Shortcut Neuron<br>Patching
+            </div>
+
+            <!-- Chart 2: Post-Patching -->
+            <div style="display: flex; flex-direction: column; align-items: center;">
+                <div style="font-size: 12px; font-weight: bold; margin-bottom: 5px;">Post-Patching (Corrected)</div>
+                <div class="chart-container" style="width: 200px; height: 100px;">
+                    <div class="bar-group">
+                        <div class="bar" style="height: 40px;"></div>
+                        <div class="bar-label">Clean</div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar red" style="height: 40px;"></div>
+                        <div class="bar-label">Contam.</div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar orange" style="height: 40px;"></div>
+                        <div class="bar-label">Real-world</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VS Badge -->
+            <div class="vs-badge">VS</div>
+
+            <!-- Chart 3: Reference Benchmark -->
+            <div style="display: flex; flex-direction: column; align-items: center;">
+                <div style="font-size: 12px; font-weight: bold; margin-bottom: 5px;">Reference Benchmark (MixEval)</div>
+                <div class="chart-container" style="width: 200px; height: 100px; border-color: #333;">
+                    <div class="bar-group">
+                        <div class="bar" style="height: 40px;"></div>
+                        <div class="bar-label">Clean</div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar red" style="height: 40px;"></div>
+                        <div class="bar-label">Contam.</div>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar orange" style="height: 40px;"></div>
+                        <div class="bar-label">Real-world</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

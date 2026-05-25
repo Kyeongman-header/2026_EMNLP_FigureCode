@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Methodology: Task-specific Neurons Identification</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 16px;
+            background-color: #f8fafc;
+            color: #1e293b;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 1350px;
+            background: #ffffff;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+        }
+        .header {
+            text-align: center;
+            font-size: 24px;
+            font-weight: 800;
+            color: #000000;
+            margin-bottom: 20px;
+            letter-spacing: -0.5px;
+        }
+        .main-container {
+            display: flex;
+            align-items: stretch;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .column {
+            border-radius: 12px;
+            padding: 16px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #ffffff;
+        }
+        .col-1 { border: 2px solid #2563eb; } /* Blue */
+        .col-2 { border: 2px solid #ea580c; } /* Orange */
+        .col-3 { border: 2px solid #16a34a; } /* Green */
+
+        .col-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            flex-shrink: 0;
+        }
+        .col-arrow svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .col-title {
+            font-size: 15px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 4px;
+        }
+        .col-1 .col-title { color: #1e40af; }
+        .col-2 .col-title { color: #c2410c; }
+        .col-3 .col-title { color: #15803d; }
+
+        /* Shared Component Styles */
+        .box-light {
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 8px;
+            background: #fff;
+        }
+        .box-header-sm {
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: #1f2937;
+            text-align: center;
+        }
+        .text-gray-normal { font-weight: normal; color: #4b5563; }
+        .font-normal { font-weight: normal; }
+        .text-center { text-align: center; }
+        .font-bold { font-weight: 700; }
+        .font-sm { font-size: 11px; }
+
+        /* Math Typography */
+        .math-text {
+            font-family: "Cambria", "Georgia", "Times New Roman", serif;
+            font-style: italic;
+        }
+        .math-norm {
+            font-family: "Cambria", "Georgia", "Times New Roman", serif;
+            font-style: normal;
+        }
+        .formula-main {
+            font-family: "Cambria", "Georgia", "Times New Roman", serif;
+            font-style: italic;
+            font-size: 14px;
+            font-weight: 500;
+            color: #000;
+            text-align: center;
+        }
+        .formula-main sub, .formula-main sup {
+            font-style: normal;
+        }
+
+        /* Column 1 - Specifics */
+        .seq-container {
+            display: flex;
+            align-items: stretch;
+            gap: 4px;
+            justify-content: center;
+            margin-top: 4px;
+        }
+        .seq-group {
+            display: flex;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 2px;
+            gap: 2px;
+            background: #f8fafc;
+        }
+        .border-blue { border-color: #3b82f6; background-color: #eff6ff; }
+        .border-green { border-color: #22c55e; background-color: #f0fdf4; }
+        .border-purple { border-color: #a855f7; background-color: #faf5ff; }
+        .border-yellow { border-color: #eab308; }
+        
+        .seq-item {
+            font-family: "Cambria", "Georgia", serif;
+            font-size: 11px;
+            padding: 2px 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 2px;
+        }
+        .seq-dots {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 2px;
+            font-size: 10px;
+        }
+        .bg-yellow { background-color: #fef08a; }
+        
+        .seq-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 9px;
+            margin-top: 4px;
+            padding: 0 4px;
+        }
+        .lbl-blue { color: #1d4ed8; }
+        .lbl-green { color: #16a34a; }
+        .lbl-purple { color: #7e22ce; }
+        .lbl-yellow { color: #a16207; text-align: right; }
+
+        .ffn-stack-container {
+            border: 1px dashed #93c5fd;
+            background-color: #fcfdfe;
+            border-radius: 8px;
+            padding: 8px;
+            font-size: 11px;
+        }
+        .ffn-stack-title {
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #1e293b;
+            text-align: left;
+        }
+        .ffn-grid-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: space-between;
+        }
+        .layers-vertical {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            width: 70px;
+        }
+        .layer-box {
+            width: 100%;
+            border: 1px solid #94a3b8;
+            border-radius: 4px;
+            padding: 3px 2px;
+            text-align: center;
+            background: #f1f5f9;
+            font-size: 10px;
+            font-weight: 600;
+        }
+        .highlighted-layer {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+        }
+        .layer-arrow {
+            font-size: 9px;
+            color: #64748b;
+            line-height: 1;
+        }
+        .token-positions-grid {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .token-header {
+            text-align: center;
+            width: 100%;
+            margin-bottom: 4px;
+        }
+        .token-index-row {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            font-size: 9px;
+            color: #475569;
+            margin-top: 1px;
+            font-weight: 600;
+        }
+        .token-colored-purple { color: #7e22ce; }
+        .circles-grid {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            gap: 2px;
+        }
+        .circles-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            width: 100%;
+            position: relative;
+        }
+        .circle-label {
+            position: absolute;
+            left: -12px;
+            font-size: 9px;
+            color: #64748b;
+        }
+        .circle {
+            width: 11px;
+            height: 11px;
+            border: 1px solid #94a3b8;
+            border-radius: 50%;
+            background: #fff;
+        }
+        .circle-active {
+            border-color: #3b82f6;
+            background: #eff6ff;
+            box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.2);
+        }
+        .purple-fill {
+            border-color: #a855f7;
+            background: #faf5ff;
+        }
+        .circle-dot-dot {
+            font-size: 8px;
+            color: #94a3b8;
+            line-height: 1;
+        }
+        .circles-row-dots {
+            font-size: 7px;
+            color: #94a3b8;
+            text-align: center;
+            line-height: 1;
+            margin: -1px 0;
+        }
+        .noise-inject-card {
+            width: 76px;
+            background: #fff;
+            border: 1px solid #3b82f6;
+            border-radius: 4px;
+            padding: 4px;
+            font-size: 8px;
+            line-height: 1.1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .arrow-horizontal {
+            font-size: 11px;
+            color: #2563eb;
+            font-weight: bold;
+        }
+        .formula-box-nested {
+            margin-top: 6px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 6px;
+            text-align: center;
+        }
+        .formula-item {
+            font-family: "Cambria", "Georgia", serif;
+            font-size: 12px;
+            font-style: italic;
+            margin-bottom: 2px;
+        }
+        .formula-item-sub {
+            display: flex;
+            justify-content: space-around;
+            font-family: "Cambria", "Georgia", serif;
+            font-size: 11px;
+            font-style: italic;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 4px;
+            color: #334155;
+        }
+
+        /* Impact Matrix A */
+        .impact-matrix-container {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px;
+            background: #f8fafc;
+        }
+        .impact-matrix-title {
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .matrix-layout {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .matrix-grid-container {
+            display: flex;
+            align-items: stretch;
+            flex: 1;
+        }
+        .y-label {
+            display: flex;
+            align-items: center;
+            font-size: 9px;
+            color: #475569;
+            margin-right: 4px;
+        }
+        .vertical-text {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            text-align: center;
+            font-weight: 600;
+        }
+        .y-axis-nums {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            font-size: 8px;
+            color: #475569;
+            margin-left: 1px;
+            font-weight: 600;
+        }
+        .matrix-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .heatmap-grid {
+            display: grid;
+            grid-template-columns: repeat(11, 1fr);
+            gap: 1px;
+            background: #cbd5e1;
+            border: 1px solid #94a3b8;
+            border-radius: 1px;
+            overflow: hidden;
+        }
+        .cell {
+            aspect-ratio: 1.4;
+            background: #fff;
+        }
+        .val-b3 { background-color: #3b82f6; }
+        .val-b2 { background-color: #60a5fa; }
+        .val-b1 { background-color: #93c5fd; }
+        .val-w { background-color: #f8fafc; }
+        .val-r1 { background-color: #fca5a5; }
+        .val-r2 { background-color: #f87171; }
+        .val-r3 { background-color: #ef4444; }
+        .val-r4 { background-color: #dc2626; }
+        .val-r5 { background-color: #b91c1c; }
+
+        .x-axis-nums {
+            display: flex;
+            justify-content: space-between;
+            font-size: 8px;
+            color: #475569;
+            margin-top: 1px;
+            font-weight: 600;
+            padding: 0 2px;
+        }
+        .x-label {
+            font-size: 8px;
+            text-align: center;
+            color: #475569;
+            margin-top: 1px;
+            font-weight: 600;
+        }
+        .colorbar-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 8px;
+            color: #1e293b;
+            width: 20px;
+        }
+        .colorbar-gradient {
+            width: 6px;
+            height: 18px;
+            background: linear-gradient(to top, #fff, #dc2626);
+            border: 1px solid #475569;
+            border-bottom: none;
+        }
+        .colorbar-gradient-bottom {
+            width: 6px;
+            height: 18px;
+            background: linear-gradient(to top, #3b82f6, #fff);
+            border: 1px solid #475569;
+            border-top: none;
+        }
+        .cb-val-mid { font-size: 7px; margin: 1px 0; }
+        .cb-label { font-weight: bold; font-size: 7px; }
+        
+        .delta-box {
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #fff;
+            padding: 4px;
+            width: 78px;
+            text-align: center;
+        }
+        .delta-title {
+            font-size: 9px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 2px;
+        }
+        .delta-desc {
+            font-size: 7px;
+            color: #64748b;
+            line-height: 1.1;
+        }
+
+        .summary-box {
+            border: 1.5px solid #2563eb;
+            background: #eff6ff;
+            text-align: center;
+        }
+        .summary-label {
+            font-size: 9px;
+            color: #2563eb;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 1px;
+        }
+        .summary-main {
+            font-size: 11px;
+            font-weight: 800;
+            color: #1d4ed8;
+        }
+
+        .dashed-box {
+            border: 1.5px dashed;
+            border-radius: 8px;
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            line-height: 1.2;
+        }
+        .blue-dashed {
+            border-color: #3b82f6;
+            background: #eff6ff;
+            color: #1e40af;
+        }
+        .dashed-icon {
+            font-size: 14px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        /* Column 2 - Specifics */
+        .border-orange-light { border-color: #ffedd5; }
+        .stage1-header {
+            font-size: 10px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            text-align: left;
+        }
+        .text-orange-normal { color: #ea580c; font-weight: normal; }
+        .seq-container-mini {
+            display: flex;
+            justify-content: center;
+            gap: 2px;
+            align-items: center;
+        }
+        .seq-group-mini {
+            display: flex;
+            gap: 1px;
+            border: 1px solid #cbd5e1;
+            border-radius: 2px;
+            padding: 1px;
+        }
+        .mini-box {
+            width: 12px;
+            height: 12px;
+            font-size: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: "Cambria", "Georgia", serif;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+        }
+        .mini-box.purple-fill {
+            border-color: #a855f7;
+            background: #faf5ff;
+            color: #7e22ce;
+        }
+        .mini-dots { font-size: 7px; padding: 0 1px; }
+        .purple-text { color: #7e22ce; }
+
+        .step-arrow {
+            text-align: center;
+            font-size: 11px;
+            color: #ea580c;
+            line-height: 1;
+            margin: -4px 0;
+        }
+
+        .summary-box-orange {
+            border: 1.5px solid #ea580c;
+            background: #fff7ed;
+            text-align: center;
+            border-radius: 6px;
+            padding: 6px;
+        }
+        .summary-label-orange {
+            font-size: 11px;
+            font-weight: bold;
+            color: #ea580c;
+        }
+        .summary-main-orange {
+            font-size: 9px;
+            font-style: italic;
+            color: #c2410c;
+        }
+        .orange-dashed {
+            border-color: #f97316;
+            background: #fff7ed;
+            color: #c2410c;
+        }
+
+        /* Column 3 - Specifics */
+        .FFN-flow-diagram {
+            background: #fbfdfb;
+        }
+        .control-strength-wrapper {
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px;
+            background: #f8fafc;
+        }
+        .control-strength-title {
+            font-size: 10px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+        .control-columns {
+            display: flex;
+            gap: 6px;
+        }
+        .ctrl-subcol {
+            flex: 1;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 4px;
+            text-align: center;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .border-red-sub { border-color: #fca5a5; }
+        .border-blue-sub { border-color: #93c5fd; }
+        .border-green-sub { border-color: #86efac; }
+        .bg-red-sub { background-color: #fff5f5; }
+        .bg-blue-sub { background-color: #f0f7ff; }
+        .bg-green-sub { background-color: #f0fdf4; }
+        .text-red { color: #dc2626; }
+        .text-blue-dark { color: #1d4ed8; }
+        .text-green { color: #16a34a; }
+        .ctrl-header { font-weight: 800; font-size: 10px; }
+        .ctrl-subtext { font-size: 8px; font-weight: 600; }
+        .ctrl-scale { font-size: 8px; font-weight: 600; margin-top: 1px; color: #4b5563; }
+        .down-arrow-svg { font-size: 10px; color: #64748b; margin: 1px 0; }
+        .perf-box { border: 1px solid; border-radius: 4px; padding: 2px 1px; }
+        .perf-title { font-size: 8px; font-weight: bold; line-height: 1.1; }
+        .perf-note { font-size: 7px; color: #64748b; margin-top: 1px; }
+        .green-dashed { border-color: #22c55e; background: #f0fdf4; color: #15803d; }
+
+        /* Legend Footer */
+        .legend-footer {
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #f8fafc;
+            padding: 6px 10px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-around;
+            gap: 8px;
+            font-size: 9px;
+            color: #334155;
+            font-weight: 500;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .legend-circle {
+            width: 8px;
+            height: 8px;
+            border: 1px solid #475569;
+            border-radius: 50%;
+            background: #fff;
+            display: inline-block;
+        }
+        .legend-dot-product {
+            font-size: 11px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        Methodology: Task-specific Neurons Identification
+    </div>
+
+    <div class="main-container">
+        <!-- COLUMN 1 -->
+        <div class="column col-1">
+            <div class="col-title">1. Causal Tracing of Context</div>
+            
+            <!-- Input Sequence -->
+            <div class="box-light border-blue-light">
+                <div class="box-header-sm">Input sequence</div>
+                <div class="seq-container">
+                    <div class="seq-group border-blue">
+                        <div class="seq-item text-blue">x<sub>p</sub><sup>1</sup></div>
+                        <div class="seq-item text-blue">x<sub>p</sub><sup>2</sup></div>
+                        <div class="seq-dots text-blue">...</div>
+                        <div class="seq-item text-blue">x<sub>p</sub><sup>m<sub>p</sub></sup></div>
+                    </div>
+                    <div class="seq-group border-green">
+                        <div class="seq-item text-green">x<sub>c</sub><sup>1</sup></div>
+                        <div class="seq-item text-green">x<sub>c</sub><sup>2</sup></div>
+                        <div class="seq-dots text-green">...</div>
+                        <div class="seq-item text-green">x<sub>c</sub><sup>m<sub>c</sub></sup></div>
+                    </div>
+                    <div class="seq-group border-purple">
+                        <div class="seq-item text-purple">x<sub>s</sub><sup>1</sup></div>
+                        <div class="seq-item text-purple">x<sub>s</sub><sup>2</sup></div>
+                        <div class="seq-dots text-purple">...</div>
+                        <div class="seq-item text-purple">x<sub>s</sub><sup>m<sub>s</sub></sup></div>
+                    </div>
+                    <div class="seq-item bg-yellow border-yellow font-bold text-center">Y</div>
+                </div>
+                <div class="seq-labels">
+                    <span class="lbl-blue">task prompt x<sub>p</sub></span>
+                    <span class="lbl-green">context examples x<sub>c</sub></span>
+                    <span class="lbl-purple">special tokens x<sub>s</sub></span>
+                    <span class="lbl-yellow">label Y</span>
+                </div>
+            </div>
+
+            <!-- Baseline Prediction -->
+            <div class="box-light border-blue-light">
+                <div class="box-header-sm">Baseline prediction <span class="text-gray-normal">(correct-label probability)</span></div>
+                <div class="formula-main">
+                    p<sub>Y</sub> = P<sub>&theta;</sub>(Y | x<sub>p</sub>, x<sub>c</sub>, x<sub>s</sub>)
+                </div>
+            </div>
+
+            <!-- Transformer FFN Stack -->
+            <div class="ffn-stack-container">
+                <div class="ffn-stack-title">Transformer FFN stack <span class="font-normal">(L layers)</span></div>
+                <div class="ffn-grid-wrapper">
+                    <div class="layers-vertical">
+                        <div class="layer-box">Layer L</div>
+                        <div class="layer-arrow">&uarr;</div>
+                        <div class="layer-box">Layer L-1</div>
+                        <div class="layer-arrow">&uarr;</div>
+                        <div class="layer-box highlighted-layer">Layer j</div>
+                        <div class="layer-arrow">&uarr;</div>
+                        <div class="layer-box">Layer 1</div>
+                    </div>
+                    
+                    <div class="token-positions-grid">
+                        <div class="token-header">
+                            <div style="font-weight: 600;">Token positions <span class="math-text">(j indexes tokens)</span></div>
+                            <div class="token-index-row">
+                                <span>1</span><span>...</span><span class="token-colored-purple">...</span><span>...</span><span>T</span>
+                            </div>
+                        </div>
+                        <div class="circles-grid">
+                            <div class="circles-row">
+                                <span class="circle-label">L</span>
+                                <div class="circle"></div>
+                                <div class="circle-dot-dot">...</div>
+                                <div class="circle"></div>
+                                <div class="circle-dot-dot">...</div>
+                                <div class="circle purple-fill"></div>
+                                <div class="circle-dot-dot">...</div>
+                                <div class="circle purple-fill"></div>
+                                <div class="circle"></div>
+                            </div>
+                            <div class="circles-row-dots">&bull;<br>&bull;<br>&bull;</div>
+                            <div class="circles-row">
+                                <span class="circle-label font-bold text-red" style="left:-11px;">i</span>
+                                <div class="circle"></div>
+                                <div class="circle-dot-dot">...</div>
+                                <div class="circle circle-active"></div>
+                                <div class="circle-dot-dot">...</div>
+                                <div class="circle purple-fill"></div>
+                                <div class="circle-dot-dot">...</div>
+                                <div class="circle purple-fill"></div>
+                                <div class="circle"></div>
+                            </div>
+                            <div class="circles-row-dots">&bull;<br>&bull;<br>&bull;</div>
+                            <div class="circles-row">
+                                <span class="circle-label">1</span>
+                                <div class="circle"></div>
+                                <div class="circle-dot-dot">...</div>
+                                <div class="circle"></div>
+                                <div class="circle-dot-dot">...</div>
+                                <div class="circle purple-fill"></div>
+                                <div class="circle-dot-dot">...</div>
+                                <div class="circle purple-fill"></div>
+                                <div class="circle"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="noise-inject-card">
+                        <div class="arrow-horizontal">&larr;</div>
+                        <div>Inject noise &epsilon;<br>into token<br>hidden state /<br>gate at (i, j)</div>
+                    </div>
+                </div>
+
+                <div class="formula-box-nested">
+                    <div class="formula-item">
+                        A<sub>ij</sub> = P<sub>&theta;</sub>(Y | x<sub>p</sub>, x<sub>c</sub>, x<sub>s</sub>, h<sub>i</sub><sup>*</sup>[j])
+                    </div>
+                    <div class="formula-item-sub">
+                        <span>h<sub>i</sub><sup>*</sup>[j] = h<sub>i</sub>[j] W<sub>gate</sub>[j] + &epsilon;</span>
+                        <span>&epsilon; ~ N(0, &sigma;<sup>2</sup>I)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Impact Matrix -->
+            <div class="impact-matrix-container">
+                <div class="impact-matrix-title">Impact matrix A <span class="font-normal">(layers &times; input tokens)</span></div>
+                <div class="matrix-layout">
+                    <div class="matrix-grid-container">
+                        <div class="y-label">
+                            <span class="vertical-text">Layers (i)</span>
+                            <div class="y-axis-nums"><span>1</span><span>...</span><span>L</span></div>
+                        </div>
+                        <div class="matrix-wrapper">
+                            <div class="heatmap-grid">
+                                <!-- Row 1 -->
+                                <div class="cell val-b3"></div><div class="cell val-b2"></div><div class="cell val-b1"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-r1"></div><div class="cell val-r3"></div><div class="cell val-r4"></div>
+                                <!-- Row 2 -->
+                                <div class="cell val-b2"></div><div class="cell val-b1"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-r2"></div><div class="cell val-r4"></div><div class="cell val-r5"></div>
+                                <!-- Row 3 -->
+                                <div class="cell val-b1"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-r3"></div><div class="cell val-r5"></div><div class="cell val-r5"></div>
+                                <!-- Row 4 -->
+                                <div class="cell val-b2"></div><div class="cell val-b2"></div><div class="cell val-b1"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-w"></div><div class="cell val-r2"></div><div class="cell val-r3"></div><div class="cell val-r4"></div>
+                            </div>
+                            <div class="x-axis-nums">
+                                <span>1</span><span>...</span><span>...</span><span>...</span><span>T</span>
+                            </div>
+                            <div class="x-label">Input tokens (j)</div>
+                        </div>
+                    </div>
+                    
+                    <div class="colorbar-container">
+                        <div class="cb-label">High</div>
+                        <div class="colorbar-gradient"></div>
+                        <div class="cb-val-mid">0</div>
+                        <div class="colorbar-gradient-bottom"></div>
+                        <div class="cb-label">Low</div>
+                    </div>
+                    
+                    <div class="delta-box">
+                        <div class="delta-title">&Delta; confidence<br>= A - p<sub>Y</sub></div>
+                        <div class="delta-desc">(change in correct-label probability)</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div class="box-light summary-box">
+                <div class="summary-label">Role-level summary</div>
+                <div class="summary-main">Special tokens have the largest impact</div>
+            </div>
+
+            <!-- Dashed Info -->
+            <div class="dashed-box blue-dashed">
+                <span class="dashed-icon">💡</span>
+                <span class="dashed-text"><strong>Perturb special tokens most strongly</strong> changes correct-label probability.</span>
+            </div>
+        </div>
+
+        <!-- ARROW -->
+        <div class="col-arrow">
+            <svg viewBox="0 0 24 24">
+                <path d="M5 12 h14 M13 6 l6 6 l-6 6" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
+        </div>
+
+        <!-- COLUMN 2 -->
+        <div class="column col-2">
+            <div class="col-title">2. Causal Gradient Variation with Special Tokens (CGVST)</div>
+
+            <!-- Stage 1 Highlights -->
+            <div class="box-light border-orange-light">
+                <div class="stage1-header">From Stage 1: <span class="text-orange-normal">highlighted special tokens x<sub>s</sub></span></div>
+                <div class="seq-container-mini">
+                    <div class="seq-group-mini border-gray">
+                        <div class="mini-box"></div><div class="mini-box"></div><div class="mini-box"></div><div class="mini-box"></div>
+                    </div>
+                    <div class="seq-group-mini border-purple">
+                        <div class="mini-box purple-fill">x<sub>s</sub><sup>1</sup></div>
+                        <div class="mini-box purple-fill">x<sub>s</sub><sup>2</sup></div>
+                        <div class="mini-dots purple-text">...</div>
+                        <div class="mini-box purple-fill">x<sub>s</sub><sup>m<sub>s</sub></sup></div>
+                    </div>
+                    <div class="mini-box bg-yellow" style="border-color:#eab308">Y</div>
+                </div>
+            </div>
+
+            <div class="step-arrow">&darr;</div>
+
+            <!-- Forward Pass -->
+            <div class="box-light border-orange-light text-center font-bold font-sm">
+                Forward pass on task-specific data
+            </div>
+
+            <div class="step-arrow">&darr;</div>
+
+            <!-- Loss Calculation -->
+            <div class="box-light border-orange-light">
+                <div class="box-header-sm">Loss on special-token prediction only</div>
+                <div class="formula-main" style="font-size: 13px;">
+                    L<sub>s</sub>[i] = &minus; &sum; log P(x<sub>i</sub> | x<sub>&lt;i</sub>, x<sub>s</sub>)
+                </div>
+                <div style="font-size: 8px; text-align: center; color: #475569; margin-top: 2px;">
+                    i &in; T<sub>x<sub>s</sub></sub> : positions of special tokens
+                </div>
+            </div>
+
+            <div class="step-arrow">&darr;</div>
+
+            <!-- Backpropagate -->
+            <div class="box-light border-orange-light text-center font-bold font-sm">
+                Backpropagate to FFN gating weights W<sub>gate</sub> at all layers
+            </div>
+
+            <div class="step-arrow">&darr;</div>
+
+            <!-- Gradient Variation Tensor -->
+            <div class="box-light border-orange-light" style="padding: 6px;">
+                <div class="box-header-sm" style="margin-bottom: 2px;">Gradient variation tensor</div>
+                <div style="display: flex; align-items: center; justify-content: space-around; margin: 2px 0;">
+                    <div class="formula-main" style="font-size: 13px;">
+                        &delta; = &sum; &part;L<sub>s</sub>[i] / &part;W<sub>gate</sub>
+                    </div>
+                    <div class="math-text" style="font-size: 10px;">
+                        &delta; &in; R<sup>&ell; &times; d &times; 4d</sup><br>
+                        <span style="font-size: 8px; color: #64748b; font-style: normal;">(layers &times; d &times; 4d)</span>
+                    </div>
+                </div>
+                
+                <!-- 3D Tensor SVG -->
+                <svg width="220" height="65" viewBox="0 0 220 65" style="margin: 0 auto; display: block;">
+                    <g transform="translate(15, 3)">
+                        <!-- Wireframe/Solid isometric block -->
+                        <path d="M 20 20 L 70 20 L 85 8 L 35 8 Z" fill="#fff7ed" stroke="#ea580c" stroke-width="1"/>
+                        <path d="M 70 20 L 85 8 L 85 33 L 70 45 Z" fill="#ffedd5" stroke="#ea580c" stroke-width="1"/>
+                        <rect x="20" y="20" width="50" height="25" fill="#fef2f2" stroke="#ea580c" stroke-width="1"/>
+                        <!-- Grid lines -->
+                        <line x1="32" y1="20" x2="32" y2="45" stroke="#fecaca" stroke-width="0.5"/>
+                        <line x1="44" y1="20" x2="44" y2="45" stroke="#fecaca" stroke-width="0.5"/>
+                        <line x1="56" y1="20" x2="56" y2="45" stroke="#fecaca" stroke-width="0.5"/>
+                        
+                        <!-- Labels -->
+                        <text x="20" y="53" font-size="7" fill="#1e293b" text-anchor="middle">1</text>
+                        <text x="45" y="53" font-size="7" fill="#1e293b" text-anchor="middle" font-weight="bold">Neurons (d)</text>
+                        <text x="70" y="53" font-size="7" fill="#1e293b" text-anchor="middle">d</text>
+
+                        <text x="12" y="14" font-size="7" fill="#1e293b" text-anchor="end">Layers</text>
+                        <text x="12" y="23" font-size="7" fill="#1e293b" text-anchor="end">1</text>
+                        <text x="12" y="38" font-size="7" fill="#1e293b" text-anchor="end" class="math-text">&ell;</text>
+
+                        <text x="90" y="32" font-size="7" fill="#1e293b">4d</text>
+                        <text x="90" y="42" font-size="7" fill="#ea580c" font-weight="bold">Gating expansion (4d)</text>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="step-arrow">&darr;</div>
+
+            <!-- Compress Gradient Variation -->
+            <div class="box-light border-orange-light" style="padding: 6px;">
+                <div class="box-header-sm" style="margin-bottom: 2px;">Compress gradient variation <span class="font-normal">(4d &rarr; d)</span></div>
+                <div style="font-size: 8px; text-align: center; color: #64748b; margin-bottom: 2px;">(e.g., l<sub>2</sub> norm across expansion dimension)</div>
+                
+                <svg width="220" height="42" viewBox="0 0 220 42" style="margin: 0 auto; display: block;">
+                    <!-- Layers reduction visualization -->
+                    <g transform="translate(10, 2)">
+                        <!-- Source cubes representation -->
+                        <rect x="10" y="8" width="10" height="15" fill="#ffedd5" stroke="#ea580c" stroke-width="0.75"/>
+                        <rect x="23" y="8" width="10" height="15" fill="#ffedd5" stroke="#ea580c" stroke-width="0.75"/>
+                        <rect x="36" y="8" width="10" height="15" fill="#ffedd5" stroke="#ea580c" stroke-width="0.75"/>
+                        <rect x="49" y="8" width="10" height="15" fill="#ffedd5" stroke="#ea580c" stroke-width="0.75"/>
+                        
+                        <text x="15" y="32" font-size="6" fill="#1e293b" text-anchor="middle">1</text>
+                        <text x="32" y="37" font-size="6" fill="#ea580c" text-anchor="middle" font-weight="bold">Neurons (d)</text>
+                        <text x="54" y="32" font-size="6" fill="#1e293b" text-anchor="middle">d</text>
+                        <text x="64" y="17" font-size="7" fill="#1e293b">4d</text>
+
+                        <!-- Arrow -->
+                        <path d="M 85 15 L 105 15" stroke="#1e293b" stroke-width="1.2" fill="none"/>
+                        <path d="M 101 12 L 106 15 L 101 18 Z" fill="#1e293b"/>
+
+                        <!-- Target grid -->
+                        <g transform="translate(120, 3)">
+                            <rect x="5" y="2" width="40" height="18" fill="#fee2e2" stroke="#ef4444" stroke-width="0.75" />
+                            <line x1="15" y1="2" x2="15" y2="20" stroke="#fca5a5" stroke-width="0.5"/>
+                            <line x1="25" y1="2" x2="25" y2="20" stroke="#fca5a5" stroke-width="0.5"/>
+                            <line x1="35" y1="2" x2="35" y2="20" stroke="#fca5a5" stroke-width="0.5"/>
+                            <text x="10" y="29" font-size="6" fill="#1e293b" text-anchor="middle">1</text>
+                            <text x="40" y="29" font-size="6" fill="#1e293b" text-anchor="middle">d</text>
+                        </g>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="step-arrow">&darr;</div>
+
+            <!-- Global Ranking -->
+            <div class="box-light border-orange-light" style="padding: 6px;">
+                <div class="box-header-sm" style="margin-bottom: 2px;">Global ranking / Top-n selection</div>
+                <div style="font-size: 8px; text-align: center; color: #64748b; margin-bottom: 2px;">(select largest variations)</div>
+                
+                <svg width="220" height="42" viewBox="0 0 220 42" style="margin: 0 auto; display: block;">
+                    <!-- Bar Chart -->
+                    <g transform="translate(10, 2)">
+                        <line x1="5" y1="30" x2="160" y2="30" stroke="#94a3b8" stroke-width="1"/>
+                        
+                        <!-- Active/High Bars -->
+                        <rect x="10" y="5" width="4" height="25" fill="#ea580c"/>
+                        <rect x="18" y="9" width="4" height="21" fill="#ea580c"/>
+                        <rect x="26" y="7" width="4" height="23" fill="#ea580c"/>
+                        <rect x="34" y="14" width="4" height="16" fill="#ea580c"/>
+                        
+                        <!-- Lower/Inactive Bars -->
+                        <rect x="42" y="20" width="4" height="10" fill="#94a3b8"/>
+                        <rect x="50" y="22" width="4" height="8" fill="#94a3b8"/>
+                        <rect x="58" y="24" width="4" height="6" fill="#94a3b8"/>
+                        <rect x="66" y="25" width="4" height="5" fill="#94a3b8"/>
+                        <rect x="74" y="27" width="4" height="3" fill="#94a3b8"/>
+                        <rect x="82" y="26" width="4" height="4" fill="#94a3b8"/>
+                        
+                        <text x="10" y="38" font-size="6" fill="#1e293b">1</text>
+                        
+                        <!-- Threshold Line -->
+                        <line x1="5" y1="18" x2="160" y2="18" stroke="#ef4444" stroke-width="0.75" stroke-dasharray="2,2" />
+                        <text x="165" y="17" font-size="6" fill="#ef4444" font-weight="bold">Top-n</text>
+                        <text x="165" y="24" font-size="6" fill="#ef4444" font-weight="bold">threshold</text>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="step-arrow">&darr;</div>
+
+            <!-- Identified Neurons Result Box -->
+            <div class="summary-box-orange">
+                <div class="summary-label-orange">Task-specific neurons <span class="math-text">&alpha;<sub>i</sub></span>[j]</div>
+                <div class="summary-main-orange">(layer j, neuron i)</div>
+            </div>
+
+            <!-- Orange Dashed Info -->
+            <div class="dashed-box orange-dashed">
+                <span class="dashed-icon">⭐</span>
+                <span class="dashed-text"><strong>Gating parameters store task-pattern memory;</strong> their gradient variations reveal task-specific neurons.</span>
+            </div>
+        </div>
+
+        <!-- ARROW -->
+        <div class="col-arrow">
+            <svg viewBox="0 0 24 24">
+                <path d="M5 12 h14 M13 6 l6 6 l-6 6" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
+        </div>
+
+        <!-- COLUMN 3 -->
+        <div class="column col-3">
+            <div class="col-title">3. Task Control by Task-specific Neurons</div>
+
+            <!-- Description -->
+            <div class="font-bold font-sm text-center" style="color: #1f2937; margin-bottom: -4px;">
+                Insert identified neurons <span class="math-text">&alpha;<sub>i</sub><sup>*</sup></span>[j] into FFN layer activations
+            </div>
+
+            <!-- Flow Diagram Box -->
+            <div class="box-light FFN-flow-diagram border-green-sub" style="padding: 10px;">
+                <svg width="340" height="75" viewBox="0 0 340 75" style="display: block; margin: 0 auto;">
+                    <!-- h_i[j] -->
+                    <text x="15" y="44" font-size="10" font-family="Cambria, Georgia, serif" font-style="italic" fill="#000">h<sub>i</sub>[j]</text>
+                    
+                    <path d="M 38 40 L 53 40" stroke="#475569" stroke-width="1" fill="none"/>
+                    <path d="M 49 37 L 54 40 L 49 43 Z" fill="#475569"/>
+
+                    <!-- W_gate -->
+                    <rect x="56" y="28" width="34" height="24" rx="3" fill="#fff" stroke="#16a34a" stroke-width="1" />
+                    <text x="73" y="43" font-size="8" font-family="Cambria, Georgia, serif" fill="#15803d" text-anchor="middle">W<sub>gate</sub>[j]</text>
+                    
+                    <path d="M 90 40 L 101 40" stroke="#475569" stroke-width="1" fill="none"/>
+                    <path d="M 97 37 L 102 40 L 97 43 Z" fill="#475569"/>
+
+                    <!-- f_act -->
+                    <rect x="104" y="28" width="28" height="24" rx="3" fill="#fff" stroke="#16a34a" stroke-width="1" />
+                    <text x="118" y="43" font-size="8" font-family="Cambria, Georgia, serif" fill="#15803d" text-anchor="middle">f<sub>act</sub>(&bull;)</text>
+                    
+                    <path d="M 132 40 L 143 40" stroke="#475569" stroke-width="1" fill="none"/>
+                    <path d="M 139 37 L 144 40 L 139 43 Z" fill="#475569"/>
+
+                    <!-- Element-wise product Circle 1 -->
+                    <circle cx="151" cy="40" r="7" fill="#fff" stroke="#16a34a" stroke-width="1.5"/>
+                    <circle cx="151" cy="40" r="1.5" fill="#16a34a" />
+                    
+                    <path d="M 158 40 L 169 40" stroke="#475569" stroke-width="1" fill="none"/>
+                    <path d="M 165 37 L 170 40 L 165 43 Z" fill="#475569"/>
+
+                    <!-- W_up -->
+                    <rect x="172" y="28" width="28" height="24" rx="3" fill="#fff" stroke="#16a34a" stroke-width="1" />
+                    <text x="186" y="43" font-size="8" font-family="Cambria, Georgia, serif" fill="#15803d" text-anchor="middle">W<sub>up</sub>[j]</text>
+                    
+                    <path d="M 200 40 L 211 40" stroke="#475569" stroke-width="1" fill="none"/>
+                    <path d="M 207 37 L 212 40 L 207 43 Z" fill="#475569"/>
+
+                    <!-- Element-wise product Circle 2 -->
+                    <circle cx="219" cy="40" r="7" fill="#fff" stroke="#16a34a" stroke-width="1.5"/>
+                    <circle cx="219" cy="40" r="1.5" fill="#16a34a" />
+                    
+                    <path d="M 226 40 L 237 40" stroke="#475569" stroke-width="1" fill="none"/>
+                    <path d="M 233 37 L 238 40 L 233 43 Z" fill="#475569"/>
+
+                    <!-- W_down -->
+                    <rect x="240" y="28" width="34" height="24" rx="3" fill="#fff" stroke="#16a34a" stroke-width="1" />
+                    <text x="257" y="43" font-size="8" font-family="Cambria, Georgia, serif" fill="#15803d" text-anchor="middle">W<sub>down</sub>[j]</text>
+                    
+                    <path d="M 274 40 L 287 40" stroke="#475569" stroke-width="1" fill="none"/>
+                    <path d="M 283 37 L 288 40 L 283 43 Z" fill="#475569"/>
+
+                    <!-- h_i[j+1] -->
+                    <text x="292" y="44" font-size="10" font-family="Cambria, Georgia, serif" font-style="italic" fill="#000">h<sub>i</sub>[j+1]</text>
+
+                    <!-- Down pointing indicator -->
+                    <path d="M 151 11 L 151 29" stroke="#16a34a" stroke-width="1.2" stroke-dasharray="2,2" fill="none"/>
+                    <path d="M 148 25 L 151 30 L 154 25 Z" fill="#16a34a" />
+                    
+                    <text x="151" y="8" font-size="8.5" font-family="Cambria, Georgia, serif" font-weight="bold" fill="#15803d" text-anchor="middle">&alpha;<sub>i</sub><sup>*</sup>[j]</text>
+                    <text x="151" y="66" font-size="7.5" fill="#15803d" text-anchor="middle">(task-specific)</text>
+                </svg>
+            </div>
+
+            <!-- Formula Box -->
+            <div class="box-light border-green" style="padding: 10px;">
+                <div class="box-header-sm">Modified FFN computation</div>
+                <div class="formula-main" style="font-size: 11.5px; font-weight: normal; margin-top: 2px;">
+                    h<sub>i</sub>[j+1] = f<sub>act</sub>(h<sub>i</sub>[j] W<sub>gate</sub>[j]) &odot; &alpha;<sub>i</sub><sup>*</sup>[j] &odot; h<sub>i</sub>[j] W<sub>up</sub>[j] &bull; W<sub>down</sub>[j]
+                </div>
+            </div>
+
+            <!-- Control strength section -->
+            <div class="control-strength-wrapper">
+                <div class="control-strength-title">Control strength on identified neurons <span class="math-text">&alpha;<sub>i</sub><sup>*</sup>[j]</span></div>
+                <div class="control-columns">
+                    <!-- Column 1: Inhibit -->
+                    <div class="ctrl-subcol border-red-sub">
+                        <div class="ctrl-header text-red">Inhibit</div>
+                        <div class="ctrl-subtext text-red">(&lt; 1)</div>
+                        <!-- Gauge -->
+                        <svg width="60" height="32" viewBox="0 0 60 32" style="margin: 4px auto 0; display: block;">
+                            <path d="M 10 28 A 20 20 0 0 1 50 28" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M 10 28 A 20 20 0 0 1 20 12" fill="none" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="30" y1="8" x2="30" y2="12" stroke="#94a3b8" stroke-width="1"/>
+                            <!-- Needle -->
+                            <path d="M 30 28 L 18 16" stroke="#b91c1c" stroke-width="1.8" stroke-linecap="round"/>
+                            <circle cx="30" cy="28" r="2.5" fill="#475569" />
+                        </svg>
+                        <div class="ctrl-scale">Scale: &gamma; &lt; 1</div>
+                        <div class="down-arrow-svg">&darr;</div>
+                        <div class="perf-box border-red-sub bg-red-sub">
+                            <div class="perf-title text-red">Decreased<br>task performance</div>
+                            <svg width="50" height="20" viewBox="0 0 50 20" style="margin: 2px auto; display: block;">
+                                <path d="M 5 5 L 45 15" stroke="#dc2626" stroke-width="1.5" fill="none" />
+                                <circle cx="45" cy="15" r="2" fill="#dc2626" />
+                            </svg>
+                            <div class="perf-note">(e.g., lower accuracy)</div>
+                        </div>
+                    </div>
+
+                    <!-- Column 2: Normal -->
+                    <div class="ctrl-subcol border-blue-sub">
+                        <div class="ctrl-header text-blue-dark">Normal</div>
+                        <div class="ctrl-subtext text-blue-dark">(= 1)</div>
+                        <!-- Gauge -->
+                        <svg width="60" height="32" viewBox="0 0 60 32" style="margin: 4px auto 0; display: block;">
+                            <path d="M 10 28 A 20 20 0 0 1 50 28" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M 10 28 A 20 20 0 0 1 30 8" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="30" y1="8" x2="30" y2="12" stroke="#94a3b8" stroke-width="1"/>
+                            <!-- Needle -->
+                            <path d="M 30 28 L 30 10" stroke="#1d4ed8" stroke-width="1.8" stroke-linecap="round"/>
+                            <circle cx="30" cy="28" r="2.5" fill="#475569" />
+                        </svg>
+                        <div class="ctrl-scale">Scale: &gamma; = 1</div>
+                        <div class="down-arrow-svg">&darr;</div>
+                        <div class="perf-box border-blue-sub bg-blue-sub">
+                            <div class="perf-title text-blue-dark">Baseline<br>performance</div>
+                            <svg width="50" height="20" viewBox="0 0 50 20" style="margin: 2px auto; display: block;">
+                                <line x1="5" y1="10" x2="45" y2="10" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="2,2" />
+                            </svg>
+                            <div class="perf-note">(reference)</div>
+                        </div>
+                    </div>
+
+                    <!-- Column 3: Amplify -->
+                    <div class="ctrl-subcol border-green-sub">
+                        <div class="ctrl-header text-green">Amplify</div>
+                        <div class="ctrl-subtext text-green">(&gt; 1)</div>
+                        <!-- Gauge -->
+                        <svg width="60" height="32" viewBox="0 0 60 32" style="margin: 4px auto 0; display: block;">
+                            <path d="M 10 28 A 20 20 0 0 1 50 28" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M 10 28 A 20 20 0 0 1 42 16" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="30" y1="8" x2="30" y2="12" stroke="#94a3b8" stroke-width="1"/>
+                            <!-- Needle -->
+                            <path d="M 30 28 L 42 15" stroke="#15803d" stroke-width="1.8" stroke-linecap="round"/>
+                            <circle cx="30" cy="28" r="2.5" fill="#475569" />
+                        </svg>
+                        <div class="ctrl-scale">Scale: &gamma; &gt; 1</div>
+                        <div class="down-arrow-svg">&darr;</div>
+                        <div class="perf-box border-green-sub bg-green-sub">
+                            <div class="perf-title text-green">Enhanced<br>task performance</div>
+                            <svg width="50" height="20" viewBox="0 0 50 20" style="margin: 2px auto; display: block;">
+                                <path d="M 5 15 L 45 5" stroke="#16a34a" stroke-width="1.5" fill="none" />
+                                <circle cx="45" cy="5" r="2" fill="#16a34a" />
+                            </svg>
+                            <div class="perf-note">(e.g., higher accuracy)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Green Dashed Info -->
+            <div class="dashed-box green-dashed">
+                <span class="dashed-icon">✔️</span>
+                <span class="dashed-text"><strong>Manipulating identified neurons</strong> causally controls task behavior.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- LEGEND FOOTER -->
+    <div class="legend-footer">
+        <div class="legend-item">
+            <span class="mini-box border-blue text-blue">x<sub>p</sub></span>
+            <span>task prompt</span>
+        </div>
+        <div class="legend-item">
+            <span class="mini-box border-green text-green">x<sub>c</sub></span>
+            <span>context examples</span>
+        </div>
+        <div class="legend-item">
+            <span class="mini-box border-purple text-purple">x<sub>s</sub></span>
+            <span>special tokens</span>
+        </div>
+        <div class="legend-item">
+            <span class="mini-box bg-yellow border-yellow">Y</span>
+            <span>label (target)</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-circle"></span>
+            <span>token position</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-dot-product">&odot;</span>
+            <span>element-wise product</span>
+        </div>
+        <div class="legend-item">
+            <span class="math-norm">&epsilon;</span>
+            <span>noise</span>
+        </div>
+        <div class="legend-item">
+            <span class="math-norm">&ell;</span>
+            <span>number of FFN layers</span>
+        </div>
+        <div class="legend-item">
+            <span class="math-norm">d</span>
+            <span>hidden size</span>
+        </div>
+        <div class="legend-item">
+            <span class="math-norm">4d</span>
+            <span>gating expansion size</span>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

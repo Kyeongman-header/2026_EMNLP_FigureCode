@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Method Overview: Moral Emotion Dataset Construction and Analysis</title>
+<style>
+    :root {
+        --bg-color: #ffffff;
+        --text-color: #333333;
+        --header-bg: #2c3e50;
+        --header-text: #ffffff;
+        --box-bg: #f8f9fa;
+        --box-border: #bdc3c7;
+        --box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        --arrow-color: #34495e;
+        --accent-blue: #3498db;
+        --accent-green: #27ae60;
+        --accent-red: #e74c3c;
+        --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+        margin: 0;
+        padding: 20px;
+        font-family: var(--font-main);
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+    }
+
+    .figure-container {
+        width: 1200px;
+        height: 600px;
+        position: relative;
+        background: #fff;
+        border: 1px solid #eee;
+        box-shadow: 0 0 10px rgba(0,0,0,0.05);
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 2fr 1fr; /* 5 columns, 4th is double width */
+        grid-template-rows: 60px 200px 140px; /* Header, Middle, Bottom */
+        gap: 10px;
+        padding: 20px;
+        box-sizing: border-box;
+    }
+
+    /* SVG Overlay for Arrows */
+    .connections-layer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    /* Common Box Styles */
+    .box {
+        background: var(--box-bg);
+        border: 1px solid var(--box-border);
+        border-radius: 6px;
+        padding: 10px;
+        box-shadow: var(--box-shadow);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: 13px;
+        position: relative;
+        z-index: 2;
+    }
+
+    .header-title {
+        background: var(--header-bg);
+        color: var(--header-text);
+        font-weight: bold;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
+        z-index: 2;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .icon-group {
+        display: flex;
+        gap: 5px;
+        margin-bottom: 5px;
+    }
+
+    .icon {
+        width: 24px;
+        height: 24px;
+        fill: #7f8c8d;
+    }
+
+    .label {
+        font-weight: 600;
+        margin-bottom: 4px;
+        font-size: 12px;
+    }
+
+    .sub-label {
+        font-size: 11px;
+        color: #666;
+    }
+
+    /* Specific Column Styles */
+    .col-1 { grid-column: 1; grid-row: 1 / span 3; display: flex; flex-direction: column; gap: 10px; }
+    .col-2 { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; gap: 10px; }
+    .col-3 { grid-column: 3; grid-row: 1 / span 3; display: flex; flex-direction: column; gap: 10px; }
+    .col-4 { grid-column: 4; grid-row: 1 / span 3; display: flex; flex-direction: column; gap: 10px; }
+    .col-5 { grid-column: 5; grid-row: 1 / span 3; display: flex; flex-direction: column; gap: 10px; }
+
+    /* Row Alignment Helpers */
+    .row-header { height: 60px; margin-bottom: 10px; }
+    .row-middle { flex-grow: 1; display: flex; flex-direction: column; justify-content: center; }
+    .row-bottom { height: 140px; margin-top: auto; }
+
+    /* Specific Component Styles */
+    .model-tag {
+        background: #e8f4f8;
+        border: 1px solid #bce0fd;
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        margin: 2px;
+        display: inline-block;
+    }
+
+    .bar-chart {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 10px;
+    }
+    .bar-row { display: flex; align-items: center; gap: 5px; }
+    .bar-label { width: 80px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { flex-grow: 1; background: #eee; height: 8px; border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent-blue); }
+
+    .scatter-plot {
+        width: 100%;
+        height: 80px;
+        border: 1px solid #eee;
+        background: #fff;
+        position: relative;
+        margin-bottom: 5px;
+    }
+    .scatter-dot {
+        width: 4px;
+        height: 4px;
+        background: #999;
+        border-radius: 50%;
+        position: absolute;
+    }
+
+    .db-icon {
+        width: 40px;
+        height: 40px;
+        fill: #7f8c8d;
+        margin-bottom: 5px;
+    }
+
+    .caption {
+        position: absolute;
+        bottom: -40px;
+        left: 0;
+        width: 100%;
+        text-align: center;
+        font-size: 14px;
+        font-weight: bold;
+        color: #333;
+    }
+    .caption-sub {
+        font-weight: normal;
+        font-size: 12px;
+        color: #666;
+        margin-top: 5px;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="figure-container">
+    <!-- SVG Connections Layer -->
+    <svg class="connections-layer" viewBox="0 0 1200 600" preserveAspectRatio="none">
+        <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#34495e" />
+            </marker>
+            <marker id="arrowhead-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#3498db" />
+            </marker>
+        </defs>
+
+        <!-- Row 1: Header Arrows (Phase Progression) -->
+        <!-- Col 1 to 2 -->
+        <line x1="220" y1="80" x2="260" y2="80" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead-blue)" />
+        <!-- Col 2 to 3 -->
+        <line x1="460" y1="80" x2="500" y2="80" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead-blue)" />
+        <!-- Col 3 to 4 -->
+        <line x1="700" y1="80" x2="740" y2="80" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead-blue)" />
+        <!-- Col 4 to 5 -->
+        <line x1="1060" y1="80" x2="1100" y2="80" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead-blue)" />
+
+        <!-- Row 2: Middle Row Connections -->
+        <!-- Col 1 Middle to Col 2 Middle (Diagonal Sampling) -->
+        <path d="M 200 200 Q 250 150 300 200" fill="none" stroke="#34495e" stroke-width="2" marker-end="url(#arrowhead)" stroke-dasharray="5,5" />
+        
+        <!-- Col 2 Middle to Col 2 Bottom (Vertical Context) -->
+        <line x1="350" y1="300" x2="350" y2="340" stroke="#34495e" stroke-width="2" marker-end="url(#arrowhead)" />
+        <text x="360" y="320" font-size="10" fill="#666" font-style="italic">Feeding Context</text>
+
+        <!-- Row 3: Bottom Row Connections (Operational Flow) -->
+        <!-- Col 1 Bottom to Col 2 Bottom -->
+        <line x1="220" y1="500" x2="260" y2="500" stroke="#34495e" stroke-width="2" marker-end="url(#arrowhead)" />
+        <!-- Col 2 Bottom to Col 3 Bottom -->
+        <line x1="460" y1="500" x2="500" y2="500" stroke="#34495e" stroke-width="2" marker-end="url(#arrowhead)" />
+        <!-- Col 3 Bottom to Col 4 Bottom (Left) -->
+        <line x1="700" y1="500" x2="740" y2="500" stroke="#34495e" stroke-width="2" marker-end="url(#arrowhead)" />
+        <!-- Col 4 Bottom (Left) to Col 4 Bottom (Right) -->
+        <line x1="880" y1="500" x2="920" y2="500" stroke="#34495e" stroke-width="2" marker-end="url(#arrowhead)" />
+        <!-- Col 4 Bottom (Right) to Col 5 Bottom -->
+        <line x1="1060" y1="500" x2="1100" y2="500" stroke="#34495e" stroke-width="2" marker-end="url(#arrowhead)" />
+
+    </svg>
+
+    <!-- Column 1: Data Preparation -->
+    <div class="col-1">
+        <div class="header-title row-header">Data Preparation</div>
+        
+        <div class="box row-middle" style="border-color: #bdc3c7;">
+            <div class="icon-group">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                <svg class="icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+            </div>
+            <div class="label">Raw Data Ingestion</div>
+            <div class="sub-label">Tokenization & Cleaning</div>
+        </div>
+
+        <div class="box row-bottom" style="background: #eef2f3;">
+            <div class="label">Petition Data Collect & Preprocess</div>
+            <div class="sub-label">Korea & UK Archives</div>
+        </div>
+    </div>
+
+    <!-- Column 2: Data Annotation -->
+    <div class="col-2">
+        <div class="header-title row-header">Data Annotation</div>
+        
+        <div class="box row-middle" style="border-color: #3498db; background: #ebf5fb;">
+            <div class="icon-group">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                <svg class="icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                <svg class="icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            </div>
+            <div class="label">Human Annotation</div>
+            <div class="sub-label">~700 samples / country</div>
+        </div>
+
+        <div class="box row-bottom" style="background: #eef2f3;">
+            <div class="label">GPT-3.5 Annotation</div>
+            <div class="sub-label">Fine-tuning & Inference</div>
+        </div>
+    </div>
+
+    <!-- Column 3: Constructing Train Dataset -->
+    <div class="col-3">
+        <div class="header-title row-header">Constructing Train Dataset</div>
+        
+        <div class="box row-middle" style="border-color: #27ae60; background: #eafaf1;">
+            <svg class="db-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 4.02 2 6.5S6.48 11 12 11s10-2.02 10-4.5S17.52 2 12 2zm0 13c-5.52 0-10-2.02-10-4.5S6.48 6 12 6s10 2.02 10 4.5S17.52 15 12 15zm0 5c-5.52 0-10-2.02-10-4.5S6.48 11 12 11s10 2.02 10 4.5S17.52 20 12 20z"/></svg>
+            <div class="label">Moral Emotion Dataset</div>
+            <div class="sub-label">~50k samples / language</div>
+        </div>
+
+        <div class="box row-bottom" style="background: #eef2f3;">
+            <div class="label">Dataset Compilation</div>
+            <div class="sub-label">Storage & Packaging</div>
+        </div>
+    </div>
+
+    <!-- Column 4: Modeling & Inference (Double Width) -->
+    <div class="col-4">
+        <div class="header-title row-header" style="grid-column: 1 / span 2;">Modeling & Inference</div>
+        
+        <div style="display: flex; gap: 10px; flex-grow: 1;">
+            <!-- Left Sub-column: Modeling -->
+            <div class="box row-middle" style="flex: 1; border-color: #8e44ad; background: #f4ecf7;">
+                <div class="label">Model Selection</div>
+                <div style="display: flex; flex-wrap: wrap; justify-content: center; margin-top: 5px;">
+                    <span class="model-tag">BERT</span>
+                    <span class="model-tag">RoBERTa</span>
+                    <span class="model-tag">ELECTRA</span>
+                </div>
+                <div style="margin-top: 10px; font-size: 10px; color: #666;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="#666"><path d="M16 17.01V10h-2v7.01h-4L10 22h4l2-4.99zm6-9h-2V4h-2v4h-2v2h2v4h2v-4h2z"/></svg>
+                    Weighted Ensemble
+                </div>
+            </div>
+
+            <!-- Right Sub-column: Inference/Distribution -->
+            <div class="box row-middle" style="flex: 1; border-color: #e67e22; background: #fef5e7;">
+                <div class="label">Label Distribution</div>
+                <div class="bar-chart">
+                    <div class="bar-row"><span class="bar-label">Other-condemning</span><div class="bar-track"><div class="bar-fill" style="width: 80%;"></div></div></div>
+                    <div class="bar-row"><span class="bar-label">Other-suffering</span><div class="bar-track"><div class="bar-fill" style="width: 60%;"></div></div></div>
+                    <div class="bar-row"><span class="bar-label">Neutral</span><div class="bar-track"><div class="bar-fill" style="width: 40%;"></div></div></div>
+                    <div class="bar-row"><span class="bar-label">Other-praising</span><div class="bar-track"><div class="bar-fill" style="width: 20%;"></div></div></div>
+                    <div class="bar-row"><span class="bar-label">Self-conscious</span><div class="bar-track"><div class="bar-fill" style="width: 15%;"></div></div></div>
+                    <div class="bar-row"><span class="bar-label">Non-moral</span><div class="bar-track"><div class="bar-fill" style="width: 10%;"></div></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <div class="box row-bottom" style="flex: 1; background: #eef2f3;">
+                <div class="label">(Weighted Ensemble) Classifier</div>
+                <div class="sub-label">Training Phase</div>
+            </div>
+            <div class="box row-bottom" style="flex: 1; background: #eef2f3;">
+                <div class="label">Moral Emotion Classification</div>
+                <div class="sub-label">Inference on Millions</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Column 5: Analysis -->
+    <div class="col-5">
+        <div class="header-title row-header">Analysis</div>
+        
+        <div class="box row-middle" style="border-color: #c0392b; background: #fdedec;">
+            <div class="label">Political Participation</div>
+            <div class="scatter-plot">
+                <!-- Simulated Scatter Plot -->
+                <div class="scatter-dot" style="top: 20%; left: 20%;"></div>
+                <div class="scatter-dot" style="top: 30%; left: 30%;"></div>
+                <div class="scatter-dot" style="top: 25%; left: 40%;"></div>
+                <div class="scatter-dot" style="top: 40%; left: 50%;"></div>
+                <div class="scatter-dot" style="top: 35%; left: 60%;"></div>
+                <div class="scatter-dot" style="top: 50%; left: 70%;"></div>
+                <div class="scatter-dot" style="top: 45%; left: 80%;"></div>
+                <div class="scatter-dot" style="top: 60%; left: 90%;"></div>
+                <div style="position: absolute; bottom: 2px; left: 2px; font-size: 8px; color: #999;">Signatures</div>
+            </div>
+            <div class="scatter-plot">
+                <!-- Simulated Scatter Plot -->
+                <div class="scatter-dot" style="top: 10%; left: 10%;"></div>
+                <div class="scatter-dot" style="top: 20%; left: 20%;"></div>
+                <div class="scatter-dot" style="top: 15%; left: 30%;"></div>
+                <div class="scatter-dot" style="top: 30%; left: 40%;"></div>
+                <div class="scatter-dot" style="top: 25%; left: 50%;"></div>
+                <div class="scatter-dot" style="top: 40%; left: 60%;"></div>
+                <div class="scatter-dot" style="top: 35%; left: 70%;"></div>
+                <div class="scatter-dot" style="top: 50%; left: 80%;"></div>
+                <div class="scatter-dot" style="top: 45%; left: 90%;"></div>
+                <div style="position: absolute; bottom: 2px; left: 2px; font-size: 8px; color: #999;">Shares</div>
+            </div>
+        </div>
+
+        <div class="box row-bottom" style="background: #eef2f3;">
+            <div class="label">Regression Analysis</div>
+            <div class="sub-label">Impact on Support</div>
+        </div>
+    </div>
+
+    <div class="caption">
+        Figure 1: Method overview. We propose a full framework for constructing data, modeling classification, and conducting analysis on the theme of moral emotion.
+    </div>
+</div>
+
+</body>
+</html>

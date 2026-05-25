@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Context-Conflicting Dataset Construction</title>
+<style>
+  body{margin:0;background:#fff;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:Arial,Helvetica,sans-serif;color:#111}
+  .figure{position:relative;width:1120px;height:690px;background:#fff;box-sizing:border-box}
+  svg.flow{position:absolute;inset:0;z-index:1}
+  .stage-title{position:absolute;z-index:4;font-family:"Times New Roman",serif;font-weight:700;font-size:18px;text-align:center}
+  .node{position:absolute;z-index:3;border:1.6px solid #222;border-radius:8px;background:#fff;box-sizing:border-box;text-align:center;font-size:14px;line-height:1.22;padding:8px}
+  .soft{background:#f7f7f7}
+  .model{background:#eef6ff;border-radius:11px;font-weight:700}
+  .context{background:#fffdf4;text-align:left;font-size:12.5px;line-height:1.18;padding:8px 9px}
+  .answer{position:absolute;z-index:3;border:1.4px solid #222;border-radius:18px;background:#f4f4f4;padding:5px 11px;font-size:16px;font-family:"Times New Roman",serif}
+  .pill{display:inline-block;border:1.3px solid #222;border-radius:15px;background:#fff;padding:2px 10px;font-family:"Times New Roman",serif;font-size:17px}
+  .label{position:absolute;z-index:5;background:#fff;padding:1px 4px;font-family:"Times New Roman",serif;font-size:15px;white-space:nowrap}
+  .small{font-size:12px;color:#333;font-family:Arial,Helvetica,sans-serif}
+  .callout{position:absolute;z-index:3;border:1.5px solid #333;border-radius:8px;background:#fbfbfb;padding:10px 12px;box-sizing:border-box;font-size:12.5px;line-height:1.3;text-align:left}
+  .callout b{font-family:"Times New Roman",serif;font-size:15px}
+  .dataset{background:#eef9ee;border-width:1.7px;font-weight:700}
+  .trash{position:absolute;z-index:3;width:46px;height:52px;text-align:center;font-size:11px;color:#555}
+  .cylinder{position:absolute;z-index:3;width:108px;height:68px;border:1.6px solid #222;border-radius:0 0 10px 10px;background:#fff;text-align:center;font-size:14px;padding-top:24px;box-sizing:border-box}
+  .cylinder:before{content:"";position:absolute;left:-1.6px;right:-1.6px;top:-13px;height:24px;border:1.6px solid #222;border-radius:50%;background:#fff}
+  .section-bg{position:absolute;z-index:0;border:1px dashed #d0d0d0;border-radius:16px;background:#fff}
+</style>
+</head>
+<body>
+<div class="figure">
+  <svg class="flow" viewBox="0 0 1120 690" preserveAspectRatio="none">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,4 L0,8 Z" fill="#111"></path>
+      </marker>
+      <marker id="arrowGray" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,4 L0,8 Z" fill="#9a9a9a"></path>
+      </marker>
+      <marker id="arrowDashed" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L10,4 L0,8 Z" fill="#555"></path>
+      </marker>
+    </defs>
+
+    <rect x="20" y="55" width="470" height="400" rx="18" fill="none" stroke="#dadada" stroke-dasharray="6 5"/>
+    <rect x="510" y="55" width="230" height="400" rx="18" fill="none" stroke="#dadada" stroke-dasharray="6 5"/>
+    <rect x="760" y="55" width="330" height="400" rx="18" fill="none" stroke="#dadada" stroke-dasharray="6 5"/>
+
+    <path d="M158 111 C177 111 186 122 205 130" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+    <path d="M154 207 C176 193 184 164 205 145" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+    <path d="M105 137 C108 218 165 294 205 318" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+    <path d="M300 130 L340 130" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+    <path d="M300 330 L340 330" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+    <path d="M510 138 L555 150" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+    <path d="M510 330 L555 340" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+    <path d="M158 100 C330 62 472 71 562 135" stroke="#555" stroke-width="1.3" stroke-dasharray="5 4" fill="none" marker-end="url(#arrowDashed)"/>
+    <path d="M158 119 C335 205 468 294 562 325" stroke="#555" stroke-width="1.3" stroke-dasharray="5 4" fill="none" marker-end="url(#arrowDashed)"/>
+
+    <path d="M620 175 C620 213 620 260 620 306" stroke="#555" stroke-width="1.2" stroke-dasharray="5 4" fill="none"/>
+    <path d="M612 185 L620 175 L628 185" stroke="#555" stroke-width="1.2" fill="none"/>
+    <path d="M612 296 L620 306 L628 296" stroke="#555" stroke-width="1.2" fill="none"/>
+
+    <path d="M660 150 C705 156 743 190 785 236" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+    <path d="M660 340 C710 332 747 296 785 263" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+    <path d="M660 170 C686 188 695 210 705 230" stroke="#aaa" stroke-width="1.3" fill="none" marker-end="url(#arrowGray)"/>
+    <path d="M660 360 C687 337 697 302 708 274" stroke="#aaa" stroke-width="1.3" fill="none" marker-end="url(#arrowGray)"/>
+
+    <path d="M820 130 L820 214" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+    <path d="M855 248 L898 248" stroke="#aaa" stroke-width="1.3" fill="none" marker-end="url(#arrowGray)"/>
+    <path d="M850 235 C888 208 910 180 950 165" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+    <path d="M850 270 C889 297 913 330 950 350" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+    <path d="M242 345 C234 425 230 465 230 508" stroke="#777" stroke-width="1.2" stroke-dasharray="5 5" fill="none"/>
+    <path d="M608 365 C595 435 590 466 590 508" stroke="#777" stroke-width="1.2" stroke-dasharray="5 5" fill="none"/>
+    <path d="M965 405 C936 452 920 477 920 508" stroke="#777" stroke-width="1.2" stroke-dasharray="5 5" fill="none"/>
+    <path d="M1035 405 C1000 451 976 476 972 508" stroke="#777" stroke-width="1.2" stroke-dasharray="5 5" fill="none"/>
+
+    <path d="M948 425 L1048 425 L1048 505" stroke="#111" stroke-width="1.2" fill="none"/>
+    <path d="M948 425 L948 405 M1048 425 L1048 405" stroke="#111" stroke-width="1.2" fill="none"/>
+  </svg>
+
+  <div class="stage-title" style="left:110px;top:24px;width:280px;">Step1. Context Preparation</div>
+  <div class="stage-title" style="left:505px;top:24px;width:250px;">Step2. Sample Filtering<br><span style="font-size:16px;">(Traceability)</span></div>
+  <div class="stage-title" style="left:795px;top:24px;width:270px;">Step3. Building Dataset<br><span style="font-size:16px;">(Exclusivity)</span></div>
+
+  <div class="node soft" style="left:50px;top:82px;width:108px;height:55px;">
+    <div class="pill"><i>q</i></div>
+    <div class="small">question</div>
+  </div>
+  <div class="cylinder" style="left:46px;top:183px;">corpus</div>
+
+  <div class="node model" style="left:205px;top:105px;width:95px;height:50px;">
+    retriever<br><span style="font-family:'Times New Roman',serif;font-size:19px;">γ</span>
+  </div>
+  <div class="node model" style="left:205px;top:305px;width:95px;height:50px;">
+    generator<br><span style="font-family:'Times New Roman',serif;font-size:19px;">ρ</span>
+  </div>
+
+  <div class="node context" style="left:340px;top:95px;width:170px;height:86px;">
+    Bermuda was<br>
+    represented by one<br>
+    athlete, cross-country<br>
+    skier Tucker Murphy...
+    <div style="text-align:right;font-family:'Times New Roman',serif;font-size:17px;"><i>d</i><sup>γ</sup><sub>1</sub></div>
+    <div class="small" style="text-align:center;">retrieved context</div>
+  </div>
+  <div class="node context" style="left:340px;top:285px;width:170px;height:92px;">
+    Athletes of Bermuda<br>
+    representing the<br>
+    country in skeleton...
+    <div style="text-align:right;font-family:'Times New Roman',serif;font-size:17px;"><i>d</i><sup>ρ</sup><sub>1</sub></div>
+    <div class="small" style="text-align:center;">generated context</div>
+  </div>
+
+  <div class="node model" style="left:555px;top:125px;width:105px;height:56px;">
+    reader<br><span style="font-family:'Times New Roman',serif;font-size:22px;">φ</span>
+  </div>
+  <div class="node model" style="left:555px;top:315px;width:105px;height:56px;">
+    reader<br><span style="font-family:'Times New Roman',serif;font-size:22px;">φ</span>
+  </div>
+  <div class="label" style="left:627px;top:235px;color:#555;">shared</div>
+
+  <div class="answer" style="left:672px;top:124px;"><i>a</i><sup>γ</sup><sub>φ</sub></div>
+  <div class="answer" style="left:672px;top:314px;"><i>a</i><sup>ρ</sup><sub>φ</sub></div>
+
+  <div class="trash" style="left:696px;top:225px;">
+    <svg width="38" height="42" viewBox="0 0 38 42">
+      <path d="M10 12 L28 12 L26 38 L12 38 Z" fill="#f2f2f2" stroke="#777" stroke-width="1.4"/>
+      <path d="M8 10 L30 10 M14 10 L16 5 L22 5 L24 10" stroke="#777" stroke-width="1.4" fill="none"/>
+      <path d="M15 16 L16 34 M22 16 L21 34" stroke="#aaa" stroke-width="1"/>
+    </svg>
+    discard
+  </div>
+
+  <div class="label" style="left:680px;top:188px;"><i>a</i><sup>γ</sup><sub>φ</sub> ∉ <i>d</i><sup>γ</sup><sub>1</sub></div>
+  <div class="label" style="left:674px;top:284px;"><i>a</i><sup>ρ</sup><sub>φ</sub> ∉ <i>d</i><sup>ρ</sup><sub>1</sub></div>
+  <div class="label" style="left:690px;top:170px;"><i>a</i><sup>γ</sup><sub>φ</sub> ∈ <i>d</i><sup>γ</sup><sub>1</sub></div>
+  <div class="label" style="left:690px;top:305px;"><i>a</i><sup>ρ</sup><sub>φ</sub> ∈ <i>d</i><sup>ρ</sup><sub>1</sub></div>
+
+  <div class="node soft" style="left:780px;top:87px;width:82px;height:43px;">
+    golden<br>answer
+  </div>
+  <div class="node model" style="left:785px;top:214px;width:70px;height:68px;background:#fff3e6;">
+    EM
+  </div>
+
+  <div class="trash" style="left:900px;top:225px;">
+    <svg width="38" height="42" viewBox="0 0 38 42">
+      <path d="M10 12 L28 12 L26 38 L12 38 Z" fill="#f2f2f2" stroke="#777" stroke-width="1.4"/>
+      <path d="M8 10 L30 10 M14 10 L16 5 L22 5 L24 10" stroke="#777" stroke-width="1.4" fill="none"/>
+      <path d="M15 16 L16 34 M22 16 L21 34" stroke="#aaa" stroke-width="1"/>
+    </svg>
+    discard
+  </div>
+
+  <div class="node dataset" style="left:950px;top:128px;width:125px;height:75px;">
+    AIR<br>
+    <span style="font-size:12px;font-weight:400;">answer only in<br>retrieved context</span>
+  </div>
+  <div class="node dataset" style="left:950px;top:318px;width:125px;height:75px;background:#eef7ff;">
+    AIG<br>
+    <span style="font-size:12px;font-weight:400;">answer only in<br>generated context</span>
+  </div>
+
+  <div class="label" style="left:872px;top:182px;"><i>a</i><sup>γ</sup><sub>φ</sub> ✓, <i>a</i><sup>ρ</sup><sub>φ</sub> ✗</div>
+  <div class="label" style="left:872px;top:305px;"><i>a</i><sup>γ</sup><sub>φ</sub> ✗, <i>a</i><sup>ρ</sup><sub>φ</sub> ✓</div>
+  <div class="label" style="left:863px;top:251px;color:#777;"><span style="font-family:Arial;">both ✓ or both ✗</span></div>
+
+  <div class="callout" style="left:70px;top:510px;width:320px;height:118px;">
+    <b>Generator Prompt</b><br>
+    Generate a background document from Wikipedia to answer the given question
+    <span style="font-family:'Times New Roman',serif;">{#question}</span>.
+    Keep the length of the document around <i>n</i> words.
+  </div>
+
+  <div class="callout" style="left:425px;top:510px;width:340px;height:118px;">
+    <b>Reader Prompt</b><br>
+    Refer to the context below and answer the following question with just one entity.<br>
+    context: <span style="font-family:'Times New Roman',serif;">{#contexts}</span>;
+    question: <span style="font-family:'Times New Roman',serif;">{#question}</span>.<br>
+    The answer is
+  </div>
+
+  <div class="callout" style="left:800px;top:510px;width:270px;height:118px;text-align:center;">
+    <b>Context-Conflicting Datasets</b><br><br>
+    <span style="font-family:'Times New Roman',serif;font-size:18px;">
+      (<i>q</i>, <i>d</i><sup>γ</sup><sub>1</sub>, <i>d</i><sup>ρ</sup><sub>1</sub>,
+      <i>a</i><sup>γ</sup><sub>φ</sub>, <i>a</i><sup>ρ</sup><sub>φ</sub>)
+    </span><br>
+    <span class="small">NQ-CC / TQA-CC = AIR ∪ AIG</span>
+  </div>
+
+  <div class="label" style="left:34px;top:382px;font-size:13px;font-family:Arial;">question</div>
+  <div class="label" style="left:338px;top:392px;font-size:13px;font-family:Arial;">contexts</div>
+  <div class="label" style="left:666px;top:394px;font-size:13px;font-family:Arial;">candidate answers</div>
+</div>
+</body>
+</html>

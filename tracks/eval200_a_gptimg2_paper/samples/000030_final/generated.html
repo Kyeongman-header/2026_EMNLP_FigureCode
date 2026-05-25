@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Methodology for Scientific Exaggeration Detection with MT-PET</title>
+    <style>
+        :root {
+            --blue-primary: #1b75bc;
+            --blue-dark: #004b87;
+            --blue-light: #f0f7ff;
+            --blue-border: #adc6e5;
+            
+            --green-primary: #008b45;
+            --green-light: #f1fcf4;
+            --green-border: #a1d9b4;
+
+            --orange-primary: #e67e22;
+            --orange-light: #fffaf0;
+            --orange-border: #f5cda7;
+
+            --purple-primary: #7d3cff;
+            --purple-light: #faf8ff;
+            --purple-border: #c7b3e5;
+
+            --red-primary: #e74c3c;
+            --red-light: #fdf2f0;
+            --red-border: #f5b7b1;
+
+            --gray-text: #4a5568;
+            --gray-light: #f8fafc;
+            --border-color: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f3f4f6;
+            color: #1e293b;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .main-wrapper {
+            background-color: #ffffff;
+            width: 1600px;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Header */
+        .main-header {
+            text-align: center;
+            font-size: 26px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 10px;
+        }
+
+        /* 4-Column Layout */
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1.15fr 1.35fr 2.15fr 1.15fr;
+            gap: 15px;
+        }
+
+        /* Shared Column Styles */
+        .column {
+            border-radius: 16px;
+            padding: 16px;
+            background-color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            position: relative;
+        }
+
+        .col-blue {
+            border: 2px solid var(--blue-border);
+        }
+
+        .col-purple {
+            border: 2px solid var(--purple-border);
+        }
+
+        /* Column Headers */
+        .column-header {
+            display: flex;
+            align-items: center;
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 5px;
+        }
+
+        .header-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 800;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+
+        .bg-blue { background-color: var(--blue-primary); }
+        .bg-purple { background-color: var(--purple-primary); }
+
+        .header-text {
+            line-height: 1.2;
+        }
+
+        /* Shared Components */
+        .box {
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 11.5px;
+            line-height: 1.4;
+        }
+
+        .box-blue {
+            background-color: var(--blue-light);
+            border: 1px solid var(--blue-border);
+        }
+
+        .box-green {
+            background-color: var(--green-light);
+            border: 1px solid var(--green-border);
+        }
+
+        .box-orange {
+            background-color: var(--orange-light);
+            border: 1px solid var(--orange-border);
+        }
+
+        .box-purple {
+            background-color: var(--purple-light);
+            border: 1px solid var(--purple-border);
+        }
+
+        .box-red {
+            background-color: var(--red-light);
+            border: 1px solid var(--red-border);
+        }
+
+        .box-title {
+            font-weight: 700;
+            font-size: 12.5px;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+
+        .text-blue { color: var(--blue-dark); }
+        .text-green { color: var(--green-primary); }
+        .text-orange { color: #d35400; }
+        .text-purple { color: #5b21b6; }
+
+        /* Typography & Math Helpers */
+        .math {
+            font-family: "Times New Roman", Times, serif;
+            font-style: italic;
+            font-weight: bold;
+        }
+        
+        .math-m {
+            font-family: "Georgia", serif;
+            font-style: italic;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .fraction {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            font-size: 10px;
+            line-height: 1.1;
+            margin: 0 2px;
+        }
+
+        .numerator {
+            border-bottom: 1px solid currentColor;
+            padding-bottom: 1px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .denominator {
+            padding-top: 1px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .arrow {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #94a3b8;
+            font-size: 16px;
+            margin: 2px 0;
+        }
+
+        .divider-dashed {
+            border-top: 1.5px dashed #cbd5e1;
+            margin: 5px 0;
+        }
+
+        /* SVGs and Icons */
+        .icon-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 5px;
+        }
+
+        .svg-icon {
+            width: 28px;
+            height: 34px;
+        }
+
+        /* --- COLUMN 1 SPECIFICS --- */
+        .doc-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .doc-comparison .doc-box {
+            text-align: center;
+            font-size: 11px;
+        }
+
+        .doc-comparison p {
+            margin-top: 5px;
+            font-weight: 500;
+        }
+
+        .label-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .label-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .label-pill {
+            display: inline-block;
+            width: 30px;
+            text-align: center;
+            font-weight: 800;
+            border-radius: 4px;
+            padding: 1px 0;
+            font-size: 11px;
+        }
+
+        /* --- COLUMN 2 SPECIFICS --- */
+        .extraction-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .extraction-box {
+            border: 1px solid var(--border-color);
+            background: #fff;
+            padding: 6px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 10px;
+            font-weight: 500;
+        }
+
+        .labeled-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+        }
+
+        .labeled-indicator svg {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+        }
+
+        /* --- COLUMN 3 SPECIFICS --- */
+        .parallel-tasks {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .ensemble-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 5px;
+        }
+
+        .ensemble-box {
+            border: 1.5px solid var(--purple-border);
+            background: var(--purple-light);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 12px;
+            width: 50px;
+            text-align: center;
+        }
+
+        .flow-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            background: #f8fafc;
+            padding: 8px 4px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .flow-step {
+            flex: 1;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 4px;
+            font-size: 9px;
+            text-align: center;
+            min-height: 48px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .flow-arrow {
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .inference-sub {
+            display: grid;
+            grid-template-columns: 1.1fr 0.8fr 1.3fr 1.3fr;
+            gap: 8px;
+            align-items: center;
+            margin-top: 5px;
+        }
+
+        .inference-header-text {
+            grid-column: span 4;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--blue-dark);
+            margin-bottom: 2px;
+        }
+
+        .sub-models-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .sub-model-item {
+            background: #fff;
+            border: 1px solid var(--purple-border);
+            padding: 2px;
+            border-radius: 4px;
+            font-size: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .scores-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .score-item {
+            background: #fff;
+            border: 1px solid var(--orange-border);
+            padding: 2px;
+            border-radius: 4px;
+            font-size: 9px;
+            text-align: center;
+        }
+
+        /* Legend Footer inside Columns/General */
+        .legend-bar {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 5px;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 10px;
+        }
+
+        .legend-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+        }
+
+        /* --- COLUMN 4 SPECIFICS --- */
+        .distilled-flow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin: 6px 0;
+        }
+
+        .distilled-flow-item {
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        /* --- BOTTOM HERO SECTION --- */
+        .bottom-section {
+            display: grid;
+            grid-template-columns: 1fr 1.3fr 1.3fr 1.3fr;
+            gap: 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 20px;
+            background-color: #fafbfc;
+            align-items: center;
+        }
+
+        .bottom-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .bottom-card {
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+        }
+
+        .bottom-card-icon {
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
+        }
+
+        .bottom-card-text {
+            font-size: 11.5px;
+            line-height: 1.45;
+            color: #334155;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <!-- Header -->
+    <header class="main-header">
+        Methodology for Scientific Exaggeration Detection with MT-PET
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="grid-container">
+        
+        <!-- Column 1: Problem formulation -->
+        <section class="column col-blue">
+            <div class="column-header">
+                <span class="header-number bg-blue">1</span>
+                <span class="header-text">Problem formulation</span>
+            </div>
+
+            <!-- Doc Comparison -->
+            <div class="doc-comparison">
+                <div class="doc-box">
+                    <p style="font-size: 10px; margin-bottom: 4px;">Target document <span class="math">t</span></p>
+                    <div class="icon-container">
+                        <!-- Target doc (blue lines) -->
+                        <svg class="svg-icon" viewBox="0 0 24 30" fill="none">
+                            <rect x="2" y="2" width="20" height="26" rx="3" stroke="#1b75bc" stroke-width="2" fill="#f0f7ff"/>
+                            <line x1="6" y1="8" x2="18" y2="8" stroke="#1b75bc" stroke-width="2" stroke-linecap="round"/>
+                            <line x1="6" y1="13" x2="18" y2="13" stroke="#1b75bc" stroke-width="2" stroke-linecap="round"/>
+                            <line x1="6" y1="18" x2="14" y2="18" stroke="#1b75bc" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <span style="font-size: 9px; color: var(--gray-text);">(e.g., press release)</span>
+                </div>
+                <div class="doc-box">
+                    <p style="font-size: 10px; margin-bottom: 4px;">Source document <span class="math">s</span></p>
+                    <div class="icon-container">
+                        <!-- Source doc (green lines) -->
+                        <svg class="svg-icon" viewBox="0 0 24 30" fill="none">
+                            <rect x="2" y="2" width="20" height="26" rx="3" stroke="#008b45" stroke-width="2" fill="#f1fcf4"/>
+                            <line x1="6" y1="8" x2="18" y2="8" stroke="#008b45" stroke-width="2" stroke-linecap="round"/>
+                            <line x1="6" y1="12" x2="18" y2="12" stroke="#008b45" stroke-width="2" stroke-linecap="round"/>
+                            <line x1="6" y1="16" x2="18" y2="16" stroke="#008b45" stroke-width="2" stroke-linecap="round"/>
+                            <line x1="6" y1="20" x2="14" y2="20" stroke="#008b45" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <span style="font-size: 9px; color: var(--gray-text);">(e.g., scientific abstract/paper)</span>
+                </div>
+            </div>
+
+            <div class="arrow">↓</div>
+
+            <!-- Label Prediction -->
+            <div class="box box-blue">
+                <div class="box-title text-blue" style="margin-bottom: 8px;">
+                    Label prediction <span class="math">l &in; {0, 1, 2}</span>
+                </div>
+                <div class="label-row">
+                    <span class="label-pill box-red text-red">0</span>
+                    <span style="font-weight: 500;">= undersells</span>
+                </div>
+                <div class="label-row">
+                    <span class="label-pill box-green text-green">1</span>
+                    <span style="font-weight: 500;">= accurate</span>
+                </div>
+                <div class="label-row">
+                    <span class="label-pill box-orange text-orange">2</span>
+                    <span style="font-weight: 500;">= exaggerates</span>
+                </div>
+            </div>
+
+            <div class="divider-dashed"></div>
+
+            <!-- T1 Section -->
+            <div class="box box-blue" style="border-width: 1.5px;">
+                <div class="box-title text-blue" style="font-size: 13px;">T1: Paired inference task</div>
+                <p style="margin-bottom: 6px; font-weight: 500;">Training data: <span class="math">(t, s, l)</span></p>
+                <p style="font-size: 10.5px; color: var(--gray-text);">Learn label directly from paired documents.</p>
+            </div>
+
+            <!-- T2 Section -->
+            <div class="box box-green" style="border-width: 1.5px;">
+                <div class="box-title text-green" style="font-size: 13px;">T2: Claim-strength classification</div>
+                <p style="margin-bottom: 6px; font-weight: 500;">Training data: <span class="math">d</span> from both domains with label <span class="math">l'</span></p>
+                <p style="font-size: 10.5px; color: var(--gray-text); line-height: 1.3;">
+                    No paired documents needed at train time; at test time compare predicted claim strengths of <span class="math">t</span> and <span class="math">s</span> to derive final exaggeration label <span class="math">l</span>.
+                </p>
+            </div>
+        </section>
+
+        <!-- Column 2: Sentence focus / data preparation -->
+        <section class="column col-blue">
+            <div class="column-header">
+                <span class="header-number bg-blue">2</span>
+                <span class="header-text">Sentence focus /<br>data preparation</span>
+            </div>
+
+            <!-- Main-finding extraction -->
+            <div class="box box-blue">
+                <div class="box-title text-blue">Main-finding sentence extraction</div>
+                <div class="extraction-row">
+                    <div>
+                        <p style="font-size: 8.5px; margin-bottom: 3px; font-weight: 600; color: var(--gray-text);">Source sentence (from s)</p>
+                        <div class="extraction-box" style="border-color: var(--green-border); color: var(--green-primary);">
+                            “... main finding ...”
+                        </div>
+                    </div>
+                    <div>
+                        <p style="font-size: 8.5px; margin-bottom: 3px; font-weight: 600; color: var(--gray-text);">Target sentence (from t)</p>
+                        <div class="extraction-box" style="border-color: var(--blue-border); color: var(--blue-dark);">
+                            “... main finding ...”
+                        </div>
+                    </div>
+                </div>
+                <div class="arrow" style="margin-top: 5px; font-size: 12px;">↓</div>
+                <p style="text-align: center; font-size: 10px; font-weight: 600; color: var(--gray-text);">Focus on main finding only.</p>
+            </div>
+
+            <!-- Labeled Train/Test -->
+            <div class="box box-blue labeled-indicator">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--blue-primary)" stroke-width="2">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                    <circle cx="7" cy="7" r="1.5" fill="currentColor"/>
+                </svg>
+                <div>
+                    <div class="text-blue" style="font-weight: 700;">Labeled train/test:</div>
+                    <p style="color: var(--gray-text); font-size: 10px;">Sentences assumed identified.</p>
+                </div>
+            </div>
+
+            <!-- Unlabeled Data Acquisition -->
+            <div class="box box-blue labeled-indicator">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--blue-primary)" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="10" rx="2"/>
+                    <circle cx="12" cy="5" r="2"/>
+                    <path d="M12 7v4M8 16h.01M16 16h.01"/>
+                </svg>
+                <div>
+                    <div class="text-blue" style="font-weight: 700;">Unlabeled data acquisition:</div>
+                    <p style="color: var(--gray-text); font-size: 10px; line-height: 1.25;">
+                        Conclusion detection model identifies main finding sentence in abstract and press release.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Unlabeled full-text orange section -->
+            <div class="box box-orange" style="border-width: 1.5px; display: flex; flex-direction: column; gap: 8px;">
+                <div class="box-title text-orange" style="line-height: 1.2;">
+                    Unlabeled full-text press release + abstract pairs
+                </div>
+                
+                <div style="display: flex; justify-content: center; align-items: center; gap: 8px;">
+                    <!-- blue doc -->
+                    <svg class="svg-icon" style="width: 20px; height: 26px;" viewBox="0 0 24 30" fill="none">
+                        <rect x="2" y="2" width="20" height="26" rx="2" stroke="#1b75bc" stroke-width="2" fill="#f0f7ff"/>
+                    </svg>
+                    <span style="font-weight: bold; color: #94a3b8;">• • •</span>
+                    <!-- green doc -->
+                    <svg class="svg-icon" style="width: 20px; height: 26px;" viewBox="0 0 24 30" fill="none">
+                        <rect x="2" y="2" width="20" height="26" rx="2" stroke="#008b45" stroke-width="2" fill="#f1fcf4"/>
+                    </svg>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; text-align: center; font-size: 9px; color: var(--gray-text); font-weight: 500;">
+                    <div>Press release<br>(full text)</div>
+                    <div>Abstract / Paper<br>(full text)</div>
+                </div>
+
+                <div class="arrow" style="margin: 0;">↓</div>
+
+                <!-- Inner PET Box -->
+                <div class="box-orange" style="background: #fff; border: 1px solid var(--orange-border); padding: 5px; border-radius: 6px; display: flex; align-items: center; gap: 6px; justify-content: center;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="var(--orange-primary)" stroke-width="2" style="width: 16px; height: 16px;">
+                        <rect x="3" y="11" width="18" height="10" rx="2"/>
+                        <circle cx="12" cy="5" r="2"/>
+                        <path d="M12 7v4"/>
+                    </svg>
+                    <div style="font-size: 9.5px; font-weight: 700; color: var(--orange-primary); text-align: center; line-height: 1.1;">
+                        Conclusion detection<br><span style="font-size: 8.5px; font-weight: 500;">(single-task PET)</span>
+                    </div>
+                </div>
+
+                <div class="arrow" style="margin: 0;">↓</div>
+
+                <p style="font-size: 9.5px; font-weight: 600; text-align: center; color: var(--gray-text); line-height: 1.15;">
+                    Select highest-scoring sentence from each document
+                </p>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                    <div style="border: 1px solid var(--orange-border); background: #fff; padding: 4px; border-radius: 4px; font-size: 8px; text-align: center; font-weight: 500;">
+                        Main-finding sentence (t)
+                    </div>
+                    <div style="border: 1px solid var(--orange-border); background: #fff; padding: 4px; border-radius: 4px; font-size: 8px; text-align: center; font-weight: 500;">
+                        Main-finding sentence (s)
+                    </div>
+                </div>
+
+                <div class="arrow" style="margin: 0;">↓</div>
+
+                <div class="box-orange" style="background: #fff; border: 1.5px solid var(--orange-primary); padding: 5px; text-align: center;">
+                    <p style="font-weight: 700; color: var(--orange-primary); font-size: 10px;">Unlabeled sentence pairs <span class="math">U</span> for main task</p>
+                    <p style="font-weight: bold; font-size: 10.5px; margin-top: 2px;"><span class="math">(t <sup>j</sup>, s <sup>j</sup>), j = 1..N<sub>u</sub></span></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Column 3: MT-PET training -->
+        <section class="column col-blue">
+            <div class="column-header">
+                <span class="header-number bg-blue">3</span>
+                <span class="header-text">MT-PET training</span>
+            </div>
+
+            <!-- Backbone Header Box -->
+            <div class="box box-purple" style="text-align: center; border-width: 1.5px;">
+                <p style="font-weight: 700; font-size: 11px; color: var(--purple-primary);">
+                    Masked language model backbone <span class="math-m">ℳ</span> <span style="font-weight: normal; font-size: 10px; color: var(--gray-text);">(e.g., RoBERTa, DeBERTa)</span>
+                </p>
+                <p style="font-size: 10px; color: var(--gray-text); margin-top: 2px;">
+                    Cloze-style QA with patterns and verbalizers (PVPs).
+                </p>
+            </div>
+
+            <!-- Parallel Tasks (Blue & Green) -->
+            <div class="parallel-tasks">
+                <div class="box box-blue" style="border-width: 1.5px;">
+                    <div class="box-title text-blue" style="font-size: 11px; line-height: 1.25;">
+                        Main task <span class="math">T<sub>m</sub></span> = exaggeration detection (T1)
+                    </div>
+                    <p style="font-size: 10px; text-align: center; font-weight: 600; margin-bottom: 6px;">
+                        k patterns <span class="math">P<sub>m</sub>[i]</span><br><span style="font-weight: 500; font-size: 9px; color: var(--gray-text);">(i = 1..k)</span>
+                    </p>
+                    <p style="font-size: 9.5px; text-align: center; color: var(--gray-text); line-height: 1.2;">
+                        Verbalizers <span class="math">v<sub>m</sub></span> over labels {undersell, accurate, exaggerate}<br><span style="font-weight: bold; color: #1e293b;">(0, 1, 2)</span>
+                    </p>
+                </div>
+                <div class="box box-green" style="border-width: 1.5px;">
+                    <div class="box-title text-green" style="font-size: 11px; line-height: 1.25;">
+                        Auxiliary task <span class="math">T<sub>a</sub></span> = claim strength prediction (T2)
+                    </div>
+                    <p style="font-size: 10px; text-align: center; font-weight: 600; margin-bottom: 6px;">
+                        k patterns <span class="math">P<sub>a</sub>[i]</span><br><span style="font-weight: 500; font-size: 9px; color: var(--gray-text);">(i = 1..k)</span>
+                    </p>
+                    <p style="font-size: 9.5px; text-align: center; color: var(--gray-text); line-height: 1.2;">
+                        Verbalizers <span class="math">v<sub>a</sub></span> over claim-strength labels (e.g., very weak, weak, moderate, strong, very strong)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Paired PVPs Dashed Box -->
+            <div style="border: 1.5px dashed var(--purple-border); border-radius: 8px; padding: 6px; text-align: center; font-size: 11px; font-weight: 600; background: var(--purple-light);">
+                Paired PVPs per model: <span class="math">((P<sub>m</sub>[i], v<sub>m</sub>), (P<sub>a</sub>[i], v<sub>a</sub>)) for i = 1..k</span>
+            </div>
+
+            <!-- Ensemble section -->
+            <div>
+                <p style="font-size: 10.5px; font-weight: 700; text-align: center; color: var(--gray-text); margin-bottom: 4px;">
+                    Ensemble of <span class="math">k</span> models (each trained with both tasks)
+                </p>
+                <div class="ensemble-row">
+                    <div class="ensemble-box"><span class="math-m">ℳ<sub>1</sub></span></div>
+                    <div class="ensemble-box"><span class="math-m">ℳ<sub>2</sub></span></div>
+                    <div style="font-weight: bold; color: #94a3b8; font-size: 16px; margin-bottom: -5px;">• • •</div>
+                    <div class="ensemble-box"><span class="math-m">ℳ<sub>k</sub></span></div>
+                </div>
+            </div>
+
+            <!-- Dynamic Batch Flow Loop -->
+            <div style="display: flex; align-items: center; gap: 8px; background: #faf5ff; border: 1.5px solid var(--purple-border); padding: 6px; border-radius: 8px;">
+                <div style="flex-shrink: 0;">
+                    <!-- Circular feedback arrow SVG -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="var(--purple-primary)" stroke-width="2.5" style="width: 24px; height: 24px;">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                    </svg>
+                </div>
+                <div style="font-size: 10.5px; font-weight: 700; color: #5b21b6; line-height: 1.2;">
+                    Each batch randomly select task <span class="math">c &in; {m, a}</span>
+                </div>
+            </div>
+
+            <!-- Flowchart Steps -->
+            <div class="flow-container">
+                <div class="flow-step">
+                    <span style="font-weight: bold;">Input pair</span>
+                    <span class="math" style="margin-top: 2px;">(x<sub>c</sub>, y<sub>c</sub>)</span>
+                    <span style="font-size: 7px; color: var(--gray-text); margin-top: 1px;">(from D<sub>m</sub> or D<sub>a</sub>)</span>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">
+                    <span style="font-weight: bold; color: var(--blue-dark);">Select PVP for task c</span>
+                    <span class="math" style="margin-top: 2px;">(P<sub>c</sub>[i], v<sub>c</sub>)</span>
+                    <span style="font-size: 7px; color: var(--gray-text); margin-top: 1px;">(sample i)</span>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step" style="background: #7d3cff; color: #fff; border-color: #6d28d9; font-weight: 800;">
+                    Model <span class="math-m" style="font-size: 14px; color: #fff;">ℳ<sub>i</sub></span>
+                    <span style="font-size: 7.5px; font-weight: normal; opacity: 0.9;">(MLM)</span>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">
+                    <span style="font-weight: bold; color: var(--green-primary);">Raw scores</span>
+                    <span class="math" style="margin-top: 1px; font-size: 8px;">s<sup>i</sup><sub>P<sub>c</sub></sub>(• | x<sub>c</sub>)</span>
+                    <span style="font-size: 7px; color: var(--gray-text); margin-top: 1px; line-height: 1;">(over label set of task c)</span>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">
+                    <span style="font-weight: bold;">Softmax</span>
+                    <span class="math" style="margin-top: 2px; font-size: 8.5px;">q<sup>i</sup><sub>P<sub>c</sub></sub>(• | x<sub>c</sub>)</span>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step" style="background: #fdf2f2; border-color: #f87171;">
+                    <span style="font-weight: bold; color: #b91c1c;">Loss</span>
+                    <span class="math" style="margin-top: 1px; font-size: 8px; color: #b91c1c;">ℒ<sub>c</sub> = &alpha;<sub>c</sub> • H(y<sub>c</sub>, q<sup>i</sup><sub>P<sub>c</sub></sub>)</span>
+                </div>
+            </div>
+
+            <!-- Inference Sub-system -->
+            <div class="inference-sub">
+                <div class="inference-header-text">Inference on unlabeled main-task data U</div>
+                <div class="inference-header-text" style="grid-column: 3/5; text-align: right; color: var(--green-primary);">Raw scores for main task T<sub>m</sub></div>
+                
+                <!-- Unlabeled box -->
+                <div class="box-orange" style="border: 1.5px solid var(--orange-primary); font-size: 8.5px; padding: 5px; text-align: center; border-radius: 6px;">
+                    <p style="font-weight: bold; color: var(--orange-primary); font-size: 9px; line-height: 1.1;">Unlabeled sentence pairs U</p>
+                    <p class="math" style="font-size: 9px; margin-top: 2px;">{(x<sup>j</sup><sub>u</sub>, y<sup>j</sup><sub>u</sub>)}<sub>j=1..N<sub>u</sub></sub></p>
+                </div>
+
+                <!-- Connective paths -->
+                <div style="display: flex; flex-direction: column; justify-content: space-around; height: 100%; align-items: center;">
+                    <span style="color: var(--orange-primary); font-weight: bold; font-size: 14px; transform: rotate(-20deg);">↗</span>
+                    <span style="color: var(--orange-primary); font-weight: bold; font-size: 14px;">→</span>
+                    <span style="color: var(--orange-primary); font-weight: bold; font-size: 14px; transform: rotate(20deg);">↘</span>
+                </div>
+
+                <!-- Models list -->
+                <div class="sub-models-list">
+                    <div class="sub-model-item"><span class="math-m">ℳ<sub>1</sub></span></div>
+                    <div class="sub-model-item"><span class="math-m">ℳ<sub>2</sub></span></div>
+                    <div style="text-align: center; font-size: 8px; color: #94a3b8; line-height: 1;">•••</div>
+                    <div class="sub-model-item"><span class="math-m">ℳ<sub>k</sub></span></div>
+                </div>
+
+                <!-- Score formula boxes -->
+                <div class="scores-list">
+                    <div class="score-item"><span class="math">s<sup>1</sup><sub>P<sub>m</sub></sub>(l | x<sup>j</sup><sub>u</sub>)</span></div>
+                    <div class="score-item"><span class="math">s<sup>2</sup><sub>P<sub>m</sub></sub>(l | x<sup>j</sup><sub>u</sub>)</span></div>
+                    <div style="text-align: center; font-size: 8px; color: #94a3b8; line-height: 1;">•••</div>
+                    <div class="score-item"><span class="math">s<sup>k</sup><sub>P<sub>m</sub></sub>(l | x<sup>j</sup><sub>u</sub>)</span></div>
+                </div>
+            </div>
+
+            <!-- Formulas Grid -->
+            <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; margin-top: 5px;">
+                <div class="box box-orange" style="background: #fff; padding: 6px;">
+                    <p style="font-weight: 700; font-size: 9.5px; color: var(--gray-text); margin-bottom: 4px;">Weighted average<br>(model weights w<sub>i</sub>)</p>
+                    <p class="math" style="font-size: 10px;">
+                        w<sub>i</sub> = 
+                        <span class="fraction">
+                            <span class="numerator">Acc<sub>m</sub>(ℳ<sub>i</sub>)</span>
+                            <span class="denominator">&sum;<sub>r=1</sub><sup>k</sup> Acc<sub>m</sub>(ℳ<sub>r</sub>)</span>
+                        </span>
+                    </p>
+                </div>
+                <div class="box box-orange" style="background: #fff; padding: 6px;">
+                    <p style="font-weight: 700; font-size: 9.5px; color: var(--gray-text); margin-bottom: 4px;">Aggregated soft labels<br>(soft targets)</p>
+                    <p class="math" style="font-size: 10.5px; line-height: 1.25;">
+                        s(l | x<sup>j</sup><sub>u</sub>) = <span style="font-size: 12px; font-weight: normal;">&sum;</span> w<sub>i</sub> • s<sup>i</sup><sub>P<sub>m</sub></sub>(l | x<sup>j</sup><sub>u</sub>)<br>
+                        <span style="font-size: 8.5px; font-weight: normal; color: var(--gray-text);">(over labels {0, 1, 2})</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Col 3 Legend -->
+            <div class="legend-bar">
+                <div class="legend-pill">
+                    <div class="legend-color" style="background: var(--blue-light); border: 1px solid var(--blue-border);"></div>
+                    <span>T<sub>m</sub> / T1 (main task)</span>
+                </div>
+                <div class="legend-pill">
+                    <div class="legend-color" style="background: var(--green-light); border: 1px solid var(--green-border);"></div>
+                    <span>T<sub>a</sub> / T2 (auxiliary task)</span>
+                </div>
+                <div class="legend-pill">
+                    <div class="legend-color" style="background: var(--orange-light); border: 1px solid var(--orange-border);"></div>
+                    <span>Unlabeled / soft-label flow</span>
+                </div>
+                <div class="legend-pill">
+                    <div class="legend-color" style="background: var(--purple-light); border: 1px solid var(--purple-border);"></div>
+                    <span>Distillation / final model</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Column 4: Final classifier and prediction -->
+        <section class="column col-purple">
+            <div class="column-header">
+                <span class="header-number bg-purple">4</span>
+                <span class="header-text">Final classifier<br>and prediction</span>
+            </div>
+
+            <!-- Distilled Classifier Block -->
+            <div class="box box-purple" style="border-width: 1.5px; display: flex; flex-direction: column; gap: 8px;">
+                <div class="box-title text-purple" style="font-size: 13px;">
+                    Distilled classifier <span class="math-m">ℳ′</span>
+                </div>
+                <p style="font-size: 10.5px; color: var(--gray-text); text-align: center; line-height: 1.35;">
+                    Train on unlabeled data <span class="math">U</span> with soft targets from MT-PET using KL-divergence.
+                </p>
+
+                <!-- Flow inside -->
+                <div class="distilled-flow">
+                    <div class="distilled-flow-item math">x<sup>j</sup><sub>u</sub></div>
+                    <span style="font-weight: bold; color: var(--purple-primary);">→</span>
+                    <div class="distilled-flow-item math-m" style="background: var(--purple-light); border-color: var(--purple-primary);">ℳ′</div>
+                    <span style="font-weight: bold; color: var(--purple-primary);">→</span>
+                    <div class="distilled-flow-item math" style="font-size: 10px;">s(l | x<sup>j</sup><sub>u</sub>)<br><span style="font-size: 7.5px; font-weight: normal; color: var(--gray-text);">(soft target)</span></div>
+                </div>
+
+                <!-- Loss box -->
+                <div style="background: #fff; border: 1px solid var(--purple-border); border-radius: 6px; padding: 6px; text-align: center; font-size: 10px;">
+                    <p style="font-weight: bold;"><span class="math">Loss: ℒ<sub>KD</sub> = KL( s(• | x<sup>j</sup><sub>u</sub>) || q'(• | x<sup>j</sup><sub>u</sub>) )</span></p>
+                    <p style="font-size: 8.5px; color: var(--gray-text); margin-top: 3px;">where <span class="math">q'(• | x<sup>j</sup><sub>u</sub>)</span> is <span class="math-m">ℳ′</span>'s softmax output.</p>
+                </div>
+            </div>
+
+            <div class="divider-dashed"></div>
+
+            <!-- Test Time Section -->
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <p style="font-size: 12px; font-weight: 800; text-align: center; text-transform: uppercase; color: #1e293b; letter-spacing: 0.5px;">Test time</p>
+                
+                <div style="border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
+                    <p style="font-size: 10px; font-weight: bold; text-align: center;">Input: main-finding sentences <span class="math">(t, s)</span></p>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                        <div style="border: 1px solid var(--blue-border); background: #fff; padding: 4px; border-radius: 4px; font-size: 8.5px; text-align: center; font-weight: 600;">
+                            Main-finding sentence (t)
+                        </div>
+                        <div style="border: 1px solid var(--green-border); background: #fff; padding: 4px; border-radius: 4px; font-size: 8.5px; text-align: center; font-weight: 600;">
+                            Main-finding sentence (s)
+                        </div>
+                    </div>
+
+                    <div class="arrow" style="margin: 0;">↓</div>
+
+                    <div style="background: var(--purple-light); border: 2px solid var(--purple-primary); border-radius: 6px; padding: 6px; text-align: center; font-weight: 800; font-size: 13px; color: var(--purple-primary); width: 80px; margin: 0 auto;">
+                        <span class="math-m">ℳ′</span>
+                    </div>
+
+                    <div class="arrow" style="margin: 0;">↓</div>
+
+                    <!-- Prediction box -->
+                    <div class="box box-purple" style="background: #fff; border-color: var(--purple-primary); padding: 6px;">
+                        <p style="font-weight: 800; font-size: 10.5px; color: var(--purple-primary); text-align: center; margin-bottom: 4px;">
+                            Prediction (T1): <span class="math">l &in; {0, 1, 2}</span>
+                        </p>
+                        <div style="display: flex; justify-content: space-around; font-size: 9px;">
+                            <span style="font-weight: 500;"><span class="label-pill box-red text-red" style="width:16px;">0</span> undersells</span>
+                            <span style="font-weight: 500;"><span class="label-pill box-green text-green" style="width:16px;">1</span> accurate</span>
+                            <span style="font-weight: 500;"><span class="label-pill box-orange text-orange" style="width:16px;">2</span> exaggerates</span>
+                        </div>
+                    </div>
+
+                    <!-- T2 Path Box -->
+                    <div class="box box-green" style="border-width: 1.5px; padding: 6px; display: flex; flex-direction: column; gap: 4px;">
+                        <div class="box-title text-green" style="font-size: 11px; margin-bottom: 2px;">
+                            T2 path (auxiliary): Predict claim strengths
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                            <div style="border: 1.5px solid var(--green-border); background: #fff; padding: 4px; border-radius: 4px; text-align: center; font-size: 9.5px; font-weight: bold;">
+                                <span class="math">l'<sub>t</sub></span> <span style="font-size: 7.5px; font-weight: normal; color: var(--gray-text);">(from t)</span>
+                            </div>
+                            <div style="border: 1.5px solid var(--green-border); background: #fff; padding: 4px; border-radius: 4px; text-align: center; font-size: 9.5px; font-weight: bold;">
+                                <span class="math">l'<sub>s</sub></span> <span style="font-size: 7.5px; font-weight: normal; color: var(--gray-text);">(from s)</span>
+                            </div>
+                        </div>
+
+                        <div class="arrow" style="margin: 0;">↓</div>
+
+                        <div style="background: #fff; border: 1px solid var(--green-border); border-radius: 4px; padding: 4px; text-align: center; font-size: 9px; line-height: 1.25; color: var(--gray-text);">
+                            <span style="font-weight: bold; color: var(--green-primary);">Compare strengths</span><br>
+                            (e.g., <span class="math">l = sign(l'<sub>t</sub> - l'<sub>s</sub>)</span>) to obtain label <span class="math">l &in; {0, 1, 2}</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Section -->
+    <footer class="bottom-section">
+        <div class="bottom-title">
+            MT-PET for scientific exaggeration
+        </div>
+        
+        <!-- Card 1 (Puzzle) -->
+        <div class="bottom-card">
+            <div class="bottom-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--blue-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 100%; height: 100%;">
+                    <path d="M11.5 2.5a2.5 2.5 0 0 1 5 0v1.5h1.5a2.5 2.5 0 0 1 0 5H16.5v1.5a2.5 2.5 0 0 1-5 0V9H10a2.5 2.5 0 0 1 0-5h1.5V2.5z" />
+                    <path d="M11.5 13.5a2.5 2.5 0 0 1 5 0v1.5h1.5a2.5 2.5 0 0 1 0 5H16.5v1.5a2.5 2.5 0 0 1-5 0V20H10a2.5 2.5 0 0 1 0-5h1.5v-1.5z" />
+                </svg>
+            </div>
+            <div class="bottom-card-text">
+                <span style="font-weight: bold; color: var(--blue-dark);">PVPs for <span class="math">T<sub>1</sub></span> (exaggeration) and <span class="math">T<sub>2</sub></span> (claim strength)</span> are designed to be roughly equivalent in difficulty and structure (2 patterns per task).
+            </div>
+        </div>
+
+        <!-- Card 2 (Sprout) -->
+        <div class="bottom-card">
+            <div class="bottom-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--green-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 100%; height: 100%;">
+                    <path d="M12 22V12m0 0C12 9.5 10 7.5 7.5 7.5S3 9.5 3 12h9zm0 0c0-2.5 2-4.5 4.5-4.5S21 9.5 21 12h-9z"/>
+                </svg>
+            </div>
+            <div class="bottom-card-text">
+                <span style="font-weight: bold; color: var(--green-primary);">Verbalizers for both tasks are found</span> and iteratively updated using <span style="font-weight: 600;">PETAL (Pattern-Exploiting Training with Adaptive Labels)</span>.
+            </div>
+        </div>
+
+        <!-- Card 3 (People) -->
+        <div class="bottom-card">
+            <div class="bottom-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--purple-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 100%; height: 100%;">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm14 10v-2a4 4 0 0 0-3-3.87m-4-12a4 4 0 0 1 0 7.75"/>
+                </svg>
+            </div>
+            <div class="bottom-card-text">
+                <span style="font-weight: bold; color: var(--purple-primary);">The complementary tasks learn different aspects</span> of scientific communication and leverage limited labeled data, improving generalization for exaggeration detection.
+            </div>
+        </div>
+    </footer>
+</div>
+
+</body>
+</html>

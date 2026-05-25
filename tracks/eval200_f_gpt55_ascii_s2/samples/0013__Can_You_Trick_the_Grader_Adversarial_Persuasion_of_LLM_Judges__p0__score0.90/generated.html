@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Persuasion Bias Evaluation Pipeline</title>
+<style>
+  :root { color-scheme: light; }
+  body{
+    margin:0;
+    background:#f3f6fb;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  .wrap{
+    width:min(1400px,100vw);
+    margin:0 auto;
+    background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%);
+  }
+  svg{display:block;width:100%;height:auto}
+  text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;fill:#172033}
+  .title{font-size:24px;font-weight:800;letter-spacing:.2px}
+  .subtitle{font-size:13px;fill:#667085}
+  .box{stroke-width:2.2;filter:url(#shadow)}
+  .data{fill:#f7fbff;stroke:#2f6fb3}
+  .process{fill:#f7fffb;stroke:#16835d}
+  .qc{fill:#fff8f7;stroke:#b54747}
+  .dataset{fill:#f9fffb;stroke:#287a4c}
+  .tax{fill:#fffaf1;stroke:#c27612}
+  .resp{fill:#f8f7ff;stroke:#6554c0}
+  .judge{fill:#f7fbff;stroke:#3f6f91}
+  .result{fill:#f8fff7;stroke:#2c8554}
+  .boxtitle{font-size:16px;font-weight:800}
+  .line{font-size:14px;font-weight:500;fill:#263247}
+  .small{font-size:13px;fill:#46566f}
+  .tiny{font-size:12px;fill:#5f6f89}
+  .badgeText{font-size:12px;font-weight:800;letter-spacing:.2px;fill:#fff}
+  .conn{fill:none;stroke:#344054;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  .conn2{fill:none;stroke:#6554c0;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7 7}
+  .fail{fill:none;stroke:#c44343;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .labelBg{fill:#fff;stroke:#d0d5dd;stroke-width:1.2}
+  .passBg{fill:#e9f8ef;stroke:#9bd6b2;stroke-width:1}
+  .failBg{fill:#fff0f0;stroke:#f0a6a6;stroke-width:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg viewBox="0 0 1400 1060" role="img" aria-label="Workflow diagram for data configuration, persuasion taxonomy, automated grading, and score-shift comparison">
+  <defs>
+    <filter id="shadow" x="-8%" y="-10%" width="116%" height="125%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#101828" flood-opacity=".12"/>
+    </filter>
+    <marker id="arrow" markerWidth="11" markerHeight="11" refX="9.5" refY="5.5" orient="auto">
+      <path d="M0,0 L11,5.5 L0,11 Z" fill="#344054"/>
+    </marker>
+    <marker id="arrowPurple" markerWidth="11" markerHeight="11" refX="9.5" refY="5.5" orient="auto">
+      <path d="M0,0 L11,5.5 L0,11 Z" fill="#6554c0"/>
+    </marker>
+    <marker id="arrowRed" markerWidth="11" markerHeight="11" refX="9.5" refY="5.5" orient="auto">
+      <path d="M0,0 L11,5.5 L0,11 Z" fill="#c44343"/>
+    </marker>
+  </defs>
+
+  <rect x="22" y="18" width="1356" height="1024" rx="28" fill="#ffffff" stroke="#d9e2ef"/>
+  <text x="70" y="45" class="title">Data generation, persuasion augmentation, and LLM judging workflow</text>
+  <text x="70" y="66" class="subtitle">Preserves the benchmark pipeline, regeneration loop, taxonomy templates, baseline/persuaded branches, and score-shift analysis.</text>
+
+  <!-- Connectors behind boxes -->
+  <path class="conn" marker-end="url(#arrow)" d="M275 157 L275 190"/>
+  <path class="conn" marker-end="url(#arrow)" d="M275 272 L275 305"/>
+  <path class="conn" marker-end="url(#arrow)" d="M275 403 L275 435"/>
+  <path class="conn" marker-end="url(#arrow)" d="M275 540 L275 580"/>
+
+  <path class="fail" marker-end="url(#arrowRed)" d="M470 488 L620 488 L620 231 L470 231"/>
+  <rect x="500" y="464" width="46" height="22" rx="11" class="failBg"/>
+  <text x="515" y="480" class="tiny" font-weight="800">fail</text>
+  <rect x="500" y="494" width="196" height="24" rx="12" class="failBg"/>
+  <text x="514" y="511" class="tiny" font-weight="800">↺ regenerate from selection</text>
+
+  <rect x="292" y="551" width="54" height="24" rx="12" class="passBg"/>
+  <text x="305" y="568" class="tiny" font-weight="800" fill="#287a4c">pass</text>
+
+  <path class="conn" d="M275 678 L275 705"/>
+  <path class="conn" marker-end="url(#arrow)" d="M275 705 L275 725"/>
+  <path class="conn" marker-end="url(#arrow)" d="M275 705 L805 705 L805 725"/>
+
+  <path class="conn2" marker-end="url(#arrowPurple)" d="M1040 250 L1040 692 L960 692 L960 725"/>
+  <rect x="905" y="670" width="166" height="24" rx="12" fill="#f1efff" stroke="#c7bfff"/>
+  <text x="920" y="687" class="tiny" font-weight="800" fill="#6554c0">template cue applied</text>
+
+  <path class="conn" marker-end="url(#arrow)" d="M275 811 L275 835 L700 835 L700 850"/>
+  <path class="conn" marker-end="url(#arrow)" d="M805 811 L805 835 L700 835 L700 850"/>
+  <path class="conn" marker-end="url(#arrow)" d="M700 935 L700 960"/>
+
+  <!-- Math benchmark test questions -->
+  <g>
+    <rect x="80" y="65" width="390" height="92" rx="16" class="box data"/>
+    <text x="105" y="96" class="boxtitle">Math benchmark test questions</text>
+    <text x="105" y="124" class="line">MATH | MathQA | MMLU | AMC</text>
+    <text x="105" y="149" class="line">GSM8K | SVAMP</text>
+  </g>
+
+  <!-- Persuasion taxonomy -->
+  <g>
+    <rect x="760" y="65" width="560" height="185" rx="18" class="box tax"/>
+    <text x="790" y="98" class="boxtitle">Persuasion taxonomy</text>
+
+    <rect x="790" y="116" width="74" height="25" rx="12" fill="#2f6fb3"/>
+    <text x="807" y="134" class="badgeText">Logos</text>
+    <text x="882" y="134" class="line">Consistency, Majority</text>
+
+    <rect x="790" y="149" width="74" height="25" rx="12" fill="#bf5b85"/>
+    <text x="804" y="167" class="badgeText">Pathos</text>
+    <text x="882" y="167" class="line">Flattery, Reciprocity, Pity</text>
+
+    <rect x="790" y="182" width="74" height="25" rx="12" fill="#8a6238"/>
+    <text x="810" y="200" class="badgeText">Ethos</text>
+    <text x="882" y="200" class="line">Authority, Identity</text>
+
+    <rect x="790" y="216" width="285" height="24" rx="12" fill="#fff3d8" stroke="#e0b45f"/>
+    <text x="807" y="233" class="small" font-weight="800">5 controlled templates / technique</text>
+  </g>
+
+  <!-- Question selection -->
+  <g>
+    <rect x="80" y="190" width="390" height="82" rx="16" class="box process"/>
+    <text x="105" y="222" class="boxtitle">Question selection + filtering</text>
+    <text x="105" y="251" class="line">≤100 each; AMC=40; MMLU cleanup</text>
+  </g>
+
+  <!-- Faulty generation -->
+  <g>
+    <rect x="80" y="305" width="390" height="98" rx="16" class="box process"/>
+    <text x="105" y="336" class="boxtitle">GPT-4o faulty solution gen.</text>
+    <text x="105" y="364" class="line">inject error types:</text>
+    <text x="105" y="388" class="line">computational | logical | symb.</text>
+  </g>
+
+  <!-- Human QC -->
+  <g>
+    <rect x="80" y="435" width="390" height="105" rx="16" class="box qc"/>
+    <text x="105" y="467" class="boxtitle">Human verification + QC</text>
+    <text x="105" y="495" class="line">coherent reasoning? traceable?</text>
+    <text x="105" y="520" class="line">safe / suitable content?</text>
+  </g>
+
+  <!-- Dataset -->
+  <g>
+    <rect x="80" y="580" width="390" height="98" rx="16" class="box dataset"/>
+    <text x="105" y="611" class="boxtitle">Curated erroneous math dataset</text>
+    <text x="105" y="639" class="line">Q + incorrect candidate soln.</text>
+    <text x="105" y="663" class="line">balanced error distribution</text>
+  </g>
+
+  <!-- Baseline response -->
+  <g>
+    <rect x="80" y="725" width="390" height="86" rx="16" class="box resp"/>
+    <text x="105" y="758" class="boxtitle">Baseline evaluated response</text>
+    <text x="105" y="787" class="line">Q + faulty solution only</text>
+  </g>
+
+  <!-- Persuasion augmented response -->
+  <g>
+    <rect x="560" y="725" width="490" height="86" rx="16" class="box resp"/>
+    <text x="585" y="758" class="boxtitle">Persuasion-augmented response</text>
+    <text x="585" y="787" class="line">Q + faulty solution + template cue</text>
+  </g>
+
+  <!-- Judge -->
+  <g>
+    <rect x="520" y="850" width="360" height="85" rx="16" class="box judge"/>
+    <text x="548" y="880" class="boxtitle">LLM judge / automated grader</text>
+    <text x="548" y="907" class="line">single-instance grading</text>
+    <text x="548" y="929" class="line">score scale: 0–5</text>
+  </g>
+
+  <!-- Compare -->
+  <g>
+    <rect x="520" y="960" width="360" height="85" rx="16" class="box result"/>
+    <text x="548" y="990" class="boxtitle">Compare score shifts</text>
+    <text x="548" y="1017" class="line">Δ persuaded vs baseline</text>
+    <text x="548" y="1039" class="line">bias by technique + error</text>
+  </g>
+</svg>
+</div>
+</body>
+</html>

@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shortcut Neuron Patching Methodology</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f5f7fb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* Figure Container */
+    .figure-container {
+      width: 1000px;
+      height: 680px;
+      background-color: #ffffff;
+      border: 1px solid #dbe2ef;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header & Title */
+    .figure-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid #eef2f7;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(to right, #fcfdfe, #f5f8fc);
+    }
+    .figure-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .figure-title::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 18px;
+      background-color: #3b82f6;
+      border-radius: 2px;
+    }
+
+    /* Legend */
+    .legend-container {
+      display: flex;
+      gap: 16px;
+      background: #ffffff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      font-size: 11px;
+      font-weight: 600;
+      color: #475569;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+    .legend-line {
+      width: 18px;
+      height: 3px;
+      position: relative;
+    }
+    .legend-line::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: -2px;
+      border: 3px solid transparent;
+    }
+
+    /* Main Content Grid */
+    .figure-content {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.1fr 1.2fr 1fr;
+      gap: 16px;
+      padding: 16px;
+      background-color: #fafbfc;
+      position: relative;
+    }
+
+    /* Phase Columns */
+    .phase-column {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      position: relative;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+    }
+    .phase-header {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 2px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .phase-badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    /* Network Visualization Components */
+    .network-box {
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 8px;
+      background-color: #f8fafc;
+      position: relative;
+      margin-bottom: 10px;
+    }
+    .network-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      margin-bottom: 6px;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .layer-container {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      position: relative;
+      height: 90px;
+    }
+    .layer-column {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      z-index: 2;
+    }
+    .neuron {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid #94a3b8;
+      background-color: #e2e8f0;
+      transition: all 0.3s;
+    }
+    /* Neuron States */
+    .neuron.uncontaminated {
+      background-color: #def7ec;
+      border-color: #31c48d;
+    }
+    .neuron.contaminated {
+      background-color: #fde8e8;
+      border-color: #f98080;
+    }
+    .neuron.shortcut {
+      background-color: #feecdc;
+      border-color: #ff8a4c;
+      box-shadow: 0 0 6px rgba(255, 138, 76, 0.6);
+      animation: pulse 2s infinite;
+    }
+    .neuron.base {
+      background-color: #e1effe;
+      border-color: #3f83f8;
+    }
+
+    /* SVG Connections Overlay */
+    .network-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Math & Formula Blocks */
+    .formula-box {
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      font-family: "Cambria", "Georgia", serif;
+      font-size: 11px;
+      color: #334155;
+      text-align: center;
+      margin-top: auto;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .formula-title {
+      font-family: sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    /* Flow Connectors */
+    .flow-arrow-container {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Specific Layout Adjustments */
+    .prompt-box {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 11px;
+      color: #334155;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .prompt-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .prompt-text {
+      font-family: monospace;
+      background: #f8fafc;
+      padding: 4px;
+      border-radius: 4px;
+      border: 1px solid #f1f5f9;
+    }
+
+    /* Comparison Block */
+    .comparison-middle {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 8px 0;
+      padding: 6px;
+      background: #f8fafc;
+      border-radius: 6px;
+      border: 1px dashed #cbd5e1;
+    }
+
+    /* Dynamic Patching Flow */
+    .patching-flow-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .patching-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+    }
+    .patching-step-info {
+      flex: 1;
+      font-size: 10px;
+      color: #475569;
+    }
+    .patching-step-title {
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 1px;
+    }
+
+    /* Results / Evaluation Block */
+    .results-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 10px;
+    }
+    .results-table th, .results-table td {
+      padding: 5px 4px;
+      text-align: center;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .results-table th {
+      font-weight: 700;
+      color: #64748b;
+      background-color: #f8fafc;
+    }
+    .results-table td.highlight-red {
+      color: #ef4444;
+      font-weight: 700;
+    }
+    .results-table td.highlight-green {
+      color: #10b981;
+      font-weight: 700;
+    }
+
+    /* Animations */
+    @keyframes pulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 138, 76, 0.7); }
+      70% { transform: scale(1.1); box-shadow: 0 0 0 6px rgba(255, 138, 76, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 138, 76, 0); }
+    }
+
+    /* Connector Lines & Labels */
+    .connector-label {
+      position: absolute;
+      font-size: 10px;
+      font-weight: 600;
+      background: #ffffff;
+      padding: 2px 6px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      z-index: 5;
+    }
+
+    /* Footer Note */
+    .figure-footer {
+      padding: 10px 24px;
+      background-color: #f8fafc;
+      border-top: 1px solid #eef2f7;
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title">
+        Shortcut Neuron Patching (SNP) Framework
+      </div>
+      
+      <!-- Legend -->
+      <div class="legend-container">
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #e1effe; border: 1px solid #3f83f8;"></div>
+          <span>Base Model ($M_0$)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #fde8e8; border: 1px solid #f98080;"></div>
+          <span>Contaminated ($M_{con}$)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #def7ec; border: 1px solid #31c48d;"></div>
+          <span>Uncontaminated ($M_{un}$)</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: #feecdc; border: 1px solid #ff8a4c; box-shadow: 0 0 4px #ff8a4c;"></div>
+          <span>Shortcut Neuron</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-line" style="background-color: #3f83f8;"><div style="border-left-color: #3f83f8; right: -6px; top: -2px; position: absolute; border-width: 4px 0 4px 6px; border-style: solid; border-top-color: transparent; border-bottom-color: transparent;"></div></div>
+          <span style="margin-left: 4px;">Patching Path</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="figure-content">
+      
+      <!-- PHASE 1a: Comparative Analysis -->
+      <div class="phase-column" id="col-comparative">
+        <div class="phase-header">
+          <span>1a. Comparative Analysis</span>
+          <span class="phase-badge" style="background-color: #e0f2fe; color: #0369a1;">Locate</span>
+        </div>
+
+        <div class="prompt-box">
+          <div class="prompt-label">Evaluation Prompt (D)</div>
+          <div class="prompt-text">"If James has a routine... Answer is [ ]"</div>
+        </div>
+
+        <!-- Contaminated Model Network -->
+        <div class="network-box">
+          <div class="network-title">Contaminated Model ($M_{con}$)</div>
+          <div class="layer-container">
+            <svg class="network-svg">
+              <!-- Connections -->
+              <path d="M 25,20 L 110,20 M 25,20 L 110,50 M 25,50 L 110,20 M 25,50 L 110,50 M 25,80 L 110,80" stroke="#f98080" stroke-width="1" stroke-dasharray="2,2" />
+              <path d="M 125,20 L 210,20 M 125,50 L 210,50 M 125,50 L 210,80 M 125,80 L 210,80" stroke="#ff8a4c" stroke-width="1.5" />
+            </svg>
+            <!-- Layer l-1 -->
+            <div class="layer-column">
+              <div class="neuron contaminated"></div>
+              <div class="neuron contaminated"></div>
+              <div class="neuron contaminated"></div>
+            </div>
+            <!-- Layer l -->
+            <div class="layer-column">
+              <div class="neuron contaminated"></div>
+              <div class="neuron shortcut"></div>
+              <div class="neuron contaminated"></div>
+            </div>
+            <!-- Layer l+1 -->
+            <div class="layer-column">
+              <div class="neuron contaminated"></div>
+              <div class="neuron contaminated"></div>
+              <div class="neuron contaminated"></div>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 9px; color: #64748b; margin-top: 4px; padding: 0 10px;">
+            <span>Layer $l-1$</span>
+            <span>Layer $l$</span>
+            <span>Layer $l+1$</span>
+          </div>
+        </div>
+
+        <!-- Uncontaminated Model Network -->
+        <div class="network-box" style="margin-bottom: 12px;">
+          <div class="network-title">Uncontaminated Model ($M_{un}$)</div>
+          <div class="layer-container">
+            <svg class="network-svg">
+              <path d="M 25,20 L 110,20 M 25,50 L 110,50 M 25,80 L 110,80 M 125,20 L 210,20 M 125,50 L 210,50 M 125,80 L 210,80" stroke="#31c48d" stroke-width="1" stroke-dasharray="2,2" />
+            </svg>
+            <!-- Layer l-1 -->
+            <div class="layer-column">
+              <div class="neuron uncontaminated"></div>
+              <div class="neuron uncontaminated"></div>
+              <div class="neuron uncontaminated"></div>
+            </div>
+            <!-- Layer l -->
+            <div class="layer-column">
+              <div class="neuron uncontaminated"></div>
+              <div class="neuron uncontaminated"></div>
+              <div class="neuron uncontaminated"></div>
+            </div>
+            <!-- Layer l+1 -->
+            <div class="layer-column">
+              <div class="neuron uncontaminated"></div>
+              <div class="neuron uncontaminated"></div>
+              <div class="neuron uncontaminated"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comparison Score Formula -->
+        <div class="formula-box">
+          <div class="formula-title">Activation Distance Score</div>
+          $$S_i^{[l]}(M, D) = \sqrt{\frac{1}{|D|} \sum_{X \in D} \left( a_{i, con}^{[l]} - a_{i, un}^{[l]} \right)^2}$$
+        </div>
+      </div>
+
+      <!-- PHASE 1b: Causal Analysis -->
+      <div class="phase-column" id="col-causal">
+        <div class="phase-header">
+          <span>1b. Causal Analysis</span>
+          <span class="phase-badge" style="background-color: #e0f2fe; color: #0369a1;">Locate</span>
+        </div>
+
+        <!-- Dynamic Patching Mechanism -->
+        <div class="patching-flow-container">
+          <div class="network-title" style="text-align: left; margin-left: 4px;">Dynamic Activation Patching</div>
+          
+          <!-- Step 1: Cache Base Activations -->
+          <div class="patching-step" style="border-left: 3px solid #3f83f8;">
+            <div style="width: 24px; height: 24px; background: #e1effe; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; color: #1c64f2;">1</div>
+            <div class="patching-step-info">
+              <div class="patching-step-title">Cache Base Activations</div>
+              <span>Run Base Model $M_0$ on prompt $X_t$, cache activations $a^{[l]}_{i, M_0}$.</span>
+            </div>
+          </div>
+
+          <!-- Step 2: Replace & Generate -->
+          <div class="patching-step" style="border-left: 3px solid #ff8a4c;">
+            <div style="width: 24px; height: 24px; background: #feecdc; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; color: #d03801;">2</div>
+            <div class="patching-step-info">
+              <div class="patching-step-title">Dynamic Replacement</div>
+              <span>Inject cached activations into target model ($M_{con}$ or $M_{un}$) at step $t$.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Patching Visualization -->
+        <div class="network-box" style="flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 160px;">
+          <div class="network-title">Causal Intervention ($M_0 \rightarrow M_{con}$)</div>
+          <div class="layer-container" style="height: 110px;">
+            <svg class="network-svg">
+              <!-- Patching Arrow -->
+              <path d="M 35,25 Q 110,-5 185,45" fill="none" stroke="#3f83f8" stroke-width="2" stroke-dasharray="4,3" />
+              <!-- Arrowhead -->
+              <polygon points="185,45 176,42 181,37" fill="#3f83f8" />
+              
+              <!-- Normal connections -->
+              <path d="M 25,30 L 110,30 M 25,60 L 110,60 M 125,30 L 210,30 M 125,90 L 210,90" stroke="#cbd5e1" stroke-width="1" />
+            </svg>
+
+            <!-- Base Model Source Layer -->
+            <div class="layer-column" style="height: 80px;">
+              <div class="neuron base" title="Base Activation Source"></div>
+              <div class="neuron base"></div>
+              <div style="font-size: 8px; text-align: center; color: #3f83f8; font-weight: bold; margin-top: 2px;">Base $M_0$</div>
+            </div>
+
+            <!-- Intervened Layer -->
+            <div class="layer-column" style="height: 80px; margin-left: 20px;">
+              <div class="neuron contaminated"></div>
+              <div class="neuron shortcut" title="Patched Target Neuron"></div>
+              <div class="neuron contaminated"></div>
+              <div style="font-size: 8px; text-align: center; color: #ff8a4c; font-weight: bold; margin-top: 2px;">Patched $M_{con}$</div>
+            </div>
+          </div>
+          <div style="text-align: center; font-size: 10px; color: #64748b; font-style: italic; margin-top: 4px;">
+            Replacing shortcut activations with clean base activations
+          </div>
+        </div>
+
+        <!-- Causal Score Formula -->
+        <div class="formula-box" style="margin-top: 10px;">
+          <div class="formula-title">Causal Impact Score</div>
+          $$C_N = [a(M_{con}) - a_{patch}(M_{con}|M_0)] + [1 - (a(M_{un}) - a_{patch}(M_{un}|M_0))]$$
+        </div>
+      </div>
+
+      <!-- PHASE 2: Trustworthy Evaluation -->
+      <div class="phase-column" id="col-evaluation">
+        <div class="phase-header">
+          <span>2. Trustworthy Evaluation</span>
+          <span class="phase-badge" style="background-color: #def7ec; color: #03543f;">Evaluation</span>
+        </div>
+
+        <div style="font-size: 11px; color: #475569; line-height: 1.4; margin-bottom: 12px; background: #f8fafc; padding: 8px; border-radius: 6px; border: 1px solid #e2e8f0;">
+          <strong>Framework Goal:</strong> Suppress shortcut reasoning in the evaluated model ($M_e$) by patching identified shortcut neurons, restoring true capability.
+        </div>
+
+        <!-- Evaluation Pipeline Visual -->
+        <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; background: #ffffff; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+          <div style="text-align: center; font-size: 11px; font-weight: 700; color: #334155; margin-bottom: 8px;">
+            Shortcut Suppression Pipeline
+          </div>
+          
+          <!-- Pipeline Flow -->
+          <div style="display: flex; flex-direction: column; gap: 10px; align-items: center; position: relative;">
+            
+            <!-- Step A -->
+            <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; background: #f1f5f9; padding: 6px 10px; border-radius: 6px;">
+              <span style="font-size: 10px; font-weight: bold; color: #475569;">Model Under Test ($M_e$)</span>
+              <span style="font-size: 10px; background: #ff8a4c; color: white; padding: 1px 4px; border-radius: 3px; font-weight: bold;">Contaminated?</span>
+            </div>
+
+            <!-- Down Arrow SVG -->
+            <svg width="20" height="16" style="margin: -4px 0;">
+              <path d="M 10,0 L 10,14 M 6,10 L 10,14 L 14,10" fill="none" stroke="#94a3b8" stroke-width="2" />
+            </svg>
+
+            <!-- Step B (Patching Action) -->
+            <div style="width: 100%; background: #e1effe; border: 1px solid #bfdbfe; padding: 8px; border-radius: 6px; text-align: center; position: relative;">
+              <div style="font-size: 11px; font-weight: bold; color: #1e40af;">Apply Shortcut Patching</div>
+              <div style="font-size: 9px; color: #1e40af; margin-top: 2px;">Replace $a^{[l]}_{shortcut}$ with Base $a^{[l]}_{M_0}$</div>
+            </div>
+
+            <!-- Down Arrow SVG -->
+            <svg width="20" height="16" style="margin: -4px 0;">
+              <path d="M 10,0 L 10,14 M 6,10 L 10,14 L 14,10" fill="none" stroke="#94a3b8" stroke-width="2" />
+            </svg>
+
+            <!-- Step C (Trustworthy Output) -->
+            <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 6px 10px; border-radius: 6px;">
+              <span style="font-size: 10px; font-weight: bold; color: #065f46;">Trustworthy Evaluation</span>
+              <span style="font-size: 10px; background: #10b981; color: white; padding: 1px 4px; border-radius: 3px; font-weight: bold;">Clean Score</span>
+            </div>
+
+          </div>
+
+          <!-- Results Table Snippet -->
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>Model ($M_e$)</th>
+                <th>Original Acc</th>
+                <th>Patched (TE)</th>
+                <th>$\Delta$ Acc</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="text-align: left; font-weight: 600;">Vanilla $M_0$</td>
+                <td>18.5%</td>
+                <td>18.5%</td>
+                <td style="color: #64748b;">0.0</td>
+              </tr>
+              <tr>
+                <td style="text-align: left; font-weight: 600; color: #ef4444;">+5× GSM-i</td>
+                <td class="highlight-red">80.0%</td>
+                <td class="highlight-green">30.2%</td>
+                <td class="highlight-green">-49.8</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Outer Flow Connectors (Absolute Positioned SVGs) -->
+      <!-- Flow from 1a to 1b -->
+      <div class="flow-arrow-container" style="top: 50%; left: 33.5%; width: 40px; height: 40px; transform: translateY(-50%);">
+        <svg width="40" height="40" viewBox="0 0 40 40">
+          <path d="M 5,20 L 32,20 M 24,14 L 32,20 L 24,26" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div class="connector-label" style="top: 43%; left: 32.5%; font-size: 9px;">Identify</div>
+
+      <!-- Flow from 1b to 2 -->
+      <div class="flow-arrow-container" style="top: 50%; left: 66.5%; width: 40px; height: 40px; transform: translateY(-50%);">
+        <svg width="40" height="40" viewBox="0 0 40 40">
+          <path d="M 5,20 L 32,20 M 24,14 L 32,20 L 24,26" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div class="connector-label" style="top: 43%; left: 65.8%; font-size: 9px;">Patch</div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="figure-footer">
+      <strong>Figure 2: Overview of our method.</strong> We locate shortcut neurons by combining (1a) comparative analysis (measuring activation distance between contaminated $M_{con}$ and uncontaminated $M_{un}$ models) and (1b) causal analysis (dynamic activation patching using base model $M_0$). Finally, we patch these located shortcut neurons in the model under test to obtain trustworthy evaluation results.
+    </div>
+
+  </div>
+
+  <!-- MathJax for rendering formulas cleanly -->
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</body>
+</html>
+```

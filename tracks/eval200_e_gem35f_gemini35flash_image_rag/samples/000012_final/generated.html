@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>KnowAda: Caption Adaptation Pipeline</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    /* Main Container */
+    .figure-container {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      width: 100%;
+      max-width: 1200px;
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Header */
+    .figure-header {
+      border-bottom: 2px solid #f1f5f9;
+      padding-bottom: 16px;
+    }
+    .figure-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .figure-title span.tag {
+      background-color: #e0f2fe;
+      color: #0369a1;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .figure-subtitle {
+      font-size: 14px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    /* Pipeline Layout */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: 1fr 40px 1.2fr 40px 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Stage Cards */
+    .stage-card {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+    }
+    .stage-card.active-stage {
+      border-color: #cbd5e1;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+    }
+    .stage-badge {
+      position: absolute;
+      top: -12px;
+      left: 20px;
+      background-color: #1e293b;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stage-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-top: 4px;
+    }
+
+    /* Visual Components */
+    .image-container {
+      width: 100%;
+      height: 110px;
+      background-color: #e2e8f0;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid #cbd5e1;
+    }
+
+    .caption-box {
+      background-color: #fff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #334155;
+    }
+    .caption-box strong {
+      color: #0f172a;
+    }
+
+    /* Model Nodes */
+    .model-node {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: white;
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2);
+    }
+    .model-node.vlm {
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+      box-shadow: 0 4px 6px -1px rgba(14, 165, 233, 0.2);
+    }
+
+    /* Question & Answer Blocks */
+    .qa-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .qa-item {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+    }
+    .qa-question {
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    .qa-question::before {
+      content: "Q:";
+      color: #4f46e5;
+      font-weight: 800;
+    }
+
+    /* Probing Metrics */
+    .probing-results {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .probe-row {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11px;
+    }
+    .probe-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .probe-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background-color: #f8fafc;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid #f1f5f9;
+    }
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      font-size: 10px;
+      color: #64748b;
+    }
+    .stat-val {
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    /* Badges */
+    .status-badge {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .status-badge.known {
+      background-color: #d1fae5;
+      color: #065f46;
+    }
+    .status-badge.unknown {
+      background-color: #fee2e2;
+      color: #991b1b;
+    }
+
+    /* Formula Box */
+    .formula-box {
+      background-color: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px;
+      text-align: center;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      font-weight: bold;
+      color: #334155;
+    }
+
+    /* Connector Arrows */
+    .connector {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100%;
+    }
+    .connector svg {
+      width: 100%;
+      height: auto;
+    }
+
+    /* Highlights */
+    .highlight-red {
+      background-color: #fecaca;
+      color: #991b1b;
+      padding: 1px 3px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+    .highlight-green {
+      background-color: #d1fae5;
+      color: #065f46;
+      padding: 1px 3px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
+    /* Footer Caption */
+    .figure-footer {
+      background-color: #f8fafc;
+      border-left: 4px solid #cbd5e1;
+      padding: 12px 16px;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #475569;
+    }
+    .figure-footer strong {
+      color: #1e293b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title">
+        KnowAda: Caption Adaptation Pipeline
+        <span class="tag">Methodology</span>
+      </div>
+      <div class="figure-subtitle">
+        Three-stage pipeline to adapt dense captioning datasets by probing and editing out visual knowledge unknown to the VLM.
+      </div>
+    </div>
+
+    <!-- Pipeline Grid -->
+    <div class="pipeline-grid">
+      
+      <!-- STAGE 1 -->
+      <div class="stage-card active-stage">
+        <div class="stage-badge">Stage 1</div>
+        <div class="stage-title">Visual Question Gen.</div>
+        
+        <!-- Stylized Image Representation -->
+        <div class="image-container">
+          <svg width="100%" height="100%" viewBox="0 0 120 80" preserveAspectRatio="none">
+            <!-- Sky -->
+            <rect width="120" height="80" fill="#bae6fd"/>
+            <!-- Ground/Road -->
+            <rect y="50" width="120" height="30" fill="#94a3b8"/>
+            <!-- Monorail Track -->
+            <rect y="35" width="120" height="6" fill="#475569"/>
+            <line x1="20" y1="35" x2="20" y2="50" stroke="#475569" stroke-width="2"/>
+            <line x1="60" y1="35" x2="60" y2="50" stroke="#475569" stroke-width="2"/>
+            <line x1="100" y1="35" x2="100" y2="50" stroke="#475569" stroke-width="2"/>
+            <!-- Monorail Train -->
+            <rect x="30" y="26" width="50" height="12" rx="4" fill="#818cf8"/>
+            <rect x="35" y="29" width="8" height="5" fill="#e0e7ff"/>
+            <rect x="47" y="29" width="8" height="5" fill="#e0e7ff"/>
+            <rect x="59" y="29" width="8" height="5" fill="#e0e7ff"/>
+            <!-- Parked Cars (Limousines) -->
+            <rect x="15" y="54" width="22" height="8" rx="1" fill="#f43f5e"/>
+            <circle cx="19" cy="63" r="2" fill="#1e293b"/>
+            <circle cx="31" cy="63" r="2" fill="#1e293b"/>
+            
+            <rect x="45" y="54" width="22" height="8" rx="1" fill="#0ea5e9"/>
+            <circle cx="49" cy="63" r="2" fill="#1e293b"/>
+            <circle cx="61" cy="63" r="2" fill="#1e293b"/>
+
+            <rect x="75" y="54" width="22" height="8" rx="1" fill="#eab308"/>
+            <circle cx="79" cy="63" r="2" fill="#1e293b"/>
+            <circle cx="91" cy="63" r="2" fill="#1e293b"/>
+          </svg>
+        </div>
+
+        <!-- Input Caption -->
+        <div class="caption-box">
+          <strong>Original Caption:</strong><br>
+          "A monorail passing over a street where <span class="highlight-red">three limousines</span> are parked."
+        </div>
+
+        <!-- LLM Generator -->
+        <div class="model-node">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 21l-1.81-5.096L2.094 15 7 13.187 8.904 9 9.813 13.187 15 15l-5.187.904zM18.094 5.904L17 11l-1.81-5.096L10.094 5 15 3.187 16.904 0 17.813 3.187 23 5l-5.187.904z"/>
+          </svg>
+          LLM Generator
+        </div>
+
+        <!-- Generated Questions -->
+        <div class="qa-flow">
+          <div class="qa-item">
+            <div class="qa-question">What kind of vehicle is visible?</div>
+          </div>
+          <div class="qa-item">
+            <div class="qa-question">How many limousines are parked?</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arrow 1 -> 2 -->
+      <div class="connector">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+          <polyline points="12 2 22 12 12 22"></polyline>
+        </svg>
+      </div>
+
+      <!-- STAGE 2 -->
+      <div class="stage-card active-stage">
+        <div class="stage-badge">Stage 2</div>
+        <div class="stage-title">VLM Knowledge Probing</div>
+
+        <!-- VLM Prober Node -->
+        <div class="model-node vlm">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+          </svg>
+          VLM Prober (m=10 samples)
+        </div>
+
+        <!-- Probing Evaluation & Difficulty -->
+        <div class="probing-results">
+          
+          <!-- Question 1 Probe -->
+          <div class="probe-row">
+            <div class="probe-header">
+              <span>Q1: Vehicle Type</span>
+              <span class="status-badge known">Known</span>
+            </div>
+            <div class="probe-stats">
+              <div class="stat-item">
+                <span>Correct (C)</span>
+                <span class="stat-val" style="color: #059669;">6 / 10</span>
+              </div>
+              <div class="stat-item">
+                <span>Difficulty (df)</span>
+                <span class="stat-val">0.4</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Question 2 Probe -->
+          <div class="probe-row" style="border-color: #fca5a5;">
+            <div class="probe-header">
+              <span>Q2: Limousine Count</span>
+              <span class="status-badge unknown">Unknown</span>
+            </div>
+            <div class="probe-stats" style="background-color: #fff5f5;">
+              <div class="stat-item">
+                <span>Correct (C)</span>
+                <span class="stat-val" style="color: #dc2626;">4 / 10</span>
+              </div>
+              <div class="stat-item">
+                <span>Difficulty (df)</span>
+                <span class="stat-val" style="color: #dc2626; font-weight: 800;">0.6</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Formula & Threshold -->
+        <div class="formula-box">
+          df = |I| / (|C| + |I|)<br>
+          Threshold (T) = 0.50
+        </div>
+        <div style="font-size: 11px; color: #64748b; text-align: center; margin-top: -8px;">
+          df &gt; T &rarr; Classified as <strong>Unknown</strong>
+        </div>
+      </div>
+
+      <!-- Arrow 2 -> 3 -->
+      <div class="connector">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+          <polyline points="12 2 22 12 12 22"></polyline>
+        </svg>
+      </div>
+
+      <!-- STAGE 3 -->
+      <div class="stage-card active-stage">
+        <div class="stage-badge">Stage 3</div>
+        <div class="stage-title">Caption Adaptation</div>
+
+        <!-- Instruction Box -->
+        <div class="caption-box" style="background-color: #fef08a; border-color: #facc15;">
+          <strong>Instruction to LLM:</strong><br>
+          "Rewrite the caption to edit out or generalize details associated with the unknown question: <span style="font-weight:600;">'How many limousines are parked?'</span>"
+        </div>
+
+        <!-- LLM Editor -->
+        <div class="model-node" style="background: linear-gradient(135deg, #db2777, #f43f5e); box-shadow: 0 4px 6px -1px rgba(219, 39, 119, 0.2);">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+          </svg>
+          LLM Editor (Gemini)
+        </div>
+
+        <!-- Adapted Output -->
+        <div class="caption-box" style="border-color: #10b981; background-color: #f0fdf4; min-height: 100px; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <strong>Adapted Caption:</strong><br>
+            "A monorail passing over a street where <span class="highlight-green">vehicles</span> are parked."
+          </div>
+          <div style="font-size: 10px; color: #15803d; margin-top: 8px; border-top: 1px solid #bbf7d0; padding-top: 6px; font-weight: 500;">
+            &check; Specific unknown details simplified to robust visual concepts.
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer Caption -->
+    <div class="figure-footer">
+      <strong>Figure 2: The KnowAda Caption Adaptation Pipeline.</strong> 
+      (i) <strong>Stage 1:</strong> An LLM generates visual questions from the original dense caption. 
+      (ii) <strong>Stage 2:</strong> The VLM is probed multiple times to calculate a difficulty score ($df$) for each question. Questions exceeding the threshold $T$ are flagged as <em>unknown</em>. 
+      (iii) <strong>Stage 3:</strong> An LLM rewrites the caption, generalizing or removing the specific visual attributes (e.g., converting "three limousines" to "vehicles") that the VLM failed to reliably resolve.
+    </div>
+
+  </div>
+
+</body>
+</html>
+```

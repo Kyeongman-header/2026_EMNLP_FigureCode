@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KnowAda Caption Adaptation Pipeline</title>
+<style>
+  :root{
+    --ink:#1f2937; --muted:#5f6b7a; --line:#526276; --bg:#f7f9fc; --panel:#ffffff;
+    --blue:#2f6fbe; --blue2:#eaf2ff; --green:#2d8a64; --green2:#e9f7f0;
+    --orange:#c46a21; --orange2:#fff1e6; --purple:#7752b8; --purple2:#f2edff;
+    --red:#b94b5b; --red2:#fff0f3; --gray2:#eef2f7;
+  }
+  html,body{margin:0;background:#eef3f8;color:var(--ink);font-family:Arial,Helvetica,sans-serif;}
+  .wrap{width:1200px;max-width:96vw;margin:18px auto;background:var(--panel);border:1px solid #d9e1ec;border-radius:18px;box-shadow:0 10px 28px rgba(31,41,55,.12);padding:18px;}
+  svg{display:block;width:100%;height:auto}
+  .title{font-size:22px;font-weight:800;letter-spacing:.2px;fill:#162033}
+  .subtitle{font-size:12px;fill:var(--muted)}
+  .group{fill:#fbfdff;stroke:#b9c6d8;stroke-width:1.4;rx:18}
+  .groupTitle{font-size:15px;font-weight:800;fill:#344256}
+  .box{fill:#fff;stroke:#68798e;stroke-width:1.5;rx:12}
+  .input{fill:var(--blue2);stroke:var(--blue)}
+  .llm{fill:var(--purple2);stroke:var(--purple)}
+  .vlm{fill:var(--green2);stroke:var(--green)}
+  .score{fill:var(--orange2);stroke:var(--orange)}
+  .known{fill:var(--green2);stroke:var(--green)}
+  .unknown{fill:var(--red2);stroke:var(--red)}
+  .train{fill:#eef2f7;stroke:#59687a}
+  .eval{fill:#fff;stroke:#657386}
+  .label{font-size:14px;font-weight:700;fill:#1f2937}
+  .text{font-size:12.5px;fill:#344256}
+  .small{font-size:10.5px;fill:#5d6978}
+  .formula{font-size:13px;font-weight:700;fill:#3b4656}
+  .arrow{stroke:var(--line);stroke-width:2.1;fill:none;marker-end:url(#arrow)}
+  .arrowThin{stroke:#6b7788;stroke-width:1.7;fill:none;marker-end:url(#arrow)}
+  .dash{stroke-dasharray:5 5}
+  .badge{font-size:10.5px;font-weight:800;fill:#fff}
+  .badgeCircle{stroke:none}
+  .note{font-size:12px;fill:#4c5868}
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg viewBox="0 0 1180 760" role="img" aria-label="KnowAda caption adaptation pipeline and auxiliary DNLI evaluation">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#526276"></path>
+    </marker>
+  </defs>
+
+  <rect x="10" y="10" width="1160" height="585" class="group"></rect>
+  <text x="590" y="39" text-anchor="middle" class="title">KnowAda: Caption Adaptation Pipeline</text>
+  <text x="35" y="69" class="groupTitle">Inputs</text>
+
+  <rect x="55" y="88" width="210" height="76" class="box input"></rect>
+  <circle cx="78" cy="108" r="12" fill="#2f6fbe"></circle><text x="78" y="112" text-anchor="middle" class="badge">I</text>
+  <text x="100" y="111" class="label">Image I</text>
+  <text x="76" y="136" class="text">+ VLM to adapt</text>
+
+  <rect x="345" y="88" width="220" height="76" class="box input"></rect>
+  <circle cx="368" cy="108" r="12" fill="#2f6fbe"></circle><text x="368" y="112" text-anchor="middle" class="badge">d</text>
+  <text x="390" y="111" class="label">Dense caption d</text>
+  <text x="366" y="136" class="text">human / synthetic</text>
+
+  <rect x="345" y="206" width="220" height="88" class="box llm"></rect>
+  <circle cx="368" cy="226" r="12" fill="#7752b8"></circle><text x="368" y="230" text-anchor="middle" class="badge">1</text>
+  <text x="392" y="230" class="label">LLM question gen.</text>
+  <text x="368" y="255" class="text">d → Q={q1...qn}</text>
+  <text x="368" y="277" class="text">visual questions</text>
+
+  <rect x="345" y="336" width="420" height="92" class="box vlm"></rect>
+  <circle cx="368" cy="356" r="12" fill="#2d8a64"></circle><text x="368" y="360" text-anchor="middle" class="badge">2</text>
+  <text x="392" y="359" class="label">For each question qi</text>
+  <text x="368" y="384" class="text">sample m VLM answers</text>
+  <text x="368" y="406" class="text">Ai={ai1...aim} using image I + qi</text>
+
+  <rect x="345" y="470" width="420" height="92" class="box llm"></rect>
+  <circle cx="368" cy="490" r="12" fill="#7752b8"></circle><text x="368" y="494" text-anchor="middle" class="badge">3</text>
+  <text x="392" y="493" class="label">LLM answer judge</text>
+  <text x="368" y="518" class="text">compare (qi, aij) against caption d</text>
+  <text x="368" y="540" class="text">split: Correct Ci / Incorrect Ii</text>
+
+  <rect x="805" y="470" width="305" height="92" class="box score"></rect>
+  <circle cx="828" cy="490" r="12" fill="#c46a21"></circle><text x="828" y="494" text-anchor="middle" class="badge">4</text>
+  <text x="852" y="493" class="label">Difficulty score</text>
+  <text x="828" y="520" class="formula">dfi = |Ii| / (|Ci| + |Ii|)</text>
+  <text x="828" y="542" class="small">higher score ⇒ harder visual question</text>
+
+  <rect x="120" y="628" width="220" height="80" class="box known"></rect>
+  <text x="145" y="654" class="label">Known question</text>
+  <text x="145" y="678" class="text">dfi ≤ T</text>
+  <text x="145" y="699" class="text">keep evidence</text>
+
+  <rect x="430" y="628" width="220" height="80" class="box unknown"></rect>
+  <text x="455" y="654" class="label">Unknown question</text>
+  <text x="455" y="678" class="text">dfi &gt; T</text>
+  <text x="455" y="699" class="text">Q_unknown</text>
+
+  <rect x="715" y="620" width="395" height="98" class="box llm"></rect>
+  <circle cx="738" cy="640" r="12" fill="#7752b8"></circle><text x="738" y="644" text-anchor="middle" class="badge">5</text>
+  <text x="762" y="643" class="label">LLM caption rewriting</text>
+  <text x="738" y="668" class="text">input: original d + Q_unknown</text>
+  <text x="738" y="690" class="text">remove/edit answers to unknown questions</text>
+  <text x="738" y="712" class="text">keep known visual details intact</text>
+
+  <rect x="715" y="758" width="395" height="92" class="box unknown" transform="translate(0,-180)"></rect>
+  <text x="738" y="605" class="label">KnowAda-adapted caption d′</text>
+  <text x="738" y="630" class="text">model-aware, less unsupported detail</text>
+  <text x="738" y="652" class="text">e.g., “three limousines” → “vehicles”</text>
+
+  <rect x="715" y="684" width="395" height="76" class="box train"></rect>
+  <text x="738" y="714" class="label">Fine-tune / train target VLM</text>
+  <text x="738" y="739" class="text">on adapted dense-caption dataset</text>
+
+  <path d="M455 164 L455 206" class="arrow"></path>
+  <path d="M455 294 L455 336" class="arrow"></path>
+  <path d="M265 126 C305 126 305 382 345 382" class="arrow"></path>
+  <path d="M455 428 L455 470" class="arrow"></path>
+  <path d="M565 516 L805 516" class="arrow"></path>
+  <path d="M958 562 C958 590 540 590 540 628" class="arrow"></path>
+  <path d="M958 562 C958 592 230 592 230 628" class="arrowThin"></path>
+  <path d="M340 668 C390 668 380 668 430 668" class="arrowThin"></path>
+  <path d="M650 668 L715 668" class="arrow"></path>
+  <path d="M913 718 L913 684" class="arrow"></path>
+
+  <text x="790" y="586" class="note">threshold T separates known vs. unknown questions</text>
+
+  <text x="22" y="628" class="subtitle">Known questions are retained; unknown questions guide caption edits.</text>
+
+  <rect x="10" y="618" width="1160" height="132" fill="none" stroke="none"></rect>
+
+  <text x="24" y="626" class="groupTitle" opacity="0"></text>
+
+  <rect x="10" y="602" width="1160" height="146" fill="none"></rect>
+
+  <text x="24" y="626" class="groupTitle"></text>
+
+  <rect x="10" y="608" width="690" height="0" fill="none"></rect>
+
+  <rect x="10" y="612" width="1160" height="0" fill="none"></rect>
+
+  <text x="28" y="604" class="small"> </text>
+
+  <rect x="10" y="618" width="1160" height="0" fill="none"></rect>
+
+  <rect x="10" y="610" width="1160" height="0" fill="none"></rect>
+
+  <rect x="10" y="606" width="1160" height="0" fill="none"></rect>
+
+  <rect x="10" y="602" width="1160" height="0" fill="none"></rect>
+
+  <g transform="translate(0,-18)">
+    <text x="24" y="642" class="groupTitle">Auxiliary evaluation: DNLI</text>
+    <rect x="24" y="660" width="1132" height="88" class="group" fill="#fbfdff"></rect>
+
+    <rect x="48" y="682" width="205" height="46" class="box eval"></rect>
+    <text x="68" y="707" class="label">VLM generated caption</text>
+
+    <rect x="304" y="674" width="210" height="62" class="box llm"></rect>
+    <text x="326" y="700" class="label">LLM proposition split</text>
+    <text x="326" y="722" class="text">atomic claims</text>
+
+    <rect x="565" y="674" width="275" height="62" class="box score"></rect>
+    <text x="587" y="700" class="label">NLI / human entailment judge</text>
+    <text x="587" y="722" class="text">vs ground truth / image</text>
+
+    <rect x="900" y="674" width="225" height="62" class="box known"></rect>
+    <text x="922" y="700" class="label">Metrics</text>
+    <text x="922" y="722" class="text">descriptiveness, contradiction</text>
+
+    <path d="M253 705 L304 705" class="arrow"></path>
+    <path d="M514 705 L565 705" class="arrow"></path>
+    <path d="M840 705 L900 705" class="arrow"></path>
+    <path d="M703 736 L703 756" class="arrowThin"></path>
+    <text x="600" y="772" class="text">labels: entailed / contradicted / neutral</text>
+  </g>
+</svg>
+</div>
+</body>
+</html>

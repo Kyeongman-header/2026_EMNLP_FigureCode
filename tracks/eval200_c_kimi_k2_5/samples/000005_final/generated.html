@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Active-Prompt Methodology</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #F8FAFC; }
+.active-prompt-diagram { width: 1200px; height: 900px; position: relative; background: #F8FAFC; margin: 0 auto; }
+.dataset-node { background: white; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.metric-card { border-radius: 8px; padding: 16px; display: flex; flex-direction: column; justify-content: center; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.iteration-circle { width: 24px; height: 24px; border-radius: 50%; background: #DBEAFE; color: #1E40AF; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+.stage-label { font-size: 14px; font-weight: 600; letter-spacing: 0.025em; color: #1E293B; margin-bottom: 8px; }
+.body-text { font-size: 12px; font-weight: 400; line-height: 1.4; color: #64748B; }
+.math { font-size: 13px; font-style: italic; font-family: Georgia, serif; color: #1E293B; }
+.mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="active-prompt-diagram">
+
+<!-- SVG Layer -->
+<svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;">
+<defs>
+<marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" fill="#94A3B8"/>
+</marker>
+</defs>
+<!-- D_tr to k-pass -->
+<path d="M 120 120 L 120 180" stroke="#2563EB" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+<!-- k-pass to metrics -->
+<path d="M 120 220 C 120 240, 80 260, 80 280" stroke="#94A3B8" stroke-width="2" fill="none"/>
+<path d="M 120 220 C 120 240, 200 260, 200 280" stroke="#94A3B8" stroke-width="2" fill="none"/>
+<path d="M 120 220 C 120 240, 320 260, 320 280" stroke="#94A3B8" stroke-width="2" fill="none"/>
+<!-- metrics to ranking -->
+<path d="M 80 400 C 80 420, 120 420, 120 440" stroke="#94A3B8" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+<path d="M 200 400 C 200 420, 160 420, 160 440" stroke="#94A3B8" stroke-width="2" fill="none"/>
+<path d="M 320 400 C 320 420, 200 420, 200 440" stroke="#94A3B8" stroke-width="2" fill="none"/>
+<!-- ranking to annotation -->
+<path d="M 200 500 L 200 540" stroke="#10B981" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+<!-- annotation to exemplar -->
+<path d="M 440 590 L 480 590" stroke="#10B981" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+<!-- exemplar to inference -->
+<path d="M 720 590 C 800 590, 800 680, 880 680" stroke="#0EA5E9" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+<!-- D_te to inference -->
+<path d="M 920 120 L 920 680" stroke="#0EA5E9" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+<!-- m-pass to prediction -->
+<path d="M 880 760 C 880 780, 920 780, 920 800" stroke="#059669" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+<path d="M 920 760 C 920 780, 960 780, 960 800" stroke="#059669" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+<path d="M 960 760 C 960 780, 1000 780, 1000 800" stroke="#059669" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+</svg>
+
+<!-- Layer 0: Inputs -->
+<div style="position: absolute; top: 40px; left: 40px; width: 400px; height: 80px; z-index: 2;">
+<div class="dataset-node" style="width: 100%; height: 100%;">
+<div class="stage-label">Training Data <span class="math">D<sub>tr</sub></span></div>
+<div class="body-text"><span class="math">{q<sub>1</sub>, q<sub>2</sub>, ..., q<sub>l</sub>}</span> — <span class="math">l</span> unlabeled questions</div>
+</div>
+</div>
+<div style="position: absolute; top: 40px; right: 40px; width: 400px; height: 80px; z-index: 2;">
+<div class="dataset-node" style="width: 100%; height: 100%;">
+<div class="stage-label">Test Data <span class="math">D<sub>te</sub></span></div>
+<div class="body-text"><span class="math">{p<sub>1</sub>, p<sub>2</sub>, ..., p<sub>m</sub>}</span> — <span class="math">m</span> test questions</div>
+</div>
+</div>
+
+<!-- Layer 1: Uncertainty Estimation -->
+<div style="position: absolute; top: 180px; left: 40px; width: 400px; z-index: 2;">
+<div class="stage-label" style="color: #2563EB;">Layer 1: Uncertainty Estimation</div>
+<div style="display: grid; grid-template-columns: repeat(5, 72px); gap: 8px; margin-top: 12px;">
+<div class="iteration-circle">1</div>
+<div class="iteration-circle">2</div>
+<div class="iteration-circle">3</div>
+<div class="iteration-circle">4</div>
+<div class="iteration-circle">5</div>
+</div>
+<div class="body-text" style="margin-top: 8px;"><span class="math">k</span>-pass forward: <span class="math">A = {a<sub>1</sub>, ..., a<sub>k</sub>}</span></div>
+</div>
+
+<!-- Metrics -->
+<div style="position: absolute; top: 280px; left: 40px; display: flex; gap: 24px; z-index: 2;">
+<div class="metric-card" style="width: 120px; height: 120px; background: rgba(245, 158, 11, 0.1); border: 1px solid #F59E0B;">
+<div class="stage-label" style="font-size: 12px; color: #B45309;">Disagreement</div>
+<div class="mono" style="color: #92400E;">u = h/k</div>
+</div>
+<div class="metric-card" style="width: 120px; height: 120px; background: rgba(139, 92, 246, 0.1); border: 1px solid #8B5CF6;">
+<div class="stage-label" style="font-size: 12px; color: #6D28D9;">Entropy</div>
+<div class="mono" style="color: #5B21B6; font-size: 10px;">-Σp·log(p)</div>
+</div>
+<div class="metric-card" style="width: 120px; height: 120px; background: rgba(239, 68, 68, 0.1); border: 1px solid #EF4444;">
+<div class="stage-label" style="font-size: 12px; color: #B91C1C;">Variance</div>
+<div class="mono" style="color: #991B1B; font-size: 10px;">Var(A)/max²</div>
+</div>
+</div>
+
+<!-- Layer 2: Selection -->
+<div style="position: absolute; top: 440px; left: 40px; width: 400px; z-index: 2;">
+<div class="stage-label" style="color: #F59E0B;">Layer 2: Selection & Ranking</div>
+<div style="width: 100%; height: 60px; background: linear-gradient(to right, #F59E0B 0%, #F59E0B 80%, #CBD5E1 80%); border-radius: 8px; margin-top: 12px; position: relative;">
+<div style="position: absolute; left: 80%; top: -10px; bottom: -10px; width: 2px; background: #1E293B;"></div>
+<div style="position: absolute; left: 80%; top: -24px; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: #1E293B;">top-<span class="math">n</span></div>
+<div style="position: absolute; left: 40%; top: 50%; transform: translate(-50%, -50%); font-size: 11px; font-weight: 600; color: white;">Selected</div>
+<div style="position: absolute; left: 90%; top: 50%; transform: translate(-50%, -50%); font-size: 11px; color: #64748B;">Discarded</div>
+</div>
+</div>
+
+<!-- Layer 3: Annotation -->
+<div style="position: absolute; top: 540px; left: 280px; width: 160px; height: 100px; z-index: 2;">
+<div style="width: 100%; height: 100%; background: white; border: 2px dashed #10B981; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+<div class="stage-label" style="font-size: 12px; color: #059669; margin-bottom: 4px;">Layer 3: Annotation</div>
+<div class="body-text" style="font-size: 11px; text-align: center;">Human annotator<br/>adds <span class="math">c<sub>i</sub></span> chains</div>
+</div>
+</div>
+
+<!-- Exemplar Bridge -->
+<div style="position: absolute; top: 540px; left: 480px; width: 240px; height: 100px; z-index: 3;">
+<div style="width: 100%; height: 100%; background: #ECFDF5; border: 2px solid #10B981; border-radius: 8px; box-shadow: 0 0 0 4px #D1FAE5, 0 1px 3px rgba(0,0,0,0.1); display: flex; flex-direction: column; align-items: center; justify-content: center;">
+<div class="stage-label" style="font-size: 13px; color: #059669; margin-bottom: 4px;">Exemplar Set <span class="math">E</span></div>
+<div class="mono" style="font-size: 10px; color: #047857; text-align: center;">{(q<sub>1</sub>,c<sub>1</sub>,a<sub>1</sub>),...,(q<sub>n</sub>,c<sub>n</sub>,a<sub>n</sub>)}</div>
+</div>
+</div>
+
+<!-- Layer 4: Inference -->
+<div style="position: absolute; top: 680px; right: 40px; width: 400px; z-index: 2;">
+<div class="stage-label" style="color: #0EA5E9;">Layer 4: Inference Engine</div>
+<div style="display: flex; gap: 16px; margin-top: 12px;">
+<div style="width: 120px; height: 80px; background: #E0F2FE; border: 1px solid #0EA5E9; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+<div class="iteration-circle" style="margin-bottom: 4px;">1</div>
+<div class="body-text" style="font-size: 10px;">Pass 1</div>
+</div>
+<div style="width: 120px; height: 80px; background: #E0F2FE; border: 1px solid #0EA5E9; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+<div class="iteration-circle" style="margin-bottom: 4px;">2</div>
+<div class="body-text" style="font-size: 10px;">Pass 2</div>
+</div>
+<div style="width: 120px; height: 80px; background: #E0F2FE; border: 1px solid #0EA5E9; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+<div class="iteration-circle" style="margin-bottom: 4px;">3</div>
+<div class="body-text" style="font-size: 10px;">Pass 3</div>
+</div>
+</div>
+<div class="body-text" style="margin-top: 8px;"><span class="math">m</span>-pass self-consistency</div>
+</div>
+
+<!-- Temperature Badge -->
+<div style="position: absolute; top: 650px; right: 40px; background: #FEF3C7; color: #92400E; padding: 4px 12px; border-radius: 4px; font-size: 11px; font-weight: 600; z-index: 3;">
+Temp <span class="math">T</span> > 0
+</div>
+
+<!-- Final Prediction -->
+<div style="position: absolute; top: 800px; right: 200px; width: 160px; height: 60px; z-index: 2;">
+<div style="width: 100%; height: 100%; background: #059669; color: white; border-radius: 8px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+<div style="font-size: 13px; font-weight: 600;">Final Prediction</div>
+</div>
+</div>
+
+</div>
+</body>
+</html>

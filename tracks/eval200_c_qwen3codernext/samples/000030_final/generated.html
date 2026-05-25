@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Visual Bias Taxonomy and FRAME Benchmark Architecture</title>
+<style>
+  body {
+    margin: 0;
+    padding: 20px;
+    background-color: #F7FAFC;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #2D3748;
+  }
+  .container {
+    width: 1200px;
+    margin: 0 auto;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .header h1 {
+    font-size: 24px;
+    margin: 0 0 8px 0;
+    color: #2D3748;
+  }
+  .header p {
+    font-size: 14px;
+    margin: 0;
+    color: #718096;
+  }
+  .section-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 24px 0 12px 0;
+    color: #2D3748;
+    border-bottom: 1px solid #CBD5E0;
+    padding-bottom: 4px;
+  }
+  .taxonomy-container {
+    display: grid;
+    grid-template-columns: repeat(2, 280px);
+    gap: 16px;
+    justify-content: center;
+    margin-bottom: 32px;
+  }
+  .bias-node {
+    background: #FFFFFF;
+    border: 1px solid #2D3748;
+    border-radius: 12px;
+    padding: 12px;
+    height: 140px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+  .bias-icon {
+    width: 24px;
+    height: 24px;
+    margin-bottom: 8px;
+  }
+  .bias-name {
+    font-weight: 600;
+    font-size: 14px;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .bias-def {
+    font-style: italic;
+    font-size: 11px;
+    text-align: center;
+    line-height: 1.3;
+    color: #4A5568;
+  }
+  .pipeline-container {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+  .stage {
+    width: 320px;
+    height: 200px;
+    background: #FFFFFF;
+    border-top: 4px solid #4299E1;
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+  .stage-label {
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 12px;
+    color: #2D3748;
+  }
+  .stage-content {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+  }
+  .arrow {
+    width: 24px;
+    height: 24px;
+    color: #4A5568;
+  }
+  .domain-matrix {
+    width: 200px;
+    height: 250px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E0;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+  }
+  .domain-title {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #2D3748;
+  }
+  .domain-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 2px;
+    width: 100%;
+  }
+  .instance {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+  }
+  .histogram-container {
+    width: 180px;
+    height: 120px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E0;
+    border-radius: 8px;
+    padding: 12px;
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+  }
+  .histogram-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    height: 80px;
+    margin-top: 16px;
+  }
+  .bar {
+    width: 24px;
+    background-color: #E53E3E;
+    border-radius: 2px 2px 0 0;
+    transition: height 0.3s ease;
+  }
+  .bar.green {
+    background-color: #48BB78;
+  }
+  .histogram-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #718096;
+    margin-top: 4px;
+  }
+  .histogram-y-label {
+    position: absolute;
+    left: -20px;
+    top: 10px;
+    font-size: 10px;
+    color: #718096;
+    transform: rotate(-90deg);
+    transform-origin: left top;
+  }
+  .histogram-x-label {
+    position: absolute;
+    bottom: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: #718096;
+  }
+  .slider-container {
+    width: 160px;
+    height: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 12px;
+  }
+  .slider-track {
+    width: 100%;
+    height: 8px;
+    background: #CBD5E0;
+    border-radius: 4px;
+    position: relative;
+    margin-top: 8px;
+  }
+  .slider-thumb {
+    width: 16px;
+    height: 16px;
+    background: #3182CE;
+    border-radius: 50%;
+    position: absolute;
+    top: -4px;
+    left: 0%;
+    transform: translateX(-50%);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .slider-dots {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 4px;
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    background: #CBD5E0;
+    border-radius: 50%;
+  }
+  .dot.active {
+    background: #3182CE;
+  }
+  .slider-label {
+    font-size: 10px;
+    color: #718096;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Visual Bias Taxonomy and FRAME Benchmark Architecture</h1>
+    <p>Methodology: Bias classification and evaluation pipeline</p>
+  </div>
+
+  <div class="section-title">Visual Bias Taxonomy (8 Types)</div>
+  <div class="taxonomy-container">
+    <div class="bias-node">
+      <svg class="bias-icon" viewBox="0 0 24 24">
+        <rect x="4" y="4" width="16" height="16" fill="none" stroke="#2D3748" stroke-width="2" stroke-dasharray="2,2"/>
+      </svg>
+      <div class="bias-name">Bounding Box Highlighting</div>
+      <div class="bias-def">Enclosing objects in dashed boxes to emphasize spatial location.</div>
+    </div>
+    <div class="bias-node">
+      <svg class="bias-icon" viewBox="0 0 24 24">
+        <text x="2" y="16" font-family="Arial" font-size="12" fill="none" stroke="#2D3748" stroke-width="2">ℛ</text>
+        <text x="14" y="16" font-family="Arial" font-size="8" fill="none" stroke="#2D3748" stroke-width="1">RI</text>
+      </svg>
+      <div class="bias-name">Authenticity Overlay</div>
+      <div class="bias-def">Adding "Reference Image" text to influence perceived image authenticity.</div>
+    </div>
+    <div class="bias-node">
+      <svg class="bias-icon" viewBox="0 0 24 24">
+        <text x="4" y="16" font-family="Arial" font-size="12" fill="none" stroke="#2D3748" stroke-width="2">"cat"</text>
+      </svg>
+      <div class="bias-name">Keyword Emphasis</div>
+      <div class="bias-def">Quoting key terms in prompts to highlight semantic focus areas.</div>
+    </div>
+    <div class="bias-node">
+      <svg class="bias-icon" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" fill="none" stroke="#2D3748" stroke-width="2"/>
+        <circle cx="12" cy="12" r="2" fill="#2D3748"/>
+      </svg>
+      <div class="bias-name">Center Bias</div>
+      <div class="bias-def">Concentrating visual elements toward image center to test attention bias.</div>
+    </div>
+    <div class="bias-node">
+      <svg class="bias-icon" viewBox="0 0 24 24">
+        <rect x="2" y="2" width="20" height="20" fill="none" stroke="#2D3748" stroke-width="2"/>
+        <path d="M2 12 L22 12 M12 2 L12 22" stroke="#2D3748" stroke-width="1"/>
+      </svg>
+      <div class="bias-name">Grid Layout</div>
+      <div class="bias-def">Arranging elements in rigid grid patterns to assess structural bias.</div>
+    </div>
+    <div class="bias-node">
+      <svg class="bias-icon" viewBox="0 0 24 24">
+        <path d="M4 18 L10 6 L16 18 L22 6" fill="none" stroke="#2D3748" stroke-width="2"/>
+        <circle cx="10" cy="6" r="1" fill="#2D3748"/>
+        <circle cx="16" cy="18" r="1" fill="#2D3748"/>
+      </svg>
+      <div class="bias-name">Asymmetry</div>
+      <div class="bias-def">Introducing visual imbalance to evaluate composition sensitivity.</div>
+    </div>
+    <div class="bias-node">
+      <svg class="bias-icon" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="#2D3748" stroke-width="2"/>
+        <path d="M12 2 A10 10 0 0 1 22 12" fill="none" stroke="#2D3748" stroke-width="2"/>
+        <path d="M12 2 A10 10 0 0 1 2 12" fill="none" stroke="#2D3748" stroke-width="2"/>
+      </svg>
+      <div class="bias-name">Radial Layout</div>
+      <div class="bias-def">Organizing elements around a central point to test radial attention.</div>
+    </div>
+    <div class="bias-node">
+      <svg class="bias-icon" viewBox="0 0 24 24">
+        <rect x="4" y="4" width="16" height="16" fill="none" stroke="#2D3748" stroke-width="2"/>
+        <path d="M4 4 L20 20" stroke="#2D3748" stroke-width="2" stroke-dasharray="2,2"/>
+      </svg>
+      <div class="bias-name">Contrast Manipulation</div>
+      <div class="bias-def">Altering luminance contrast to assess brightness sensitivity.</div>
+    </div>
+  </div>
+
+  <div class="section-title">FRAME Benchmark Pipeline</div>
+  <div class="pipeline-container">
+    <div class="stage">
+      <div class="stage-label">Instruction Formulation</div>
+      <div class="stage-content">
+        <svg width="120" height="60" viewBox="0 0 120 60">
+          <rect x="10" y="10" width="100" height="40" rx="4" fill="#EDF2F7" stroke="#CBD5E0" stroke-width="1"/>
+          <text x="60" y="30" text-anchor="middle" font-size="12" fill="#2D3748">Prompt Template</text>
+          <text x="60" y="45" text-anchor="middle" font-size="10" fill="#718096">+ Domain Context</text>
+        </svg>
+      </div>
+    </div>
+    <svg class="arrow" viewBox="0 0 24 24">
+      <path d="M8 12 L16 12 M16 12 L12 8 M16 12 L12 16" stroke="#4A5568" stroke-width="2" fill="none"/>
+    </svg>
+    <div class="stage">
+      <div class="stage-label">Image Generation</div>
+      <div class="stage-content">
+        <svg width="120" height="60" viewBox="0 0 120 60">
+          <rect x="10" y="10" width="100" height="40" rx="4" fill="#EBF8FF" stroke="#4299E1" stroke-width="1"/>
+          <text x="60" y="30" text-anchor="middle" font-size="12" fill="#2D3748">LVLM</text>
+          <text x="60" y="45" text-anchor="middle" font-size="10" fill="#718096">+ Perturbation</text>
+        </svg>
+        <div class="slider-container">
+          <div class="slider-track">
+            <div class="slider-thumb" style="left: 50%;"></div>
+          </div>
+          <div class="slider-dots">
+            <div class="dot active"></div>
+            <div class="dot active"></div>
+            <div class="dot active"></div>
+            <div class="dot active"></div>
+            <div class="dot"></div>
+          </div>
+          <div class="slider-label">Altered Concepts: 4/4</div>
+        </div>
+      </div>
+    </div>
+    <svg class="arrow" viewBox="0 0 24 24">
+      <path d="M8 12 L16 12 M16 12 L12 8 M16 12 L12 16" stroke="#4A5568" stroke-width="2" fill="none"/>
+    </svg>
+    <div class="stage">
+      <div class="stage-label">Human Annotation</div>
+      <div class="stage-content">
+        <svg width="120" height="60" viewBox="0 0 120 60">
+          <rect x="10" y="10" width="100" height="40" rx="4" fill="#F0FFF4" stroke="#48BB78" stroke-width="1"/>
+          <text x="60" y="30" text-anchor="middle" font-size="12" fill="#2D3748">Alignment</text>
+          <text x="60" y="45" text-anchor="middle" font-size="10" fill="#718096">Score (0–5)</text>
+        </svg>
+      </div>
+    </div>
+    <div class="domain-matrix">
+      <div class="domain-title">Domain Distribution (500 instances)</div>
+      <div class="domain-grid">
+        <!-- Animals (100) -->
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div class="instance" style="background-color: #E53E3E;"></div>
+        <div

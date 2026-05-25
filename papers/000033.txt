@@ -1,0 +1,488 @@
+**3** **Moral Emotion Dataset**
+
+
+**Dataset** **Annotation** **Korea** **UK**
+
+Human annotation Humans ( _§_ 3.2) 640 640
+Moral emotion GPT-3.5 ( _§_ 3.3) 49,930 49,896
+Petition dataset Classifier ( _§_ 4.1) 4,705,292 210,304
+
+
+Table 3: Overview of each dataset.
+
+
+**3.1** **Data Preparation**
+
+**Data Collection:** We collected petition data from
+the Korean government archive [2] and the UK Government and Parliament Petition website. [3] The
+Korean archive recorded 459,447 petitions with
+161,856,648 signatures from August 25, 2017, to
+
+
+[2http://webarchives.pa.go.kr/19th/www.](http://webarchives.pa.go.kr/19th/www.president.go.kr/petitions/)
+[president.go.kr/petitions/](http://webarchives.pa.go.kr/19th/www.president.go.kr/petitions/)
+
+[3https://petition.parliament.uk/](https://petition.parliament.uk/)
+
+
+
+May 9, 2022. The UK website logged 41,292 petitions with 47,554,399 signatures from March 2,
+2020, to December 7, 2022. For comprehensive
+statistics, see Table 11 in the Appendix. The two
+platforms have common fields such as petition ID,
+URL, start date, end date, title, content, state ( _e.g._,
+open, closed, or rejected), and the signature count.
+The UK platform was launched in 2015 but only
+displays petitions created since March 2, 2020.
+Both platforms offer a ‘Share via Twitter’
+function that generates tweets with the petition’s
+unique URL and the endorsement message ( _e.g._,
+https://petition.parliament.uk/petitions/xxxxxx).
+By following the syntax and utilizing the Twitter
+API, we identified and collected all public tweets
+that were directly shared through the governmental
+petition websites. There were 251,245 tweets in
+Korean and 853,222 tweets in English.
+**Data** **Preprocessing:** Regular expressions were
+used to remove personal information from petition titles and contents, including email addresses,
+phone numbers, and special characters such as
+emojis. To segment text into sentences, sentence
+tokenization was performed using Kiwi (Lee,
+2022) and PySBD library (Sadvilkar and Neumann,
+2020). After removing short sentences with one
+or two words, we had 4,705,292 and 210,304 sentences from the Korean and UK petitions, respectively.
+
+
+**3.2** **Human Annotation**
+
+We first collected human-annotated data to classify moral emotions following the method introduced in Field et al. (2022) to adapt human knowledge in the domain of moral emotions to language
+models. From both petition datasets, we selected
+approximately 700 sentences each. Annotations
+were received from five native speakers and citizens of each country who understand the political
+context. Annotators were given guidelines on the
+
+
+
+16276
+
+
+**Data**
+**Preparation**
+
+
+
+**Data**
+**Annotation**
+
+
+
+**Constructing** **Modeling &**
+**Analysis**
+**Train Dataset** **Inference**
+
+
+
+
+
+Signatures
+
+
+Shares
+
+
+
+
+
+Non-moral emotion
+
+
+Neutral
+
+
+Self-conscious
+
+
+Other-praising
+
+
+Other-suffering
+
+
+Other-condemning
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Figure 1: Method overview. We propose a full framework for constructing data, modeling classification, and
+conducting analysis on the theme of moral emotion.
+
+
+
+moral emotion definitions, reflecting the theoretical framework established by Haidt et al. (2003).
+They were instructed to choose multiple responses
+if they detected more than one emotion category.
+If annotators captured an emotion that did not fit
+the predefined categories, they selected ‘Emotional
+but not equivalent to the above’. Additionally, we
+included a ‘Difficult to distinguish (Hard to tell)’
+checkbox for ambiguous cases. Please see Figure 4
+in the Appendix for the guideline. Only sentences
+with a majority vote (at least three out of five annotators) were considered ground truth labels, and
+sentences with no consensus were excluded.
+The final human-annotated dataset consists of
+640 sentences each for Korean and English, with
+the distribution presented in Appendix Figure 5.
+Table 4 shows the inter-annotator agreement score
+of the final human-annotated dataset. The observed
+discrepancy in agreement can be attributed to the
+differential propensity for multi-label responses
+between Korean (95.52% single-label) and English
+annotators (79.41% single-label).
+
+
+**Metric** **Korean** **English**
+
+Cohen’s kappa 0.7218 0.4244
+Fleiss’ kappa 0.7253 0.4156
+Krippendorff’s alpha 0.7254 0.4158
+
+
+Table 4: The inter-annotator agreement score of final
+human-annotated dataset. Annotator response scores for
+each emotion are in Appendix Table 8.
+
+
+**3.3** **LLM-based Annotation**
+
+Two primary methods are used to perform unseen
+tasks. First is **in-context learning** or few-shot learning that enables a model to learn based on a few
+training samples within prompts. Second is **fine-**
+**tuning** which updates the model’s weight parameters. Fine-tuning requires a large training dataset,
+whereas it can learn from more examples than can
+fit in the context window (Brown et al., 2020).
+
+
+
+To determine a better-performing approach
+among the two options, we tested the in-context
+learning and fine-tuning prompts using the Chat
+Completions API (OpenAI, 2023). Each format
+includes 1) short definitions of moral emotion categories, 2) text instances from the human-annotated
+training dataset, and 3) labels of the corresponding
+sentences. We describe the detailed experimental
+setting in Section B.1 in the Appendix.
+We split the human-annotated dataset into 300
+and 340 samples for the training and testing sets.
+Table 5 summarizes the comparison of performance
+and costs. This table also shows the result of human annotation, comparing the accuracy of each
+human annotator’s responses against the majority
+vote. The cost column indicates the estimated expense for labeling the entire 50,000 samples. We
+estimated the cost of human annotation from the
+Google Cloud Platform and used the pricing model
+based on the number of words. [4] Although Korean
+sentences typically contain fewer words, processing Korean texts with GPT approximately doubles
+the expense compared to English due to higher tokenization costs. In-context learning and fine-tuning
+methods cost substantially less than human annotation, which includes the combined cost of multiple
+annotators per task. The fine-tuning cost calculation includes both training and inference expenses.
+The results of the GPT-3.5 in-context learning
+experiment indicate that performance improves
+with the training samples. However, the fine-tuned
+model consistently outperformed the in-context
+learning models in all settings, most likely because
+fine-tuning allows training on more examples than
+what can be accommodated within via prompting.
+Fine-tuned GPT-3.5 achieved comparable performance to that of human annotators. GPT-4 fewshot experiment also showed high performance, but
+
+
+[4https://cloud.google.com/ai-platform/](https://cloud.google.com/ai-platform/data-labeling/pricing##labeling_costs)
+[data-labeling/pricing#labeling_costs](https://cloud.google.com/ai-platform/data-labeling/pricing##labeling_costs)
+
+
+
+16277
+
+
+**In-Context Learning (GPT-3.5)**
+
+
+**In-Context Learning (GPT-4)**
+
+
+**Fine-Tuning (GPT-3.5)**
+
+
+
+**Korean (KOR)** **English (UK)**
+**Train size**
+**F1** **Acc.** **Cost ($)** **F1** **Acc.** **Cost ($)**
+
+6 0.5810 0.6029 74.57 0.6111 0.5912 41.42
+12 0.5825 0.6118 104.87 0.6223 0.5824 57.98
+18 0.6050 0.6353 148.07 0.6501 0.5794 75.86
+
+6 0.8259 0.8206 499.23 0.7056 0.7176 278.46
+12 0.8642 0.8588 701.06 0.7054 0.7118 389.24
+18 0.8458 0.8382 989.29 0.7023 0.7088 508.42
+
+150 0.8518 0.8471 336.20 0.7169 0.7029 163.10
+200 0.8530 0.8471 338.17 0.7348 0.7471 164.10
+250 0.8580 0.8471 340.17 **0.7436** **0.7500** 165.03
+300 **0.8678** **0.8618** 342.16 0.7426 0.7294 165.93
+
+
+
+**Human Annotation**      - 0.8678 0.8360 1480.96 0.7091 0.5816 2021.96
+
+
+Table 5: Comparison of performance and costs in USD ($) across various labeling methods for multi-label tasks.
+Performance are measured in macro F1 score (F1) and accuracy (Acc.).
+
+
+
+the fine-tuned GPT-3.5 model yielded more costeffective and better-performing results. For this reason, we chose the fine-tuned GPT-3.5 version as
+our annotator model. Additional experiments are
+included in the Appendix Section B.
+
+
+**3.4** **Dataset Description**
+
+**Data** **Selection:** In preparation for labeling
+with our fine-tuned GPT-3.5, we curated petition sentences using methods inspired by GoEmotion (Demszky et al., 2020). Our initial dataset consisted of approximately 4.7 million Korean and
+210K UK petition. To ensure these sentences reflected societal engagement, we selected those with
+at least one signature and share. We also sought a
+balanced distribution in sentence length, choosing
+sentences between 3 and 30 tokens with the aid of
+the NLTK word tokenizer (Bird et al., 2009). To
+aim for a balanced representation of emotions in
+our dataset, we focused on reducing bias by trying to even out the distribution of sentences across
+emotion categories. We employed a pilot model
+trained on human-annotated examples to estimate
+the emotional content of petition sentences. This approach helped us identify and initially extract 5,000
+sentences for each emotion label, creating a set of
+30,000 sentences. Then, 20,000 sentences were randomly selected to achieve 50,000 samples. After
+removing duplicates and samples that were incorrectly labeled by the GPT’s inference process ( _e.g._,
+Overall Condemning), our dataset was finalized
+with 49,930 Korean and 49,896 English sentences.
+
+**Data Statistics:** Figure 2 shows the distribution
+of moral emotion labels. We make four observations. First, _other-condemning_ is the most prevalent
+moral emotion, taking up one-third in English and
+
+
+
+one-fourth in Korean. This moral emotion is more
+common than general emotions ( _i.e._, non-moral
+emotions). Second, _other-suffering_ is the next frequently used moral emotion, with UK petitions
+exhibiting nearly twice the exposure (19.0%) compared to Korea (10.1%). Third, _other-praising_ and
+_self-conscious_ make up a small proportion of moral
+emotions. Fourth, petitions contain a substantial
+proportion of _neutral_ sentences, which may offer
+factual statements to support the petition.
+
+
+
+0.0 0.1 0.2 0.3
+Proportion
+
+
+Figure 2: Distributions of moral emotion labels.
+
+
+**4** **Political Participation Analysis**
+
+
+We built a classifier from our fine-grained moral
+emotion dataset to analyze the entire collection
+of petitions and performed regression analysis to
+assess the impact of these emotions on political
+participation.
+
+
+**4.1** **Moral Emotion Measurement**
+
+**Moral Emotion Classifier:** Our analysis, which
+aims to measure moral emotion in online petition
+data using a Transformer-based model, utilizes the
+approach suggested by Wang et al. (2021). This
+work has established that compact, open-source lan
+
+
+
+
+
+
+Other-condemning
+
+
+Other-praising
+
+
+Other-suffering
+
+
+Self-conscious
+
+
+Neutral
+
+
+Non-moral emotion
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+16278
+
+
+**Korean (KOR)** **English (UK)**
+
+
+**F1** **Acc.** **F1** **Acc.**
+
+
+Fine-tuned GPT-3.5 0.8678 **0.8618** 0.7436 **0.7500**
+
+
+BERT 0.8858 0.8500 0.6760 0.6588
+RoBERTa 0.8785 0.8471 0.7134 0.6971
+ELECTRA 0.8914 0.8559 0.7523 0.6971
+Ensemble 0.8950 0.8471 0.7367 0.5588
+Weighted Ensemble **0.8978** 0.8559 **0.7536** 0.6971
+
+
+Table 6: Performance comparison of fine-tuned GPT-3.5
+vs. open-source models on human-annotated data.
+
+
+guage models, when trained with LLM-generated
+labels, can outperform the raw LLM while also
+reducing costs. Employing open-source language
+models like BERT, RoBERTa, and ELECTRA, pretrained on Korean (Park et al., 2021; Lee, 2021,
+2020) and English corpora (Devlin et al., 2019; Liu
+et al., 2019; Clark et al., 2020), we analyzed petition data across these languages. Each model was
+added with a fully connected classification layer
+and fine-tuned on a GPT-labeled moral emotion
+dataset. For multi-label prediction, we applied binary cross-entropy loss, set the learning rate at 2 _e_ -5,
+and trained the models for up to four epochs with
+early stopping.
+The models were evaluated on the humanannotated dataset, and the results are presented in
+Table 6. Here we also report ensemble models. On
+the macro F1 score, we observe that small models
+like ELECTRA perform well compared to the finetuned GPT. We chose the weighted ensemble with
+the best F1 score as our final model.
+
+**Moral** **Emotion** **Score:** We employed weighted
+ensemble models for both countries to compute petition’s moral emotion score. For tokenized petition
+sentences, emotion scores were predicted as sixdimensional vectors with sigmoid outputs ranging
+from 0 to 1, and the average of these values determined the final score for each petition document.
+
+
+**4.2** **Regression Model Specification**
+
+We separately estimated two count variables ( _i.e._,
+signatures and social media shares) using negative
+binomial regressions against the emotion variables
+and control variables. All overdispersion parameters were significant at the _α_ = .01 level. Here, only
+the four moral emotions and neutral were used as
+emotion categories; non-moral emotion was excluded due to its low F1 score for English (see
+Figure 7 in the Appendix). The control variables
+
+
+
+|Korean (KOR) English (UK)<br>General Active General Active|Korean (KOR)|English (UK)|
+|---|---|---|
+|**Korean (KOR)**<br>**English (UK)**<br>**General**<br>**Active**<br>**General**<br>**Active**|**General**<br>**Active**|**General**<br>**Active**|
+|Other-condemning<br>Other-praising<br>Other-suffering<br>Self-conscious<br>Neutral|-0.056_∗_<br>2.364_∗∗_<br>-0.520_∗∗_<br>2.100_∗∗_<br>1.383_∗∗_<br>2.280_∗∗_<br>-4.009_∗∗_<br>-5.187_∗∗_<br>-0.109_∗∗_<br>0.595_∗∗_|-0.042<br>1.315_∗∗_<br>-1.025_∗∗_<br>-0.768_∗∗_<br>0.217_∗_<br>0.475_∗∗_<br>-5.326_∗∗_<br>-2.463_∗∗_<br>0.084<br>1.755_∗∗_|
+
+
+_Sign. levels:_ _[∗]_ _p <_ 0 _._ 05 _,_ _[∗∗]_ _p <_ 0 _._ 001
+
+
+Table 7: Result of regression in general and active support for emotions ( positive, negative ). For complete
+regression outcomes, refer to Appendix Table 15.
+
+
+included information about the text length, URL
+usage, and time information. Temporal information
+was added in the regression to account for yearspecific and seasonal variability.
+
+
+**4.3** **Regression Result**
+
+Table 7 summarizes the regression results demonstrating the effects of moral emotion on two count
+variables after adjusting for control variables. The
+color background represents the prominent direction of correlation, which shows both positive and
+negative directions. The two dependent variables
+of signatures ( _i.e._, general support) and social media shares ( _i.e._, active support) themselves have a
+positive correlation (Korea: Pearson’s _r_ = 0.49, _p_ <
+0.001; UK: _r_ = 0.67, _p_ < 0.001). In both countries,
+other-suffering and self-conscious appear to drive
+these results. Other-suffering, positively correlated
+with both forms of support, effectively secured the
+number of signatures and shares. In contrast, selfconscious is negatively correlated, implying a reduction in political support for both types.
+Although petitions with many signatures tend to
+be shared more frequently on social media, moral
+emotions could explain the subtle response patterns of users. For example, increase in the othercondemning emotion negatively correlates with
+general support and positively with active support
+in the two countries. Such an inverse trend may reflect nuanced divisions among the supporter groups,
+even for the same petition.
+Figure 3 shows the trends of the count variables
+(y-axis) across the studied emotions (x-axis) for Korea (top row) and the UK (bottom). Patterns with
+opposing regression trends have a crossing sign,
+such as other-condemning, neutral (Korea), and
+other-praising (Korea). In these cases, active support
+correlates positively with the corresponding
+emotion, whereas general support correlates negatively. This finding suggests that active support
+
+
+
+16279
+
+
+KOR
+
+
+UK
+
+
+Moral Emotion Score
+
+
+Figure 3: Predictive margins for general support (depicted by a red line) and active support (blue line) across five
+emotions in studied countries, with 95% confidence intervals.
+
+
+
+does not consistently translate into general support
+in the presence of a specific emotion and culture.
+Other-praising shows different results by culture. The number of shares in Korea increases with
+this emotion, whereas it decreases in the UK. Conversely, the number of signatures decreases in both
+countries with emotion, indicating that the enhancement of universal support is not consistent. The
+correlation between social media shares and otherpraising in Korea mirrors the dynamics seen with
+other-condemning. In the UK, it aligns with selfconscious emotion, reducing support levels.

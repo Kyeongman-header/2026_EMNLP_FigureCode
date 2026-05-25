@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MeLLo Architecture</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f0f2f5;
+        }
+
+        .mello-diagram-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px;
+            background-color: #ffffff;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            position: relative;
+            width: 1400px; /* Adjusted for overall width */
+            box-sizing: border-box;
+        }
+
+        .main-flow-grid {
+            display: grid;
+            grid-template-columns: 150px 200px 120px 200px 120px 200px 120px 150px;
+            /* Input | Module | Data | Module | Data | Module | Data | Output */
+            grid-template-rows: auto;
+            gap: 40px 60px; /* Vertical gap, Horizontal gap */
+            justify-items: center;
+            align-items: center;
+            margin-bottom: 80px; /* Space before memory section */
+        }
+
+        .component-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border-radius: 8px;
+            padding: 10px;
+            box-sizing: border-box;
+            line-height: 1.2;
+        }
+
+        .component-box .icon {
+            margin-bottom: 5px;
+        }
+
+        .input-output-box {
+            background-color: #2ecc71;
+            color: #ffffff;
+            font-weight: bold;
+            box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.15);
+            font-size: 14px;
+            width: 150px;
+            height: 60px;
+            border-radius: 8px;
+        }
+
+        .process-module {
+            background-color: #3498db;
+            color: #ffffff;
+            font-weight: bold;
+            border-radius: 10px;
+            box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.2);
+            font-size: 16px;
+            width: 200px;
+            height: 100px;
+        }
+
+        .data-bubble {
+            background-color: #f39c12;
+            color: #ffffff;
+            border-radius: 25px; /* Half of height for oval */
+            box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+            font-size: 13px;
+            width: 120px;
+            height: 50px;
+            padding: 8px 15px;
+        }
+
+        .edited-fact-memory-section {
+            background-color: #9b59b6;
+            color: #ffffff;
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-around;
+            gap: 40px;
+            width: 90%;
+            max-width: 1200px;
+            box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .memory-input {
+            background-color: #bdc3c7;
+            color: #333333;
+            width: 100px;
+            height: 40px;
+            font-size: 12px;
+            border-radius: 8px;
+            font-weight: normal;
+        }
+
+        .memory-component {
+            background-color: #bdc3c7;
+            color: #333333;
+            border-radius: 8px;
+            padding: 10px 15px;
+            text-align: center;
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            line-height: 1.2;
+        }
+
+        .memory-component.retrieval-index {
+            width: 220px;
+            height: 100px;
+            font-weight: bold;
+        }
+
+        .memory-component.fact-conversion {
+            width: 180px;
+            height: 80px;
+        }
+
+        .memory-output {
+            background-color: #f39c12;
+            color: #ffffff;
+            width: 120px;
+            height: 50px;
+            border-radius: 25px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .diagram-arrows {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible; /* Allow arrows to extend beyond container if needed */
+        }
+
+        .arrow-path {
+            stroke: #555555;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .loop-arrow-path {
+            stroke: #555555;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .icon {
+            width: 24px;
+            height: 24px;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="mello-diagram-container">
+        <div class="main-flow-grid">
+            <div class="component-box input-output-box" id="multi-hop-question">
+                <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                <span>Multi-hop Question</span>
+            </div>
+            <div class="component-box process-module" id="decomposition-module">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M12 2 L12 22 M5 12 L19 12 M12 2 L17 7 M12 2 L7 7 M12 22 L17 17 M12 22 L7 17"></path></svg>
+                <span>Decomposition</span>
+            </div>
+            <div class="component-box data-bubble" id="subquestion-bubble">
+                <svg class="icon" viewBox="0 0 24 24" style="width:18px; height:18px;"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                <span>Subquestion</span>
+            </div>
+            <div class="component-box process-module" id="base-llm-module">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+                <span>Base Language Model (Frozen)</span>
+            </div>
+            <div class="component-box data-bubble" id="tentative-answer-bubble">
+                <svg class="icon" viewBox="0 0 24 24" style="width:18px; height:18px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                <span>Tentative Answer</span>
+            </div>
+            <div class="component-box process-module" id="self-checking-module">
+                <svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Self-Checking</span>
+            </div>
+            <div class="component-box data-bubble" id="adjusted-answer-bubble">
+                <svg class="icon" viewBox="0 0 24 24" style="width:18px; height:18px;"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
+                <span>Adjusted/Intermediate Answer</span>
+            </div>
+            <div class="component-box input-output-box" id="final-answer">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <span>Final Answer</span>
+            </div>
+        </div>
+
+        <div class="edited-fact-memory-section">
+            <div class="component-box memory-input" id="edited-facts-input">
+                <svg class="icon" viewBox="0 0 24 24" style="width:18px; height:18px; color:#333333;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                <span>Edited Facts</span>
+            </div>
+            <div class="component-box memory-component fact-conversion" id="fact-conversion-module">
+                <svg class="icon" viewBox="0 0 24 24" style="width:20px; height:20px; color:#333333;"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                <span>Fact Conversion / Embedding</span>
+            </div>
+            <div class="component-box memory-component retrieval-index" id="retrieval-index-module">
+                <svg class="icon" viewBox="0 0 24 24" style="width:24px; height:24px; color:#333333;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <span>Retrieval Index</span>
+            </div>
+            <div class="memory-output" id="retrieved-fact-bubble">
+                <svg class="icon" viewBox="0 0 24 24" style="width:18px; height:18px; color:#ffffff;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                <span>Retrieved Fact</span>
+            </div>
+        </div>
+
+        <svg class="diagram-arrows">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="8" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" style="fill:#555555;" />
+                </marker>
+            </defs>
+
+            <!-- Main flow arrows -->
+            <path class="arrow-path" d="M150 70 L250 70" id="q-to-decomp"></path>
+            <path class="arrow-path" d="M350 70 L410 70" id="decomp-to-subq"></path>
+            <path class="arrow-path" d="M510 70 L570 70" id="subq-to-llm"></path>
+            <path class="arrow-path" d="M670 70 L730 70" id="llm-to-tentative"></path>
+            <path class="arrow-path" d="M830 70 L890 70" id="tentative-to-selfcheck"></path>
+            <path class="arrow-path" d="M990 70 L1050 70" id="selfcheck-to-adjusted"></path>
+            <path class="arrow-path" d="M1150 70 L1250 70" id="adjusted-to-final"></path>
+
+            <!-- Subquestion to Memory -->
+            <path class="arrow-path" d="M460 95 V250 C460 280 700 280 700 250 V170" id="subq-to-retrieval"></path>
+
+            <!-- Memory internal arrows -->
+            <path class="arrow-path" d="M200 370 L350 370" id="edited-to-conversion"></path>
+            <path class="arrow-path" d="M530 370 L680 370" id="conversion-to-retrieval"></path>
+            <path class="arrow-path" d="M890 370 L1040 370" id="retrieval-to-retrieved"></path>
+
+            <!-- Retrieved Fact to Self-Checking -->
+            <path class="arrow-path" d="M1090 345 V250 C1090 200 940 200 940 150 V120" id="retrieved-to-selfcheck"></path>
+
+            <!-- Loop back from Adjusted Answer to Decomposition -->
+            <path class="loop-arrow-path" d="M1100 120 C1100 180 1250 180 1250 120 C1250 60 1200 20 1150 20 C800 20 70 20 70 70 C70 120 100 120 150 120" id="adjusted-to-decomp-loop"></path>
+        </svg>
+    </div>
+
+    <script>
+        // Function to get the center coordinates of an element
+        function getCenter(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return { x: 0, y: 0 };
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.mello-diagram-container').getBoundingClientRect();
+            return {
+                x: rect.left + rect.width / 2 - containerRect.left,
+                y: rect.top + rect.height / 2 - containerRect.top
+            };
+        }
+
+        // Function to get a specific point on an element's boundary
+        function getPoint(elementId, side) { // 'top', 'bottom', 'left', 'right'
+            const element = document.getElementById(elementId);
+            if (!element) return { x: 0, y: 0 };
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.mello-diagram-container').getBoundingClientRect();
+            const x = rect.left - containerRect.left;
+            const y = rect.top - containerRect.top;
+
+            switch (side) {
+                case 'top': return { x: x + rect.width / 2, y: y };
+                case 'bottom': return { x: x + rect.width / 2, y: y + rect.height };
+                case 'left': return { x: x, y: y + rect.height / 2 };
+                case 'right': return { x: x + rect.width, y: y + rect.height / 2 };
+                case 'top-right': return { x: x + rect.width, y: y };
+                case 'bottom-right': return { x: x + rect.width, y: y + rect.height };
+                case 'top-left': return { x: x, y: y };
+                case 'bottom-left': return { x: x, y: y + rect.height };
+                default: return getCenter(elementId);
+            }
+        }
+
+        function drawArrows() {
+            const updatePath = (pathId, d) => {
+                const path = document.getElementById(pathId);
+                if (path) path.setAttribute('d', d);
+            };
+
+            // Main flow
+            const q = getPoint('multi-hop-question', 'right');
+            const decomp = getPoint('decomposition-module', 'left');
+            updatePath('q-to-decomp', `M${q.x} ${q.y} L${decomp.x} ${decomp.y}`);
+
+            const decomp_out = getPoint('decomposition-module', 'right');
+            const subq_in = getPoint('subquestion-bubble', 'left');
+            updatePath('decomp-to-subq', `M${decomp_out.x} ${decomp_out.y} L${subq_in.x} ${subq_in.y}`);
+
+            const subq_out = getPoint('subquestion-bubble', 'right');
+            const llm_in = getPoint('base-llm-module', 'left');
+            updatePath('subq-to-llm', `M${subq_out.x} ${subq_out.y} L${llm_in.x} ${llm_in.y}`);
+
+            const llm_out = getPoint('base-llm-module', 'right');
+            const tentative_in = getPoint('tentative-answer-bubble', 'left');
+            updatePath('llm-to-tentative', `M${llm_out.x} ${llm_out.y} L${tentative_in.x} ${tentative_in.y}`);
+
+            const tentative_out = getPoint('tentative-answer-bubble', 'right');
+            const selfcheck_in = getPoint('self-checking-module', 'left');
+            updatePath('tentative-to-selfcheck', `M${tentative_out.x} ${tentative_out.y} L${selfcheck_in.x} ${selfcheck_in.y}`);
+
+            const selfcheck_out = getPoint('self-checking-module', 'right');
+            const adjusted_in = getPoint('adjusted-answer-bubble', 'left');
+            updatePath('selfcheck-to-adjusted', `M${selfcheck_out.x} ${selfcheck_out.y} L${adjusted_in.x} ${adjusted_in.y}`);
+
+            const adjusted_out = getPoint('adjusted-answer-bubble', 'right');
+            const final_in = getPoint('final-answer', 'left');
+            updatePath('adjusted-to-final', `M${adjusted_out.x} ${adjusted_out.y} L${final_in.x} ${final_in.y}`);
+
+            // Subquestion to Retrieval Index
+            const subq_bottom = getPoint('subquestion-bubble', 'bottom');
+            const retrieval_top = getPoint('retrieval-index-module', 'top');
+            updatePath('subq-to-retrieval', `M${subq_bottom.x} ${subq_bottom.y} V${retrieval_top.y - 30} C${subq_bottom.x} ${retrieval_top.y - 10}, ${retrieval_top.x} ${retrieval_top.y - 10}, ${retrieval_top.x} ${retrieval_top.y}`);
+
+            // Memory internal arrows
+            const edited_facts_right = getPoint('edited-facts-input', 'right');
+            const fact_conversion_left = getPoint('fact-conversion-module', 'left');
+            updatePath('edited-to-conversion', `M${edited_facts_right.x} ${edited_facts_right.y} L${fact_conversion_left.x} ${fact_conversion_left.y}`);
+
+            const fact_conversion_right = getPoint('fact-conversion-module', 'right');
+            const retrieval_index_left = getPoint('retrieval-index-module', 'left');
+            updatePath('conversion-to-retrieval', `M${fact_conversion_right.x} ${fact_conversion_right.y} L${retrieval_index_left.x} ${retrieval_index_left.y}`);
+
+            const retrieval_index_right = getPoint('retrieval-index-module', 'right');
+            const retrieved_fact_left = getPoint('retrieved-fact-bubble', 'left');
+            updatePath('retrieval-to-retrieved', `M${retrieval_index_right.x} ${retrieval_index_right.y} L${retrieved_fact_left.x} ${retrieved_fact_left.y}`);
+
+            // Retrieved Fact to Self-Checking
+            const retrieved_fact_top = getPoint('retrieved-fact-bubble', 'top');
+            const selfcheck_bottom = getPoint('self-checking-module', 'bottom');
+            updatePath('retrieved-to-selfcheck', `M${retrieved_fact_top.x} ${retrieved_fact_top.y} V${selfcheck_bottom.y + 30} C${retrieved_fact_top.x} ${selfcheck_bottom.y + 10}, ${selfcheck_bottom.x} ${selfcheck_bottom.y + 10}, ${selfcheck_bottom.x} ${selfcheck_bottom.y}`);
+
+            // Loop back from Adjusted Answer to Decomposition
+            const adjusted_loop_start = getPoint('adjusted-answer-bubble', 'top');
+            const decomp_loop_end = getPoint('decomposition-module', 'top');
+            const containerRect = document.querySelector('.mello-diagram-container').getBoundingClientRect();
+            const loop_offset_y = 50; // How far above the top row the loop goes
+            const loop_offset_x_start = 50; // How far right from adjusted_loop_start
+            const loop_offset_x_end = 50; // How far left from decomp_loop_end
+
+            const p1 = { x: adjusted_loop_start.x, y: adjusted_loop_start.y };
+            const p2 = { x: p1.x + loop_offset_x_start, y: p1.y - loop_offset_y };
+            const p3 = { x: decomp_loop_end.x - loop_offset_x_end, y: p1.y - loop_offset_y };
+            const p4 = { x: decomp_loop_end.x, y: decomp_loop_end.y };
+
+            updatePath('adjusted-to-decomp-loop', `M${p1.x} ${p1.y} C${p1.x} ${p1.y - 20}, ${p2.x} ${p1.y - 20}, ${p2.x} ${p1.y - loop_offset_y} L${p3.x} ${p1.y - loop_offset_y} C${p3.x} ${p1.y - 20}, ${p4.x} ${p1.y - 20}, ${p4.x} ${p4.y}`);
+        }
+
+        window.addEventListener('load', drawArrows);
+        window.addEventListener('resize', drawArrows);
+    </script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>D-cMRF Figure</title>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    background-color: #f9f9f9;
+    color: #333;
+  }
+  .container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    padding: 30px;
+    background-color: #fff;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    position: relative;
+  }
+  .section {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    min-width: 350px;
+  }
+  .section-title {
+    font-weight: bold;
+    font-size: 1.2em;
+    margin-bottom: 15px;
+    color: #0056b3;
+  }
+  .subsection {
+    margin-top: 15px;
+    padding: 10px;
+    border: 1px dashed #bbb;
+    border-radius: 5px;
+    background-color: #f0f8ff;
+    width: 90%;
+    box-sizing: border-box;
+  }
+  .subsection-title {
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #007bff;
+  }
+  .step {
+    margin-bottom: 5px;
+    font-size: 0.9em;
+  }
+  .label {
+    font-size: 0.85em;
+    margin-top: 10px;
+    color: #555;
+  }
+  .main-title {
+    position: absolute;
+    top: -50px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.5em;
+    font-weight: bold;
+    color: #333;
+    white-space: nowrap;
+  }
+  .svg-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .arrow {
+    stroke: #333;
+    stroke-width: 2;
+    fill: none;
+    marker-end: url(#arrowhead);
+  }
+  .connector {
+    stroke: #666;
+    stroke-width: 1;
+    fill: none;
+  }
+  .note {
+    font-size: 0.75em;
+    color: #777;
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="main-title">Figure 2: Overview of Diffusion-EAGS</div>
+
+  <div class="section">
+    <div class="section-title">Training (Forward Process)</div>
+    <div class="subsection">
+      <div class="subsection-title">Entropy-based Noise Scheduling (ENS)</div>
+      <div class="step">1. Input Sequence (X) & Condition (Y)</div>
+      <div class="step">2. Compute Position Entropy H(x_i)</div>
+      <div class="step">3. Select Tokens for Masking (low entropy first)</div>
+      <div class="step">4. Generate Masked Sequence [M]</div>
+      <div class="label">Selectively masks tokens based on certainty.</div>
+    </div>
+    <div class="subsection">
+      <div class="subsection-title">Diffusion Model Training</div>
+      <div class="step">1. Masked Sequence [M] + Condition (Y)</div>
+      <div class="step">2. Predict Original Tokens (MLM objective)</div>
+      <div class="step">3. Compute Cross-Entropy (C.E.) Diffusion Loss</div>
+      <div class="step">4. Update Model Parameters (θ)</div>
+      <div class="label">Aligns with MLM objective, learns to progressively generate.</div>
+    </div>
+    <div class="note">ENS ensures forward process mirrors generation, enhancing EAGS.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Inference (Backward Process)</div>
+    <div class="subsection">
+      <div class="subsection-title">Entropy-Adaptive Gibbs Sampling (EAGS)</div>
+      <div class="step">1. Start with Fully Masked Sequence (X_T) + Condition (Y)</div>
+      <div class="step">2. Iteration (t = T down to 0):</div>
+      <div class="step">&nbsp;&nbsp;&nbsp;&nbsp;a. Compute Entropy H_i(X^(t)) for each x_i</div>
+      <div class="step">&nbsp;&nbsp;&nbsp;&nbsp;b. Select High-Entropy Tokens (M_t) based on τ_t</div>
+      <div class="step">&nbsp;&nbsp;&nbsp;&nbsp;c. Sample x_i* from p_θ(x_i* | X^(t), Y) for i* ∈ M_t</div>
+      <div class="step">&nbsp;&nbsp;&nbsp;&nbsp;d. Update Sequence X^(t-1)</div>
+      <div class="step">3. Final Reconstructed Sequence (X_0)</div>
+      <div class="label">Iteratively refines sequence by focusing on high-uncertainty tokens.</div>
+    </div>
+    <div class="subsection">
+      <div class="subsection-title">D-cMRF Guarantees</div>
+      <div class="step">Progressive Energy Reduction</div>
+      <div class="step">Stable Convergence to Low-Energy States</div>
+      <div class="label">Ensures stable and coherent text generation.</div>
+    </div>
+    <div class="note">EAGS is crucial for guiding stable generation (ablation study).</div>
+  </div>
+
+  <svg class="svg-container">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+      </marker>
+    </defs>
+
+    <!-- Training Flow -->
+    <line x1="250" y1="280" x2="250" y2="350" class="arrow" />
+    <text x="260" y="315" font-size="0.8em" fill="#333">Denoising</text>
+
+    <!-- Inference Flow -->
+    <line x1="700" y1="280" x2="700" y2="350" class="arrow" />
+    <text x="710" y="315" font-size="0.8em" fill="#333">Refinement</text>
+
+    <!-- Connection between Training and Inference (Conceptual) -->
+    <path d="M 450 100 C 500 50, 600 50, 650 100" class="connector" />
+    <text x="530" y="70" font-size="0.8em" fill="#555">Shared Model (θ)</text>
+
+    <!-- Overall D-cMRF connection -->
+    <path d="M 450 450 C 500 500, 600 500, 650 450" class="connector" />
+    <text x="530" y="480" font-size="0.8em" fill="#555">D-cMRF Integration</text>
+
+  </svg>
+</div>
+
+</body>
+</html>

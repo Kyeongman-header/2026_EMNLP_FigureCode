@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Active-Prompt System Architecture</title>
+<style>
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+        background-color: #f0f0f0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+        box-sizing: border-box;
+    }
+
+    .diagram-container {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr 1fr;
+        gap: 20px;
+        width: 100%;
+        max-width: 1200px;
+        background-color: #ffffff;
+        padding: 20px;
+        box-sizing: border-box;
+    }
+
+    .column {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .box {
+        border: 1px solid #000;
+        border-radius: 8px;
+        background-color: #fff;
+        padding: 10px;
+        box-sizing: border-box;
+    }
+
+    .box-title {
+        font-weight: bold;
+        font-size: 14px;
+        margin-bottom: 8px;
+        text-align: center;
+    }
+
+    .text {
+        font-size: 12px;
+        line-height: 1.4;
+        color: #000;
+    }
+
+    .text i {
+        font-style: italic;
+    }
+
+    .text sub {
+        font-size: 10px;
+    }
+
+    .input-column {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .unlabeled-questions-pool {
+        height: 120px;
+    }
+
+    .bootstrapping-strategies {
+        height: 150px;
+    }
+
+    .llm-engine-node {
+        height: 80px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: bold;
+        font-size: 14px;
+    }
+
+    .estimation-column {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .uncertainty-estimation-stage {
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .estimation-question-block {
+        border: 1px solid #000;
+        border-radius: 8px;
+        padding: 10px;
+        background-color: #fff;
+    }
+
+    .question-text {
+        font-size: 12px;
+        line-height: 1.4;
+        margin-bottom: 10px;
+    }
+
+    .answers-row {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+    }
+
+    .badge {
+        border: 1px solid #000;
+        border-radius: 4px;
+        padding: 2px 6px;
+        font-size: 11px;
+        background-color: #fff;
+    }
+
+    .badge-green { background-color: #d9ead3; }
+    .badge-blue { background-color: #c9daf8; }
+    .badge-orange { background-color: #fce5cd; }
+    .badge-purple { background-color: #d9d2e9; }
+    .badge-red { background-color: #f4cccc; }
+
+    .metric {
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    .selection-column {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .uncertainty-ranking-block {
+        height: 120px;
+    }
+
+    .ranking-list {
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .selection-bucket {
+        height: 100px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #000;
+        border-radius: 8px;
+        background-color: #fff;
+        position: relative;
+    }
+
+    .bucket-top {
+        width: 80%;
+        height: 15px;
+        border: 1px solid #000;
+        border-radius: 50%;
+        background-color: #fff;
+        margin-bottom: -8px;
+        z-index: 1;
+    }
+
+    .bucket-body {
+        width: 80%;
+        height: 60px;
+        border: 1px solid #000;
+        background-color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: 12px;
+        line-height: 1.3;
+    }
+
+    .new-exemplars-inference-block {
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .exemplar-item {
+        border: 1px solid #000;
+        border-radius: 4px;
+        padding: 8px;
+        font-size: 11px;
+        line-height: 1.3;
+        background-color: #fff;
+    }
+
+    .exemplar-item strong {
+        font-weight: bold;
+    }
+
+    .arrow-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 30px;
+    }
+
+    .arrow-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .arrow-line {
+        stroke: #000;
+        stroke-width: 1;
+        fill: none;
+        marker-end: url(#arrowhead);
+    }
+
+    .arrow-label {
+        font-size: 11px;
+        fill: #000;
+    }
+
+    .flex-center {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .vertical-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .horizontal-stack {
+        display: flex;
+        gap: 10px;
+    }
+
+    .small-box {
+        border: 1px solid #000;
+        border-radius: 4px;
+        padding: 5px;
+        font-size: 11px;
+        line-height: 1.3;
+        background-color: #fff;
+    }
+
+    .highlight {
+        font-weight: bold;
+    }
+</style>
+</head>
+<body>
+
+<div class="diagram-container">
+    <!-- Left Column: Inputs -->
+    <div class="column input-column">
+        <div class="box unlabeled-questions-pool">
+            <div class="box-title">Unlabeled Questions</div>
+            <div class="text">
+                <i>D<sub>tr</sub></i> = {<i>q<sub>1</sub></i>, <i>q<sub>72</sub></i>, ..., <i>q<sub>n</sub></i>}
+            </div>
+        </div>
+
+        <div class="box bootstrapping-strategies">
+            <div class="box-title">Bootstrapping Strategies</div>
+            <div class="vertical-stack">
+                <div class="small-box">
+                    <strong>Few-shot CoT:</strong><br>
+                    <i>q<sub>1</sub></i>, <i>c<sub>1</sub></i>, <i>a<sub>1</sub></i>, ..., <i>q<sub>k</sub></i>, <i>c<sub>k</sub></i>, <i>a<sub>k</sub></i>
+                </div>
+                <div class="small-box">
+                    <strong>Zero-shot CoT:</strong><br>
+                    "Let's think step by step"
+                </div>
+            </div>
+        </div>
+
+        <div class="box llm-engine-node">
+            LLM Engine (e.g., CodeX)
+        </div>
+    </div>
+
+    <!-- Middle Column: Estimation -->
+    <div class="column estimation-column">
+        <div class="box uncertainty-estimation-stage">
+            <div class="box-title">Uncertainty Estimation</div>
+            
+            <div class="estimation-question-block">
+                <div class="question-text">
+                    <strong><i>Q<sub>72</sub></i>:</strong> There are 15 trees in the grove. The grove workers will plant 12 more trees today. How many trees will be in the grove when they are done?
+                </div>
+                <div class="answers-row">
+                    <div class="badge badge-green">27</div>
+                    <div class="badge badge-green">27</div>
+                    <div class="badge badge-green">27</div>
+                    <div class="badge badge-green">27</div>
+                    <div class="badge badge-green">27</div>
+                </div>
+                <div class="metric">u = 0.2</div>
+            </div>
+
+            <div class="estimation-question-block">
+                <div class="question-text">
+                    <strong><i>Q<sub>101</sub></i>:</strong> There are 15 trees in the grove. The grove workers plant 12 more trees today. How many trees will be in the grove when they are done?
+                </div>
+                <div class="answers-row">
+                    <div class="badge badge-green">27</div>
+                    <div class="badge badge-blue">27</div>
+                    <div class="badge badge-orange">27</div>
+                    <div class="badge badge-purple">27</div>
+                    <div class="badge badge-red">27</div>
+                </div>
+                <div class="metric">u = 1.0</div>
+            </div>
+
+            <div class="estimation-question-block">
+                <div class="question-text">
+                    <strong><i>Q<sub>691</sub></i>:</strong> There are 15 trees in the grove. The grove workers plant 12 more trees today. How many trees will be in the grove when they are done?
+                </div>
+                <div class="answers-row">
+                    <div class="badge badge-green">27</div>
+                    <div class="badge badge-green">27</div>
+                    <div class="badge badge-orange">27</div>
+                    <div class="badge badge-purple">27</div>
+                    <div class="badge badge-red">27</div>
+                </div>
+                <div class="metric">u = 0.8</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Selection & Inference -->
+    <div class="column selection-column">
+        <div class="box uncertainty-ranking-block">
+            <div class="box-title">Uncertainty Ranking</div>
+            <div class="ranking-list">
+                <i>Q<sub>101</sub></i> (u=1.0)<br>
+                <i>Q<sub>691</sub></i> (u=0.8)<br>
+                <i>Q<sub>42</sub></i> (u=0.6)<br>
+                <i>Q<sub>62</sub></i> (u=0.4)<br>
+                <i>Q<sub>72</sub></i> (u=0.2)
+            </div>
+        </div>
+
+        <div class="selection-bucket">
+            <div class="bucket-top"></div>
+            <div class="bucket-body">
+                Most Uncertain<br>Questions
+            </div>
+        </div>
+
+        <div class="box new-exemplars-inference-block">
+            <div class="box-title">New Exemplars & Inference</div>
+            <div class="exemplar-item">
+                <strong><i>Q<sub>101</sub></i>:</strong> There are 15 trees in the grove. The grove workers plant 12 more trees today. How many trees will be in the grove when they are done?<br>
+                <strong><i>C<sub>101</sub></i>:</strong> There are 15 trees in the grove. The grove workers plant 12 more trees today. So, 15 + 12 = 27.<br>
+                <strong><i>A<sub>101</sub></i>:</strong> 27
+            </div>
+            <div class="exemplar-item">
+                <strong><i>Q<sub>691</sub></i>:</strong> There are 15 trees in the grove. The grove workers plant 12 more trees today. How many trees will be in the grove when they are done?<br>
+                <strong><i>C<sub>691</sub></i>:</strong> There are 15 trees in the grove. The grove workers plant 12 more trees today. So, 15 + 12 = 27.<br>
+                <strong><i>A<sub>691</sub></i>:</strong> 27
+            </div>
+            <div class="exemplar-item">
+                <strong><i>Q<sub>test</sub></i>:</strong> There are 15 trees in the grove. The grove workers plant 12 more trees today. How many trees will be in the grove when they are done?
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SVG Definitions for Arrows -->
+<svg width="0" height="0" style="display: none;">
+    <defs>
+        <marker id="arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+            <polygon points="0 0, 6 3, 0 6" fill="#000" />
+        </marker>
+    </defs>
+</svg>
+
+<!-- Connecting Arrows Overlay -->
+<div style="display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 20px; width: 100%; max-width: 1200px; pointer-events: none;">
+    <div></div>
+    <div></div>
+    <div></div>
+</div>
+
+<!-- Arrows are embedded within the layout using flex/grid gaps and visual flow, 
+     but to strictly follow the "connections" requirement without absolute positioning hacks, 
+     we rely on the semantic flow of the grid. 
+     However, to make it explicit as per the prompt's request for arrows/connectors: -->
+
+<div style="display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 20px; width: 100%; max-width: 1200px; margin-top: -10px; margin-bottom: -10px; pointer-events: none;">
+    <!-- Arrow from Unlabeled to Bootstrapping -->
+    <div style="display: flex; justify-content: center; align-items: center; height: 20px;">
+        <svg width="100" height="20" class="arrow-svg">
+            <line x1="50" y1="0" x2="50" y2="20" class="arrow-line" />
+            <text x="55" y="10" class="arrow-label">Fill in the question</text>
+        </svg>
+    </div>
+    <div></div>
+    <div></div>
+
+    <!-- Arrow from Bootstrapping to LLM -->
+    <div style="display: flex; justify-content: center; align-items: center; height: 20px;">
+        <svg width="100" height="20" class="arrow-svg">
+            <line x1="50" y1="0" x2="50" y2="20" class="arrow-line" />
+        </svg>
+    </div>
+    <div></div>
+    <div></div>
+
+    <!-- Arrow from LLM to Estimation -->
+    <div style="display: flex; justify-content: center; align-items: center; height: 20px;">
+        <svg width="100" height="20" class="arrow-svg">
+            <line x1="50" y1="0" x2="50" y2="20" class="arrow-line" />
+        </svg>
+    </div>
+    <div></div>
+    <div></div>
+
+    <!-- Arrow from Estimation to Ranking -->
+    <div></div>
+    <div style="display: flex; justify-content: center; align-items: center; height: 20px;">
+        <svg width="100" height="20" class="arrow-svg">
+            <line x1="50" y1="0" x2="50" y2="20" class="arrow-line" />
+        </svg>
+    </div>
+    <div></div>
+
+    <!-- Arrow from Ranking to Bucket -->
+    <div></div>
+    <div></div>
+    <div style="display: flex; justify-content: center; align-items: center; height: 20px;">
+        <svg width="100" height="20" class="arrow-svg">
+            <line x1="50" y1="0" x2="50" y2="20" class="arrow-line" />
+        </svg>
+    </div>
+
+    <!-- Arrow from Bucket to New Exemplars -->
+    <div></div>
+    <div></div>
+    <div style="display: flex; justify-content: center; align-items: center; height: 20px;">
+        <svg width="100" height="20" class="arrow-svg">
+            <line x1="50" y1="0" x2="50" y2="20" class="arrow-line" />
+        </svg>
+    </div>
+</div>
+
+</body>
+</html>

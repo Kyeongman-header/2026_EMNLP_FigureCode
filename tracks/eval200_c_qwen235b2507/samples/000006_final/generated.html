@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Two-Phase System Architecture</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background: #fff;
+      color: #1A1A1A;
+    }
+    svg {
+      display: block;
+      width: 960px;
+      height: 480px;
+      overflow: visible;
+    }
+    .label {
+      font-size: 16px;
+      font-weight: bold;
+      fill: #1A1A1A;
+    }
+    .node {
+      font-size: 13px;
+      font-weight: 600;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .eq-ref {
+      font-size: 11px;
+      font-style: italic;
+      fill: #616161;
+    }
+    .arrow {
+      stroke: #424242;
+      stroke-width: 2;
+      fill: none;
+      marker-end: url(#arrowhead);
+    }
+    .dashed-arrow {
+      stroke: #757575;
+      stroke-width: 1;
+      fill: none;
+      stroke-dasharray: 6,4;
+      marker-end: url(#arrowhead-dashed);
+    }
+    .separator {
+      stroke: #757575;
+      stroke-width: 1;
+      stroke-dasharray: 6,4;
+      fill: none;
+    }
+    .shadow {
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+    }
+  </style>
+</head>
+<body>
+  <svg viewBox="0 0 960 480">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#424242"/>
+      </marker>
+      <marker id="arrowhead-dashed" markerWidth="8" markerHeight="5" refX="8" refY="2.5" orient="auto">
+        <polygon points="0 0, 8 2.5, 0 5" fill="#757575"/>
+      </marker>
+    </defs>
+
+    <!-- Phase Labels -->
+    <text x="60" y="20" class="label">Phase 1: Reward Model Training</text>
+    <text x="60" y="300" class="label">Phase 2: Best-of-N Inference</text>
+
+    <!-- Dashed Separator Line -->
+    <line x1="600" y1="0" x2="600" y2="480" class="separator"/>
+
+    <!-- Phase 1 Nodes -->
+    <g transform="translate(60,60)">
+      <rect width="140" height="40" rx="8" fill="#E3F2FD" stroke="#90CAF9" class="shadow"/>
+      <text x="70" y="20" class="node" fill="#1A1A1A">Input: {q, H, I, D}</text>
+    </g>
+
+    <g transform="translate(240,60)">
+      <rect width="200" height="40" rx="8" fill="#424242" class="shadow"/>
+      <text x="100" y="20" class="node" fill="#FFFFFF">LLM (Candidate Generation)</text>
+    </g>
+
+    <g transform="translate(480,60)">
+      <rect width="160" height="40" rx="8" fill="#F5F5F5" stroke="#BDBDBD" class="shadow"/>
+      <text x="80" y="20" class="node" fill="#1A1A1A">{S⁽¹⁾, S⁽²⁾, ..., S⁽ⁿ⁾}</text>
+    </g>
+
+    <g transform="translate(680,60)">
+      <rect width="200" height="40" rx="8" fill="#00796B" class="shadow"/>
+      <text x="100" y="20" class="node" fill="#FFFFFF">Retrieval Evaluator [rs + rd]</text>
+      <text x="180" y="35" class="eq-ref">M(S⁽ⁱ⁾) = rs + rd</text>
+    </g>
+
+    <g transform="translate(680,120)">
+      <rect width="200" height="40" rx="8" fill="#004D40" class="shadow"/>
+      <text x="100" y="20" class="node" fill="#FFFFFF">Rank Assignment</text>
+      <text x="100" y="35" class="eq-ref">(Fusion Score)</text>
+    </g>
+
+    <g transform="translate(680,180)">
+      <rect width="200" height="40" rx="8" fill="#C62828" class="shadow"/>
+      <text x="100" y="20" class="node" fill="#FFFFFF">Contrastive Ranking Loss</text>
+      <text x="100" y="35" class="eq-ref">(Eq.2)</text>
+    </g>
+
+    <g transform="translate(680,240)">
+      <rect width="240" height="40" rx="8" fill="#6A1B9A" class="shadow"/>
+      <text x="120" y="20" class="node" fill="#FFFFFF">Train Reward Model gθ (BERT-based)</text>
+    </g>
+
+    <!-- Phase 2 Nodes -->
+    <g transform="translate(60,340)">
+      <rect width="140" height="40" rx="8" fill="#E3F2FD" stroke="#90CAF9" class="shadow"/>
+      <text x="70" y="20" class="node" fill="#1A1A1A">Input: {q, H}</text>
+    </g>
+
+    <g transform="translate(240,340)">
+      <rect width="200" height="40" rx="8" fill="#424242" class="shadow"/>
+      <text x="100" y="20" class="node" fill="#FFFFFF">LLM (Generate N Candidates)</text>
+    </g>
+
+    <g transform="translate(480,340)">
+      <rect width="160" height="40" rx="8" fill="#F5F5F5" stroke="#BDBDBD" class="shadow"/>
+      <text x="80" y="20" class="node" fill="#1A1A1A">{S⁽¹⁾, S⁽²⁾, ..., S⁽ᴺ⁾}</text>
+    </g>
+
+    <g transform="translate(680,340)">
+      <rect width="200" height="40" rx="8" fill="#6A1B9A" class="shadow"/>
+      <text x="100" y="20" class="node" fill="#FFFFFF">Reward Model gθ (Scoring)</text>
+    </g>
+
+    <g transform="translate(680,400)">
+      <rect width="200" height="40" rx="8" fill="#2E7D32" class="shadow"/>
+      <text x="100" y="20" class="node" fill="#FFFFFF">Select Highest Score → S</text>
+    </g>
+
+    <!-- Phase 1 Arrows -->
+    <path d="M 200 80 L 240 80" class="arrow"/>
+    <path d="M 440 80 L 480 80" class="arrow"/>
+    <path d="M 640 80 L 680 80" class="arrow"/>
+    <path d="M 780 100 L 780 120" class="arrow"/>
+    <path d="M 780 160 L 780 180" class="arrow"/>
+    <path d="M 800 220 L 800 240" class="arrow"/>
+
+    <!-- Phase 2 Arrows -->
+    <path d="M 200 360 L 240 360" class="arrow"/>
+    <path d="M 440 360 L 480 360" class="arrow"/>
+    <path d="M 640 360 L 680 360" class="arrow"/>
+    <path d="M 780 380 L 780 400" class="arrow"/>
+
+    <!-- Shared Model Link (Control Flow) -->
+    <path d="M 800 240 C 800 280 800 300 800 340" class="dashed-arrow"/>
+
+    <!-- Shared Components Label -->
+    <text x="890" y="260" font-size="12" fill="#616161" font-style="italic">Shared Components</text>
+  </svg>
+</body>
+</html>

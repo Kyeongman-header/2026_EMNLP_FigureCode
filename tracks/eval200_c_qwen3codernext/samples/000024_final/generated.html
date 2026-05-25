@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Methodology Figure: Shortcut Neuron Detection and Patching</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Inter, sans-serif;
+      background-color: #ffffff;
+    }
+    .canvas {
+      width: 1200px;
+      height: 900px;
+      position: relative;
+    }
+    .node {
+      position: absolute;
+      border: 1px solid #333;
+      border-radius: 8px;
+      background-color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      box-sizing: border-box;
+    }
+    .model-node {
+      border-top: 4px solid;
+    }
+    .model-m_con { border-top-color: #e74c3c; }
+    .model-m_un { border-top-color: #27ae60; }
+    .model-m_0 { border-top-color: #3498db; }
+    .process-node {
+      background-color: #ecf0f1;
+    }
+    .shortcut-node {
+      background-color: #fff3e0;
+      border-color: #f39c12;
+    }
+    .output-node {
+      background-color: #f8f9fa;
+      border-color: #2c3e50;
+    }
+    .label {
+      font-size: 14px;
+      line-height: 1.4;
+      color: #2c3e50;
+    }
+    .equation {
+      font-family: monospace;
+      font-size: 11px;
+      margin-top: 4px;
+      color: #2c3e50;
+    }
+    .arrow {
+      stroke: #7f8c8d;
+      stroke-width: 2px;
+      fill: none;
+      marker-end: url(#arrowhead);
+    }
+    .dashed-arrow {
+      stroke: #95a5a6;
+      stroke-width: 2px;
+      stroke-dasharray: 5,5;
+      fill: none;
+    }
+    .arrowhead {
+      fill: #7f8c8d;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <!-- SVG for arrows -->
+    <svg width="1200" height="900" style="position: absolute; top: 0; left: 0; pointer-events: none;">
+      <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" class="arrowhead" />
+        </marker>
+      </defs>
+
+      <!-- Fine-tuning arrows (dashed) -->
+      <line x1="740" y1="130" x2="260" y2="130" class="dashed-arrow" />
+      <line x1="740" y1="130" x2="500" y2="130" class="dashed-arrow" />
+
+      <!-- Comparative branch arrows -->
+      <line x1="260" y1="160" x2="280" y2="300" class="arrow" />
+      <line x1="500" y1="160" x2="280" y2="300" class="arrow" />
+      <line x1="280" y1="380" x2="280" y2="420" class="arrow" />
+      <line x1="280" y1="480" x2="540" y2="520" class="arrow" />
+
+      <!-- Causal branch arrows -->
+      <line x1="740" y1="160" x2="760" y2="300" class="arrow" />
+      <line x1="260" y1="160" x2="760" y2="300" class="arrow" />
+      <line x1="500" y1="160" x2="760" y2="300" class="arrow" />
+      <line x1="760" y1="380" x2="760" y2="420" class="arrow" />
+      <line x1="760" y1="480" x2="540" y2="520" class="arrow" />
+
+      <!-- Merge to patching -->
+      <line x1="540" y1="580" x2="540" y2="600" class="arrow" />
+
+      <!-- Patching arrows -->
+      <line x1="740" y1="160" x2="540" y2="640" class="arrow" />
+      <line x1="260" y1="160" x2="540" y2="640" class="arrow" />
+      <line x1="540" y1="680" x2="540" y2="720" class="arrow" />
+    </svg>
+
+    <!-- Input row (y=100) -->
+    <div class="node model-node model-m_con" style="left: 200px; top: 100px; width: 120px; height: 60px;">
+      <div class="label">M_con</div>
+    </div>
+    <div class="node model-node model-m_un" style="left: 440px; top: 100px; width: 120px; height: 60px;">
+      <div class="label">M_un</div>
+    </div>
+    <div class="node model-node model-m_0" style="left: 680px; top: 100px; width: 120px; height: 60px;">
+      <div class="label">M_0</div>
+    </div>
+
+    <!-- Comparative branch (y=300) -->
+    <div class="node process-node" style="left: 200px; top: 300px; width: 160px; height: 80px;">
+      <div class="label">Compute activations</div>
+      <div class="equation">on last token</div>
+    </div>
+    <div class="node process-node" style="left: 200px; top: 420px; width: 160px; height: 60px;">
+      <div class="label">RMS diff S_i^[l]</div>
+      <div class="equation">sqrt( avg( (a_con - a_un)^2 ) )</div>
+    </div>
+
+    <!-- Causal branch (y=300) -->
+    <div class="node process-node" style="left: 680px; top: 300px; width: 160px; height: 80px;">
+      <div class="label">Dynamic patching</div>
+      <div class="equation">M_0 → M_con/M_un</div>
+    </div>
+    <div class="node process-node" style="left: 680px; top: 420px; width: 160px; height: 60px;">
+      <div class="label">Causal score C_N</div>
+      <div class="equation">Δ accuracy</div>
+    </div>
+
+    <!-- Merge node (y=520) -->
+    <div class="node shortcut-node" style="left: 440px; top: 520px; width: 200px; height: 60px;">
+      <div class="label">Identify shortcut neurons</div>
+    </div>
+
+    <!-- Patching stage (y=600) -->
+    <div class="node process-node" style="left: 440px; top: 600px; width: 200px; height: 80px;">
+      <div class="label">Shortcut Neuron Patching</div>
+      <div class="equation">M_con ← M_0 activations</div>
+    </div>
+
+    <!-- Output (y=720) -->
+    <div class="node output-node" style="left: 440px; top: 720px; width: 200px; height: 60px;">
+      <div class="label">Trustworthy Eval</div>
+    </div>
+  </div>
+</body>
+</html>

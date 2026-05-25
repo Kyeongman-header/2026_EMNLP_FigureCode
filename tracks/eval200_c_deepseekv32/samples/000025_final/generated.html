@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trustworthy LLM Evaluation Methodology</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #fff;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            width: 1400px;
+            height: 900px;
+            border: 1px solid #ccc;
+            background-color: white;
+            position: relative;
+            padding: 30px;
+        }
+        .title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: 700;
+            color: #2f4f4f;
+            margin-bottom: 50px;
+        }
+        .main-flow {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-around;
+            align-items: flex-start;
+            gap: 80px;
+            height: calc(100% - 80px);
+        }
+        .locate-phase {
+            width: 360px;
+            background-color: #f0f8ff;
+            border: 2px solid #4682b4;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+        }
+        .comparative-analysis {
+            border-left: 4px solid #5d8aa8;
+            padding-left: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .causal-analysis {
+            border-left: 4px solid #7b68ee;
+            padding-left: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .analysis-header {
+            font-size: 20px;
+            font-weight: 700;
+            color: #2f4f4f;
+            margin-bottom: 10px;
+        }
+        .model-block {
+            width: 320px;
+            height: 80px;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .model-label {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        .model-desc {
+            font-size: 14px;
+            color: #555;
+        }
+        .process-block {
+            width: 280px;
+            height: 60px;
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .process-label {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        .process-desc {
+            font-size: 12px;
+            color: #555;
+        }
+        .shortcut-neurons {
+            width: 200px;
+            background-color: #e6e6fa;
+            border: 3px solid #9370db;
+            border-radius: 12px;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(4, 40px);
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+        }
+        .neuron-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #7b68ee, #5d8aa8);
+            box-shadow: 0 0 5px rgba(0,0,0,0.3);
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 5px rgba(0,0,0,0.3); }
+            50% { box-shadow: -2px -2px 10px rgba(123, 104, 238, 0.7), 2px 2px 10px rgba(93, 138, 168, 0.7); }
+            100% { box-shadow: 0 0 5px rgba(0,0,0,0.3); }
+        }
+        .evaluation-phase {
+            width: 360px;
+            background-color: #fffaf0;
+            border: 2px solid #ff8c00;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        .patching-operation {
+            background-color: #ffd700;
+            border: 2px solid #daa520;
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+        .benchmark-evaluation {
+            background-color: #f5f5f5;
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+        .result-output {
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+            justify-content: center;
+        }
+        .accuracy-box {
+            width: 120px;
+            height: 60px;
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .accuracy-label {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        .accuracy-value {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .dataset-input {
+            width: 280px;
+            height: 50px;
+            background-color: #e9ecef;
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .activation-icon {
+            width: 40px;
+            height: 40px;
+            background-color: #a9a9a9;
+            border-radius: 6px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            color: white;
+        }
+        .score-block {
+            width: 280px;
+            height: 60px;
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .dynamic-patching {
+            width: 200px;
+            height: 100px;
+            border: 1px dashed #7b68ee;
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            color: #555;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">Two-Phase Methodology for Trustworthy LLM Evaluation</div>
+        <div class="main-flow">
+            <div class="locate-phase">
+                <div class="comparative-analysis">
+                    <div class="analysis-header">Comparative Analysis</div>
+                    <div class="dataset-input">Dataset D (Contaminated)</div>
+                    <div class="model-block" style="background-color: #ffebee;">
+                        <div class="model-label">M_con</div>
+                        <div class="model-desc">Contaminated Model</div>
+                    </div>
+                    <div class="model-block" style="background-color: #e8f5e8;">
+                        <div class="model-label">M_un</div>
+                        <div class="model-desc">Uncontaminated Model</div>
+                    </div>
+                    <div class="process-block">
+                        <div class="process-label">Extract Activations a_i^l(x_T|M)</div>
+                        <div class="process-desc">Last token activations</div>
+                    </div>
+                    <div class="score-block" style="background-color: #dae8fc;">
+                        <div class="process-label">Compute S_i^l(M, D)</div>
+                        <div class="process-desc">Comparative Score (RMS diff)</div>
+                    </div>
+                </div>
+                <div class="causal-analysis">
+                    <div class="analysis-header">Causal Analysis</div>
+                    <div class="model-block" style="background-color: #f5f5f5;">
+                        <div class="model-label">M_0</div>
+                        <div class="model-desc">Base Model</div>
+                    </div>
+                    <div class="dynamic-patching">
+                        Dynamic Activation Patching Loop
+                        <div style="font-size: 10px; margin-top: 5px;">Cache activations → Inject → Compute C_N</div>
+                    </div>
+                    <div class="score-block" style="background-color: #e1d5e7;">
+                        <div class="process-label">Compute C_N</div>
+                        <div class="process-desc">Causal Score (accuracy Δ)</div>
+                    </div>
+                </div>
+            </div>
+            <div class="shortcut-neurons">
+                <div class="analysis-header" style="text-align: center; margin-bottom: 15px;">Shortcut Neurons</div>
+                <div class="neuron-icon"></div>
+                <div class="neuron-icon"></div>
+                <div class="neuron-icon"></div>
+                <div class="neuron-icon"></div>
+                <div class="neuron-icon"></div>
+                <div class="neuron-icon"></div>
+                <div class="neuron-icon"></div>
+                <div class="neuron-icon"></div>
+                <div class="neuron-icon"></div>
+                <div class="neuron-icon"></div>
+                <div class="neuron-icon"></div>
+                <div class="neuron-icon"></div>
+                <div class="neuron-icon"></div>
+                <div class="neuron-icon"></div>
+                <div class="neuron-icon"></div>
+            </div>
+            <div class="evaluation-phase">
+                <div class="analysis-header">Trustworthy Evaluation</div>
+                <div class="patching-operation">
+                    <div class="process-label">Shortcut Neuron Patching</div>
+                    <div style="display: flex; flex-direction: row; gap: 20px; align-items: center;">
+                        <div class="model-block" style="background-color: #fff3cd;">
+                            <div class="model-label">M_e</div>
+                            <div class="model-desc">Model Under Test</div>
+                        </div>
+                        <div class="activation-icon">Activation Transfer</div>
+                        <div class="model-block" style="background-color: #f5f5f5;">
+                            <div class="model-label">M_0</div>
+                            <div class="model-desc">Base Model</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="benchmark-evaluation">
+                    <div class="process-label">Evaluate on Benchmark</div>
+                    <div class="process-desc">Reference Benchmark (D)</div>
+                </div>
+                <div class="result-output">
+                    <div class="accuracy-box" style="background-color: #ffb6c1;">
+                        <div class="accuracy-label">Ori. Accuracy</div>
+                        <div class="accuracy-value">85.2%</div>
+                    </div>
+                    <div class="accuracy-box" style="background-color: #90ee90;">
+                        <div class="accuracy-label">TE Accuracy</div>
+                        <div class="accuracy-value">78.5%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <svg width="1400" height="900" style="position: absolute; top: 0; left: 0; pointer-events: none;">
+            <!-- Arrow from Comparative Score to Shortcut Neurons -->
+            <path d="M 380 300 L 580 300 L 580 400" stroke="#555555" stroke-width="2" fill="none" />
+            <path d="M 580 400 L 580 500 L 680 500" stroke="#555555" stroke-width="2" fill="none" />
+            <!-- Arrow from Causal Score to Shortcut Neurons -->
+            <path d="M 380 550 L 580 550 L 580 500 L 680 500" stroke="#555555" stroke-width="2" fill="none" />
+            <!-- Arrow from Shortcut Neurons to Patching -->
+            <path d="M 880 500 L 1080 500 L 1080 350" stroke="#9370db" stroke-width="3" fill="none" />
+            <!-- Arrow from Dataset to M_con -->
+            <path d="M 200 180 L 200 220 L 240 220" stroke="#555555" stroke-width="2" fill="none" />
+            <!-- Arrow from Dataset to M_un -->
+            <path d="M 200 180 L 200 280 L 240 280" stroke="#555555" stroke-width="2" fill="none" />
+            <!-- Arrow from M_con to Activation Extraction -->
+            <path d="M 360 240 L 360 320" stroke="#555555" stroke-width="2" fill="none" />
+            <!-- Arrow from M_un to Activation Extraction -->
+            <path d="M 360 300 L 360 320" stroke="#555555" stroke-width="2" fill="none" />
+            <!-- Arrow from Activation Extraction to Comparative Score -->
+            <path d="M 360 380 L 360 420" stroke="#555555" stroke-width="2" fill="none" />
+            <!-- Arrow from M_0 to Dynamic Patching -->
+            <path d="M 360 480 L 360 530" stroke="#555555" stroke-width="2" fill="none" />
+            <!-- Arrow from Dynamic Patching to Causal Score -->
+            <path d="M 360 630 L 360 670" stroke="#555555" stroke-width="2" fill="none" />
+            <!-- Arrow from Patching to Benchmark Evaluation -->
+            <path d="M 1080 380 L 1080 480" stroke="#555555" stroke-width="2" fill="none" />
+            <!-- Arrow from Benchmark Evaluation to Result Output -->
+            <path d="M 1080 530 L 1080 600" stroke="#555555" stroke-width="2" fill="none" />
+        </svg>
+    </div>
+</body>
+</html>

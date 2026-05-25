@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Chain-of-Knowledge Prompting and F²-Verification Framework</title>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      
+      /* Component Colors */
+      --color-prompt: #eff6ff;
+      --border-prompt: #3b82f6;
+      --text-prompt: #1e40af;
+      
+      --color-llm: #f5f3ff;
+      --border-llm: #8b5cf6;
+      --text-llm: #5b21b6;
+      
+      --color-output: #f0fdf4;
+      --border-output: #22c55e;
+      --text-output: #166534;
+      
+      --color-kb: #fff7ed;
+      --border-kb: #f97316;
+      --text-kb: #9a3412;
+      
+      --color-verify: #faf5ff;
+      --border-verify: #a855f7;
+      --text-verify: #6b21a8;
+      
+      --color-score: #fff1f2;
+      --border-score: #f43f5e;
+      --text-score: #9f1239;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    /* Main Container */
+    .diagram-container {
+      width: 1000px;
+      height: 680px;
+      background-color: var(--bg-canvas);
+      border-radius: 16px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #475569;
+    }
+
+    /* Header */
+    .diagram-header {
+      padding: 20px 24px;
+      background: linear-gradient(90deg, #1e293b 0%, #0f172a 100%);
+      color: #ffffff;
+      border-bottom: 1px solid #334155;
+    }
+
+    .diagram-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .diagram-title span {
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .diagram-subtitle {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    /* Absolute Positioned Blocks */
+    .block {
+      position: absolute;
+      border-radius: 8px;
+      border: 1.5px solid;
+      background-color: #ffffff;
+      padding: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .block-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Block 1: Input Prompt */
+    .block-prompt {
+      left: 40px;
+      top: 100px;
+      width: 200px;
+      height: 110px;
+      border-color: var(--border-prompt);
+      background-color: var(--color-prompt);
+      color: var(--text-prompt);
+    }
+
+    /* Block 2: LLM */
+    .block-llm {
+      left: 290px;
+      top: 100px;
+      width: 120px;
+      height: 110px;
+      border-color: var(--border-llm);
+      background-color: var(--color-llm);
+      color: var(--text-llm);
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    /* Block 3: Generated Outputs */
+    .block-outputs {
+      left: 460px;
+      top: 80px;
+      width: 240px;
+      height: 150px;
+      border-color: var(--border-output);
+      background-color: var(--color-output);
+      color: var(--text-output);
+    }
+
+    /* Block 4: Knowledge Base */
+    .block-kb {
+      left: 40px;
+      top: 280px;
+      width: 200px;
+      height: 110px;
+      border-color: var(--border-kb);
+      background-color: var(--color-kb);
+      color: var(--text-kb);
+    }
+
+    /* Block 5: Factuality Verification */
+    .block-factuality {
+      left: 290px;
+      top: 280px;
+      width: 220px;
+      height: 110px;
+      border-color: var(--border-verify);
+      background-color: var(--color-verify);
+      color: var(--text-verify);
+    }
+
+    /* Block 6: Faithfulness Verification */
+    .block-faithfulness {
+      left: 540px;
+      top: 280px;
+      width: 220px;
+      height: 110px;
+      border-color: var(--border-verify);
+      background-color: var(--color-verify);
+      color: var(--text-verify);
+    }
+
+    /* Block 7: Reliability Score */
+    .block-score {
+      left: 425px;
+      top: 435px;
+      width: 200px;
+      height: 85px;
+      border-color: var(--border-score);
+      background-color: var(--color-score);
+      color: var(--text-score);
+      align-items: center;
+      text-align: center;
+    }
+
+    /* Block 8: Decision Node */
+    .block-decision {
+      left: 425px;
+      top: 555px;
+      width: 200px;
+      height: 85px;
+      border-color: #64748b;
+      background-color: #f1f5f9;
+      color: #334155;
+      align-items: center;
+      text-align: center;
+      justify-content: center;
+    }
+
+    /* Block 9: Final Answer */
+    .block-final {
+      left: 740px;
+      top: 555px;
+      width: 180px;
+      height: 85px;
+      border-color: #10b981;
+      background-color: #ecfdf5;
+      color: #065f46;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    /* Block 10: Rethinking & Injection */
+    .block-rethinking {
+      left: 40px;
+      top: 435px;
+      width: 320px;
+      height: 85px;
+      border-color: #ef4444;
+      background-color: #fef2f2;
+      color: #991b1b;
+    }
+
+    /* Inner Content Styling */
+    .content-text {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    .code-style {
+      font-family: monospace;
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.6);
+      padding: 2px 4px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .badge-container {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    /* Specific List Styles */
+    .output-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+    .output-marker {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    /* SVG Overlay for Connectors */
+    .svg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Flow Labels */
+    .flow-label {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 600;
+      background-color: #ffffff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="diagram-container">
+    
+    <!-- Header -->
+    <div class="diagram-header">
+      <div class="diagram-title">
+        <span>Chain-of-Knowledge (CoK) Prompting & F²-Verification</span> Framework
+      </div>
+      <div class="diagram-subtitle">
+        Iterative reasoning elicitation, fine-grained factuality & faithfulness verification, and dynamic rethinking
+      </div>
+    </div>
+
+    <!-- SVG Connectors -->
+    <svg class="svg-overlay">
+      <defs>
+        <!-- Arrow Markers -->
+        <marker id="arrow-gray" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#64748b" />
+        </marker>
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#3b82f6" />
+        </marker>
+        <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#a855f7" />
+        </marker>
+        <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#10b981" />
+        </marker>
+        <marker id="arrow-red" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#ef4444" />
+        </marker>
+      </defs>
+
+      <!-- 1. Prompt to LLM -->
+      <path d="M 240 155 L 278 155" fill="none" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)" />
+
+      <!-- 2. LLM to Outputs -->
+      <path d="M 410 155 L 448 155" fill="none" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arrow-purple)" />
+
+      <!-- 3. Outputs to Factuality (Triples T) -->
+      <path d="M 500 230 L 500 255 L 400 255 L 400 268" fill="none" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arrow-gray)" />
+
+      <!-- 4. Outputs to Faithfulness (Explanation H & Answer A) -->
+      <path d="M 620 230 L 620 268" fill="none" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arrow-gray)" />
+
+      <!-- 5. KB to Factuality -->
+      <path d="M 240 335 L 278 335" fill="none" stroke="#f97316" stroke-width="1.5" marker-end="url(#arrow-gray)" />
+
+      <!-- 6. Factuality to Reliability Score -->
+      <path d="M 400 390 L 400 415 L 490 415 L 490 423" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#arrow-purple)" />
+
+      <!-- 7. Faithfulness to Reliability Score -->
+      <path d="M 650 390 L 650 415 L 560 415 L 560 423" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#arrow-purple)" />
+
+      <!-- 8. Reliability Score to Decision -->
+      <path d="M 525 520 L 525 543" fill="none" stroke="#f43f5e" stroke-width="2" marker-end="url(#arrow-gray)" />
+
+      <!-- 9. Decision YES to Final Answer -->
+      <path d="M 625 597 L 728 597" fill="none" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-green)" />
+
+      <!-- 10. Decision NO to Rethinking -->
+      <path d="M 425 597 L 372 597" fill="none" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow-red)" />
+
+      <!-- 11. Rethinking to KB (Retrieve correct facts) -->
+      <path d="M 140 435 L 140 402" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-red)" />
+
+      <!-- 12. Rethinking Loop back to Prompt (Injection) -->
+      <path d="M 200 520 L 200 535 L 15 535 L 15 155 L 28 155" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-red)" />
+    </svg>
+
+    <!-- Flow Labels -->
+    <div class="flow-label" style="left: 465px; top: 240px; color: var(--text-output);">Triples T</div>
+    <div class="flow-label" style="left: 600px; top: 240px; color: var(--text-output);">Rationale H, A</div>
+    <div class="flow-label" style="left: 645px; top: 572px; color: #10b981;">Yes (≥ θ)</div>
+    <div class="flow-label" style="left: 380px; top: 572px; color: #ef4444;">No (&lt; θ)</div>
+    <div class="flow-label" style="left: 20px; top: 320px; color: #ef4444; transform: rotate(-90deg); transform-origin: left top;">Inject Correct Triples</div>
+
+    <!-- Block 1: Input Prompt -->
+    <div class="block block-prompt">
+      <div class="block-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        CoK Prompt I<sup>(n)</sup>
+      </div>
+      <div class="content-text" style="color: #1e3a8a;">
+        <strong>Exemplars E</strong> + <strong>Query Q<sub>i</sub></strong>
+        <div style="margin-top: 6px; font-size: 10px; color: #3b82f6; font-style: italic;">
+          "Let's think step by step..."
+        </div>
+      </div>
+    </div>
+
+    <!-- Block 2: LLM -->
+    <div class="block block-llm">
+      <div class="block-title" style="margin-bottom: 2px;">Large Model</div>
+      <div style="font-size: 24px; font-weight: 800; letter-spacing: 1px;">LLM</div>
+      <div style="font-size: 9px; opacity: 0.8; margin-top: 2px;">Generates Rationale</div>
+    </div>
+
+    <!-- Block 3: Generated Outputs -->
+    <div class="block block-outputs">
+      <div class="block-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Generated Output
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <div class="output-item">
+          <div class="output-marker" style="background-color: #3b82f6;"></div>
+          <div><strong>Evidence Triples (CoK-ET):</strong> <span class="code-style">T<sub>i</sub> = {(s, r, o)}</span></div>
+        </div>
+        <div class="output-item">
+          <div class="output-marker" style="background-color: #a855f7;"></div>
+          <div><strong>Explanation Hints (CoK-EH):</strong> <span class="code-style">H<sub>i</sub></span></div>
+        </div>
+        <div class="output-item">
+          <div class="output-marker" style="background-color: #10b981;"></div>
+          <div><strong>Final Answer:</strong> <span class="code-style">A<sub>i</sub></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Block 4: Knowledge Base -->
+    <div class="block block-kb">
+      <div class="block-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+        Knowledge Base (KB)
+      </div>
+      <div class="content-text" style="color: #7c2d12;">
+        Multi-domain ground-truth triples <span class="code-style">K</span>
+        <div class="badge-container">
+          <span class="badge">Commonsense</span>
+          <span class="badge">Entity</span>
+          <span class="badge">Causality</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Block 5: Factuality Verification -->
+    <div class="block block-factuality">
+      <div class="block-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        Factuality (f<sub>v</sub>)
+      </div>
+      <div class="content-text" style="font-size: 11px;">
+        Verifies generated triples <span class="code-style">T<sub>i</sub></span> against <span class="code-style">K</span>
+        <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 2px;">
+          <div>• <strong>Exact:</strong> Direct lookup in KB</div>
+          <div>• <strong>Implicit:</strong> TransR Graph Completion</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Block 6: Faithfulness Verification -->
+    <div class="block block-faithfulness">
+      <div class="block-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        Faithfulness (f<sub>u</sub>)
+      </div>
+      <div class="content-text" style="font-size: 11px;">
+        Measures alignment of explanation <span class="code-style">H<sub>i</sub></span> with context <span class="code-style">H'<sub>i</sub> = [Q<sub>i</sub>; T<sub>i</sub>; A<sub>i</sub>]</span>
+        <div style="margin-top: 6px; font-weight: 600; color: #6b21a8;">
+          SimCSE Similarity Score
+        </div>
+      </div>
+    </div>
+
+    <!-- Block 7: Reliability Score -->
+    <div class="block block-score">
+      <div class="block-title" style="color: var(--text-score);">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+        Reliability Score (C<sub>i</sub>)
+      </div>
+      <div style="font-size: 13px; font-weight: 700; margin-top: 2px;">
+        C<sub>i</sub> = &gamma; f<sub>v</sub> + (1 - &gamma;) f<sub>u</sub>
+      </div>
+      <div style="font-size: 10px; color: #e11d48; margin-top: 4px;">
+        Balancing factor &gamma; = 0.5
+      </div>
+    </div>
+
+    <!-- Block 8: Decision Node -->
+    <div class="block block-decision">
+      <div style="font-size: 13px; font-weight: 700;">Is C<sub>i</sub> &ge; &theta;?</div>
+      <div style="font-size: 10px; color: #64748b; margin-top: 4px;">
+        Threshold &theta; Verification
+      </div>
+    </div>
+
+    <!-- Block 9: Final Answer -->
+    <div class="block block-final">
+      <div class="block-title" style="color: #065f46; margin-bottom: 2px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+        Output Verified
+      </div>
+      <div style="font-size: 15px; font-weight: 800;">Final Answer A<sub>i</sub></div>
+      <div style="font-size: 10px; opacity: 0.8; margin-top: 2px;">Reliable & Faithful</div>
+    </div>
+
+    <!-- Block 10: Rethinking & Injection -->
+    <div class="block block-rethinking">
+      <div class="block-title" style="color: #b91c1c;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+        Rethinking Process (Algorithm 1)
+      </div>
+      <div class="content-text" style="color: #991b1b; font-size: 11px;">
+        Identify low-scoring triples (<span class="code-style">f<sub>v</sub> &lt; &theta;</span>). Retrieve correct knowledge from KB and inject into prompt <span class="code-style">I<sup>(n+1)</sup></span> for next iteration.
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

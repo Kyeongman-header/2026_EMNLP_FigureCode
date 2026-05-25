@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chain-of-Knowledge Prompting with F²-Verification</title>
+<style>
+  :root{--ink:#1f2937;--muted:#5b6778;--line:#2f3a4a;--blue:#2f6fb6;--teal:#12837a;--green:#2e7d32;--orange:#c96b1c;--red:#b13a3a;--paper:#f7f9fc}
+  html,body{margin:0;background:#eef2f7;font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
+  .wrap{width:min(96vw,1400px);margin:18px auto}
+  svg{width:100%;height:auto;display:block;background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%);border-radius:18px;box-shadow:0 18px 48px rgba(31,41,55,.18)}
+  .panel{fill:#fbfdff;stroke:#1f2937;stroke-width:2}
+  .title-pill{fill:#1f2937;stroke:#1f2937}
+  .title{fill:#fff;font-size:18px;font-weight:700;letter-spacing:.6px}
+  .box{fill:#fff;stroke:#354052;stroke-width:1.7}
+  .soft{fill:#f5f9ff}
+  .kb{fill:#eff7ff;stroke:#2f6fb6}
+  .human{fill:#fff7ed;stroke:#c96b1c}
+  .exemplar{fill:#f0fdf4;stroke:#2e7d32}
+  .prompt{fill:#eef6ff;stroke:#2f6fb6}
+  .llm{fill:#f7f0ff;stroke:#6b45b5}
+  .verify{fill:#fcfffb;stroke:#12837a;stroke-width:2}
+  .fact{fill:#eefcf9;stroke:#12837a}
+  .faith{fill:#fff7ed;stroke:#c96b1c}
+  .rel{fill:#f0f7ff;stroke:#2f6fb6}
+  .decision{fill:#fffceb;stroke:#b7791f;stroke-width:2}
+  .final{fill:#edfdf2;stroke:#2e7d32;stroke-width:2}
+  .warn{fill:#fff1f2;stroke:#b13a3a}
+  .correct{fill:#ecfeff;stroke:#0e7490}
+  text{font-size:15px;fill:var(--ink)}
+  .small{font-size:13px;fill:var(--muted)}
+  .tiny{font-size:12px;fill:var(--muted)}
+  .label{font-size:16px;font-weight:700}
+  .subhead{font-size:15px;font-weight:700}
+  .math{font-style:italic}
+  .arrow{fill:none;stroke:var(--line);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .arrow-blue{fill:none;stroke:#2f6fb6;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .arrow-red{fill:none;stroke:#b13a3a;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .arrow-dash{fill:none;stroke:#b13a3a;stroke-width:2.4;stroke-dasharray:8 7;stroke-linecap:round;stroke-linejoin:round}
+  .edge-note{font-size:13px;font-weight:700;fill:#b13a3a}
+  .badge{fill:#1f2937}
+  .badge-text{fill:#fff;font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg viewBox="0 0 1400 1050" width="1400" height="1050" role="img" aria-labelledby="figtitle figdesc">
+<title id="figtitle">Framework overview: offline Chain-of-Knowledge exemplars and online CoK plus F-squared verification</title>
+<desc id="figdesc">A two-stage workflow showing construction of Chain-of-Knowledge exemplars from a knowledge base and online generation, verification, rethinking, and correction loops.</desc>
+
+<defs>
+  <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+    <path d="M2,2 L10,6 L2,10 Z" fill="#2f3a4a"></path>
+  </marker>
+  <marker id="arrowBlue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+    <path d="M2,2 L10,6 L2,10 Z" fill="#2f6fb6"></path>
+  </marker>
+  <marker id="arrowRed" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+    <path d="M2,2 L10,6 L2,10 Z" fill="#b13a3a"></path>
+  </marker>
+  <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+    <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#334155" flood-opacity=".15"></feDropShadow>
+  </filter>
+</defs>
+
+<!-- OFFLINE PANEL -->
+<rect class="panel" x="40" y="38" width="1320" height="245" rx="16"></rect>
+<rect class="title-pill" x="407" y="24" width="586" height="32" rx="16"></rect>
+<text class="title" x="700" y="46" text-anchor="middle">OFFLINE: CoK EXEMPLARS</text>
+
+<rect class="box kb" x="90" y="82" width="505" height="88" rx="12" filter="url(#shadow)"></rect>
+<text class="label" x="115" y="112">KB K (6 domains)</text>
+<text x="115" y="143">
+  <tspan>dictionary</tspan><tspan class="small">  |  </tspan><tspan>commonsense</tspan><tspan class="small">  |  </tspan><tspan>entity</tspan>
+</text>
+<text x="115" y="162">
+  <tspan>event</tspan><tspan class="small">  |  </tspan><tspan>script</tspan><tspan class="small">  |  </tspan><tspan>causality</tspan>
+</text>
+
+<path class="arrow-blue" d="M210 170 V196" marker-end="url(#arrowBlue)"></path>
+<rect class="box soft" x="90" y="198" width="305" height="50" rx="11" filter="url(#shadow)"></rect>
+<text class="label" x="242.5" y="229" text-anchor="middle">Retrieve candidate triples</text>
+
+<path class="arrow" d="M395 223 H462" marker-end="url(#arrow)"></path>
+<rect class="box human" x="470" y="198" width="255" height="50" rx="11" filter="url(#shadow)"></rect>
+<text class="label" x="597.5" y="229" text-anchor="middle">Human annotation</text>
+
+<path class="arrow" d="M725 223 H800" marker-end="url(#arrow)"></path>
+<rect class="box exemplar" x="812" y="180" width="475" height="82" rx="12" filter="url(#shadow)"></rect>
+<text class="label" x="835" y="207">Exemplars E = {(Q, T, H, A)}</text>
+<text class="small" x="835" y="231">T: evidence triples CoK-ET</text>
+<text class="small" x="835" y="250">H: explanation hint CoK-EH</text>
+<path class="arrow" d="M598 248 V264 H832" marker-end="url(#arrow)"></path>
+
+<!-- ONLINE PANEL -->
+<rect class="panel" x="40" y="315" width="1320" height="695" rx="16"></rect>
+<rect class="title-pill" x="360" y="301" width="680" height="32" rx="16"></rect>
+<text class="title" x="700" y="323" text-anchor="middle">ONLINE: CoK + F² VERIFICATION</text>
+
+<rect class="box soft" x="100" y="360" width="340" height="55" rx="12" filter="url(#shadow)"></rect>
+<text class="label" x="270" y="384" text-anchor="middle">Test query Q̂i + Exemplars E</text>
+<text class="small" x="270" y="404" text-anchor="middle">input query combined with annotated demonstrations</text>
+
+<path class="arrow-blue" d="M270 415 V443" marker-end="url(#arrowBlue)"></path>
+<rect class="box prompt" x="100" y="448" width="340" height="82" rx="12" filter="url(#shadow)"></rect>
+<text class="label" x="125" y="477">CoK prompt Îi = [E; Q̂i]</text>
+<text class="small" x="125" y="501">demos + query + CoK format</text>
+<rect class="badge" x="344" y="461" width="72" height="24" rx="12"></rect>
+<text class="badge-text" x="380" y="478" text-anchor="middle">CoK fmt</text>
+
+<path class="arrow-blue" d="M270 530 V570" marker-end="url(#arrowBlue)"></path>
+<rect class="box llm" x="100" y="575" width="340" height="138" rx="12" filter="url(#shadow)"></rect>
+<text class="label" x="125" y="604">LLM generation</text>
+<text x="125" y="632">T̂i: evidence triples</text>
+<text x="125" y="660">Ĥi: explanation hint</text>
+<text x="125" y="688">Âi: candidate answer</text>
+
+<path class="arrow-blue" d="M440 644 H506" marker-end="url(#arrowBlue)"></path>
+
+<rect class="box verify" x="510" y="415" width="760" height="315" rx="16" filter="url(#shadow)"></rect>
+<text class="label" x="890" y="447" text-anchor="middle">F²-Verification</text>
+
+<rect class="box fact" x="535" y="470" width="340" height="142" rx="12"></rect>
+<text class="subhead" x="558" y="498">Factuality fv(T̂, K)</text>
+<text x="558" y="529">├─ exact: (s, r, o) ∈ K ?</text>
+<text x="558" y="558">└─ implicit: TransR</text>
+<text class="small" x="582" y="579">graph-completion score</text>
+
+<rect class="box faith" x="902" y="470" width="342" height="142" rx="12"></rect>
+<text class="subhead" x="925" y="498">Faithfulness fu(Ĥ, [Q̂; T̂; Â])</text>
+<text x="925" y="529">└─ SimCSE similarity</text>
+<text class="small" x="949" y="553">explanation ↔ query /</text>
+<text class="small" x="949" y="574">evidence / answer</text>
+
+<path class="arrow" d="M705 612 V642" marker-end="url(#arrow)"></path>
+<path class="arrow" d="M1073 612 V642" marker-end="url(#arrow)"></path>
+<rect class="box rel" x="580" y="645" width="620" height="58" rx="12"></rect>
+<text class="label" x="890" y="681" text-anchor="middle">Reliability: C = γ·avg(fv) + (1−γ)·fu</text>
+
+<path class="arrow-blue" d="M890 730 V762" marker-end="url(#arrowBlue)"></path>
+<rect class="box decision" x="795" y="765" width="190" height="70" rx="14" filter="url(#shadow)"></rect>
+<text class="label" x="890" y="807" text-anchor="middle">C ≥ θ ?</text>
+
+<path class="arrow-blue" d="M795 800 H670 V874" marker-end="url(#arrowBlue)"></path>
+<text class="small" x="735" y="790" text-anchor="middle">yes</text>
+<rect class="box final" x="550" y="875" width="240" height="64" rx="13" filter="url(#shadow)"></rect>
+<text class="label" x="670" y="914" text-anchor="middle">Final answer Âi</text>
+
+<path class="arrow-red" d="M935 835 V870" marker-end="url(#arrowRed)"></path>
+<text class="small" x="953" y="858">no</text>
+<rect class="box warn" x="850" y="875" width="185" height="58" rx="12" filter="url(#shadow)"></rect>
+<text class="label" x="942.5" y="900" text-anchor="middle">low-fv triples</text>
+<text class="tiny" x="942.5" y="919" text-anchor="middle">unreliable evidence</text>
+
+<path class="arrow-red" d="M1035 904 H1076" marker-end="url(#arrowRed)"></path>
+<rect class="box correct" x="1082" y="875" width="230" height="58" rx="12" filter="url(#shadow)"></rect>
+<text class="label" x="1197" y="899" text-anchor="middle">retrieve / correct</text>
+<text class="small" x="1197" y="920" text-anchor="middle">from KB K</text>
+
+<path class="arrow-dash" d="M1312 904 H1335 V382 H458 V489 H441" marker-end="url(#arrowRed)"></path>
+<text class="edge-note" x="873" y="373" text-anchor="middle">inject corrected KB triples</text>
+
+<path class="arrow-red" d="M943 933 V957 H735" marker-end="url(#arrowRed)"></path>
+<text class="small" x="840" y="980" text-anchor="middle">repeat until reliable or max iteration N</text>
+
+<rect class="box soft" x="95" y="947" width="455" height="42" rx="12"></rect>
+<text class="small" x="322.5" y="973" text-anchor="middle">if max N reached: choose candidate answer with highest C</text>
+
+</svg>
+</div>
+</body>
+</html>

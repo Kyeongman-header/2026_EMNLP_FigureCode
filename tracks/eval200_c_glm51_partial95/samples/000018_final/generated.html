@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#fff;font-family:'Segoe UI',Arial,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh}
+.fig{width:960px;padding:24px 20px 16px}
+.title{text-align:center;font-size:15px;font-weight:700;margin-bottom:18px;color:#1a1a2e}
+.subtitle{font-size:11px;color:#555;margin-top:4px;font-weight:400}
+.cols{display:flex;gap:20px}
+.col{flex:1;min-width:0}
+.col-head{text-align:center;font-size:13px;font-weight:700;padding:7px 0;border-radius:6px 6px 0 0;margin-bottom:0}
+.col-head.train{background:#e8f0fe;color:#1a56db}
+.col-head.infer{background:#fef3e8;color:#b45309}
+.col-body{border:1.5px solid #d0d5dd;border-top:none;border-radius:0 0 6px 6px;padding:14px 12px 12px;background:#fafbfc}
+.row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.box{border:1.5px solid #b0b8c4;border-radius:5px;padding:6px 8px;font-size:10.5px;text-align:center;background:#fff;flex-shrink:0}
+.box.accent{border-color:#1a56db;background:#eef3ff;font-weight:600;color:#1a56db}
+.box.accent2{border-color:#b45309;background:#fff8f0;font-weight:600;color:#b45309}
+.box.loss{border-color:#dc2626;background:#fef2f2;font-weight:600;color:#dc2626}
+.box.sm{padding:4px 6px;font-size:9.5px}
+.seq{display:flex;gap:3px;flex-shrink:0}
+.tok{width:22px;height:22px;border:1.5px solid #94a3b8;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:600;background:#fff}
+.tok.mask{background:#e2e8f0;border-color:#64748b;color:#475569}
+.tok.filled{background:#dcfce7;border-color:#22c55e;color:#166534}
+.tok.partial{background:#fef9c3;border-color:#ca8a04;color:#854d0e}
+.tok.sel{outline:2px solid #ef4444;outline-offset:-1px}
+.arrow-r{flex-shrink:0;width:20px;height:2px;background:#64748b;position:relative}
+.arrow-r::after{content:'';position:absolute;right:-1px;top:-3px;border:4px solid transparent;border-left:5px solid #64748b}
+.arrow-d{width:2px;height:14px;background:#64748b;margin:0 auto;position:relative}
+.arrow-d::after{content:'';position:absolute;bottom:-1px;left:-3px;border:4px solid transparent;border-top:5px solid #64748b}
+.step-row{display:flex;align-items:flex-start;gap:6px;margin-bottom:6px}
+.step-label{font-size:9px;font-weight:700;color:#6b7280;min-width:28px;padding-top:4px;flex-shrink:0}
+.step-content{flex:1;min-width:0}
+.eq{font-size:9.5px;color:#374151;font-style:italic;text-align:center;margin:4px 0;line-height:1.4}
+.highlight{background:#fef3c7;border:1px solid #f59e0b;border-radius:3px;padding:1px 3px;font-style:normal;font-weight:600}
+.brace-label{font-size:9px;color:#6b7280;text-align:center;margin-top:2px}
+.divider{height:1px;background:#d0d5dd;margin:10px 0}
+.svg-overlay{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="fig">
+<div class="title">Figure 2: Overview of Training (Forward) and Inference (Backward) Processes in Diffusion-EAGS</div>
+<div class="cols">
+
+<!-- LEFT: Training -->
+<div class="col">
+<div class="col-head train">Training (Forward Process)</div>
+<div class="col-body">
+
+<!-- Step 1: Input Sequence -->
+<div class="step-row">
+<div class="step-label">t=0</div>
+<div class="step-content">
+<div style="font-size:9.5px;font-weight:600;color:#374151;margin-bottom:3px">Input Sequence X⁽⁰⁾</div>
+<div class="seq">
+<div class="tok filled">The</div>
+<div class="tok filled">cat</div>
+<div class="tok filled">sat</div>
+<div class="tok filled">on</div>
+<div class="tok filled">the</div>
+<div class="tok filled">mat</div>
+</div>
+</div>
+</div>
+
+<div class="arrow-d"></div>
+
+<!-- Step 2: ENS -->
+<div class="step-row">
+<div class="step-label">ENS</div>
+<div class="step-content">
+<div class="box accent" style="margin-bottom:4px">Entropy-based Noise Scheduling</div>
+<div class="eq">Hᵢ(X⁽ᵗ⁾) = −Σ pθ(x'ᵢ;X⁽ᵗ⁾) log pθ(x'ᵢ;X⁽ᵗ⁾)</div>
+<div style="font-size:9px;color:#6b7280;text-align:center">Mask low-entropy tokens first → progressive masking</div>
+</div>
+</div>
+
+<div class="arrow-d"></div>
+
+<!-- Step 3: Masked sequences at different t -->
+<div class="step-row">
+<div class="step-label">t=1</div>
+<div class="step-content">
+<div class="seq">
+<div class="tok filled">The</div>
+<div class="tok mask">[M]</div>
+<div class="tok filled">sat</div>
+<div class="tok filled">on</div>
+<div class="tok mask">[M]</div>
+<div class="tok filled">mat</div>
+</div>
+</div>
+</div>
+
+<div class="arrow-d" style="height:8px"></div>
+
+<div class="step-row">
+<div class="step-label">t=2</div>
+<div class="step-content">
+<div class="seq">
+<div class="tok mask">[M]</div>
+<div class="tok mask">[M]</div>
+<div class="tok filled">sat</div>
+<div class="tok mask">[M]</div>
+<div class="tok mask">[M]</div>
+<div class="tok mask">[M]</div>
+</div>
+</div>
+</div>
+
+<div class="arrow-d" style="height:8px"></div>
+
+<div class="step-row">
+<div class="step-label">t=T</div>
+<div class="step-content">
+<div class="seq">
+<div class="tok mask">[M]</div>
+<div class="tok mask">[M]</div>
+<div class="tok mask">[M]</div>
+<div class="tok mask">[M]</div>
+<div class="tok mask">[M]</div>
+<div class="tok mask">[M]</div>
+</div>
+<div style="font-size:8.5px;color:#6b7280;text-align:center;margin-top:2px">Fully masked sequence X⁽ᵀ⁾</div>
+</div>
+</div>
+
+<div class="divider"></div>
+
+<!-- Diffusion Model + Loss -->
+<div class="row" style="justify-content:center">
+<div class="box accent" style="padding:8px 12px">
+<div style="font-size:10px;font-weight:700">Diffusion Model θ</div>
+<div style="font-size:9px;color:#4b5563;margin-top:2px">Predict x₀ from xₜ</div>
+</div>
+</div>
+
+<div class="arrow-d" style="height:10px"></div>
+
+<div class="row" style="justify-content:center">
+<div class="box loss" style="padding:6px 10px">
+<div style="font-size:10px;font-weight:700">C.E. Diffusion Loss</div>
+<div class="eq" style="margin:2px 0 0">L = −Σ log pθ(xᵢ⁽⁰⁾ | X⁽ᵗ⁾, t)</div>
+</div>
+</div>
+
+</div>
+</div>
+
+<!-- RIGHT: Inference -->
+<div class="col">
+<div class="col-head infer">Inference (Backward Process)</div>
+<div class="col-body">
+
+<!-- Step 1: Fully masked + Y -->
+<div class="step-row">
+<div class="step-label">t=T</div>
+<div class="step-content">
+<div style="font-size:9.5px;font-weight:600;color:#374151;margin-bottom:3px">Fully Masked + Condition Y</div>
+<div class="seq">
+<div class="tok mask">[M]</div>
+<div class="tok mask">[M]</div>
+<div class="tok mask">[M]</div>
+<div class="tok mask">[M]</div>
+<div class="tok mask">[M]</div>
+<div class="tok mask">[M]</div>
+</div>
+</div>
+</div>
+
+<div class="arrow-d"></div>
+
+<!-- EAGS block -->
+<div class="step-row">
+<div class="step-label">EAGS</div>
+<div class="step-content">
+<div class="box accent2" style="margin-bottom:5px">Entropy-Adaptive Gibbs Sampling</div>
+
+<!-- Sub-steps of EAGS -->
+<div style="border:1px dashed #d0d5dd;border-radius:4px;padding:6px 6px 4px;background:#fff">
+
+<div style="font-size:9px;font-weight:600;color:#92400e;margin-bottom:3px">① Entropy Calculation</div>
+<div class="eq">Hᵢ(X⁽ᵗ⁾) for each xᵢ</div>
+
+<div class="arrow-d" style="height:6px"></div>
+
+<div style="font-size:9px;font-weight:600;color:#92400e;margin-bottom:3px">② Variable Selection</div>
+<div class="eq">Mₜ = {i | Hᵢ(X⁽ᵗ⁾) ≥ <span class="highlight">τₜ</span>}</div>
+
+<div class="arrow-d" style="height:6px"></div>
+
+<div style="font-size:9px;font-weight:600;color:#92400e;margin-bottom:3px">③ Sampling & Update</div>
+<div class="eq">xᵢ* ~ pθ(xᵢ* | X⁽ᵗ⁾, Y), i* ∈ Mₜ</div>
+
+</div>
+</div>
+</div>
+
+<div class="arrow-d"></div>
+
+<!-- Iterative refinement -->
+<div class="step-row">
+<div class="step-label">t=T−1</div>
+<div class="step-content">
+<div class="seq">
+<div class="tok mask sel">[M]</div>
+<div class="tok partial">cat</div>
+<div class="tok mask">[M]</div>
+<div class="tok mask sel">[M]</div>
+<div class="tok partial">the</div>
+<div class="tok mask">[M]</div>
+</div>
+<div style="font-size:8px;color:#b45309;text-align:center;margin-top:2px">High-entropy positions (red) updated first</div>
+</div>
+</div>
+
+<div class="arrow-d" style="height:8px"></div>
+
+<div class="step-row">
+<div class="step-label">t=1</div>
+<div class="step-content">
+<div class="seq">
+<div class="tok filled">The</div>
+<div class="tok filled">cat</div>
+<div class="tok partial">sat</div>
+<div class="tok filled">on</div>
+<div class="tok filled">the</div>
+<div class="tok partial">mat</div>
+</div>
+</div>
+</div>
+
+<div class="arrow-d" style="height:8px"></div>
+
+<!-- Final output -->
+<div class="step-row">
+<div class="step-label">t=0</div>
+<div class="step-content">
+<div style="font-size:9.5px;font-weight:600;color:#166534;margin-bottom:3px">Generated Sequence X⁽⁰⁾</div>
+<div class="seq">
+<div class="tok filled">The</div>
+<div class="tok filled">cat</div>
+<div class="tok filled">sat</div>
+<div class="tok filled">on</div>
+<div class="tok filled">the</div>
+<div class="tok filled">mat</div>
+</div>
+</div>
+</div>
+
+<div class="divider"></div>
+
+<!-- Energy reduction note -->
+<div style="border:1px solid #22c55e;border-radius:4px;padding:6px 8px;background:#f0fdf4">
+<div style="font-size:9.5px;font-weight:700;color:#166534">Progressive Energy Reduction</div>
+<div class="eq" style="color:#166534;font-style:normal">Eθ(X⁽⁰⁾;Y) ≤ Eθ(X⁽ᵀ⁾;Y)</div>
+<div style="font-size:8.5px;color:#15803d;text-align:center">Stable convergence to low-energy state</div>
+</div>
+
+</div>
+</div>
+
+</div><!-- cols -->
+
+<!-- Bottom legend -->
+<div style="display:flex;gap:16px;justify-content:center;margin-top:14px;font-size:9px;color:#6b7280">
+<div style="display:flex;align-items:center;gap:4px"><div class="tok mask" style="width:16px;height:16px;font-size:7px">[M]</div> Masked token</div>
+<div style="display:flex;align-items:center;gap:4px"><div class="tok filled" style="width:16px;height:16px;font-size:7px">x</div> Filled token</div>
+<div style="display:flex;align-items:center;gap:4px"><div class="tok partial" style="width:16px;height:16px;font-size:7px">x</div> Partially refined</div>
+<div style="display:flex;align-items:center;gap:4px"><div class="tok sel" style="width:16px;height:16px;font-size:7px;background:#e2e8f0">[M]</div> Selected (high H)</div>
+</div>
+
+</div><!-- fig -->
+</body>
+</html>

@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mixture of Concepts Framework</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --border-color: #cccccc;
+            --arrow-color: #555555;
+            --stage-bg: #f9f9f9;
+            --stage-border: #e0e0e0;
+            
+            /* Concept Colors */
+            --c1-color: #e3f2fd; /* Blue */
+            --c1-border: #90caf9;
+            --c2-color: #f3e5f5; /* Purple */
+            --c2-border: #ce93d8;
+            --c3-color: #e8f5e9; /* Green */
+            --c3-border: #a5d6a7;
+            --c4-color: #fff3e0; /* Orange */
+            --c4-border: #ffcc80;
+            
+            --success-color: #4caf50;
+            --fail-color: #f44336;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .figure-container {
+            width: 1000px;
+            height: 800px;
+            position: relative;
+            background: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border: 1px solid #eee;
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            grid-template-rows: auto 1fr auto;
+            gap: 20px;
+            padding: 30px;
+            box-sizing: border-box;
+        }
+
+        /* SVG Layer for Arrows */
+        .connections-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* General Node Styles */
+        .node {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 10px;
+            font-size: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            z-index: 2;
+            position: relative;
+        }
+
+        .node-header {
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #666;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 4px;
+        }
+
+        .code-block {
+            background: #f4f4f4;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 10px;
+            padding: 6px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            white-space: pre;
+            overflow: hidden;
+            color: #444;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .badge-success { background: #e8f5e9; color: var(--success-color); border: 1px solid var(--success-color); }
+        .badge-fail { background: #ffebee; color: var(--fail-color); border: 1px solid var(--fail-color); }
+
+        /* Stage 1: Concept Proposal */
+        .stage-1 {
+            grid-column: 1;
+            grid-row: 1 / span 3;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding-right: 20px;
+            border-right: 2px dashed var(--stage-border);
+        }
+
+        .stage-label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .train-examples {
+            height: 120px;
+        }
+
+        .proposer-box {
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f0f4f8;
+            border: 1px solid #b0bec5;
+        }
+
+        .concepts-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-grow: 1;
+        }
+
+        .concept-item {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Stage 2: Hypothesis Generation */
+        .stage-2 {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            position: relative;
+        }
+
+        .workflow-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            align-items: center;
+            height: 100px;
+            position: relative;
+        }
+
+        .concept-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .generator-box {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f0f4f8;
+            border: 1px solid #b0bec5;
+            border-radius: 6px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .hypothesis-box {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .collapsed .hypothesis-box {
+            opacity: 0.6;
+            background: #fafafa;
+        }
+        
+        .collapsed .code-block {
+            display: none;
+        }
+
+        /* Stage 3: Test Execution */
+        .stage-3 {
+            grid-column: 2;
+            grid-row: 3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--stage-border);
+        }
+
+        .test-box {
+            width: 150px;
+            text-align: center;
+        }
+
+        /* Color Coding Classes */
+        .c1 { background-color: var(--c1-color); border-color: var(--c1-border); color: #1565c0; }
+        .c2 { background-color: var(--c2-color); border-color: var(--c2-border); color: #7b1fa2; }
+        .c3 { background-color: var(--c3-color); border-color: var(--c3-border); color: #2e7d32; }
+        .c4 { background-color: var(--c4-color); border-color: var(--c4-border); color: #ef6c00; }
+
+        .arrow-label {
+            font-size: 10px;
+            fill: #666;
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="figure-container">
+    
+    <!-- SVG Connections Layer -->
+    <svg class="connections-layer">
+        <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
+            </marker>
+            <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#999" />
+            </marker>
+        </defs>
+
+        <!-- 1. Train Examples to Proposer -->
+        <line x1="150" y1="140" x2="150" y2="170" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+
+        <!-- 2. Proposer to Concepts -->
+        <line x1="150" y1="230" x2="150" y2="260" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+
+        <!-- 3. Concepts to Lanes (Horizontal distribution) -->
+        <!-- Concept 1 -->
+        <path d="M 280 280 C 320 280, 320 100, 360 100" fill="none" stroke="#90caf9" stroke-width="2" marker-end="url(#arrowhead)" />
+        <!-- Concept 2 -->
+        <path d="M 280 320 C 320 320, 320 220, 360 220" fill="none" stroke="#ce93d8" stroke-width="2" marker-end="url(#arrowhead)" />
+        <!-- Concept 3 -->
+        <path d="M 280 360 C 320 360, 320 340, 360 340" fill="none" stroke="#a5d6a7" stroke-width="2" marker-end="url(#arrowhead)" />
+        <!-- Concept 4 -->
+        <path d="M 280 400 C 320 400, 320 460, 360 460" fill="none" stroke="#ffcc80" stroke-width="2" marker-end="url(#arrowhead)" />
+
+        <!-- 4. Generator to Hypothesis (Dashed) -->
+        <!-- Lane 1 -->
+        <line x1="580" y1="100" x2="620" y2="100" stroke="#999" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#arrowhead-dashed)" />
+        <!-- Lane 2 -->
+        <line x1="580" y1="220" x2="620" y2="220" stroke="#999" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#arrowhead-dashed)" />
+        <!-- Lane 3 -->
+        <line x1="580" y1="340" x2="620" y2="340" stroke="#999" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#arrowhead-dashed)" />
+        <!-- Lane 4 -->
+        <line x1="580" y1="460" x2="620" y2="460" stroke="#999" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#arrowhead-dashed)" />
+
+        <!-- 5. Successful Hypothesis to Test Execution -->
+        <path d="M 850 460 C 850 520, 850 550, 850 580" fill="none" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+        <text x="860" y="530" class="arrow-label">submit code</text>
+
+        <!-- 6. Test Input to Output -->
+        <line x1="650" y1="600" x2="750" y2="600" stroke="#555" stroke-width="2" marker-end="url(#arrowhead)" />
+        <text x="680" y="590" class="arrow-label">execute</text>
+
+    </svg>
+
+    <!-- Stage 1: Concept Proposal -->
+    <div class="stage-1">
+        <div class="stage-label">Stage 1: Concept Proposal</div>
+        
+        <!-- Train Examples -->
+        <div class="node train-examples" id="train-examples">
+            <div class="node-header">Train Examples</div>
+            <div style="font-family: monospace; font-size: 11px; line-height: 1.4;">
+                [1, 2, 3] → 3<br>
+                [4, 5] → 2<br>
+                [1, 2, 3, 4, 5, 6] → 6
+            </div>
+        </div>
+
+        <!-- Proposer -->
+        <div class="node proposer-box" id="proposer">
+            Proposer LLM
+        </div>
+
+        <!-- Concepts List -->
+        <div class="concepts-list">
+            <div class="node-header">Generated Concepts</div>
+            <div class="concept-item c1" id="concept-1">
+                <span>Arithmetic operations</span>
+                <span>1</span>
+            </div>
+            <div class="concept-item c2" id="concept-2">
+                <span>Conditional logic</span>
+                <span>2</span>
+            </div>
+            <div class="concept-item c3" id="concept-3">
+                <span>Aggregation functions</span>
+                <span>3</span>
+            </div>
+            <div class="concept-item c4" id="concept-4">
+                <span>Length-based operations</span>
+                <span>4</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stage 2: Hypothesis Generation -->
+    <div class="stage-2">
+        <div class="stage-label">Stage 2: Hypothesis Generation</div>
+
+        <!-- Lane 1: Arithmetic (Fail) -->
+        <div class="workflow-row">
+            <div class="concept-input">
+                <div class="badge c1">Arithmetic</div>
+                <div class="badge" style="background:#eee; border:1px solid #ccc;">Train Data</div>
+            </div>
+            <div class="generator-box">Generator LLM</div>
+            <div class="node hypothesis-box">
+                <div class="node-header">Hypothesis</div>
+                <div class="code-block">def f(x):
+    return sum(x)</div>
+                <div class="badge badge-fail">Fail</div>
+            </div>
+        </div>
+
+        <!-- Lane 2: Conditional (Collapsed/Fail) -->
+        <div class="workflow-row collapsed">
+            <div class="concept-input">
+                <div class="badge c2">Conditional</div>
+                <div class="badge" style="background:#eee; border:1px solid #ccc;">Train Data</div>
+            </div>
+            <div class="generator-box">Generator LLM</div>
+            <div class="node hypothesis-box">
+                <div class="node-header">Hypothesis</div>
+                <div class="code-block">...</div>
+                <div class="badge badge-fail">Fail</div>
+            </div>
+        </div>
+
+        <!-- Lane 3: Aggregation (Collapsed/Fail) -->
+        <div class="workflow-row collapsed">
+            <div class="concept-input">
+                <div class="badge c3">Aggregation</div>
+                <div class="badge" style="background:#eee; border:1px solid #ccc;">Train Data</div>
+            </div>
+            <div class="generator-box">Generator LLM</div>
+            <div class="node hypothesis-box">
+                <div class="node-header">Hypothesis</div>
+                <div class="code-block">...</div>
+                <div class="badge badge-fail">Fail</div>
+            </div>
+        </div>
+
+        <!-- Lane 4: Length (Success) -->
+        <div class="workflow-row">
+            <div class="concept-input">
+                <div class="badge c4">Length-based</div>
+                <div class="badge" style="background:#eee; border:1px solid #ccc;">Train Data</div>
+            </div>
+            <div class="generator-box">Generator LLM</div>
+            <div class="node hypothesis-box">
+                <div class="node-header">Hypothesis</div>
+                <div class="code-block">def f(x):
+    return len(x)</div>
+                <div class="badge badge-success">Pass</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stage 3: Test Execution -->
+    <div class="stage-3">
+        <div class="node test-box">
+            <div class="node-header">Test Input</div>
+            <div style="font-family: monospace;">[10, 20, 30]</div>
+        </div>
+        
+        <div style="font-weight: bold; color: #555;">Execution Engine</div>
+
+        <div class="node test-box">
+            <div class="node-header">Test Output</div>
+            <div style="font-family: monospace; font-weight: bold; color: var(--success-color);">3</div>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

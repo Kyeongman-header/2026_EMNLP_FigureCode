@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DRAGIN Framework</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #333;
+            background-color: #f8f8f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .dragin-framework {
+            width: 1200px;
+            height: 700px;
+            border: 2px solid #607D8B; /* Darker grey for framework boundary */
+            border-radius: 12px;
+            background-color: #ffffff;
+            padding: 30px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: relative; /* For absolute positioning of elements */
+        }
+
+        /* Base styles for all main process blocks */
+        .llm-generating,
+        .rind-component,
+        .qfs-component,
+        .retrieval-module,
+        .llm-continual-generation,
+        .retrieved-knowledge {
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+            position: absolute; /* Will be positioned using top/left */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 10px;
+            box-sizing: border-box;
+            z-index: 1; /* Ensure divs are above SVG */
+        }
+
+        /* Specific component styling and positioning */
+        .llm-generating {
+            width: 200px;
+            height: 100px;
+            background-color: #E0F2F7; /* Light Teal */
+            border: 1px solid #00BCD4;
+            top: 50px;
+            left: 30px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .rind-component {
+            width: 250px;
+            height: 300px; /* Taller to accommodate internal processes */
+            background-color: #E0F2F7;
+            border: 1px solid #00BCD4;
+            top: 50px;
+            left: 300px; /* 30px + 200px + 70px gap */
+            padding: 15px;
+            justify-content: flex-start; /* Align content to top */
+        }
+        .rind-component .component-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #00796B; /* Darker teal for title */
+        }
+        .rind-internal-processes {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+            padding: 0 10px; /* Small horizontal padding */
+        }
+        .rind-sub-process {
+            background-color: #F5FFFF; /* Even lighter teal */
+            border: 1px dashed #4DD0E1;
+            border-radius: 4px;
+            padding: 5px 8px;
+            font-size: 12px;
+            text-align: center;
+            color: #263238;
+        }
+        .rind-sub-process.compute-srind,
+        .rind-sub-process.threshold-comparison {
+            background-color: #B2EBF2; /* Slightly darker for emphasis */
+            border-style: solid;
+            font-weight: bold;
+        }
+
+        .qfs-component {
+            width: 250px;
+            height: 300px; /* Taller to accommodate internal processes */
+            background-color: #E0F2F7;
+            border: 1px solid #00BCD4;
+            top: 50px;
+            left: 620px; /* 300px + 250px + 70px gap */
+            padding: 15px;
+            justify-content: flex-start; /* Align content to top */
+        }
+        .qfs-component .component-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #00796B;
+        }
+        .qfs-internal-processes {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+            padding: 0 10px; /* Small horizontal padding */
+        }
+        .qfs-sub-process {
+            background-color: #F5FFFF;
+            border: 1px dashed #4DD0E1;
+            border-radius: 4px;
+            padding: 5px 8px;
+            font-size: 12px;
+            text-align: center;
+            color: #263238;
+        }
+
+        .retrieval-module {
+            width: 180px;
+            height: 80px;
+            background-color: #E0F2F7;
+            border: 1px solid #00BCD4;
+            top: 50px;
+            left: 940px; /* 620px + 250px + 70px gap */
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .retrieved-knowledge {
+            width: 220px;
+            height: 70px;
+            background-color: #FFFDE7; /* Light Yellow */
+            border: 1px solid #FFD54F;
+            top: 160px; /* Below retrieval module */
+            left: 920px; /* Centered below retrieval module */
+            font-size: 14px;
+            font-weight: bold;
+            color: #FF8F00; /* Darker orange for text */
+        }
+
+        .llm-continual-generation {
+            width: 300px;
+            height: 100px;
+            background-color: #E0F2F7;
+            border: 1px solid #00BCD4;
+            top: 500px; /* Significantly lower for feedback loop */
+            left: 30px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        /* SVG for arrows */
+        .dragin-framework svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0; /* Ensure SVG is behind the divs */
+            pointer-events: none; /* Allow clicks on elements below */
+        }
+
+        .data-flow-line {
+            stroke: #424242; /* Dark grey for main flow */
+            stroke-width: 2px;
+            fill: none;
+        }
+
+        .data-flow-line.feedback-loop {
+            stroke: #009688; /* Teal for feedback */
+            stroke-width: 3px;
+            stroke-dasharray: 6 4; /* Dashed line */
+        }
+
+        .data-flow-line.context-flow {
+            stroke: #6A1B9A; /* Purple for context/trigger */
+            stroke-width: 2px;
+            stroke-dasharray: 4 2;
+        }
+
+        .data-flow-label {
+            font-size: 10px;
+            font-style: italic;
+            fill: #555;
+            pointer-events: none;
+        }
+
+        /* SVG marker for arrowheads */
+        .data-flow-line-marker {
+            fill: #424242; /* Matches main line color */
+        }
+        .data-flow-line-marker-feedback {
+            fill: #009688; /* Matches feedback line color */
+        }
+        .data-flow-line-marker-context {
+            fill: #6A1B9A; /* Matches context line color */
+        }
+    </style>
+</head>
+<body>
+    <div class="dragin-framework">
+        <!-- SVG for all connections and labels -->
+        <svg viewBox="0 0 1200 700">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" class="data-flow-line-marker" />
+                </marker>
+                <marker id="arrowhead-feedback" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" class="data-flow-line-marker-feedback" />
+                </marker>
+                <marker id="arrowhead-context" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" class="data-flow-line-marker-context" />
+                </marker>
+            </defs>
+
+            <!-- Main Flow Arrows -->
+            <path d="M 230 100 L 300 100" class="data-flow-line" marker-end="url(#arrowhead)" />
+            <text x="265" y="90" class="data-flow-label">Generated Tokens (t_i)</text>
+
+            <path d="M 550 190 L 620 190" class="data-flow-line" marker-end="url(#arrowhead)" />
+            <text x="585" y="180" class="data-flow-label">Trigger Position (i)</text>
+
+            <path d="M 870 190 L 940 190" class="data-flow-line" marker-end="url(#arrowhead)" />
+            <text x="905" y="180" class="data-flow-label">Query</text>
+
+            <path d="M 1030 130 V 160" class="data-flow-line" marker-end="url(#arrowhead)" />
+            <text x="1040" y="145" class="data-flow-label">Retrieved D_i</text>
+
+            <path d="M 1030 230 V 550 H 330" class="data-flow-line" marker-end="url(#arrowhead)" />
+            <text x="1040" y="390" class="data-flow-label">Retrieved External Knowledge (D_i)</text>
+
+            <!-- Context/Trigger Arrows -->
+            <path d="M 130 150 V 380 H 620 V 330" class="data-flow-line context-flow" marker-end="url(#arrowhead-context)" />
+            <text x="140" y="270" class="data-flow-label">LLM Context (Attention)</text>
+
+            <path d="M 130 150 V 450 H 330 V 500" class="data-flow-line context-flow" marker-end="url(#arrowhead-context)" />
+            <text x="140" y="470" class="data-flow-label">Truncated LLM Output (T')</text>
+
+            <!-- Feedback Loop Arrow -->
+            <path d="M 30 550 H -20 V 50 H 30" class="data-flow-line feedback-loop" marker-end="url(#arrowhead-feedback)" />
+            <text x="-10" y="300" class="data-flow-label">Augmented Generation</text>
+
+        </svg>
+
+        <div class="llm-generating">
+            <p>LLM Generating</p>
+        </div>
+
+        <div class="rind-component">
+            <p class="component-title">RIND: Real-time Information Need Detection</p>
+            <div class="rind-internal-processes">
+                <div class="rind-sub-process">Calculate H<sub>i</sub> (Uncertainty)</div>
+                <div class="rind-sub-process">Calculate a<sub>max(i)</sub> (Influence)</div>
+                <div class="rind-sub-process">Calculate s<sub>i</sub> (Semantic)</div>
+                <div class="rind-sub-process compute-srind">Compute S<sub>RIND</sub>(t<sub>i</sub>)</div>
+                <div class="rind-sub-process threshold-comparison">S<sub>RIND</sub> > θ ?</div>
+            </div>
+        </div>
+
+        <div class="qfs-component">
+            <p class="component-title">QFS: Query Formulation based on Self-attention</p>
+            <div class="qfs-internal-processes">
+                <div class="qfs-sub-process">Extract Attention Scores</div>
+                <div class="qfs-sub-process">Sort Attention Scores</div>
+                <div class="qfs-sub-process">Select Top N Tokens</div>
+                <div class="qfs-sub-process">Construct Query</div>
+            </div>
+        </div>
+
+        <div class="retrieval-module">
+            <p>Retrieval Module</p>
+        </div>
+
+        <div class="retrieved-knowledge">
+            <p>Retrieved External Knowledge</p>
+        </div>
+
+        <div class="llm-continual-generation">
+            <p>LLM Continual Generation based on External Knowledge</p>
+        </div>
+    </div>
+</body>
+</html>

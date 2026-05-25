@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Finding the Best, Second-Best, and K-Best Trees</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 25px;
+      background-color: #fcfdfe;
+      font-family: 'Times New Roman', Times, Georgia, serif;
+      color: #111;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 1350px;
+      background: #ffffff;
+      padding: 30px 20px;
+      box-sizing: border-box;
+    }
+
+    /* Header Styling */
+    .header {
+      text-align: center;
+      margin-bottom: 35px;
+    }
+
+    .header h1 {
+      font-size: 38px;
+      margin: 0 0 8px 0;
+      font-weight: bold;
+      letter-spacing: 0.3px;
+      color: #000;
+    }
+
+    .header .subtitle {
+      font-size: 19px;
+      margin: 0;
+      font-style: italic;
+      color: #222;
+    }
+
+    /* Main Grid */
+    .main-content {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+    }
+
+    /* Columns */
+    .column {
+      border-radius: 10px;
+      padding: 20px 15px 15px 15px;
+      position: relative;
+      box-sizing: border-box;
+      background: #ffffff;
+    }
+
+    .col-1 {
+      width: 425px;
+      border: 1.8px solid #4a7ebb;
+    }
+
+    .col-2 {
+      width: 425px;
+      border: 1.8px solid #f4c062;
+    }
+
+    .col-3 {
+      width: 475px;
+      border: 1.8px solid #438a5e;
+    }
+
+    /* Column Overlapping Headers */
+    .col-header {
+      font-size: 19px;
+      font-weight: bold;
+      text-align: center;
+      margin-top: -32px;
+      margin-bottom: 20px;
+      background: #ffffff;
+      padding: 0 12px;
+      width: fit-content;
+      margin-left: auto;
+      margin-right: auto;
+      z-index: 10;
+    }
+
+    .col-1-header { color: #1a4f9c; }
+    .col-2-header { color: #b27a18; }
+    .col-3-header { color: #2a6f3d; }
+
+    /* Box Styles */
+    .box {
+      border: 1.2px solid #333333;
+      border-radius: 6px;
+      padding: 10px;
+      background: #ffffff;
+      margin-bottom: 12px;
+      position: relative;
+      box-sizing: border-box;
+      font-size: 13px;
+    }
+
+    .box-title {
+      font-weight: bold;
+      font-size: 13.5px;
+      margin-bottom: 6px;
+    }
+
+    /* Box Variants */
+    .box-red {
+      border-color: #c0392b;
+      background-color: #fdf3f2;
+    }
+
+    .box-green {
+      border-color: #27ae60;
+      background-color: #f0f9f4;
+    }
+
+    .box-blue {
+      border-color: #2980b9;
+      background-color: #f2f7fa;
+    }
+
+    .box-purple {
+      border-color: #8e44ad;
+      background-color: #f8f3fc;
+    }
+
+    .box-dashed-blue {
+      border: 1.5px dashed #2980b9;
+      background-color: #f2f7fa;
+    }
+
+    /* Legend Box inside Col 2 */
+    .legend-box {
+      font-size: 11px;
+      margin-top: 5px;
+      line-height: 1.5;
+      border: 1px solid #ddd;
+      padding: 6px 8px;
+      border-radius: 4px;
+      background: #fafafa;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Flow Utility Items */
+    .flow-arrow {
+      text-align: center;
+      margin: -6px 0 6px 0;
+      display: block;
+    }
+
+    .pill-info {
+      text-align: center;
+      margin: 15px auto 5px auto;
+      width: 170px;
+      padding: 5px 10px;
+      border: 1.5px solid #2980b9;
+      background-color: #ebf3f9;
+      border-radius: 20px;
+      font-weight: bold;
+      color: #1a4f9c;
+      font-size: 13.5px;
+    }
+
+    /* SVG Marker Declarations */
+    svg {
+      overflow: visible;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Title and Subtitle -->
+  <div class="header">
+    <h1>Finding the Best, Second-Best, and K-Best Trees</h1>
+    <div class="subtitle">Rooted directed weighted graph decoding with cycle contraction and priority-queue enumeration</div>
+  </div>
+
+  <div class="main-content">
+    
+    <!-- ================= COLUMN 1 ================= -->
+    <div class="column col-1">
+      <div class="col-header col-1-header">1. One-best tree / dependency tree</div>
+      
+      <!-- Overlay SVG for feedback recurse curve & absolute arrows -->
+      <svg style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5;">
+        <defs>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2980b9" />
+          </marker>
+        </defs>
+        <!-- Recurse path from below stitch back to left of Box B -->
+        <path d="M 25,750 C -35,710 -35,320 22,295" fill="none" stroke="#2980b9" stroke-width="1.5" marker-end="url(#arrow-blue)" />
+        <text x="-5" y="505" fill="#2980b9" font-family="Times New Roman" font-size="12" font-style="italic" font-weight="bold">recurse</text>
+        
+        <!-- Dashed blue arrow from constrain(G) to Box B -->
+        <path d="M 268,405 L 210,405" fill="none" stroke="#2980b9" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow-blue)" />
+      </svg>
+
+      <div style="display: flex; gap: 12px;">
+        <!-- Left Stack (Main flow) -->
+        <div style="width: 250px; flex-shrink: 0;">
+          
+          <!-- Box A -->
+          <div class="box">
+            <div class="box-title">A. Input graph <i>G</i> = (&rho;, <i>N</i>, <i>E</i>)</div>
+            <svg width="100%" height="135">
+              <defs>
+                <marker id="arrow-black" viewBox="0 0 10 10" refX="15" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#000" />
+                </marker>
+              </defs>
+              <!-- Nodes -->
+              <circle cx="35" cy="25" r="11" fill="white" stroke="black" stroke-width="1.2" />
+              <text x="35" y="29" font-size="13" font-style="italic" text-anchor="middle">&rho;</text>
+
+              <circle cx="150" cy="30" r="11" fill="white" stroke="black" stroke-width="1.2" />
+              <text x="150" y="34" font-size="13" text-anchor="middle">1</text>
+
+              <circle cx="25" cy="110" r="11" fill="white" stroke="black" stroke-width="1.2" />
+              <text x="25" y="114" font-size="13" text-anchor="middle">2</text>
+
+              <circle cx="105" cy="110" r="11" fill="white" stroke="black" stroke-width="1.2" />
+              <text x="105" y="114" font-size="13" text-anchor="middle">3</text>
+
+              <circle cx="180" cy="110" r="11" fill="white" stroke="black" stroke-width="1.2" />
+              <text x="180" y="114" font-size="13" text-anchor="middle">4</text>
+
+              <!-- Edges -->
+              <line x1="35" y1="25" x2="150" y2="30" stroke="black" stroke-width="1" marker-end="url(#arrow-black)" />
+              <text x="85" y="20" font-size="11">0.8</text>
+
+              <line x1="35" y1="25" x2="25" y2="110" stroke="black" stroke-width="1" marker-end="url(#arrow-black)" />
+              <text x="16" y="70" font-size="11">0.6</text>
+
+              <line x1="35" y1="25" x2="105" y2="110" stroke="black" stroke-width="1" marker-end="url(#arrow-black)" />
+              <text x="90" y="72" font-size="11">0.2</text>
+
+              <line x1="150" y1="30" x2="105" y2="110" stroke="black" stroke-width="1" marker-end="url(#arrow-black)" />
+              <text x="138" y="74" font-size="11">0.7</text>
+
+              <line x1="150" y1="30" x2="180" y2="110" stroke="black" stroke-width="1" marker-end="url(#arrow-black)" />
+              <text x="168" y="70" font-size="11">0.3</text>
+
+              <line x1="25" y1="110" x2="105" y2="110" stroke="black" stroke-width="1" marker-end="url(#arrow-black)" />
+              <text x="62" y="105" font-size="11">0.4</text>
+
+              <line x1="180" y1="110" x2="105" y2="110" stroke="black" stroke-width="1" marker-end="url(#arrow-black)" />
+              <text x="142" y="105" font-size="11">0.1</text>
+            </svg>
+          </div>
+
+          <!-- Arrow -->
+          <div class="flow-arrow">
+            <svg width="20" height="18"><path d="M 10 0 L 10 14" stroke="#333" stroke-width="1.5" fill="none" marker-end="url(#arrow-black)" /></svg>
+          </div>
+
+          <!-- Box B -->
+          <div class="box">
+            <div class="box-title">B. Greedy graph <i>Ĝ</i>: <span style="font-weight:normal; font-size:12px;">highest-weight incoming edge for each non-root node</span></div>
+            <svg width="100%" height="135">
+              <!-- Nodes -->
+              <circle cx="35" cy="25" r="11" fill="white" stroke="black" stroke-width="1.2" />
+              <text x="35" y="29" font-size="13" font-style="italic" text-anchor="middle">&rho;</text>
+
+              <circle cx="150" cy="30" r="11" fill="white" stroke="black" stroke-width="1.2" />
+              <text x="150" y="34" font-size="13" text-anchor="middle">1</text>
+
+              <circle cx="25" cy="110" r="11" fill="white" stroke="black" stroke-width="1.2" />
+              <text x="25" y="114" font-size="13" text-anchor="middle">2</text>
+
+              <circle cx="105" cy="110" r="11" fill="white" stroke="black" stroke-width="1.2" />
+              <text x="105" y="114" font-size="13" text-anchor="middle">3</text>
+
+              <circle cx="180" cy="110" r="11" fill="white" stroke="black" stroke-width="1.2" />
+              <text x="180" y="114" font-size="13" text-anchor="middle">4</text>
+
+              <!-- Greedy Edges -->
+              <line x1="35" y1="25" x2="150" y2="30" stroke="black" stroke-width="1.5" marker-end="url(#arrow-black)" />
+              <text x="85" y="20" font-weight="bold" font-size="11">0.8</text>
+
+              <line x1="35" y1="25" x2="25" y2="110" stroke="black" stroke-width="1.5" marker-end="url(#arrow-black)" />
+              <text x="16" y="70" font-weight="bold" font-size="11">0.6</text>
+
+              <line x1="150" y1="30" x2="105" y2="110" stroke="black" stroke-width="1.5" marker-end="url(#arrow-black)" />
+              <text x="135" y="74" font-weight="bold" font-size="11">0.7</text>
+
+              <line x1="180" y1="110" x2="105" y2="110" stroke="black" stroke-width="1.5" marker-end="url(#arrow-black)" />
+              <text x="142" y="123" font-weight="bold" font-size="11">0.5</text>
+            </svg>
+          </div>
+
+          <!-- Arrow -->
+          <div class="flow-arrow">
+            <svg width="20" height="18"><path d="M 10 0 L 10 14" stroke="#333" stroke-width="1.5" fill="none" marker-end="url(#arrow-black)" /></svg>
+          </div>
+
+          <!-- Decision Split (Diamond + No box) -->
+          <div style="display: flex; align-items: flex-start; justify-content: center; position: relative;">
+            <svg width="130" height="60" style="display: block; margin-left: -20px;">
+              <defs>
+                <marker id="arrow-gold" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#b27a18" />
+                </marker>
+              </defs>
+              <polygon points="65,2 125,30 65,58 5,30" fill="#fffef2" stroke="#b27a18" stroke-width="1.2" />
+              <text x="65" y="34" font-size="11.5" font-weight="bold" text-anchor="middle">Cycle in <i>Ĝ</i>?</text>
+              
+              <!-- 'No' path to the right -->
+              <line x1="125" y1="30" x2="160" y2="30" stroke="#b27a18" stroke-width="1.2" marker-end="url(#arrow-gold)" />
+              <text x="142" y="22" font-size="11" font-weight="bold" fill="#b27a18">No</text>
+              
+              <!-- 'Yes' path down -->
+              <line x1="65" y1="58" x2="65" y2="78" stroke="#b27a18" stroke-width="1.2" marker-end="url(#arrow-gold)" />
+              <text x="73" y="72" font-size="11" font-weight="bold" fill="#b27a18">Yes</text>
+            </svg>
+
+            <!-- Best Tree box (destination of 'No') -->
+            <div class="box box-green" style="position: absolute; left: 145px; top: 5px; width: 100px; padding: 6px; text-align: center; font-size: 11.5px; line-height: 1.3;">
+              <b>Best tree</b><br/><i>G</i><sup>(1)</sup> = <i>Ĝ</i>
+            </div>
+          </div>
+
+          <div style="height: 20px;"></div>
+
+          <!-- Critical Cycle Box -->
+          <div class="box box-red" style="width: 130px; margin: 0 auto; text-align: center; padding: 5px; font-weight: bold; font-size: 12.5px;">
+            Critical cycle <i>C</i>
+          </div>
+
+          <!-- Arrow -->
+          <div class="flow-arrow" style="margin: 4px 0;">
+            <svg width="20" height="15"><path d="M 10 0 L 10 11" stroke="#333" stroke-width="1.2" fill="none" marker-end="url(#arrow-black)" /></svg>
+          </div>
+
+          <!-- Contract Graph Box -->
+          <div class="box">
+            <div class="box-title" style="text-align: center; font-size: 12px; margin-bottom: 2px;">
+              Contract graph <i>G/C</i><br/>
+              <span style="font-weight: normal; font-size: 11px;">(mega-node <i>c</i>, bookkeeping &pi;)</span>
+            </div>
+            <svg width="100%" height="100">
+              <circle cx="40" cy="20" r="11" fill="white" stroke="black" stroke-width="1.2" />
+              <text x="40" y="24" font-size="13" font-style="italic" text-anchor="middle">&rho;</text>
+
+              <circle cx="150" cy="20" r="11" fill="white" stroke="black" stroke-width="1.2" />
+              <text x="150" y="24" font-size="13" text-anchor="middle">1</text>
+
+              <!-- Mega-node c -->
+              <circle cx="100" cy="75" r="13" fill="#f4f8fc" stroke="#1a4f9c" stroke-width="2" />
+              <text x="100" y="79" font-size="13" font-weight="bold" fill="#1a4f9c" text-anchor="middle">c</text>
+
+              <line x1="40" y1="20" x2="150" y2="20" stroke="black" stroke-width="1" marker-end="url(#arrow-black)" />
+              <text x="95" y="14" font-size="11">0.8</text>
+
+              <line x1="40" y1="20" x2="100" y2="75" stroke="black" stroke-width="1" marker-end="url(#arrow-black)" />
+              <text x="60" y="52" font-size="11">0.6</text>
+
+              <line x1="150" y1="20" x2="100" y2="75" stroke="black" stroke-width="1" marker-end="url(#arrow-black)" />
+              <text x="132" y="52" font-size="11">0.7</text>
+            </svg>
+          </div>
+
+          <!-- Arrow -->
+          <div class="flow-arrow" style="margin: 4px 0;">
+            <svg width="20" height="15"><path d="M 10 0 L 10 11" stroke="#333" stroke-width="1.2" fill="none" marker-end="url(#arrow-black)" /></svg>
+          </div>
+
+          <!-- Stitch Back Box -->
+          <div class="box box-purple" style="text-align: center; padding: 6px; font-size: 11.5px;">
+            Stitch back contracted cycles: <i>d</i> &rarr; <i>C</i>
+          </div>
+
+          <!-- Arrow -->
+          <div class="flow-arrow" style="margin: 4px 0;">
+            <svg width="20" height="15"><path d="M 10 0 L 10 11" stroke="#333" stroke-width="1.2" fill="none" marker-end="url(#arrow-black)" /></svg>
+          </div>
+
+          <!-- Best Tree Box -->
+          <div class="box box-green" style="text-align: center; padding: 6px; font-weight: bold; font-size: 12px; width: 140px; margin: 0 auto;">
+            Best tree <i>G</i><sup>(1)</sup>
+          </div>
+
+          <!-- Pill Info -->
+          <div class="pill-info">Dense graphs: <i>O</i>(<i>N</i><sup>2</sup>)</div>
+
+        </div>
+
+        <!-- Right Stack (Side constraint panels) -->
+        <div style="width: 130px; flex-shrink: 0; padding-top: 55px; display: flex; flex-direction: column;">
+          
+          <div class="box box-blue" style="font-size: 11px; padding: 6px; text-align: center; line-height: 1.3;">
+            <b style="color: #1a4f9c;">Dependency-tree constraint:</b><br/>
+            exactly one outgoing edge from root &rho;
+          </div>
+
+          <div style="text-align: center; margin: 4px 0;">
+            <svg width="20" height="30">
+              <line x1="10" y1="0" x2="10" y2="24" stroke="#2980b9" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#arrow-blue)" />
+            </svg>
+          </div>
+
+          <div class="box box-dashed-blue" style="font-size: 11px; padding: 6px; text-align: center; line-height: 1.3;">
+            <b style="color: #1a4f9c;">constrain(<i>G</i>):</b><br/>
+            if multiple root edges, remove one root edge <i>e</i> and recompute on <i>G</i> \ <i>e</i>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= COLUMN 2 ================= -->
+    <div class="column col-2">
+      <div class="col-header col-2-header">2. Second-best tree via pivotal edge</div>
+
+      <div style="display: flex; gap: 15px;">
+        <!-- Left Sub-column -->
+        <div style="width: 195px; flex-shrink: 0;">
+          
+          <div class="box" style="text-align: center; padding: 6px; font-size: 12.5px; line-height: 1.3;">
+            <b>Theorem:</b><br/>
+            <i>G</i><sup>(2)</sup> = (<i>G</i> &minus; <i>e</i><sup>*</sup>)<sup>(1)</sup>
+          </div>
+
+          <!-- Arrow -->
+          <div class="flow-arrow" style="margin: 4px 0;">
+            <svg width="20" height="15"><path d="M 10 0 L 10 11" stroke="#333" stroke-width="1.2" fill="none" marker-end="url(#arrow-black)" /></svg>
+          </div>
+
+          <div class="box" style="text-align: center; padding: 6px; font-size: 12px; line-height: 1.3;">
+            Choose pivotal edge <i>e</i><sup>*</sup> from <i>G</i><sup>(1)</sup>
+          </div>
+
+          <div class="box box-blue" style="font-size: 11.5px; padding: 6px; line-height: 1.3;">
+            <span style="color: #2980b9; font-weight: bold;">Blue edge:</span> valid replacement for <i>e</i> in same child node<br/>
+            <span style="color: #c0392b; font-weight: bold;">Red edge:</span> invalid replacement
+          </div>
+
+          <!-- Replacement Graph SVG -->
+          <svg width="100%" height="160">
+            <defs>
+              <marker id="arrow-blue-g2" viewBox="0 0 10 10" refX="14" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2980b9" />
+              </marker>
+              <marker id="arrow-green-g2" viewBox="0 0 10 10" refX="14" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#27ae60" />
+              </marker>
+              <marker id="arrow-red-g2" viewBox="0 0 10 10" refX="14" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#c0392b" />
+              </marker>
+              <marker id="arrow-gray-g2" viewBox="0 0 10 10" refX="14" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#7f8c8d" />
+              </marker>
+            </defs>
+
+            <!-- Nodes -->
+            <circle cx="95" cy="18" r="11" fill="white" stroke="black" stroke-width="1.2" />
+            <text x="95" y="22" font-size="13" font-style="italic" text-anchor="middle">&rho;</text>
+
+            <circle cx="35" cy="75" r="11" fill="white" stroke="black" stroke-width="1.2" />
+            <text x="35" y="79" font-size="13" text-anchor="middle">1</text>
+
+            <circle cx="95" cy="75" r="11" fill="white" stroke="black" stroke-width="1.2" />
+            <text x="95" y="79" font-size="13" text-anchor="middle">2</text>
+
+            <circle cx="155" cy="75" r="11" fill="white" stroke="black" stroke-width="1.2" />
+            <text x="155" y="79" font-size="13" text-anchor="middle">4</text>
+
+            <circle cx="65" cy="135" r="11" fill="white" stroke="black" stroke-width="1.2" />
+            <text x="65" y="139" font-size="13" text-anchor="middle">3</text>
+
+            <!-- Edges -->
+            <line x1="95" y1="18" x2="35" y2="75" stroke="#2980b9" stroke-width="2" marker-end="url(#arrow-blue-g2)" />
+            <text x="45" y="45" font-size="12" fill="#2980b9" font-weight="bold">e<sup>*</sup></text>
+
+            <line x1="95" y1="18" x2="95" y2="75" stroke="black" stroke-width="1" marker-end="url(#arrow-black)" />
+            <line x1="95" y1="18" x2="155" y2="75" stroke="black" stroke-width="1" marker-end="url(#arrow-black)" />
+            <line x1="35" y1="75" x2="65" y2="135" stroke="black" stroke-width="1" marker-end="url(#arrow-black)" />
+
+            <!-- Green dashed edge 2 -> 3 -->
+            <line x1="95" y1="75" x2="65" y2="135" stroke="#27ae60" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#arrow-green-g2)" />
+            <text x="86" y="112" font-size="11" fill="#27ae60" font-weight="bold">0.9</text>
+
+            <!-- Gray dashed edge 3 -> 4 -->
+            <path d="M 65,135 Q 115,115 155,75" fill="none" stroke="#7f8c8d" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#arrow-gray-g2)" />
+            <text x="122" y="114" font-size="11" fill="#7f8c8d" font-weight="bold">0.3</text>
+
+            <!-- Red dashed edge 3 -> 4 (curved) -->
+            <path d="M 65,135 Q 135,145 155,75" fill="none" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#arrow-red-g2)" />
+            <text x="144" y="132" font-size="11" fill="#c0392b" font-weight="bold">0.2</text>
+          </svg>
+
+          <!-- Legend -->
+          <div class="legend-box">
+            <div class="legend-item"><span style="font-weight: bold; font-size: 14px; line-height: 8px;">&mdash;</span> = tree edge</div>
+            <div class="legend-item" style="color: #2980b9;"><span style="font-weight: bold; font-size: 14px; line-height: 8px;">&mdash;</span> = pivotal edge <i>e</i><sup>*</sup></div>
+            <div class="legend-item" style="color: #27ae60;"><span style="letter-spacing: -1px; font-weight: bold;">- - -</span> = valid replacement</div>
+            <div class="legend-item" style="color: #7f8c8d;"><span style="letter-spacing: -1px; font-weight: bold;">- - -</span> = suppressed edge</div>
+            <div class="legend-item" style="color: #c0392b;"><span style="letter-spacing: -1px; font-weight: bold;">- - -</span> = invalid replacement</div>
+          </div>
+
+        </div>
+
+        <!-- Right Sub-column (Flowchart) -->
+        <div style="width: 180px; flex-shrink: 0;">
+          <svg width="100%" height="410" style="display: block;">
+            <defs>
+              <marker id="arrow-gold-g2" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#b27a18" />
+              </marker>
+            </defs>
+
+            <!-- next(G) box -->
+            <rect x="35" y="2" width="110" height="26" rx="4" fill="white" stroke="black" stroke-width="1.2" />
+            <text x="90" y="19" font-size="13.5" font-weight="bold" text-anchor="middle">next(<i>G</i>)</text>
+
+            <!-- Line down -->
+            <line x1="90" y1="28" x2="90" y2="48" stroke="black" stroke-width="1.2" marker-end="url(#arrow-black)" />
+
+            <!-- Diamond 'Cycle in Ĝ?' -->
+            <polygon points="90,48 145,73 90,98 35,73" fill="#fffef2" stroke="#b27a18" stroke-width="1.2" />
+            <text x="90" y="77" font-size="11" font-weight="bold" text-anchor="middle">Cycle in <i>Ĝ</i>?</text>
+
+            <!-- 'Yes' path down -->
+            <line x1="90" y1="98" x2="90" y2="124" stroke="#b27a18" stroke-width="1.2" marker-end="url(#arrow-gold-g2)" />
+            <text x="98" y="114" font-size="11" font-weight="bold" fill="#b27a18">Yes</text>
+
+            <!-- 'No' path right and down -->
+            <path d="M 145,73 L 168,73 L 168,190 L 145,190" fill="none" stroke="#b27a18" stroke-width="1.2" marker-end="url(#arrow-gold-g2)" />
+            <text x="154" y="65" font-size="11" font-weight="bold" fill="#b27a18">No</text>
+
+            <!-- Red box -->
+            <rect x="10" y="124" width="140" height="74" rx="5" fill="#fdf3f2" stroke="#c0392b" stroke-width="1.2" />
+            <text x="80" y="141" font-size="11.5" font-weight="bold" fill="#c0392b" text-anchor="middle">Run next(<i>G/C</i>),</text>
+            <text x="80" y="156" font-size="11" text-anchor="middle">stitch back, compare</text>
+            <text x="80" y="171" font-size="11" text-anchor="middle">delete-in-cycle edge</text>
+            <text x="80" y="186" font-size="11" text-anchor="middle">vs contracted successor</text>
+
+            <!-- Line from Red box down to Return -->
+            <line x1="80" y1="198" x2="80" y2="335" stroke="black" stroke-width="1.2" marker-end="url(#arrow-black)" />
+
+            <!-- Compute box -->
+            <rect x="25" y="224" width="135" height="74" rx="5" fill="white" stroke="black" stroke-width="1.2" />
+            <text x="92" y="242" font-size="11.5" font-weight="bold" text-anchor="middle">Compute best</text>
+            <text x="92" y="257" font-size="11.5" font-weight="bold" text-anchor="middle">removable edge</text>
+            <text x="92" y="274" font-size="11.5" font-style="italic" text-anchor="middle">e = arg min</text>
+            <text x="92" y="288" font-size="11" text-anchor="middle">over tree edges</text>
+
+            <!-- Line from Compute box to Return -->
+            <line x1="92" y1="298" x2="92" y2="335" stroke="black" stroke-width="1.2" marker-end="url(#arrow-black)" />
+
+            <!-- Green Return box -->
+            <rect x="25" y="335" width="125" height="60" rx="5" fill="#f0f9f4" stroke="#27ae60" stroke-width="1.2" />
+            <text x="87" y="354" font-size="13" font-weight="bold" fill="#27ae60" text-anchor="middle">Return</text>
+            <text x="87" y="372" font-size="12.5" text-anchor="middle">[ <i>G</i><sup>(1)</sup>, &lang;successor&rang; ]</text>
+            <text x="87" y="386" font-size="11" text-anchor="middle">score, <i>e</i>&rang; ]</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Second-best weight Box -->
+      <div style="margin-top: 15px; padding: 12px; background: #fffdf5; border: 1.5px solid #d4a343; border-radius: 6px; text-align: center; font-size: 15.5px;">
+        <b>Second-best weight = <i>w</i>(<i>G</i><sup>(1)</sup>) &minus; <i>w</i><sub><i>G</i></sub>(<i>e</i><sup>*</sup>)</b>
+      </div>
+
+    </div>
+
+    <!-- ================= COLUMN 3 ================= -->
+    <div class="column col-3">
+      <div class="col-header col-3-header">3. K-best tree enumeration</div>
+
+      <div style="display: flex; gap: 10px;">
+        <!-- Left Sub-column (Interactive Queue Flow) -->
+        <div style="width: 325px; flex-shrink: 0;">
+          
+          <div class="box" style="line-height: 1.5; padding: 10px 12px; font-size: 12.5px;">
+            Initialize with next(<i>G</i>)<br/>
+            &rarr; yield <i>G</i><sup>(1)</sup><br/>
+            &rarr; push &lang;<i>w, e, G</i>&rang; into <i>Q</i>
+          </div>
+
+          <!-- Flow Arrow to Queue -->
+          <div class="flow-arrow" style="margin: -2px 0 2px 0; text-align: left; margin-left: 60px;">
+            <svg width="20" height="25"><path d="M 10 0 L 10 20" stroke="#333" stroke-width="1.2" fill="none" marker-end="url(#arrow-black)" /></svg>
+          </div>
+
+          <!-- Meticulous SVG for Priority Queue & Feedback loops -->
+          <svg width="100%" height="385" style="overflow:visible;">
+            <defs>
+              <marker id="arrow-green-dashed" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#27ae60" />
+              </marker>
+              <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#8e44ad" />
+              </marker>
+            </defs>
+
+            <!-- Priority Queue cylinder -->
+            <path d="M 10,25 L 10,185 A 45,12 0 0 0 100,185 L 100,25 A 45,12 0 0 0 10,25" fill="#f0f9f4" stroke="#27ae60" stroke-width="1.2" />
+            <ellipse cx="55" cy="25" rx="45" ry="12" fill="#dceddd" stroke="#27ae60" stroke-width="1.2" />
+            
+            <text x="55" y="47" font-size="11.5" font-weight="bold" fill="#2a6f3d" text-anchor="middle">Priority queue Q</text>
+            <text x="55" y="59" font-size="10.5" fill="#2a6f3d" text-anchor="middle">of candidate</text>
+            <text x="55" y="71" font-size="10.5" fill="#2a6f3d" text-anchor="middle">subgraphs</text>
+
+            <!-- Queue Elements -->
+            <text x="55" y="93" font-size="11" text-anchor="middle">&lang;<i>w</i><sub>1</sub>, <i>e</i><sub>1</sub>, <i>G</i><sub>1</sub>&rang;</text>
+            <line x1="18" y1="101" x2="92" y2="101" stroke="#27ae60" stroke-width="0.5" stroke-dasharray="2,2" />
+
+            <text x="55" y="115" font-size="11" text-anchor="middle">&lang;<i>w</i><sub>2</sub>, <i>e</i><sub>2</sub>, <i>G</i><sub>2</sub>&rang;</text>
+            <line x1="18" y1="123" x2="92" y2="123" stroke="#27ae60" stroke-width="0.5" stroke-dasharray="2,2" />
+
+            <text x="55" y="137" font-size="11" text-anchor="middle">&lang;<i>w</i><sub>3</sub>, <i>e</i><sub>3</sub>, <i>G</i><sub>3</sub>&rang;</text>
+            <line x1="18" y1="145" x2="92" y2="145" stroke="#27ae60" stroke-width="0.5" stroke-dasharray="2,2" />
+
+            <text x="55" y="158" font-size="11" font-weight="bold" text-anchor="middle">:</text>
+            <line x1="18" y1="165" x2="92" y2="165" stroke="#27ae60" stroke-width="0.5" stroke-dasharray="2,2" />
+
+            <text x="55" y="179" font-size="11" text-anchor="middle">&lang;<i>w</i><sub>m</sub>, <i>e</i><sub>m</sub>, <i>G</i><sub>m</sub>&rang;</text>
+
+            <!-- Arrow from Queue to Pop box -->
+            <line x1="100" y1="115" x2="128" y2="115" stroke="#333" stroke-width="1.2" marker-end="url(#arrow-black)" />
+
+            <!-- Pop Box -->
+            <rect x="128" y="90" width="58" height="50" rx="4" fill="#f8f3fc" stroke="#8e44ad" stroke-width="1.2" />
+            <text x="157" y="105" font-size="10.5" font-weight="bold" fill="#8e44ad" text-anchor="middle">Pop best</text>
+            <text x="157" y="119" font-size="10.5" font-weight="bold" fill="#8e44ad" text-anchor="middle">candidate</text>
+            <text x="157" y="133" font-size="10.5" fill="#8e44ad" text-anchor="middle">&lang;<i>w, e, G'</i>&rang;</text>
+
+            <!-- Splitting branches from Pop box -->
+            <path d="M 186,110 Q 200,90 216,70" fill="none" stroke="#333" stroke-width="1" marker-end="url(#arrow-black)" />
+            <path d="M 186,120 Q 200,140 216,165" fill="none" stroke="#333" stroke-width="1" marker-end="url(#arrow-black)" />
+
+            <!-- Exclude edge text & box -->
+            <text x="250" y="44" font-size="11" font-weight="bold" fill="#27ae60" text-anchor="middle">Exclude edge:</text>
+            <text x="250" y="56" font-size="11" font-style="italic" fill="#27ae60" text-anchor="middle">G' &minus; e</text>
+            
+            <rect x="216" y="64" width="68" height="46" rx="4" fill="#f0f9f4" stroke="#27ae60" stroke-width="1.2" />
+            <text x="250" y="78" font-size="10" font-weight="bold" fill="#27ae60" text-anchor="middle">next(<i>G' &minus; e</i>)</text>
+            <text x="250" y="90" font-size="9.5" fill="#27ae60" text-anchor="middle">yield next</text>
+            <text x="250" y="101" font-size="9.5" fill="#27ae60" text-anchor="middle">ranked tree</text>
+
+            <!-- Include edge text & box -->
+            <text x="250" y="138" font-size="11" font-weight="bold" fill="#2980b9" text-anchor="middle">Include edge:</text>
+            <text x="250" y="150" font-size="11" font-style="italic" fill="#2980b9" text-anchor="middle">G' + e</text>
+
+            <rect x="216" y="158" width="68" height="46" rx="4" fill="#f2f7fa" stroke="#2980b9" stroke-width="1.2" />
+            <text x="250" y="172" font-size="10" font-weight="bold" fill="#2980b9" text-anchor="middle">next(<i>G' + e</i>)</text>
+            <text x="250" y="184" font-size="9.5" fill="#2980b9" text-anchor="middle">store alt.</text>
+            <text x="250" y="195" font-size="9.5" fill="#2980b9" text-anchor="middle">branch</text>
+
+            <!-- Dashed feedback paths back to Priority Queue bottom -->
+            <!-- Path from Exclude box -->
+            <path d="M 284,87 L 305,87 L 305,275 L 55,275 L 55,203" fill="none" stroke="#27ae60" stroke-width="1.2" stroke-dasharray="4,2" marker-end="url(#arrow-green-dashed)" />
+            <text x="145" y="270" font-size="10" fill="#27ae60" font-weight="bold" text-anchor="middle">push successor</text>
+
+            <!-- Path from Include box -->
+            <path d="M 250,204 L 250,240" fill="none" stroke="#27ae60" stroke-width="1.2" stroke-dasharray="4,2" />
+
+            <!-- Path from Pop Box down -->
+            <path d="M 157,140 L 157,240" fill="none" stroke="#27ae60" stroke-width="1.2" stroke-dasharray="4,2" marker-end="url(#arrow-green-dashed)" />
+            <text x="180" y="235" font-size="10" fill="#27ae60" font-weight="bold" text-anchor="middle">push successor</text>
+            
+            <text x="220" y="325" font-size="11" fill="#000" font-style="italic" text-anchor="middle">push successor</text>
+            <path d="M 280,330 L 180,330" fill="none" stroke="#27ae60" stroke-width="1.2" stroke-dasharray="4,2" />
+
+          </svg>
+
+        </div>
+
+        <!-- Right Sub-column (Ranked Enumeration Stack) -->
+        <div style="border-left: 1.2px dashed #bbb; padding-left: 12px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; flex-grow: 1; padding-top: 10px;">
+          
+          <div style="font-size: 11.5px; font-style: italic; text-align: center; color: #222; margin-bottom: 8px; width: 105px; line-height: 1.3;">
+            Enumerate in descending weight order
+          </div>
+
+          <!-- G(1) -->
+          <div class="box" style="width: 54px; height: 35px; display: flex; justify-content: center; align-items: center; margin: 0; padding: 0; border-radius: 5px; font-weight: bold; font-size: 13.5px;">
+            <i>G</i><sup>(1)</sup>
+          </div>
+          <svg width="20" height="20"><path d="M 10 0 L 10 15" stroke="#333" stroke-width="1.2" fill="none" marker-end="url(#arrow-black)" /></svg>
+
+          <!-- G(2) -->
+          <div class="box" style="width: 54px; height: 35px; display: flex; justify-content: center; align-items: center; margin: 0; padding: 0; border-radius: 5px; font-weight: bold; font-size: 13.5px;">
+            <i>G</i><sup>(2)</sup>
+          </div>
+          <svg width="20" height="20"><path d="M 10 0 L 10 15" stroke="#333" stroke-width="1.2" fill="none" marker-end="url(#arrow-black)" /></svg>
+
+          <!-- G(3) -->
+          <div class="box" style="width: 54px; height: 35px; display: flex; justify-content: center; align-items: center; margin: 0; padding: 0; border-radius: 5px; font-weight: bold; font-size: 13.5px;">
+            <i>G</i><sup>(3)</sup>
+          </div>
+          <svg width="20" height="28"><path d="M 10 0 L 10 22" stroke="#333" stroke-width="1.2" stroke-dasharray="3,2" fill="none" marker-end="url(#arrow-black)" /></svg>
+
+          <!-- G(K) -->
+          <div class="box" style="width: 54px; height: 35px; display: flex; justify-content: center; align-items: center; margin: 0; padding: 0; border-radius: 5px; font-weight: bold; font-size: 13.5px;">
+            <i>G</i><sup>(<i>K</i>)</sup>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Lemma Box -->
+      <div style="margin-top: 5px; padding: 10px 12px; background: #f4faf6; border: 1.5px solid #27ae60; border-radius: 6px; text-align: center; font-size: 13.5px; line-height: 1.45;">
+        <b>Lemma 3:</b> <i>each later ranked tree arises as the second-best tree of some subgraph G' &sube; G</i>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

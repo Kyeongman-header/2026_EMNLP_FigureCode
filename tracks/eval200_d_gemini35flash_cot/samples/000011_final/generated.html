@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>KnowAda and DNLI Evaluation Figures</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+            background-color: #f4f7f6;
+        }
+
+        .diagram-container {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #ecf0f1;
+            color: #2c3e50;
+            border: 1px solid #bdc3c7;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            display: flex;
+            box-sizing: border-box;
+            position: relative; /* For SVG overlay */
+        }
+
+        .diagram-title {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            color: #2c3e50;
+            background-color: transparent;
+            border: none;
+            padding: 0;
+            z-index: 10; /* Ensure title is above other elements */
+        }
+
+        .process-box {
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+            min-width: 150px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            z-index: 1; /* Ensure boxes are above SVG lines */
+        }
+        .process-box.llm { background-color: #3498db; }
+        .process-box.vlm { background-color: #2ecc71; }
+        .process-box.nli { background-color: #9b59b6; }
+        .process-box.human { background-color: #e67e22; }
+        .process-box.calculator { background-color: #1abc9c; }
+
+        .data-box {
+            background-color: #f39c12;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 12px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+            min-width: 120px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            z-index: 1; /* Ensure boxes are above SVG lines */
+        }
+
+        .stage-container, .step-container {
+            background-color: white;
+            border: 1px dashed #bdc3c7;
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            position: relative;
+            box-sizing: border-box;
+            z-index: 0; /* Ensure stage containers are below boxes for z-index */
+        }
+
+        .stage-title, .step-title {
+            position: absolute;
+            top: -15px;
+            background-color: #ecf0f1;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #34495e;
+            z-index: 10; /* Ensure titles are above other elements */
+        }
+
+        .arrows-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible; /* Allow markers to draw outside path */
+        }
+        .arrows-overlay polygon {
+            fill: #34495e;
+            stroke: none;
+        }
+        .arrows-overlay line {
+            stroke: #34495e;
+            stroke-width: 2;
+            fill: none;
+        }
+
+        /* KnowAda Specific Styles */
+        .knowada-diagram {
+            width: 1200px;
+            height: 600px;
+            flex-direction: row;
+            justify-content: space-around;
+            align-items: flex-start;
+            padding-top: 60px; /* Make space for the main title */
+        }
+
+        .knowada-stage {
+            flex: 1;
+            margin: 0 15px;
+            gap: 20px;
+            justify-content: flex-start; /* Align content to top */
+        }
+
+        .knowada-stage .sub-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px; /* Smaller gap for sub-steps */
+            margin-bottom: 15px; /* Space between sub-steps */
+        }
+
+        /* DNLI Specific Styles */
+        .dnli-diagram {
+            width: 1000px;
+            height: 700px;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            padding-top: 60px; /* Make space for the main title */
+        }
+
+        .dnli-nli-analysis {
+            flex-direction: row;
+            justify-content: space-around;
+            width: 100%; /* Occupy full width of parent step container */
+            gap: 20px; /* Gap between parallel NLI sub-steps */
+        }
+
+        .dnli-nli-substep {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            flex: 1; /* Distribute space evenly */
+            padding: 15px;
+            border: 1px solid #bdc3c7; /* Sub-step boundary */
+            border-radius: 6px;
+            background-color: #f8f9fa; /* Slightly different background for sub-steps */
+        }
+
+        .dnli-diagram .step-container {
+            width: 80%; /* Adjust width for better visual flow */
+            gap: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="diagram-container knowada-diagram" id="knowada-diagram">
+        <h2 class="diagram-title">KnowAda Pipeline</h2>
+
+        <!-- Stage 1: LLM Question Generation -->
+        <div class="stage-container knowada-stage" id="knowada-stage-1">
+            <div class="stage-title">Stage 1: Question Generation</div>
+            <div class="data-box input-data" id="knowada-s1-input">Dense Caption</div>
+            <div class="process-box llm" id="knowada-s1-llm">LLM</div>
+            <div class="data-box output-data" id="knowada-s1-output">Visual Questions (Q)</div>
+        </div>
+
+        <!-- Stage 2: VLM Knowledge Probing -->
+        <div class="stage-container knowada-stage" id="knowada-stage-2">
+            <div class="stage-title">Stage 2: VLM Knowledge Probing</div>
+            <!-- Sub-step 2.1: VLM Answer Sampling -->
+            <div class="sub-step" id="knowada-s2-sub1">
+                <div class="data-box input-data" id="knowada-s2-sub1-input-q">Visual Questions (Q)</div>
+                <div class="data-box input-data" id="knowada-s2-sub1-input-img">Image</div>
+                <div class="process-box vlm" id="knowada-s2-sub1-vlm">VLM</div>
+                <div class="data-box output-data" id="knowada-s2-sub1-output">Sampled Answers (A)</div>
+            </div>
+            <!-- Sub-step 2.2: LLM Answer Evaluation -->
+            <div class="sub-step" id="knowada-s2-sub2">
+                <div class="data-box input-data" id="knowada-s2-sub2-input-a">Sampled Answers (A)</div>
+                <div class="data-box input-data" id="knowada-s2-sub2-input-q">Question (q)</div>
+                <div class="data-box input-data" id="knowada-s2-sub2-input-gt">Ground Truth Description</div>
+                <div class="process-box llm" id="knowada-s2-sub2-llm">LLM (Evaluator)</div>
+                <div class="data-box output-data" id="knowada-s2-sub2-output">Correct (C) / Incorrect (I) Answers</div>
+            </div>
+            <!-- Sub-step 2.3: Difficulty Calculation & Thresholding -->
+            <div class="sub-step" id="knowada-s2-sub3">
+                <div class="data-box input-data" id="knowada-s2-sub3-input-ci">C / I Counts</div>
+                <div class="data-box input-data" id="knowada-s2-sub3-input-t">Threshold (T)</div>
+                <div class="process-box calculator" id="knowada-s2-sub3-calc">Difficulty Calculator</div>
+                <div class="data-box output-data" id="knowada-s2-sub3-output">Unknown Questions (Qi)</div>
+            </div>
+        </div>
+
+        <!-- Stage 3: LLM Description Adaptation -->
+        <div class="stage-container knowada-stage" id="knowada-stage-3">
+            <div class="stage-title">Stage 3: Description Adaptation</div>
+            <div class="data-box input-data" id="knowada-s3-input-orig">Original Description</div>
+            <div class="data-box input-data" id="knowada-s3-input-qi">Unknown Questions (Qi)</div>
+            <div class="process-box llm" id="knowada-s3-llm">LLM (Rewriter)</div>
+            <div class="data-box output-data" id="knowada-s3-output">Rewritten Description</div>
+        </div>
+
+        <svg class="arrows-overlay">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" />
+                </marker>
+            </defs>
+            <!-- Arrows will be drawn here by JavaScript -->
+        </svg>
+    </div>
+
+    <div class="diagram-container dnli-diagram" id="dnli-diagram">
+        <h2 class="diagram-title">DNLI Evaluation Framework</h2>
+
+        <!-- Step 1: Input Generated Description -->
+        <div class="step-container" id="dnli-step-1">
+            <div class="step-title">Input</div>
+            <div class="data-box input-data" id="dnli-s1-input">Generated Description (by VLM)</div>
+        </div>
+
+        <!-- Step 2: Propositional Decomposition -->
+        <div class="step-container" id="dnli-step-2">
+            <div class="step-title">Propositional Decomposition</div>
+            <div class="process-box llm" id="dnli-s2-llm">Gemini (LLM)</div>
+            <div class="data-box output-data" id="dnli-s2-output">Atomic Propositions</div>
+        </div>
+
+        <!-- Step 3: NLI Analysis (Parallel) -->
+        <div class="step-container dnli-nli-analysis" id="dnli-step-3">
+            <div class="step-title">NLI Analysis</div>
+            <!-- Sub-step 3.1: Automatic Textual Entailment -->
+            <div class="dnli-nli-substep" id="dnli-s3-sub1">
+                <div class="data-box input-data" id="dnli-s3-sub1-input-ap">Atomic Proposition</div>
+                <div class="data-box input-data" id="dnli-s3-sub1-input-gt">Ground Truth Description</div>
+                <div class="process-box nli" id="dnli-s3-sub1-nli">NLI Model</div>
+                <div class="data-box output-data" id="dnli-s3-sub1-output">Entailed/Contradicted/Neutral (Auto)</div>
+            </div>
+            <!-- Sub-step 3.2: Human-Based Visual Entailment -->
+            <div class="dnli-nli-substep" id="dnli-s3-sub2">
+                <div class="data-box input-data" id="dnli-s3-sub2-input-ap">Atomic Proposition</div>
+                <div class="data-box input-data" id="dnli-s3-sub2-input-img">Image</div>
+                <div class="process-box human" id="dnli-s3-sub2-human">Human Annotators (AMT)</div>
+                <div class="data-box output-data" id="dnli-s3-sub2-output">Entailed/Contradicted/Neutral (Human)</div>
+            </div>
+        </div>
+
+        <!-- Step 4: Metric Calculation -->
+        <div class="step-container" id="dnli-step-4">
+            <div class="step-title">Metric Calculation</div>
+            <div class="data-box input-data" id="dnli-s4-input-nli">NLI Results (Auto/Human)</div>
+            <div class="data-box input-data" id="dnli-s4-input-gtp">Ground Truth Propositions</div>
+            <div class="process-box calculator" id="dnli-s4-calc">Metric Calculator</div>
+            <div class="data-box output-data" id="dnli-s4-output">Descriptiveness & Contradiction Metrics</div>
+        </div>
+
+        <svg class="arrows-overlay">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" />
+                </marker>
+            </defs>
+            <!-- Arrows will be drawn here by JavaScript -->
+        </svg>
+    </div>
+
+    <script>
+        function drawArrows(diagramId) {
+            const diagram = document.getElementById(diagramId);
+            if (!diagram) return;
+
+            const svg = diagram.querySelector('.arrows-overlay');
+            svg.innerHTML = `
+                <defs>
+                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" />
+                    </marker>
+                </defs>
+            `; // Clear existing arrows and re-add arrowhead def
+
+            const diagramRect = diagram.getBoundingClientRect();
+
+            function getCoords(elementId, position = 'center') {
+                const el = document.getElementById(elementId);
+                if (!el) return { x: 0, y: 0 };
+                const rect = el.getBoundingClientRect();
+                let x, y;
+                if (position === 'center') {
+                    x = rect.left + rect.width / 2;
+                    y = rect.top + rect.height / 2;
+                } else if (position === 'right-mid') {
+                    x = rect.right;
+                    y = rect.top + rect.height / 2;
+                } else if (position === 'left-mid') {
+                    x = rect.left;
+                    y = rect.top + rect.height / 2;
+                } else if (position === 'top-mid') {
+                    x = rect.left + rect.width / 2;
+                    y = rect.top;
+                } else if (position === 'bottom-mid') {
+                    x = rect.left + rect.width / 2;
+                    y = rect.bottom;
+                }
+                return {
+                    x: x - diagramRect.left,
+                    y: y - diagramRect.top
+                };
+            }
+
+            function connect(sourceId, targetId, sourcePos = 'bottom-mid', targetPos = 'top-mid', bend = 0) {
+                const source = getCoords(sourceId, sourcePos);
+                const target = getCoords(targetId, targetPos);
+
+                let pathData = `M ${source.x} ${source.y}`;
+
+                if (bend > 0) { // Horizontal bend for side-to-side connections
+                    const midX = (source.x + target.x) / 2;
+                    pathData += ` C ${midX} ${source.y}, ${midX} ${target.y}, ${target.x} ${target.y}`;
+                } else if (sourcePos.includes('right') && targetPos.includes('left')) {
+                    // Direct horizontal connection
+                    pathData += ` L ${target.x} ${target.y}`;
+                } else if (sourcePos.includes('bottom') && targetPos.includes('top')) {
+                    // Direct vertical connection
+                    pathData += ` L ${target.x} ${target.y}`;
+                } else {
+                    // Default to vertical then horizontal if not specified
+                    pathData += ` L ${source.x} ${target.y} L ${target.x} ${target.y}`;
+                }
+
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                line.setAttribute('d', pathData);
+                line.setAttribute('class', 'arrow');
+                line.setAttribute('marker-end', 'url(#arrowhead)');
+                svg.appendChild(line);
+            }
+
+            function connectVertical(sourceId, targetId) {
+                const source = getCoords(sourceId, 'bottom-mid');
+                const target = getCoords(targetId, 'top-mid');
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', source.x);
+                line.setAttribute('y1', source.y);
+                line.setAttribute('x2', target.x);
+                line.setAttribute('y2', target.y);
+                line.setAttribute('class', 'arrow');
+                line.setAttribute('marker-end', 'url(#arrowhead)');
+                svg.appendChild(line);
+            }
+
+            function connectHorizontal(sourceId, targetId) {
+                const source = getCoords(sourceId, 'right-mid');
+                const target = getCoords(targetId, 'left-mid');
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', source.x);
+                line.setAttribute('y1', source.y);
+                line.setAttribute('x2', target.x);
+                line.setAttribute('y2', target.y);
+                line.setAttribute('class', 'arrow');
+                line.setAttribute('marker-end', 'url(#arrowhead)');
+                svg.appendChild(line);
+            }
+
+            function connectElbow(sourceId, targetId, sourcePos, targetPos) {
+                const source = getCoords(sourceId, sourcePos);
+                const target = getCoords(targetId, targetPos);
+                let pathData;
+
+                if (sourcePos.includes('right') && targetPos.includes('top')) {
+                    pathData = `M ${source.x} ${source.y} H ${target.x} V ${target.y}`;
+                } else if (sourcePos.includes('bottom') && targetPos.includes('left')) {
+                    pathData = `M ${source.x} ${source.y} V ${target.y} H ${target.x}`;
+                } else if (sourcePos.includes('right') && targetPos.includes('left')) {
+                    pathData = `M ${source.x} ${source.y} L ${target.x} ${target.y}`;
+                } else if (sourcePos.includes('bottom') && targetPos.includes('top')) {
+                    pathData = `M ${source.x} ${source.y} L ${target.x} ${target.y}`;
+                } else {
+                    // Default to vertical then horizontal
+                    pathData = `M ${source.x} ${source.y} V ${target.y} H ${target.x}`;
+                }
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', pathData);
+                path.setAttribute('class', 'arrow');
+                path.setAttribute('marker-end', 'url(#arrowhead)');
+                svg.appendChild(path);
+            }
+
+
+            if (diagramId === 'knowada-diagram') {
+                // Stage 1
+                connectVertical('knowada-s1-input', 'knowada-s1-llm');
+                connectVertical('knowada-s1-llm', 'knowada-s1-output');
+
+                // Stage 1 Output to Stage 2.1 Input (Q)
+                connectElbow('knowada-s1-output', 'knowada-s2-sub1-input-q', 'right-mid', 'left-mid');
+
+                // Stage 2.1
+                connectVertical('knowada-s2-sub1-input-q', 'knowada-s2-sub1-vlm');
+                connectElbow('knowada-s2-sub1-input-img', 'knowada-s2-sub1-vlm', 'bottom-mid', 'left-mid'); // Image to VLM
+                connectVertical('knowada-s2-sub1-vlm', 'knowada-s2-sub1-output');
+
+                // Stage 2.1 Output (A) to Stage 2.2 Input (A)
+                connectVertical('knowada-s2-sub1-output', 'knowada-s2-sub2-input-a');
+
+                // Stage 2.2
+                connectVertical('knowada-s2-sub2-input-a', 'knowada-s2-sub2-llm');
+                connectElbow('knowada-s2-sub2-input-q', 'knowada-s2-sub2-llm', 'bottom-mid', 'left-mid'); // Question to LLM
+                connectElbow('knowada-s2-sub2-input-gt', 'knowada-s2-sub2-llm', 'bottom-mid', 'right-mid'); // GT to LLM
+                connectVertical('knowada-s2-sub2-llm', 'knowada-s2-sub2-output');
+
+                // Stage 2.2 Output (C/I) to Stage 2.3 Input (C/I)
+                connectVertical('knowada-s2-sub2-output', 'knowada-s2-sub3-input-ci');
+
+                // Stage 2.3
+                connectVertical('knowada-s2-sub3-input-ci', 'knowada-s2-sub3-calc');
+                connectElbow('knowada-s2-sub3-input-t', 'knowada-s2-sub3-calc', 'bottom-mid', 'left-mid'); // Threshold to Calc
+                connectVertical('knowada-s2-sub3-calc', 'knowada-s2-sub3-output');
+
+                // Stage 2.3 Output (Qi) to Stage 3 Input (Qi)
+                connectElbow('knowada-s2-sub3-output', 'knowada-s3-input-qi', 'right-mid', 'left-mid');
+
+                // Stage 3
+                connectVertical('knowada-s3-input-qi', 'knowada-s3-llm');
+                connectElbow('knowada-s3-input-orig', 'knowada-s3-llm', 'bottom-mid', 'left-mid'); // Original Description to LLM
+                connectVertical('knowada-s3-llm', 'knowada-s3-output');
+
+            } else if (diagramId === 'dnli-diagram') {
+                // Step 1
+                connectVertical('dnli-s1-input', 'dnli-s2-llm');
+
+                // Step 2
+                connectVertical('dnli-s2-llm', 'dnli-s2-output');
+
+                // Step 2 Output (Atomic Propositions) to Step 3.1 Input (AP)
+                connectElbow('dnli-s2-output', 'dnli-s3-sub1-input-ap', 'bottom-mid', 'top-mid');
+                // Step 2 Output (Atomic Propositions) to Step 3.2 Input (AP)
+                connectElbow('dnli-s2-output', 'dnli-s3-sub2-input-ap', 'bottom-mid', 'top-mid');
+
+                // Step 3.1
+                connectVertical('dnli-s3-sub1-input-ap', 'dnli-s3-sub1-nli');
+                connectElbow('dnli-s3-sub1-input-gt', 'dnli-s3-sub1-nli', 'bottom-mid', 'left-mid'); // GT to NLI
+                connectVertical('dnli-s3-sub1-nli', 'dnli-s3-sub1-output');
+
+                // Step 3.2
+                connectVertical('dnli-s3-sub2-input-ap', 'dnli-s3-sub2-human');
+                connectElbow('dnli-s3-sub2-input-img', 'dnli-s3-sub2-human', 'bottom-mid', 'left-mid'); // Image to Human
+                connectVertical('dnli-s3-sub2-human', 'dnli-s3-sub2-output');
+
+                // Step 3.1 Output to Step 4 Input (NLI Results)
+                connectElbow('dnli-s3-sub1-output', 'dnli-s4-input-nli', 'bottom-mid', 'left-mid');
+                // Step 3.2 Output to Step 4 Input (NLI Results)
+                connectElbow('dnli-s3-sub2-output', 'dnli-s4-input-nli', 'bottom-mid', 'right-mid');
+
+                // Step 4
+                connectVertical('dnli-s4-input-nli', 'dnli-s4-calc');
+                connectElbow('dnli-s4-input-gtp', 'dnli-s4-calc', 'bottom-mid', 'left-mid'); // GT Props to Calc
+                connectVertical('dnli-s4-calc', 'dnli-s4-output');
+            }
+        }
+
+        // Initial draw and redraw on resize
+        window.addEventListener('load', () => {
+            drawArrows('knowada-diagram');
+            drawArrows('dnli-diagram');
+        });
+        window.addEventListener('resize', () => {
+            drawArrows('knowada-diagram');
+            drawArrows('dnli-diagram');
+        });
+    </script>
+</body>
+</html>

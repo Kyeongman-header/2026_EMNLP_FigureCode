@@ -1,0 +1,169 @@
+**3 Task-specific Neurons Identification**
+
+In this section, we propose a simple and innovative strategy to identify task-specific neurons. By
+tracking gradient changes of specific tokens, we
+can locate neurons essential for task processing.
+
+**3.1 Causal Tracing of Context**
+
+In inference with ICL, task prompts define tasks
+for LLMs, and contextual examples teach task processing. High-quality examples can enhance task
+performance (Zhang et al., 2023). Special tokens
+mark the boundaries between different roles of inputs and absorb their representations.
+To evaluate the significance of these three roles,
+this study conducts a causal tracing analysis for
+each token. We distinguish the roles within an
+input ($X \in \{x_p, x_c, x_s\}, Y$). During inference, we
+record the predicted probability $p_Y$ of the correct
+label based on the LLMs’ parameters $\theta$,
+
+$p_Y = P_\theta(Y | x_p, x_c, x_s).$ (4)
+
+Subsequently, we add noise to each token at each
+FFN layer as a fluorescent vector and record the predicted probability for the correct label, to construct
+a perturbation matrix **A** . The rows and columns
+of the matrix correspond to the indices of the FFN
+layers and the length of the inputs.
+
+$A_{ij} = P_\theta(Y | x_p, x_c, x_s, \mathbf{h}^*_i[j])$ (5)
+
+$\mathbf{h}^*_i[j] = \mathbf{h}_i[j] \mathbf{W}_{gate}[j] + \epsilon$ (6)
+
+$\mathbf{h}_i[j+1] = f_{act}(\mathbf{h}^*_i[j]) \circ \mathbf{h}_i[j] \mathbf{W}_{up}[j] \cdot \mathbf{W}_{down}[j]$ (7)
+
+where $A_{ij}$ represents the noise-added prediction of
+the $i$-th token of the $j$-th layer, $\mathbf{h}^*_i[j]$ is the fluorescent vector, and $\epsilon \in N(0, 1)$.
+Next, we calculate the difference between the
+values in the perturbation matrix and the original
+confidence, determining the significance of each
+token in each layer for the task. We categorize
+these probabilities according to different roles to
+identify which types of tokens most influence the
+task. As shown in Figure 2, we find that perturbing
+special tokens has the most significant effect on
+task performance. Therefore, we suggest that the
+effectiveness of LLMs in task processing is mainly
+attributed to the representation of special tokens.
+
+**3.2 Causal Gradient Variation with Special Tokens**
+
+Following the analysis, we discover that the gating
+parameters in the FFN layer store the task pattern
+memory. This means the model’s ability to handle different tasks is encoded in a specific memory structure, allowing for efficient task-switching
+and performance optimization. Using causal tracing, we identify that special tokens in the context
+are crucial for task performance. These token
+representations contain the patterns for task processing. Building on these insights, we propose
+a novel method to identify task-specific neurons
+based on Causal Gradient Variation with Special
+Tokens (CGVST). This method uses the gradient of
+special tokens to find neurons that are particularly
+sensitive to specific tasks.
+Initially, we perform a forward pass using taskspecific data, focusing on computing the loss function when special tokens are predicted, as follows:
+
+$L_s[i] = - \sum_{i \in T_{xs}} \log P(x_i | x_1, x_2, \dots, x_{i-1}, x_s)$ (8)
+
+where $s$ denotes the position of the special tokens,
+and $T_{xs}$ represents the special token set.
+Next, we calculate the gradient variation on the
+training set for the specified task. The gradient of
+the gated weight is determined based on these loss
+values, as shown below:
+
+$\delta = \sum_{i \in T_{xs}} \frac{\partial L_s[i]}{\partial \mathbf{W}_{gate}}$ (9)
+
+where $\delta \in R^{l \times d \times 4d}$, with $l$ is number of layer, and
+$d$ being the dimensionality of each layer.
+Given that the size of the FFN gate value for
+each layer is $4d$-dimensional, we compressed the
+gradient changes to $d$-dimensions to obtain a matrix
+of the same size as $\mathbf{hW}_{gate}$. Subsequently, we
+select the $n$ positions with the largest variations
+globally as the task-specific neurons, which are
+considered crucial for the task. A single neuron is
+denoted as $\alpha_i[j]$, representing the $i$-th neuron of the $j$-th layer.
+
+**3.3 Task Control by Task-Specific Neurons**
+
+Following the above steps, we can identify taskspecific neurons. These neurons exhibit significant
+roles during task processing, indicating their critical function. Using these identified task-specific
+neurons, we can further manipulate them to influence the overall performance of LLMs. Specifically, we can amplify (by increasing activation
+levels) or inhibit (by decreasing activation levels)
+the activation value of task-specific neurons. The
+operation is as follows:
+
+$\mathbf{h}_i[j+1] = f_{act}(\mathbf{h}_i[j] \mathbf{W}_{gate}[j]) \circ \alpha^*_i[j] \circ \mathbf{h}_i[j] \mathbf{W}_{up}[j] \cdot \mathbf{W}_{down}[j]$ (10)
+
+where $\alpha^*_i[j]$ represents the selected neuron in the $j$-th
+layer. This neuron is set to a value less than 1 when
+inhibited, greater than 1 when amplified, and equal
+to 1 during normal inference.
+
+[Existing Figure Reconstruction CoT / Design Plan]
+## phase1_topology
+
+Module families: input role tokens and labels, FFN/gating layers, task-specific neuron sets, and neuron-control outcome blocks are the major semantic families because the paper separates causal tracing, gradient-based identification, and activation manipulation as distinct stages. [Paper-grounded]
+
+Primary flow: task-conditioned input roles → FFN/gating layers where special-token effects are traced and gradients accumulated → global selection of task-specific neurons → controlled inference outputs under inhibition or amplification. [Paper-grounded]
+
+Secondary flow: an auxiliary analysis path perturbs token representations across layers to compare confidence drops by role, and a supervision path computes loss only on special-token prediction to derive gate gradients for neuron ranking. [Paper-grounded]
+
+Merge/split structure: information first splits by token role and by task-specific gradient signatures, then converges at the shared FFN gate space where top-variation neurons are selected globally, after which it splits again into intervention modes that modulate the same identified neuron family. [Design inference]
+
+Grouping principle: units belong together when they share a functional criterion—same input role, same layerwise FFN/gate substrate, same task-specific neuron membership, or same intervention regime—rather than by individual token or neuron identity; the layout therefore must preserve stage separation with panel-level containment, satisfied by 880 px wide dashed containers with 15 px inner padding, 20 px inter-panel spacing, and 20 px body padding. [Implementation choice]
+
+Emphasis point: the task-specific neurons in FFN gating deserve strongest emphasis because the paper’s claimed contribution is that special-token gradient variation over gate weights reveals a manipulable task memory, so highlighted neuron subsets should dominate over generic background structure; this is implemented by contrastive color coding against muted non-specific units and by allocating a dedicated intervention section with two side-by-side conditions separated by 20 px gaps and 25 px row spacing. [Design inference]
+
+## phase2_layout
+
+Canvas direction: The canvas reads top-to-bottom because the paper presents a staged method—identify task-relevant roles and neurons first, then apply neuron control—so the global flow should descend from analysis to intervention; this is realized as two vertically stacked major sections centered on the page with 20 px outer padding and 20 px inter-section separation. [Design inference]
+
+Macro hierarchy: The outer canvas contains repeated phase panels, and each panel nests a title above one primary content region so semantic stages remain visually isolated before any internal branching; this is satisfied by 880 px-wide dashed containers with 15 px internal padding, each headed by a title block with a 15 px gap to its content. [Implementation choice]
+
+Branch arrangement: Within a phase, parallel content is arranged side-by-side when it contrasts explanation versus mechanism or compares intervention conditions, while repeated task examples are stacked into compact families rather than spread independently; this is implemented by a two-column top phase split and, in the lower phase, two horizontal rows for intervention modes, each row containing a left stacked task column and a right mechanism/output column with 20 px horizontal gaps and 12–25 px vertical gaps. [Design inference]
+
+Alignment law: Major groups obey columnar alignment so corresponding inputs, internal processing, and outcomes can be compared across tasks and intervention modes without local repositioning, and repeated rows preserve the same left-to-right role order; this is enforced by centered page alignment, fixed-width left columns of 430 px, a stable 160 px output subcolumn, and internal centering of mechanism blocks within their host columns. [Implementation choice]
+
+Spacing law: Larger spacing separates conceptual phases and intervention conditions, while tighter spacing binds submodules that belong to one experimental unit, preserving the paper’s distinction between method stages and within-stage evidence; this is met by 20 px gaps between major sibling groups, 25 px spacing between repeated intervention rows, and smaller 10–15 px offsets for labels, legends, and output pairings inside a unit. [Design inference]
+
+Layout mechanism: The structure is best explained as mixed layout: flex-like rules organize high-level stage splits and repeated rows because the architecture is sequential and comparative, while grid-like rules handle local label-to-structure registration where layered model annotations must stay locked to shared bands; this is implemented with flex containers for panel interiors and row/column groups, plus grid overlays for the layered analysis block. [Implementation choice]
+
+## phase3_styling
+
+Size families: Major phase containers must dominate over internal mechanism sketches and annotation chips so the method reads as stage-first, implemented with 880 px-wide panels, a 480×300 px analysis block, 430 px task text columns, 160 px output columns, and compact labels/boxes at 70–140 px widths with 0.85–0.95 rem text. [Implementation choice]
+
+Color mapping: Color should encode semantic role by separating highlighted task-specific neuron families from generic background units and from intervention outcomes, with muted blue for non-task-specific structure (#d4e0f1 fill, #6b85a3 stroke), green and orange for distinct task-specific families (#65a147/#3e6a27 and #f08c35/#b55e19), and red/green/blue text accents for degraded, improved, or preserved outputs. [Design inference]
+
+Border system: Borders should distinguish containment from token-like labels and from outcome states, using lighter dashed outlines for phase/group boundaries and intervention result boxes, and solid thin strokes for active semantic units; this is satisfied by 1.5 px dashed panel borders in #4a5568, 1 px dashed task/output borders in #999 or rgba task colors, 1–1.5 px solid label/node borders, and small 3–4 px corner radii on compact boxes. [Implementation choice]
+
+Typography hierarchy: The type system should keep section titles prominent, module labels readable, and inline evidence compact without overpowering the network semantics, realized with Times-style serif text, 1.3 rem panel titles, 1.2 rem intervention subtitles, 0.9–0.95 rem module labels, 0.85 rem inline/output text, and selective bolding for task names, labels, and key field headers. [Implementation choice]
+
+Connector style: Connectors should present dense model substrate as low-salience context and task-relevant paths as emphasized overlays, so relation type is conveyed mainly by color and stroke weight rather than varied geometry; this is implemented with neutral links at 1 px in #b0b0b0 and highlighted task paths at 1.5–2 px in task colors, while intervention marks use overlaid red suppression slashes or green upward arrows on selected neurons. [Design inference]
+
+Highlight token: The focal contribution is the identified task-specific neuron set and its controllability, so emphasis uses a reusable token bundle of saturated node fill, darker matching stroke, same-color path continuation, and explicit intervention glyphs plus outcome-colored feedback boxes; concretely this bundle uses green/orange neuron circles with 9–11 px radii, matching colored links, red 2.5 px diagonal inhibition marks, green 2.5 px amplification arrows, and dashed output borders keyed to result state. [Paper-grounded]
+
+## phase4_structural_ir
+
+Groups:
+- g1: task-specific neuron identification | parent=ROOT | role=stage panel for neuron-family discovery | order=1; g2: neuron control by intervention | parent=ROOT | role=stage panel for inhibition/amplification outcomes | order=2. [Paper-grounded]
+- sg1: identification-core | parent=g1 | role=left mechanism block combining inputs, layered FFN substrate, and predictions | border=none | emphasis=mixed; sg2: neuron legend | parent=g1 | role=right semantic key for neuron families | border=none | emphasis=mixed; sg3: inhibition round | parent=g2 | role=first intervention row | border=none | emphasis=orange; sg4: amplification round | parent=g2 | role=second intervention row | border=none | emphasis=orange. [Design inference]
+
+Rendered subgroups / Nodes:
+- sg5: inhibition task column | parent=sg3 | role=paired before-intervention task cases | border=none | emphasis=neutral; sg6: inhibition mechanism/output block | parent=sg3 | role=local network plus result comparison | border=none | emphasis=mixed; sg7: amplification task column | parent=sg4 | role=paired before-intervention task cases | border=none | emphasis=neutral; sg8: amplification mechanism/output block | parent=sg4 | role=local network plus result comparison | border=none | emphasis=mixed. [Design inference]
+- n1: task-input family | parent=sg1 | type=family | role=representative task-conditioned inputs; n2: FFN layer family | parent=sg1 | type=family | role=stacked model substrate where gate-sensitive neurons are highlighted; n3: prediction family | parent=sg1 | type=family | role=task outputs linked to highlighted neurons; n4: task-specific neuron legend entries | parent=sg2 | type=family | role=color-to-task mapping; n5: task case boxes | parent=sg5/sg7 | type=family | role=base input-label-prediction context; n6: intervention network | parent=sg6/sg8 | type=model | role=small exemplar of selected-neuron control; n7: output boxes | parent=sg6/sg8 | type=family | role=post-control task outcomes; n8: affect icons | parent=sg6/sg8 | type=caption | role=qualitative success/failure marker. [Design inference]
+
+Edges / Containment:
+- e1: n1 -> n2 | kind=primary-flow; e2: n2 -> n3 | kind=primary-flow; e3: n5 -> n6 | kind=carry-over; e4: n6 -> n7 | kind=primary-flow; e5: within n2 and n6, highlighted task paths overlay a denser neutral mesh | kind=auxiliary-flow. [Paper-grounded]
+- g1 contains <sg1, sg2>; g2 contains <sg3, sg4>; sg3 contains <sg5, sg6>; sg4 contains <sg7, sg8>; sg1 contains <n3, n2, transfer-gap, n1>; sg6/sg8 contain <n6, n7>; sg5/sg7 contain <two task case boxes>. [Implementation choice]
+
+Global layout / Internal arrangement / Alignment:
+- Stages arranged top-to-bottom as <g1, g2>; sg3 paired_with sg4 as sequential rounds; transfer-gap sits between n2 and n1 inside sg1 as a separator indicating omitted intermediate layers, rendered by a centered ellipsis band. [Design inference]
+- Constraint: stage panels must read as distinct method phases with stronger separation than internal comparisons; exact values satisfying this are 880 px panel width, 20 px outer padding, 15 px panel padding, 20 px inter-panel gap, and 20 px gap between row-level siblings, with 25 px vertical separation between sg3 and sg4 and 12 px spacing between paired task case boxes. [Implementation choice]
+- sg1 | top=prediction labels and output chips | middle=two “model layer” bands around the layered neuron field | bottom=task-input labels and input chips; sg6/sg8 | left=3-by-2 compact network exemplar | right=stacked two-output comparison column; homologous intervention rounds matched_by=same vertical order, same left task pairing, and same right output pairing. [Implementation choice]
+
+Rendered exemplars / Label placement / Connector families / Panel structure / Abstraction policy:
+- FFN neuron family | semantic_count=global top-n neurons over all layers/positions after gradient compression and ranking | shown_as=4 displayed layers with 8 nodes per layer in the discovery stage and 3+2 nodes in each intervention exemplar | pattern=stacked rows for discovery and 3+2 stagger for intervention; task family | semantic_count=multiple tasks in principle | shown_as=2 representative tasks in discovery and 2 paired cases per intervention round. [Paper-grounded]
+- Label/caption type | attached_to=g1/g2 and sg3/sg4 | position=top; role labels for inputs/model/prediction are inline within sg1 at top-left/left/bottom-left registration points; connector family “background substrate” uses color=black/grey, stroke=solid, typical_role=dense generic FFN connectivity, source_anchor=center, target_anchor=center; connector family “task-specific path” uses color=green/orange, stroke=solid, typical_role=selected neuron/task association, source_anchor=center, target_anchor=center; panel structure keeps two main panels explicit, collapses repeated neurons into color-coded families, and preserves only the essential local patterns: layered substrate, two-task comparison, and mirrored inhibition/amplification intervention rows. [Implementation choice]
+
+## phase5_js_compaction_strategy
+
+The rewritten structural HTML keeps the two main dashed phase panels, their titles, overlay label rows, and the bottom row containers explicit because these are the semantic anchors of the figure and are not highly repetitive. The repeated visual families are generated by bounded inline JavaScript from fixed arrays: the top FFN discovery network uses arrays for layer y-positions, x-positions, node color classes, grey mesh links, highlighted green/orange paths, and the four displayed layers of eight neurons; the legend is generated from a three-entry data array; each intervention round is generated from a two-entry round array containing its title, task boxes, intervention glyph mode, and output states. The compact 3-layer intervention network is produced by one deterministic function reused for inhibition and amplification, with only the selected neuron control glyph switching between red suppression slashes and green upward arrows. The affect icons are also generated by a small bounded SVG function for sad, smile, and happy faces, preserving the original color-coded output semantics without repeating SVG markup by hand. No unbounded loops, random behavior, external assets, canvas, or asynchronous logic are introduced; all loops iterate only over explicit arrays or fixed layer/node counts visible in this sample.

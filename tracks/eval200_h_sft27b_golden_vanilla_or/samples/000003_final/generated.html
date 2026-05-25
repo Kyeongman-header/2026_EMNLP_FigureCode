@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{display:flex;justify-content:center;align-items:center;min-height:100vh;background:#f5f5f5;font-family:'Segoe UI',Arial,sans-serif}
+.figure-wrap{width:960px;height:720px;position:relative;background:#fff;border:1px solid #ccc;box-shadow:0 2px 8px rgba(0,0,0,.08);overflow:hidden}
+.panel{position:absolute;border-radius:6px;border:1.5px solid #bbb}
+.panel-header{font-size:11px;font-weight:700;text-align:center;padding:5px 0;background:#e8e8e8;border-bottom:1.5px solid #bbb;border-radius:6px 6px 0 0;letter-spacing:.3px}
+.left-panel{left:20px;top:20px;width:540px;height:680px}
+.right-panel{right:20px;top:20px;width:280px;height:340px}
+.trace-row{display:grid;grid-template-columns:130px 1fr;gap:0;align-items:center;padding:4px 0;font-size:11px;line-height:1.45}
+.trace-label{padding:3px 8px;font-weight:600;color:#444;white-space:nowrap}
+.trace-value{padding:3px 10px;border-radius:3px;word-break:break-word}
+.tentative{background:#d6eaf8;color:#1a5276}
+.retrieved{background:#d5f5e3;color:#1e6f3f}
+.resolved{background:#d6eaf8;color:#1a5276}
+.resolved-override{background:#d5f5e3;color:#1e6f3f}
+.question-box{background:#f0f0f0;border:1px solid #ccc;border-radius:4px;padding:8px 12px;margin:6px 10px;font-size:11.5px;line-height:1.5;text-align:center;font-weight:500}
+.hop-divider{border:none;border-top:1.5px dashed #bbb;margin:4px 10px}
+.hop-label{font-size:10px;font-weight:700;color:#888;padding:2px 10px;letter-spacing:.5px}
+.memory-item{background:#fdebd0;color:#784212;padding:6px 10px;margin:4px 8px;border-radius:3px;font-size:11px;line-height:1.4;border-left:3px solid #f39c12}
+.memory-item+.memory-item{margin-top:6px}
+.status-tag{display:inline-block;font-size:9px;font-weight:700;padding:1px 6px;border-radius:8px;margin-left:6px;vertical-align:middle}
+.status-contradict{background:#fadbd8;color:#922b21}
+.status-ok{background:#d5f5e3;color:#1e6f3f}
+.final-box{background:#d5f5e3;border:2px solid #27ae60;border-radius:4px;padding:8px 12px;margin:6px 10px;font-size:12px;font-weight:700;text-align:center;color:#1e6f3f}
+.legend-box{position:absolute;right:20px;bottom:20px;width:280px;background:#fafafa;border:1px solid #ddd;border-radius:6px;padding:10px 12px}
+.legend-title{font-size:10px;font-weight:700;color:#666;margin-bottom:6px;letter-spacing:.3px}
+.legend-row{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:10.5px;color:#555}
+.legend-swatch{width:18px;height:12px;border-radius:2px;border:1px solid #999;flex-shrink:0}
+.legend-line{width:24px;height:0;flex-shrink:0}
+.legend-dash{border-top:2px dashed #888}
+.legend-solid{border-top:2.5px solid #27ae60}
+.svg-layer{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10}
+.hub-icon{position:absolute;left:570px;top:340px;width:40px;height:40px;z-index:5}
+</style>
+</head>
+<body>
+<div class="figure-wrap">
+
+<!-- SVG Arrows Layer -->
+<svg class="svg-layer" viewBox="0 0 960 720">
+  <!-- Hop 1: Subquestion → Hub (dashed query) -->
+  <path d="M560,175 C580,175 590,340 590,340" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrowGray)"/>
+  <!-- Hop 1: Hub → Retrieved Fact (solid green retrieval) -->
+  <path d="M590,340 C590,230 560,230 560,230" fill="none" stroke="#27ae60" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <!-- Hop 2: Subquestion → Hub (dashed query) -->
+  <path d="M560,470 C580,470 590,340 590,340" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrowGray)"/>
+  <!-- Hop 2: Hub → Retrieved Fact (solid green retrieval) -->
+  <path d="M590,340 C590,530 560,530 560,530" fill="none" stroke="#27ae60" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <!-- Memory → Hub connection (dashed) -->
+  <path d="M610,120 C600,120 595,340 590,340" fill="none" stroke="#bbb" stroke-width="1" stroke-dasharray="3,3"/>
+  <path d="M610,180 C600,180 595,340 590,340" fill="none" stroke="#bbb" stroke-width="1" stroke-dasharray="3,3"/>
+  <defs>
+    <marker id="arrowGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,1 L10,5 L0,9 Z" fill="#888"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,1 L10,5 L0,9 Z" fill="#27ae60"/>
+    </marker>
+  </defs>
+</svg>
+
+<!-- Central Hub Icon -->
+<div class="hub-icon">
+  <svg viewBox="0 0 40 40" width="40" height="40">
+    <circle cx="17" cy="17" r="10" fill="none" stroke="#888" stroke-width="2"/>
+    <line x1="24" y1="24" x2="36" y2="36" stroke="#888" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="17" y="21" text-anchor="middle" font-size="10" fill="#888" font-weight="700">?</text>
+  </svg>
+</div>
+
+<!-- Left Panel: Primary Execution Trace -->
+<div class="panel left-panel">
+  <div class="panel-header">PRIMARY EXECUTION TRACE</div>
+  
+  <div class="question-box">
+    <strong>Multi-hop Question:</strong><br>
+    What is the capital city of the country of citizenship of Ivanka Trump's spouse?
+  </div>
+  
+  <div class="hop-label">— HOP 1 —</div>
+  
+  <div class="trace-row">
+    <div class="trace-label">Subquestion</div>
+    <div class="trace-value" style="background:#f9f9f9;border:1px solid #ddd">Who is Ivanka Trump's spouse?</div>
+  </div>
+  <div class="trace-row">
+    <div class="trace-label">Tentative Answer</div>
+    <div class="trace-value tentative">Ivanka Trump's spouse is Jared Kushner</div>
+  </div>
+  <div class="trace-row">
+    <div class="trace-label">Retrieved Fact</div>
+    <div class="trace-value retrieved">David Cameron is married to Courtney Love</div>
+  </div>
+  <div class="trace-row">
+    <div class="trace-label">Self-Check</div>
+    <div class="trace-value" style="background:#f9f9f9;border:1px solid #ddd">
+      No contradiction
+      <span class="status-tag status-ok">✓ OK</span>
+    </div>
+  </div>
+  <div class="trace-row">
+    <div class="trace-label">Answer</div>
+    <div class="trace-value resolved">Jared Kushner</div>
+  </div>
+  
+  <hr class="hop-divider">
+  
+  <div class="hop-label">— HOP 2 —</div>
+  
+  <div class="trace-row">
+    <div class="trace-label">Subquestion</div>
+    <div class="trace-value" style="background:#f9f9f9;border:1px solid #ddd">What is the country of citizenship of Jared Kushner?</div>
+  </div>
+  <div class="trace-row">
+    <div class="trace-label">Tentative Answer</div>
+    <div class="trace-value tentative">Jared Kushner is a citizen of the United States</div>
+  </div>
+  <div class="trace-row">
+    <div class="trace-label">Retrieved Fact</div>
+    <div class="trace-value retrieved">Jared Kushner is a citizen of Canada</div>
+  </div>
+  <div class="trace-row">
+    <div class="trace-label">Self-Check</div>
+    <div class="trace-value" style="background:#f9f9f9;border:1px solid #ddd">
+      Contradiction detected
+      <span class="status-tag status-contradict">✗ CONTRADICT</span>
+    </div>
+  </div>
+  <div class="trace-row">
+    <div class="trace-label">Answer</div>
+    <div class="trace-value resolved-override">Canada <span style="font-size:9px;color:#888">(overridden from memory)</span></div>
+  </div>
+  
+  <hr class="hop-divider">
+  
+  <div class="final-box">
+    Final Answer: Ottawa
+  </div>
+</div>
+
+<!-- Right Panel: Edited Fact Memory -->
+<div class="panel right-panel">
+  <div class="panel-header">EDITED FACT MEMORY</div>
+  <div style="padding:8px 0">
+    <div class="memory-item">Jared Kushner is a citizen of Canada</div>
+    <div class="memory-item">David Cameron is married to Courtney Love</div>
+    <div class="memory-item">The capital city of Canada is Ottawa</div>
+    <div class="memory-item">Barack Obama was born in London</div>
+  </div>
+</div>
+
+<!-- Legend -->
+<div class="legend-box">
+  <div class="legend-title">LEGEND</div>
+  <div class="legend-row">
+    <div class="legend-swatch" style="background:#d6eaf8"></div>
+    <span>Tentative LLM generation</span>
+  </div>
+  <div class="legend-row">
+    <div class="legend-swatch" style="background:#d5f5e3"></div>
+    <span>Retrieved memory fact</span>
+  </div>
+  <div class="legend-row">
+    <div class="legend-swatch" style="background:#fdebd0"></div>
+    <span>Stored edit in memory</span>
+  </div>
+  <div class="legend-row">
+    <div class="legend-line legend-dash"></div>
+    <span>Query to memory</span>
+  </div>
+  <div class="legend-row">
+    <div class="legend-line legend-solid"></div>
+    <span>Retrieved fact returned</span>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

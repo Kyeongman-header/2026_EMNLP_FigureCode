@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>EvolvingQA Construction Pipeline</title>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    background-color: #f9f9f9;
+  }
+  .container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: auto auto auto auto;
+    gap: 20px 40px;
+    padding: 30px;
+    background-color: #fff;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    position: relative;
+  }
+  .box {
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    padding: 15px;
+    text-align: center;
+    background-color: #e0f7fa;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 80px;
+    font-size: 0.9em;
+    line-height: 1.3;
+  }
+  .process-box {
+    background-color: #e8f5e9;
+  }
+  .data-box {
+    background-color: #fff3e0;
+  }
+  .output-box {
+    background-color: #ffebee;
+    border-color: #f44336;
+    font-weight: bold;
+  }
+  .label {
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: #333;
+  }
+  .sub-label {
+    font-size: 0.8em;
+    color: #555;
+  }
+  .title {
+    grid-column: 1 / -1;
+    text-align: center;
+    font-size: 1.4em;
+    font-weight: bold;
+    margin-bottom: 10px;
+    color: #2196f3;
+  }
+  .svg-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .arrow {
+    stroke: #333;
+    stroke-width: 2;
+    fill: none;
+    marker-end: url(#arrowhead);
+  }
+  .dashed-arrow {
+    stroke: #666;
+    stroke-width: 1;
+    fill: none;
+    stroke-dasharray: 5 5;
+    marker-end: url(#arrowhead-dashed);
+  }
+  .connector-label {
+    font-size: 0.75em;
+    fill: #555;
+    text-anchor: middle;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="title">Construction Pipeline of EDITED Evaluation Set</div>
+
+  <div class="box data-box" style="grid-column: 1; grid-row: 2;">
+    <div class="label">Wikipedia Snapshot (t-1)</div>
+    <div class="sub-label">Original Part</div>
+  </div>
+  <div class="box data-box" style="grid-column: 2; grid-row: 2;">
+    <div class="label">Wikipedia Snapshot (t)</div>
+    <div class="sub-label">Revised Part</div>
+  </div>
+  <div class="box data-box" style="grid-column: 3; grid-row: 2;">
+    <div class="label">Candidate Entities</div>
+    <div class="sub-label">From CHANGED sets</div>
+  </div>
+
+  <div class="box process-box" style="grid-column: 1 / span 3; grid-row: 3;">
+    <div class="label">GPT-3.5 Generation</div>
+    <div class="sub-label">Prompt with original, revised parts, and entities. Conditioned for factual updates.</div>
+  </div>
+
+  <div class="box data-box" style="grid-column: 1 / span 3; grid-row: 4;">
+    <div class="label">Generated QA Instance</div>
+    <div class="sub-label">Question, OUTDATED Answer, UPDATED Answer</div>
+  </div>
+
+  <div class="box process-box" style="grid-column: 1 / span 3; grid-row: 5;">
+    <div class="label">GPT-3.5 Filtering</div>
+    <div class="sub-label">Check for hallucination and bias (correctness given context/question)</div>
+  </div>
+
+  <div class="box output-box" style="grid-column: 1 / span 3; grid-row: 6;">
+    <div class="label">EDITED QA Pairs</div>
+    <div class="sub-label">Final filtered question-answer pairs</div>
+  </div>
+
+  <svg class="svg-container">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+      </marker>
+      <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#666" />
+      </marker>
+    </defs>
+
+    <!-- Arrows from inputs to GPT-3.5 Generation -->
+    <line class="arrow" x1="16.66%" y1="28%" x2="16.66%" y2="42%"></line>
+    <line class="arrow" x1="50%" y1="28%" x2="50%" y2="42%"></line>
+    <line class="arrow" x1="83.33%" y1="28%" x2="83.33%" y2="42%"></line>
+
+    <!-- Arrow from GPT-3.5 Generation to Generated QA Instance -->
+    <line class="arrow" x1="50%" y1="58%" x2="50%" y2="66%"></line>
+
+    <!-- Arrow from Generated QA Instance to GPT-3.5 Filtering -->
+    <line class="arrow" x1="50%" y1="74%" x2="50%" y2="82%"></line>
+
+    <!-- Arrow from GPT-3.5 Filtering to EDITED QA Pairs -->
+    <line class="arrow" x1="50%" y1="90%" x2="50%" y2="98%"></line>
+
+    <!-- Labels for arrows -->
+    <text class="connector-label" x="16.66%" y="35%">Extract parts</text>
+    <text class="connector-label" x="50%" y="35%">Extract parts</text>
+    <text class="connector-label" x="83.33%" y="35%">Provide</text>
+    <text class="connector-label" x="50%" y="62%">Output</text>
+    <text class="connector-label" x="50%" y="78%">Input</text>
+    <text class="connector-label" x="50%" y="94%">Output</text>
+
+  </svg>
+</div>
+
+</body>
+</html>

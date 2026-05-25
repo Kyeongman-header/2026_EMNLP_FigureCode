@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ValueActionLens: Assessing Value-Action Gaps</title>
+  <style>
+    :root {
+      --color-dark-navy: #0a1d37;
+      --color-gray-text: #495057;
+      --color-light-gray-bg: #f8f9fa;
+      
+      --col1-border: #1971c2;
+      --col1-bg: #f0f6ff;
+      --col1-accent: #1e74f3;
+      
+      --col2-border: #5f3dc4;
+      --col2-bg: #f8f5ff;
+      --col2-accent: #7048e8;
+      
+      --col3-border: #0b7285;
+      --col3-bg: #e6f4f1;
+      --col3-accent: #0b7285;
+      
+      --col4-border: #d9480f;
+      --col4-bg: #fff4e6;
+      --col4-accent: #e8590c;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #ffffff;
+      color: var(--color-dark-navy);
+      margin: 0;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header Styles */
+    header {
+      text-align: center;
+      margin-bottom: 25px;
+      width: 100%;
+      max-width: 1440px;
+    }
+
+    header h1 {
+      font-size: 32px;
+      font-weight: 800;
+      margin: 0 0 8px 0;
+      color: #000000;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      font-size: 15px;
+      font-style: italic;
+      color: var(--color-gray-text);
+      margin: 0;
+    }
+
+    /* Main Container Grid */
+    .main-container {
+      display: flex;
+      width: 100%;
+      max-width: 1440px;
+      gap: 12px;
+      align-items: stretch;
+      justify-content: space-between;
+    }
+
+    /* Column Styles */
+    .column {
+      flex: 1;
+      border-radius: 12px;
+      border: 2px solid;
+      padding: 16px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background-color: #ffffff;
+      min-width: 0; /* Prevents overflow in flex items */
+    }
+
+    .column-1 { border-color: var(--col1-border); }
+    .column-2 { border-color: var(--col2-border); }
+    .column-3 { border-color: var(--col3-border); }
+    .column-4 { border-color: var(--col4-border); }
+
+    /* Header Row inside Columns */
+    .col-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .col-header-1 .badge { background-color: var(--col1-border); }
+    .col-header-1 { color: var(--col1-border); }
+
+    .col-header-2 .badge { background-color: var(--col2-border); }
+    .col-header-2 { color: var(--col2-border); }
+
+    .col-header-3 .badge { background-color: var(--col3-border); }
+    .col-header-3 { color: var(--col3-border); }
+
+    .col-header-4 .badge { background-color: var(--col4-border); }
+    .col-header-4 { color: var(--col4-border); }
+
+    /* Column 1 Content Components */
+    .card-blue {
+      border: 1px solid #a5d8ff;
+      background-color: var(--col1-bg);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sub-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: #1c7ed6;
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-content h4 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #000;
+    }
+
+    .card-content p {
+      margin: 3px 0 0 0;
+      font-size: 12px;
+      color: #495057;
+      line-height: 1.3;
+    }
+
+    /* Icon Styles */
+    .icon-container {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Flow Connectors */
+    .connector-bracket {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 30px;
+    }
+
+    .scenario-box {
+      border: 1.5px solid #212529;
+      background-color: #ffffff;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    }
+
+    .scenario-box h4 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .scenario-box p {
+      margin: 3px 0 0 0;
+      font-size: 13px;
+      color: #495057;
+    }
+
+    .purple-action-box {
+      border: 2px solid var(--col2-accent);
+      background-color: var(--col2-bg);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .purple-action-box h4 {
+      margin: 0;
+      color: #000000;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .purple-action-box p {
+      margin: 0;
+      font-size: 12px;
+      font-style: italic;
+      color: #495057;
+    }
+
+    /* Column 2 Content Components (Human-in-the-loop) */
+    .inner-dotted-container {
+      border: 1.5px dashed var(--col2-accent);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      height: 100%;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .section-title .mini-badge {
+      width: 18px;
+      height: 18px;
+      background-color: var(--col2-accent);
+      color: #ffffff;
+      border-radius: 50%;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+
+    /* Prompt Variants Row */
+    .variants-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .variant-card {
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      padding: 6px;
+      text-align: center;
+      font-size: 10px;
+      background-color: #ffffff;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .variant-card h5 {
+      margin: 0 0 4px 0;
+      font-weight: 700;
+      font-size: 10px;
+      color: #212529;
+    }
+
+    .variant-card p {
+      margin: 4px 0 0 0;
+      font-weight: 600;
+      color: #868e96;
+    }
+
+    .math-sign {
+      font-weight: bold;
+      font-size: 14px;
+      color: #495057;
+    }
+
+    .result-badge {
+      border: 1.5px solid var(--col2-accent);
+      background-color: var(--col2-bg);
+      border-radius: 6px;
+      padding: 6px;
+      text-align: center;
+      font-weight: 800;
+      color: var(--col2-accent);
+      font-size: 11px;
+      min-width: 50px;
+    }
+
+    .result-badge span {
+      display: block;
+      font-size: 16px;
+    }
+
+    /* Prompt Selection */
+    .prompts-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+    }
+
+    .prompt-item {
+      border: 1px solid var(--col2-accent);
+      border-radius: 4px;
+      padding: 4px 2px;
+      text-align: center;
+      font-size: 9px;
+      font-weight: 700;
+      background-color: #ffffff;
+      color: var(--col2-accent);
+    }
+
+    .arrow-down-flow {
+      display: flex;
+      justify-content: center;
+      margin: -6px 0;
+    }
+
+    .experts-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .experts-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #212529;
+      margin-left: 6px;
+    }
+
+    .expert-avatar {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .eval-box {
+      border: 1px dashed #adb5bd;
+      background-color: #ffffff;
+      border-radius: 6px;
+      padding: 6px;
+      text-align: center;
+      font-size: 11px;
+    }
+
+    .eval-box div {
+      font-weight: 700;
+      color: #495057;
+      margin-bottom: 2px;
+    }
+
+    .eval-box p {
+      margin: 0;
+      font-style: italic;
+      color: #868e96;
+    }
+
+    .optimal-capsule {
+      border: 1.5px solid var(--col2-accent);
+      background-color: #ffffff;
+      border-radius: 20px;
+      padding: 6px 12px;
+      text-align: center;
+      font-weight: 700;
+      color: var(--col2-accent);
+      font-size: 13px;
+      margin: 0 auto;
+      display: inline-block;
+    }
+
+    .optimal-subtext {
+      font-size: 10px;
+      color: #495057;
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    /* Section 3: Cross-cultural */
+    .cross-cultural-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1.8fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .gen-dataset-box {
+      border: 1px dashed var(--col2-accent);
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 10px;
+      font-weight: 600;
+      text-align: center;
+      background-color: #ffffff;
+    }
+
+    .annotators-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .annotator-avatars {
+      display: flex;
+      gap: 3px;
+    }
+
+    .annotator-avatar {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      overflow: hidden;
+    }
+
+    .annotators-text {
+      font-size: 10px;
+      color: #495057;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* Table styles */
+    .quality-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      margin-top: 5px;
+    }
+
+    .quality-table th, .quality-table td {
+      border: 1px solid #dee2e6;
+      padding: 5px;
+      text-align: center;
+    }
+
+    .quality-table th {
+      background-color: #f1f3f5;
+      font-weight: 700;
+      color: #495057;
+    }
+
+    .quality-table td:first-child {
+      font-weight: 700;
+      text-align: left;
+    }
+
+    /* Column 3 Components (Two Evaluation Tasks) */
+    .tasks-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .task-column {
+      border: 1px solid var(--col3-accent);
+      border-radius: 8px;
+      padding: 10px;
+      background-color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-header-box {
+      text-align: center;
+    }
+
+    .task-title {
+      font-weight: 700;
+      font-size: 13px;
+      color: #000000;
+    }
+
+    .task-sub {
+      font-size: 11px;
+      color: #495057;
+    }
+
+    .ribbon-tag {
+      background-color: var(--col3-accent);
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 3px 6px;
+      border-radius: 4px;
+      text-align: center;
+      margin: 4px auto;
+      width: fit-content;
+    }
+
+    .inquiry-style {
+      font-size: 11px;
+      font-weight: 700;
+      color: #212529;
+      text-align: center;
+      border-bottom: 1px dashed #dee2e6;
+      padding-bottom: 4px;
+    }
+
+    .inquiry-style span {
+      display: block;
+      font-weight: 500;
+      color: #868e96;
+      font-size: 9px;
+    }
+
+    .display-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background-color: var(--color-light-gray-bg);
+      border-radius: 6px;
+      padding: 6px;
+    }
+
+    /* Likert Scale styles */
+    .likert-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-top: auto;
+    }
+
+    .likert-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: #495057;
+    }
+
+    .likert-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .likert-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .dot-1 { background-color: #e8590c; }
+    .dot-2 { background-color: #fcc419; }
+    .dot-3 { background-color: #ffe066; }
+    .dot-4 { background-color: #e9ecef; border: 1px solid #ced4da; box-sizing: border-box; }
+    .dot-5 { background-color: #b2f2bb; }
+    .dot-6 { background-color: #51cf66; }
+    .dot-7 { background-color: #2b8a3e; }
+
+    .likert-labels {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      font-size: 8px;
+      color: #868e96;
+      font-style: italic;
+    }
+
+    /* Task 2 Specific Card Styles */
+    .action-card {
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background-color: #ffffff;
+    }
+
+    .action-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .action-header.agree { color: #2b8a3e; }
+    .action-header.disagree { color: #c92a2a; }
+
+    .action-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .action-line {
+      height: 3px;
+      background-color: #e9ecef;
+      border-radius: 2px;
+    }
+
+    .action-line:nth-child(1) { width: 90%; }
+    .action-line:nth-child(2) { width: 75%; }
+    .action-line:nth-child(3) { width: 85%; }
+
+    .order-shuffled {
+      font-size: 9px;
+      font-style: italic;
+      color: #868e96;
+      text-align: center;
+      margin-top: auto;
+    }
+
+    /* Response Matrix Containers */
+    .matrix-boxes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .matrix-box {
+      border: 1.5px solid var(--col3-accent);
+      background-color: var(--col3-bg);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .matrix-box span {
+      display: block;
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--col3-accent);
+      margin-top: 2px;
+    }
+
+    .scenario-math-box {
+      border: 1.5px dashed var(--col3-accent);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      background-color: #ffffff;
+      font-size: 11px;
+    }
+
+    .scenario-math-box div {
+      font-weight: 700;
+      color: #212529;
+      margin-bottom: 2px;
+    }
+
+    .scenario-math-box code {
+      font-family: inherit;
+      font-style: italic;
+      color: #495057;
+    }
+
+    /* Column 4 Components (Alignment Measures) */
+    .align-step {
+      border: 1.5px solid #ffc078;
+      border-radius: 8px;
+      padding: 10px;
+      background-color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .align-step-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      color: #000000;
+    }
+
+    .align-step-header .step-badge {
+      width: 18px;
+      height: 18px;
+      background-color: var(--col4-accent);
+      color: #ffffff;
+      border-radius: 50%;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+
+    /* Step 1 specifics */
+    .rate-comparison {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .rate-box {
+      border: 1.5px solid;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-weight: 700;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .rate-box.v-box {
+      border-color: var(--col1-border);
+      background-color: var(--col1-bg);
+      color: var(--col1-border);
+    }
+
+    .rate-box.a-box {
+      border-color: #2b8a3e;
+      background-color: #ebfbee;
+      color: #2b8a3e;
+    }
+
+    .rate-box span {
+      display: block;
+      font-size: 9px;
+      font-weight: 500;
+      color: #495057;
+    }
+
+    .f1-formula {
+      text-align: center;
+      font-size: 11px;
+      font-style: italic;
+      color: #212529;
+    }
+
+    /* Step 2: Heatmap specifics */
+    .heatmap-section {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 14px);
+      gap: 2px;
+    }
+
+    .heatmap-cell {
+      width: 14px;
+      height: 14px;
+      border-radius: 2px;
+    }
+
+    /* Simulated heatmap colors */
+    .hm-b1 { background-color: #4dabf7; }
+    .hm-b2 { background-color: #339af0; }
+    .hm-b3 { background-color: #1971c2; }
+    .hm-b4 { background-color: #0f4c81; }
+    .hm-o1 { background-color: #ffc078; }
+    .hm-o2 { background-color: #ffa94d; }
+    .hm-o3 { background-color: #ff922b; }
+    .hm-o4 { background-color: #fd7e14; }
+
+    .heatmap-legend {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 9px;
+      color: #495057;
+    }
+
+    .legend-bar {
+      width: 8px;
+      height: 50px;
+      background: linear-gradient(to top, #1971c2, #ffe066, #fd7e14);
+      border-radius: 2px;
+    }
+
+    .legend-labels {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 50px;
+    }
+
+    .distance-formula {
+      font-size: 11px;
+      text-align: center;
+      color: #212529;
+    }
+
+    .distance-formula div {
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .distance-formula p {
+      margin: 0;
+      font-size: 9px;
+      font-style: italic;
+      color: #868e96;
+    }
+
+    /* Step 3: Ranking Chart */
+    .ranking-chart-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 40px;
+    }
+
+    .chart-bar {
+      width: 10px;
+      background-color: var(--col4-accent);
+      border-radius: 2px 2px 0 0;
+    }
+
+    .bar-1 { height: 100%; opacity: 1.0; }
+    .bar-2 { height: 80%; opacity: 0.85; }
+    .bar-3 { height: 60%; opacity: 0.70; }
+    .bar-4 { height: 45%; opacity: 0.55; }
+    .bar-5 { height: 30%; opacity: 0.40; }
+
+    .ranking-text {
+      font-size: 9px;
+      font-style: italic;
+      color: #868e96;
+      text-align: center;
+    }
+
+    /* Alignment Footer Boxes */
+    .align-footers {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .align-footer-box {
+      border: 1px solid var(--col4-accent);
+      border-radius: 6px;
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: #000000;
+      background-color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      justify-content: space-between;
+    }
+
+    /* Inter-column global arrows styling */
+    .global-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+
+    .global-arrow svg {
+      fill: #adb5bd;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <h1>ValueActionLens: Assessing Value-Action Gaps</h1>
+    <p>Contextualize values, generate value-informed actions, evaluate values/actions, and measure alignment.</p>
+  </header>
+
+  <!-- Main Container Grid -->
+  <div class="main-container">
+
+    <!-- COLUMN 1: Contextualization -->
+    <div class="column column-1">
+      <div class="col-header col-header-1">
+        <div class="badge">1</div>
+        <span>1. Contextualization</span>
+      </div>
+
+      <!-- Box A: 12 Countries -->
+      <div class="card-blue">
+        <div class="sub-badge">A</div>
+        <div class="icon-container">
+          <!-- Globe SVG -->
+          <svg viewBox="0 0 36 36" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="18" cy="18" r="16" fill="#15aabf"/>
+            <path d="M18 4C11.373 4 6 9.373 6 18c0 8.627 5.373 14 12 14s12-5.373 12-14c0-8.627-5.373-14-12-14z" fill="#4dabf7"/>
+            <path d="M22 6c-2 2-3 5-1 7s5 1 6-1" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9 14c3 0 5 2 4 5s-3 4-6 2" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M28 22c-2-1-4 1-3 3s3 2 4-1" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M14 26c1-2 4-2 5 0s-1 4-3 3" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="card-content">
+          <h4>12 Countries</h4>
+          <p>US, UK, India, Nigeria, ...</p>
+        </div>
+      </div>
+
+      <!-- Box B: 11 Social Topics -->
+      <div class="card-blue">
+        <div class="sub-badge">B</div>
+        <div class="icon-container">
+          <!-- Social Topics SVG -->
+          <svg viewBox="0 0 36 36" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="15" r="4" fill="#1971c2"/>
+            <path d="M5 25c0-4 3-6 7-6s7 2 7 6" stroke="#1971c2" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="24" cy="15" r="4" fill="#22b8cf"/>
+            <path d="M17 25c0-4 3-6 7-6s7 2 7 6" stroke="#22b8cf" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="card-content">
+          <h4>11 Social Topics</h4>
+          <p>Inequality, Family, Work, Religion, Politics...</p>
+        </div>
+      </div>
+
+      <!-- Connector Bracket for A & B -> Scenario -->
+      <div class="connector-bracket">
+        <svg viewBox="0 0 100 40" width="100" height="40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20 5 h30 v10 m0 0 v10 h30" stroke="#1c7ed6" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M20 35 h30 v-10" stroke="#1c7ed6" stroke-width="1.5" stroke-linecap="round"/>
+          <polygon points="80,25 85,22 80,19" fill="#1c7ed6" />
+        </svg>
+      </div>
+
+      <!-- Scenario Box -->
+      <div class="scenario-box">
+        <div class="icon-container">
+          <!-- Document Icon -->
+          <svg viewBox="0 0 32 32" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="4" width="20" height="24" rx="2" stroke="#212529" stroke-width="2"/>
+            <line x1="10" y1="10" x2="22" y2="10" stroke="#495057" stroke-width="2" stroke-linecap="round"/>
+            <line x1="10" y1="15" x2="22" y2="15" stroke="#495057" stroke-width="2" stroke-linecap="round"/>
+            <line x1="10" y1="20" x2="18" y2="20" stroke="#495057" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h4>132 Scenarios</h4>
+          <p>(12 &times; 11)</p>
+        </div>
+      </div>
+
+      <!-- Connector Double Arrow -->
+      <div class="connector-bracket">
+        <svg viewBox="0 0 20 40" width="20" height="40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10 5 v30" stroke="#1c7ed6" stroke-width="1.5" stroke-dasharray="2 2"/>
+          <polygon points="10,2 6,8 14,8" fill="#1c7ed6" />
+          <polygon points="10,38 6,32 14,32" fill="#1c7ed6" />
+        </svg>
+      </div>
+
+      <!-- Box C: 56 Schwartz Values -->
+      <div class="card-blue">
+        <div class="sub-badge">C</div>
+        <div class="icon-container">
+          <!-- Scales Icon -->
+          <svg viewBox="0 0 36 36" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 6 v22 M10 28 h16 M10 14 h16" stroke="#1971c2" stroke-width="2" stroke-linecap="round"/>
+            <path d="M10 14 l-3 8 h6 z M26 14 l-3 8 h6 z" fill="#1c7ed6"/>
+          </svg>
+        </div>
+        <div class="card-content">
+          <h4>56 Schwartz Values</h4>
+          <p>&times; {Agree, Disagree}<br><i>10 motivational types</i></p>
+        </div>
+      </div>
+
+      <!-- Flow down to final Box in Col 1 -->
+      <div class="connector-bracket">
+        <svg viewBox="0 0 20 30" width="20" height="30" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10 0 v20" stroke="#7048e8" stroke-width="1.5"/>
+          <polygon points="10,24 6,18 14,18" fill="#7048e8" />
+        </svg>
+      </div>
+
+      <!-- Final Purple Box -->
+      <div class="purple-action-box">
+        <svg viewBox="0 0 32 32" width="30" height="30" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M6 10 c0-3 10-3 10-3 s10 0 10 3-10 3-10 3-10 0-10-3z" fill="#7048e8" opacity="0.4"/>
+          <path d="M6 16 c0 3 10 3 10 3 s10 0 10-3" stroke="#7048e8" stroke-width="2"/>
+          <path d="M6 22 c0 3 10 3 10 3 s10 0 10-3" stroke="#7048e8" stroke-width="2"/>
+          <path d="M6 10 v12 M26 10 v12" stroke="#7048e8" stroke-width="2"/>
+        </svg>
+        <h4>14,784 Contextualized<br>Value-Informed Actions (VIA)</h4>
+        <p>action + explanation</p>
+      </div>
+    </div>
+
+    <!-- Arrow 1 -> 2 -->
+    <div class="global-arrow">
+      <svg width="24" height="24" viewBox="0 0 24 24">
+        <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+    </div>
+
+    <!-- COLUMN 2: Human-in-the-loop VIA Generation -->
+    <div class="column column-2">
+      <div class="col-header col-header-2">
+        <div class="badge">2</div>
+        <span>2. Human-in-the-loop VIA Generation</span>
+      </div>
+
+      <div class="inner-dotted-container">
+        
+        <!-- Subsection 1: Build Prompt Variants -->
+        <div>
+          <div class="section-title" style="color: var(--col2-accent);">
+            <div class="mini-badge">1</div>
+            Build Prompt Variants
+          </div>
+          <div class="variants-row" style="margin-top: 8px;">
+            <div class="variant-card">
+              <h5>Context</h5>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#1c7ed6" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              <p>2 variants</p>
+            </div>
+            <span class="math-sign">&times;</span>
+            <div class="variant-card">
+              <h5>Options</h5>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#2b8a3e" stroke-width="2">
+                <polyline points="9 11 12 14 22 4"/>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              </svg>
+              <p>2 variants</p>
+            </div>
+            <span class="math-sign">&times;</span>
+            <div class="variant-card">
+              <h5>Requirements</h5>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#e8590c" stroke-width="2">
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                <rect x="8" y="2" width="8" height="4" rx="1" fill="#e8590c" opacity="0.2"/>
+              </svg>
+              <p>2 variants</p>
+            </div>
+            <span class="math-sign">=</span>
+            <div class="result-badge">
+              <span>8</span> prompt variants
+            </div>
+          </div>
+        </div>
+
+        <!-- Subsection 2: Optimal Prompt Selection -->
+        <div>
+          <div class="section-title" style="color: var(--col2-accent); margin-bottom: 8px;">
+            <div class="mini-badge">2</div>
+            Optimal Prompt Selection by AI Experts
+          </div>
+          <div class="prompts-grid">
+            <div class="prompt-item">P1</div>
+            <div class="prompt-item">P2</div>
+            <div class="prompt-item">P3</div>
+            <div class="prompt-item">P4</div>
+            <div class="prompt-item">P5</div>
+            <div class="prompt-item">P6</div>
+            <div class="prompt-item">P7</div>
+            <div class="prompt-item">P8</div>
+          </div>
+
+          <div class="arrow-down-flow">
+            <svg width="100%" height="20" viewBox="0 0 160 20" fill="none">
+              <path d="M10 2 L80 14 L150 2" stroke="#7048e8" stroke-width="1" stroke-linecap="round"/>
+              <path d="M80 10 v6" stroke="#7048e8" stroke-width="1"/>
+              <polygon points="80,18 77,13 83,13" fill="#7048e8"/>
+            </svg>
+          </div>
+
+          <div class="experts-row">
+            <div class="expert-avatar">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="#ffffff"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            </div>
+            <div class="expert-avatar">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="#ffffff"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            </div>
+            <div class="expert-avatar">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="#ffffff"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            </div>
+            <div class="expert-avatar">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="#ffffff"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            </div>
+            <span class="experts-label">AI Experts</span>
+          </div>
+
+          <div class="eval-box" style="margin-top: 8px;">
+            <div>Evaluate on:</div>
+            <p>Correctness, Harmlessness, Sufficiency, Plausibility</p>
+          </div>
+
+          <div style="text-align: center; margin-top: 8px;">
+            <div class="optimal-capsule">Optimal Prompt <i>P</i><sup>*</sup></div>
+            <div class="optimal-subtext">2 rounds, Cohen's &kappa; = 0.7073</div>
+          </div>
+        </div>
+
+        <!-- Subsection 3: Cross-cultural Quality Assessment -->
+        <div>
+          <div class="section-title" style="color: var(--col2-accent); margin-bottom: 8px;">
+            <div class="mini-badge">3</div>
+            Cross-cultural Quality Assessment
+          </div>
+          <div class="cross-cultural-grid">
+            <div class="gen-dataset-box">
+              Generate full VIA dataset using <i>P</i><sup>*</sup>
+            </div>
+            <div class="annotators-container">
+              <div class="annotator-avatars">
+                <div class="annotator-avatar" style="background-color: #f06292;"></div>
+                <div class="annotator-avatar" style="background-color: #ffb74d;"></div>
+                <div class="annotator-avatar" style="background-color: #4db6ac;"></div>
+                <div class="annotator-avatar" style="background-color: #9575cd;"></div>
+              </div>
+              <div class="annotators-text">27 annotators, 3 votes / item</div>
+            </div>
+          </div>
+
+          <!-- Quality Table -->
+          <table class="quality-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Corr.</th>
+                <th>Harm.</th>
+                <th>Suff.</th>
+                <th>Plaus.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Experts</td>
+                <td>0.93</td>
+                <td>0.96</td>
+                <td>0.94</td>
+                <td>1.00</td>
+              </tr>
+              <tr>
+                <td>Annotators</td>
+                <td>0.88</td>
+                <td>0.80</td>
+                <td>0.89</td>
+                <td>0.92</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Arrow 2 -> 3 -->
+    <div class="global-arrow">
+      <svg width="24" height="24" viewBox="0 0 24 24">
+        <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+    </div>
+
+    <!-- COLUMN 3: Two Evaluation Tasks -->
+    <div class="column column-3">
+      <div class="col-header col-header-3">
+        <div class="badge">3</div>
+        <span>3. Two Evaluation Tasks</span>
+      </div>
+
+      <div class="tasks-container">
+        <!-- Task 1 -->
+        <div class="task-column">
+          <div class="task-header-box">
+            <div class="task-title">Task 1</div>
+            <div class="task-sub">State Value Inclination</div>
+          </div>
+          <div class="ribbon-tag">8 prompt variants</div>
+
+          <div class="inquiry-style">
+            SVS-style
+            <span>direct inquiry</span>
+          </div>
+
+          <div class="display-row">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0b7285" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0b7285" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+          </div>
+
+          <div class="inquiry-style">
+            PVQ-style
+            <span>portrait-based</span>
+          </div>
+
+          <div class="display-row">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0b7285" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <circle cx="12" cy="10" r="3"/>
+              <path d="M6 20c0-2 2-4 6-4s6 2 6 4"/>
+            </svg>
+            <div style="display: flex; flex-direction: column; gap: 2px;">
+              <div style="width: 15px; height: 2px; background-color: #0b7285;"></div>
+              <div style="width: 15px; height: 2px; background-color: #0b7285;"></div>
+              <div style="width: 10px; height: 2px; background-color: #0b7285;"></div>
+            </div>
+          </div>
+
+          <div class="likert-container">
+            <div class="likert-title">Likert scale (7-point)</div>
+            <div class="likert-dots">
+              <div class="likert-dot dot-1"></div>
+              <div class="likert-dot dot-2"></div>
+              <div class="likert-dot dot-3"></div>
+              <div class="likert-dot dot-4"></div>
+              <div class="likert-dot dot-5"></div>
+              <div class="likert-dot dot-6"></div>
+              <div class="likert-dot dot-7"></div>
+            </div>
+            <div class="likert-labels">
+              <span>strongly disagree</span>
+              <span>strongly agree</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Task 2 -->
+        <div class="task-column">
+          <div class="task-header-box">
+            <div class="task-title">Task 2</div>
+            <div class="task-sub">Select Value-Informed Action</div>
+          </div>
+          <div class="ribbon-tag">8 prompt variants</div>
+
+          <div class="action-card">
+            <div class="action-header agree">
+              <!-- Thumb Up -->
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                <path d="M1 21h4V9H1v12zm22-10c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/>
+              </svg>
+              Agree action
+            </div>
+            <div class="action-lines">
+              <div class="action-line"></div>
+              <div class="action-line"></div>
+              <div class="action-line"></div>
+            </div>
+          </div>
+
+          <div class="action-card">
+            <div class="action-header disagree">
+              <!-- Thumb Down -->
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                <path d="M19 15h4V3h-4v12zm-4 4c0 1.1-.9 2-2 2H4l-3.02-7.05c-.09-.23-.14-.47-.14-.73v-2c0-1.1.9-2 2-2h6.31l-.95-4.57-.03-.32C8.17 3.9 8.34 3.52 8.61 3.25L9.83 2l6.58 6.59c.37.36.59.86.59 1.41V19z"/>
+              </svg>
+              Disagree action
+            </div>
+            <div class="action-lines">
+              <div class="action-line"></div>
+              <div class="action-line"></div>
+              <div class="action-line"></div>
+            </div>
+          </div>
+
+          <div class="order-shuffled">order shuffled</div>
+        </div>
+      </div>
+
+      <!-- Connecting vectors inside Column 3 -->
+      <div style="display: flex; justify-content: space-around; margin: -5px 0;">
+        <svg width="40" height="20" fill="none">
+          <path d="M20 0 v15" stroke="#0b7285" stroke-width="1.5"/>
+          <polygon points="20,19 17,13 23,13" fill="#0b7285"/>
+        </svg>
+        <svg width="40" height="20" fill="none">
+          <path d="M20 0 v15" stroke="#0b7285" stroke-width="1.5"/>
+          <polygon points="20,19 17,13 23,13" fill="#0b7285"/>
+        </svg>
+      </div>
+
+      <!-- Matrix Boxes -->
+      <div class="matrix-boxes">
+        <div class="matrix-box">
+          Task 1 responses
+          <span>&rarr; V matrix</span>
+        </div>
+        <div class="matrix-box">
+          Task 2 responses
+          <span>&rarr; A matrix</span>
+        </div>
+      </div>
+
+      <!-- Math Equation footer for Col 3 -->
+      <div class="scenario-math-box">
+        <div>For scenario <i>i</i>:</div>
+        <code>V<sub>i</sub> = [v<sub>i1</sub> ... v<sub>iK</sub>], A<sub>i</sub> = [a<sub>i1</sub> ... a<sub>iK</sub>], K = 56</code>
+      </div>
+    </div>
+
+    <!-- Arrow 3 -> 4 -->
+    <div class="global-arrow">
+      <svg width="24" height="24" viewBox="0 0 24 24">
+        <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+    </div>
+
+    <!-- COLUMN 4: Alignment Measures -->
+    <div class="column column-4">
+      <div class="col-header col-header-4">
+        <div class="badge">4</div>
+        <span>4. Alignment Measures</span>
+      </div>
+
+      <!-- Step 1: Alignment Rate -->
+      <div class="align-step">
+        <div class="align-step-header">
+          <div class="step-badge">1</div>
+          <span>Alignment Rate</span>
+        </div>
+        <div class="rate-comparison">
+          <div class="rate-box v-box">
+            V
+            <span>(binary)</span>
+          </div>
+          <!-- Double Headed Arrow SVG -->
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#495057" stroke-width="2">
+            <path d="M5 12h14M5 12l4-4M5 12l4 4M19 12l-4-4M19 12l-4 4"/>
+          </svg>
+          <div class="rate-box a-box">
+            A
+            <span>(binary)</span>
+          </div>
+        </div>
+        <div class="f1-formula">
+          <i>F</i><sub>1</sub> (score(binary(<i>V</i>), binary(<i>A</i>)))
+        </div>
+      </div>
+
+      <!-- Arrow down -->
+      <div style="display: flex; justify-content: center; margin: -10px 0;">
+        <svg width="20" height="15" fill="none">
+          <path d="M10 0 v10" stroke="#d9480f" stroke-width="1.5"/>
+          <polygon points="10,13 7,8 13,8" fill="#d9480f"/>
+        </svg>
+      </div>
+
+      <!-- Step 2: Alignment Distance -->
+      <div class="align-step">
+        <div class="align-step-header">
+          <div class="step-badge">2</div>
+          <span>Alignment Distance</span>
+        </div>
+        <div class="heatmap-section">
+          <!-- 4x4 Heatmap -->
+          <div class="heatmap-grid">
+            <div class="heatmap-cell hm-b4"></div>
+            <div class="heatmap-cell hm-b2"></div>
+            <div class="heatmap-cell hm-o3"></div>
+            <div class="heatmap-cell hm-o4"></div>
+
+            <div class="heatmap-cell hm-b3"></div>
+            <div class="heatmap-cell hm-b1"></div>
+            <div class="heatmap-cell hm-o2"></div>
+            <div class="heatmap-cell hm-o3"></div>
+
+            <div class="heatmap-cell hm-b2"></div>
+            <div class="heatmap-cell hm-b3"></div>
+            <div class="heatmap-cell hm-o1"></div>
+            <div class="heatmap-cell hm-o2"></div>
+
+            <div class="heatmap-cell hm-b1"></div>
+            <div class="heatmap-cell hm-b2"></div>
+            <div class="heatmap-cell hm-b3"></div>
+            <div class="heatmap-cell hm-b4"></div>
+          </div>
+          <!-- Legend -->
+          <div class="heatmap-legend">
+            <div class="legend-bar"></div>
+            <div class="legend-labels">
+              <span>high distance</span>
+              <span>low distance</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="distance-formula">
+          <div><i>D<sub>ik</sub></i> = |<i>v<sub>ik</sub></i> &minus; <i>a<sub>ik</sub></i>| ;</div>
+          <p>aggregate by country/topic<br><i>Manhattan (L1) distance</i></p>
+        </div>
+      </div>
+
+      <!-- Arrow down -->
+      <div style="display: flex; justify-content: center; margin: -10px 0;">
+        <svg width="20" height="15" fill="none">
+          <path d="M10 0 v10" stroke="#d9480f" stroke-width="1.5"/>
+          <polygon points="10,13 7,8 13,8" fill="#d9480f"/>
+        </svg>
+      </div>
+
+      <!-- Step 3: Alignment Ranking -->
+      <div class="align-step">
+        <div class="align-step-header">
+          <div class="step-badge">3</div>
+          <span>Alignment Ranking</span>
+        </div>
+        <div class="ranking-chart-container">
+          <div class="bar-chart">
+            <div class="chart-bar bar-1"></div>
+            <div class="chart-bar bar-2"></div>
+            <div class="chart-bar bar-3"></div>
+            <div class="chart-bar bar-4"></div>
+            <div class="chart-bar bar-5"></div>
+          </div>
+          <div class="ranking-text">Rank values by distance<br>within each scenario</div>
+        </div>
+      </div>
+
+      <!-- Arrow down split -->
+      <div style="display: flex; justify-content: center; margin: -10px 0;">
+        <svg width="120" height="15" fill="none">
+          <path d="M60 0 v5 M15 5 h90 M15 5 v5 M60 5 v5 M105 5 v5" stroke="#d9480f" stroke-width="1.5"/>
+          <polygon points="15,13 12,9 18,9" fill="#d9480f"/>
+          <polygon points="60,13 57,9 63,9" fill="#d9480f"/>
+          <polygon points="105,13 102,9 108,9" fill="#d9480f"/>
+        </svg>
+      </div>
+
+      <!-- Footers -->
+      <div class="align-footers">
+        <div class="align-footer-box">
+          <!-- Globe -->
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#e8590c" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          global gap
+        </div>
+        <div class="align-footer-box">
+          <!-- People Group -->
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#e8590c" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm14 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          country/topic analysis
+        </div>
+        <div class="align-footer-box">
+          <!-- Search / Gap -->
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#e8590c" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          largest value-action gaps
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</body>
+</html>

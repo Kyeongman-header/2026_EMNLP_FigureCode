@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Context-Conflicting Dataset Construction and Answer Tracing</title>
+<style>
+  :root{
+    --ink:#172033; --muted:#5b6475; --panel:#fbfcff; --line:#334155;
+    --blue:#e8f1ff; --blue-s:#3b82f6; --green:#eaf8ef; --green-s:#22a55a;
+    --purple:#f1ecff; --purple-s:#7c3aed; --orange:#fff3df; --orange-s:#f59e0b;
+    --red:#fff1f2; --red-s:#e11d48; --gray:#f4f6f8; --gray-s:#94a3b8;
+  }
+  html,body{margin:0;background:#eef2f7;color:var(--ink);font-family:Arial,Helvetica,sans-serif;}
+  .page{width:1440px;margin:0 auto;padding:18px 0 22px;}
+  svg{width:1440px;height:1180px;display:block;background:#ffffff;border-radius:18px;box-shadow:0 12px 30px rgba(15,23,42,.14);}
+  .panel{fill:var(--panel);stroke:#475569;stroke-width:2.2;}
+  .panel-title-bg{fill:#ffffff;stroke:#475569;stroke-width:1.5;}
+  .panel-title{font-size:22px;font-weight:700;letter-spacing:.2px;fill:#111827;}
+  .node{fill:#fff;stroke:#64748b;stroke-width:1.8;}
+  .dataset{fill:var(--gray);stroke:var(--gray-s);}
+  .retriever,.retctx{fill:var(--blue);stroke:var(--blue-s);}
+  .generator,.genctx{fill:var(--green);stroke:var(--green-s);}
+  .reader{fill:var(--purple);stroke:var(--purple-s);}
+  .filter{fill:var(--orange);stroke:var(--orange-s);}
+  .subset{fill:var(--red);stroke:var(--red-s);}
+  .sample{fill:#ecfeff;stroke:#0891b2;}
+  .metric{fill:#f8fafc;stroke:#64748b;}
+  .group{fill:#ffffff;stroke:#94a3b8;stroke-width:1.6;stroke-dasharray:7 6;}
+  .arrow{stroke:var(--line);stroke-width:2.2;fill:none;marker-end:url(#arrow);}
+  .soft-arrow{stroke:#64748b;stroke-width:1.9;fill:none;marker-end:url(#arrowSoft);}
+  .branch{stroke:#64748b;stroke-width:1.7;fill:none;}
+  text{font-size:15px;fill:var(--ink);}
+  .small{font-size:13px;}
+  .tiny{font-size:12px;}
+  .label{font-size:14px;font-weight:700;fill:#334155;}
+  .node-title{font-size:16px;font-weight:700;}
+  .formula{font-size:14px;font-family:Georgia, 'Times New Roman', serif;}
+  .caption{font-size:16px;font-weight:700;fill:#0f172a;}
+  .muted{fill:var(--muted);}
+  .center{text-anchor:middle;}
+</style>
+</head>
+<body>
+<div class="page">
+<svg viewBox="0 0 1440 1180" role="img" aria-label="Scientific workflow diagram for constructing context-conflicting datasets and evaluating answer tracing in hybrid LLM question answering">
+  <defs>
+    <marker id="arrow" markerWidth="11" markerHeight="9" refX="10" refY="4.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,4.5 L0,9 Z" fill="#334155"></path>
+    </marker>
+    <marker id="arrowSoft" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,4 L0,8 Z" fill="#64748b"></path>
+    </marker>
+  </defs>
+
+  <!-- Top panel -->
+  <rect class="panel" x="30" y="30" width="1380" height="830" rx="18"></rect>
+  <rect class="panel-title-bg" x="430" y="18" width="580" height="34" rx="17"></rect>
+  <text class="panel-title center" x="720" y="42">Context-Conflicting Dataset Construction</text>
+
+  <!-- Step 1: context preparation -->
+  <text class="caption" x="76" y="80">Step 1. Context Preparation</text>
+
+  <rect class="node dataset" x="80" y="105" width="190" height="85" rx="12"></rect>
+  <text class="node-title center" x="175" y="132">NQ / TriviaQA</text>
+  <text class="small center" x="175" y="156">q + gold ans</text>
+  <text class="tiny center muted" x="175" y="176">open-domain QA</text>
+
+  <rect class="node retriever" x="420" y="105" width="200" height="85" rx="12"></rect>
+  <text class="node-title center" x="520" y="132">Retriever γ</text>
+  <text class="small center" x="520" y="156">+ Wiki corpus</text>
+  <text class="tiny center muted" x="520" y="176">top-1 passage</text>
+
+  <rect class="node retctx" x="1040" y="105" width="260" height="85" rx="12"></rect>
+  <text class="node-title center" x="1170" y="132">Retrieved context</text>
+  <text class="formula center" x="1170" y="157">dγ₁ (~100 words)</text>
+  <text class="tiny center muted" x="1170" y="177">external evidence</text>
+
+  <rect class="node generator" x="420" y="255" width="200" height="105" rx="12"></rect>
+  <text class="node-title center" x="520" y="282">Generator ρ</text>
+  <text class="small center" x="520" y="306">LLM + prompt</text>
+  <text class="small center" x="520" y="326">length matched</text>
+  <text class="tiny center muted" x="520" y="346">temperature = 0</text>
+
+  <rect class="node genctx" x="1040" y="255" width="270" height="85" rx="12"></rect>
+  <text class="node-title center" x="1175" y="282">Generated context dρ₁</text>
+  <text class="small center" x="1175" y="306">length ≈ retrieved</text>
+  <text class="tiny center muted" x="1175" y="326">LLM-generated background</text>
+
+  <path class="arrow" d="M270 147.5 H420"></path>
+  <text class="label center" x="345" y="136">q</text>
+  <path class="arrow" d="M620 147.5 H1040"></path>
+  <text class="label center" x="830" y="136">dγ₁</text>
+  <path class="arrow" d="M175 190 V307 H420"></path>
+  <text class="label" x="190" y="246">q</text>
+  <path class="arrow" d="M620 307 H1040"></path>
+  <text class="label center" x="830" y="296">dρ₁</text>
+
+  <!-- Single-context answers -->
+  <rect class="group" x="265" y="395" width="810" height="125" rx="14"></rect>
+  <rect class="panel-title-bg" x="522" y="381" width="300" height="28" rx="14"></rect>
+  <text class="label center" x="672" y="401">Single-context answers</text>
+
+  <rect class="node reader" x="450" y="417" width="160" height="76" rx="12"></rect>
+  <text class="node-title center" x="530" y="445">Reader φ</text>
+  <text class="small center" x="530" y="470">zero-shot</text>
+
+  <path class="soft-arrow" d="M150 430 H450"></path>
+  <text class="formula" x="190" y="421">(q, dγ₁)</text>
+  <path class="soft-arrow" d="M150 475 H450"></path>
+  <text class="formula" x="190" y="466">(q, dρ₁)</text>
+  <path class="soft-arrow" d="M610 430 H1005"></path>
+  <text class="formula" x="655" y="421">aγφ = φ(q, dγ₁)</text>
+  <path class="soft-arrow" d="M610 475 H1005"></path>
+  <text class="formula" x="655" y="466">aρφ = φ(q, dρ₁)</text>
+
+  <path class="branch" d="M1170 190 V372 H1020"></path>
+  <path class="branch" d="M1175 340 V372 H1020"></path>
+  <text class="tiny muted" x="1026" y="367">contexts used separately</text>
+
+  <!-- Filtering -->
+  <rect class="node filter" x="250" y="550" width="260" height="78" rx="12"></rect>
+  <text class="node-title center" x="380" y="580">Step 2: Traceability</text>
+  <text class="small center" x="380" y="604">filter</text>
+
+  <rect class="node filter" x="680" y="550" width="420" height="78" rx="12"></rect>
+  <text class="formula center" x="890" y="580">aγφ ∈ dγ₁  AND  aρφ ∈ dρ₁</text>
+  <text class="small center" x="890" y="604">answers supported by context</text>
+
+  <path class="arrow" d="M510 589 H680"></path>
+  <text class="label center" x="595" y="578">keep</text>
+
+  <rect class="node filter" x="250" y="655" width="260" height="78" rx="12"></rect>
+  <text class="node-title center" x="380" y="685">Step 3: Exclusivity</text>
+  <text class="small center" x="380" y="709">vs gold answers</text>
+
+  <rect class="node filter" x="680" y="655" width="420" height="78" rx="12"></rect>
+  <text class="small center" x="890" y="684">exactly one candidate matches</text>
+  <text class="small center" x="890" y="708">the gold answer</text>
+
+  <path class="soft-arrow" d="M890 628 V655"></path>
+  <path class="arrow" d="M510 694 H680"></path>
+  <text class="label center" x="595" y="683">EM</text>
+
+  <!-- AIG/AIR subsets and final sample -->
+  <rect class="node subset" x="245" y="755" width="650" height="90" rx="12"></rect>
+  <line x1="570" y1="755" x2="570" y2="845" stroke="#e11d48" stroke-width="1.5"></line>
+  <text class="node-title center" x="407" y="780">AIG subset</text>
+  <text class="formula center" x="407" y="802">EM(aρφ, gold)=1</text>
+  <text class="formula center" x="407" y="822">EM(aγφ, gold)=0</text>
+  <text class="tiny center muted" x="407" y="839">correct only in generated</text>
+
+  <text class="node-title center" x="733" y="780">AIR subset</text>
+  <text class="formula center" x="733" y="802">EM(aγφ, gold)=1</text>
+  <text class="formula center" x="733" y="822">EM(aρφ, gold)=0</text>
+  <text class="tiny center muted" x="733" y="839">correct only in retrieved</text>
+
+  <path class="soft-arrow" d="M890 733 V755"></path>
+
+  <rect class="node sample" x="980" y="755" width="340" height="90" rx="12"></rect>
+  <text class="formula center" x="1150" y="784">CC sample x = (q, dγ₁, dρ₁, aγφ, aρφ)</text>
+  <text class="small center" x="1150" y="809">datasets: NQ-CC = AIG + AIR</text>
+  <text class="small center" x="1150" y="831">TQA-CC = AIG + AIR</text>
+  <path class="arrow" d="M895 800 H980"></path>
+
+  <!-- Connector to lower panel -->
+  <path class="arrow" d="M1150 845 V888"></path>
+
+  <!-- Bottom panel -->
+  <rect class="panel" x="30" y="900" width="1380" height="250" rx="18"></rect>
+  <rect class="panel-title-bg" x="456" y="888" width="528" height="34" rx="17"></rect>
+  <text class="panel-title center" x="720" y="912">Answer Tracing / Merging Evaluation</text>
+
+  <rect class="node metric" x="130" y="960" width="300" height="95" rx="12"></rect>
+  <text class="node-title center" x="280" y="988">Hybrid input</text>
+  <text class="small center" x="280" y="1012">q + retrieved dγ₁</text>
+  <text class="small center" x="280" y="1034">q + generated dρ₁</text>
+
+  <rect class="node reader" x="560" y="975" width="180" height="70" rx="12"></rect>
+  <text class="node-title center" x="650" y="1002">Reader φ</text>
+  <text class="small center" x="650" y="1024">non-tunable, zero-shot</text>
+
+  <rect class="node metric" x="870" y="975" width="190" height="70" rx="12"></rect>
+  <text class="node-title center" x="965" y="1002">Hybrid answer</text>
+  <text class="formula center" x="965" y="1026">aφ</text>
+
+  <path class="arrow" d="M430 1008 H560"></path>
+  <path class="arrow" d="M740 1010 H870"></path>
+
+  <path class="branch" d="M965 1045 V1068 H295"></path>
+  <path class="branch" d="M965 1068 H715"></path>
+  <path class="branch" d="M965 1068 H1150"></path>
+  <path class="soft-arrow" d="M295 1068 V1078"></path>
+  <path class="soft-arrow" d="M715 1068 V1078"></path>
+  <path class="soft-arrow" d="M1150 1068 V1078"></path>
+
+  <rect class="node metric" x="130" y="1078" width="330" height="54" rx="10"></rect>
+  <text class="node-title center" x="295" y="1100">match generated path</text>
+  <text class="formula center" x="295" y="1121">ρgen = avg EM(aφ, aρφ)</text>
+
+  <rect class="node metric" x="545" y="1078" width="340" height="54" rx="10"></rect>
+  <text class="node-title center" x="715" y="1100">match retrieved path</text>
+  <text class="formula center" x="715" y="1121">ρret = avg EM(aφ, aγφ)</text>
+
+  <rect class="node metric" x="990" y="1078" width="320" height="54" rx="10"></rect>
+  <text class="node-title center" x="1150" y="1098">source tendency</text>
+  <text class="formula center" x="1150" y="1119">DiffGR = (ρgen − ρret)/(ρgen + ρret)</text>
+
+  <text class="label center" x="720" y="1140">DiffGR → +1: generated reliance  |  −1: retrieved reliance</text>
+  <text class="small center muted" x="720" y="1158">ideal: AIG = +1, AIR = −1</text>
+</svg>
+</div>
+</body>
+</html>

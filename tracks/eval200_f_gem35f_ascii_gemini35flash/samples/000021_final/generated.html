@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Latent Multi-Hop Reasoning in LLMs</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* Main Container */
+    .figure-container {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      width: 100%;
+      max-width: 1000px;
+      padding: 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Technical Grid Background Accent */
+    .figure-container::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+      background-size: 24px 24px;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .figure-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+      border-bottom: 2px solid #f1f5f9;
+      padding-bottom: 16px;
+    }
+    .header h1 {
+      font-size: 20px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #0f172a;
+    }
+    .header p {
+      font-size: 13px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    /* Math & Variables */
+    .math {
+      font-family: "Cambria", "Georgia", "Times New Roman", serif;
+      font-style: italic;
+    }
+    .math-bold {
+      font-family: "Cambria", "Georgia", "Times New Roman", serif;
+      font-weight: bold;
+      font-style: italic;
+    }
+
+    /* Prompt Box Section */
+    .prompt-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .prompt-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .prompt-box {
+      background-color: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-size: 15px;
+      color: #334155;
+      text-align: center;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .prompt-box .quote {
+      color: #475569;
+    }
+    .prompt-box .bridge-highlight {
+      background-color: #fef08a;
+      color: #854d0e;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      border: 1px solid #fef08a;
+      display: inline-block;
+    }
+
+    /* Bracket SVG */
+    .bracket-svg {
+      width: 220px;
+      height: 24px;
+      margin-top: 2px;
+    }
+
+    .bridge-desc-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #854d0e;
+      background-color: #fef9c3;
+      padding: 2px 8px;
+      border-radius: 12px;
+      border: 1px solid #fef08a;
+      margin-top: -4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Flow Connectors */
+    .flow-arrow {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 32px;
+    }
+    .flow-arrow svg {
+      width: 24px;
+      height: 100%;
+    }
+
+    /* LLM Processing Block */
+    .llm-block {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 16px;
+      width: 320px;
+      margin: 0 auto;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+      border: 1px solid #334155;
+    }
+    .llm-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+    .llm-state {
+      font-size: 14px;
+      font-weight: 500;
+      background-color: rgba(255, 255, 255, 0.08);
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Split Arrow Section */
+    .split-container {
+      display: flex;
+      justify-content: center;
+      height: 40px;
+      margin-top: -2px;
+    }
+    .split-svg {
+      width: 500px;
+      height: 100%;
+    }
+
+    /* Two Column Layout */
+    .columns-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      margin-top: 4px;
+    }
+
+    /* Column Styles */
+    .column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Cards */
+    .card {
+      width: 100%;
+      background-color: #ffffff;
+      border-radius: 12px;
+      border: 1px solid;
+      padding: 18px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+      transition: transform 0.2s ease;
+      position: relative;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Left Column (Teal/Blue Theme) */
+    .left-column .card {
+      border-color: #bae6fd;
+      background: linear-gradient(to bottom right, #ffffff, #f0f9ff);
+    }
+    .left-column .card-header {
+      color: #0369a1;
+      border-bottom: 1px solid #e0f2fe;
+    }
+    .left-column .badge {
+      background-color: #e0f2fe;
+      color: #0369a1;
+    }
+
+    /* Right Column (Purple Theme) */
+    .right-column .card {
+      border-color: #ddd6fe;
+      background: linear-gradient(to bottom right, #ffffff, #faf5ff);
+    }
+    .right-column .card-header {
+      color: #6d28d9;
+      border-bottom: 1px solid #f3e8ff;
+    }
+    .right-column .badge {
+      background-color: #f3e8ff;
+      color: #6d28d9;
+    }
+
+    /* Card Internal Elements */
+    .card-header {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.75px;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 700;
+    }
+    .card-body {
+      font-size: 13px;
+      color: #334155;
+      line-height: 1.5;
+    }
+    .card-body ul {
+      list-style: none;
+    }
+    .card-body li {
+      margin-bottom: 8px;
+      position: relative;
+      padding-left: 14px;
+    }
+    .card-body li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: #94a3b8;
+      font-weight: bold;
+    }
+    .left-column .card-body li::before {
+      color: #38bdf8;
+    }
+    .right-column .card-body li::before {
+      color: #a78bfa;
+    }
+
+    /* Intermediate Arrow with Label */
+    .labeled-arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 12px 0;
+      position: relative;
+      width: 100%;
+    }
+    .labeled-arrow svg {
+      width: 24px;
+      height: 36px;
+    }
+    .arrow-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      border: 1px solid;
+    }
+    .left-column .arrow-label {
+      background-color: #f0f9ff;
+      color: #0284c7;
+      border-color: #bae6fd;
+    }
+    .right-column .arrow-label {
+      background-color: #faf5ff;
+      color: #7c3aed;
+      border-color: #ddd6fe;
+    }
+
+    /* Outcome Cards (RQ) */
+    .outcome-card {
+      text-align: center;
+      font-weight: 700;
+      padding: 14px !important;
+    }
+    .left-column .outcome-card {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
+    }
+    .right-column .outcome-card {
+      background: #7c3aed;
+      color: #ffffff;
+      border-color: #7c3aed;
+    }
+    .outcome-card .rq-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      opacity: 0.9;
+      margin-bottom: 2px;
+    }
+    .outcome-card .rq-question {
+      font-size: 14px;
+    }
+
+    /* Highlighted Math Terms */
+    .term-highlight {
+      font-family: monospace;
+      background-color: rgba(0, 0, 0, 0.04);
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .dark-term-highlight {
+      font-family: monospace;
+      background-color: rgba(255, 255, 255, 0.15);
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    <div class="figure-content">
+      
+      <!-- Header -->
+      <div class="header">
+        <h1>Latent Multi-Hop Reasoning in LLMs</h1>
+        <p>Analyzing internal mechanics of two-hop relation composition</p>
+      </div>
+
+      <!-- Top Section: Prompt & Bridge Description -->
+      <div class="prompt-section">
+        <div class="prompt-label">Two-Hop Prompt (<span class="math">T<sub>2H</sub></span>)</div>
+        <div class="prompt-box">
+          <span class="quote">"The mother of</span>
+          <span class="bridge-highlight">the singer of 'Superstition'</span>
+          <span class="quote">is"</span>
+        </div>
+        
+        <!-- SVG Bracket pointing down -->
+        <svg class="bracket-svg" viewBox="0 0 220 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 10,0 L 10,10 Q 10,15 20,15 L 100,15 Q 110,15 110,20 Q 110,15 120,15 L 200,15 Q 210,15 210,10 L 210,0" stroke="#854d0e" stroke-width="1.5"/>
+        </svg>
+        
+        <div class="bridge-desc-label">Bridge Description (<span class="math">&mu;</span>)</div>
+      </div>
+
+      <!-- Flow Arrow to LLM -->
+      <div class="flow-arrow">
+        <svg viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 0V28M12 28L6 22M12 28L18 22" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- LLM Layers Block -->
+      <div class="llm-block">
+        <div class="llm-title">LLM Processing</div>
+        <div class="llm-state" style="margin-bottom: 8px;">
+          LLM Layers <span class="math">0 .. L</span>
+        </div>
+        <div class="llm-state">
+          Hidden State <span class="math-bold">x</span><sup>[<span class="math">l</span>]</sup> <span style="font-size: 11px; color: #94a3b8;">(at last <span class="math">&mu;</span> token)</span>
+        </div>
+      </div>
+
+      <!-- Split Arrow SVG -->
+      <div class="split-container">
+        <svg class="split-svg" viewBox="0 0 500 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Left Branch -->
+          <path d="M 250,0 Q 250,20 125,20 L 125,32" stroke="#0284c7" stroke-width="2" fill="none" />
+          <path d="M 125,38 L 121,30 L 129,30 Z" fill="#0284c7" />
+          
+          <!-- Right Branch -->
+          <path d="M 250,0 Q 250,20 375,20 L 375,32" stroke="#7c3aed" stroke-width="2" fill="none" />
+          <path d="M 375,38 L 371,30 L 379,30 Z" fill="#7c3aed" />
+        </svg>
+      </div>
+
+      <!-- Two Columns Grid -->
+      <div class="columns-grid">
+        
+        <!-- Left Column: First Hop -->
+        <div class="column left-column">
+          
+          <!-- Card 1 -->
+          <div class="card">
+            <div class="card-header">
+              <span>First Hop (Recall)</span>
+              <span class="badge">Step 1</span>
+            </div>
+            <div class="card-body">
+              <ul>
+                <li><strong>Measure:</strong> <span class="term-highlight">ENTREC<sup>[l]</sup></span></li>
+                <li>Project <span class="math-bold">x</span><sup>[<span class="math">l</span>]</sup> via <span class="math">W<sub>U</sub></span> to bridge entity <span class="math">e<sub>2</sub></span> <span class="quote">("Stevie Wonder")</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Labeled Arrow -->
+          <div class="labeled-arrow">
+            <svg viewBox="0 0 24 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 0V32M12 32L7 27M12 32L17 27" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div class="arrow-label">Contrastive Test</div>
+          </div>
+
+          <!-- Card 2 -->
+          <div class="card">
+            <div class="card-header">
+              <span>Robustness Check</span>
+              <span class="badge">Step 2</span>
+            </div>
+            <div class="card-body">
+              <ul>
+                <li>Substitute <span class="math">e<sub>1</sub></span> or <span class="math">r<sub>1</sub></span> to create control prompt <span class="math">T'<sub>2H</sub></span></li>
+                <li>Verify: <span class="term-highlight">ENTREC(T<sub>2H</sub>) &gt; ENTREC(T')</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Simple Arrow -->
+          <div class="labeled-arrow" style="margin: 8px 0;">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="height: 24px;">
+              <path d="M12 0V20M12 20L7 15M12 20L17 15" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- Outcome Card -->
+          <div class="card outcome-card">
+            <div class="rq-title">Research Question 1</div>
+            <div class="rq-question">RQ1: Internal Recall?</div>
+          </div>
+
+        </div>
+
+        <!-- Right Column: Second Hop -->
+        <div class="column right-column">
+          
+          <!-- Card 1 -->
+          <div class="card">
+            <div class="card-header">
+              <span>Second Hop (Utilization)</span>
+              <span class="badge">Step 1</span>
+            </div>
+            <div class="card-body">
+              <ul>
+                <li><strong>Measure:</strong> <span class="term-highlight">CNSTSCORE</span></li>
+                <li>Symmetric Cross-Entropy of output distributions <span class="math">p<sub>(T<sub>2H</sub>)</sub></span> &amp; <span class="math">p<sub>(T<sub>1H</sub>)</sub></span></li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Labeled Arrow -->
+          <div class="labeled-arrow">
+            <svg viewBox="0 0 24 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 0V32M12 32L7 27M12 32L17 27" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div class="arrow-label">Causal Intervention</div>
+          </div>
+
+          <!-- Card 2 -->
+          <div class="card">
+            <div class="card-header">
+              <span>Causal Analysis</span>
+              <span class="badge">Step 2</span>
+            </div>
+            <div class="card-body">
+              <ul>
+                <li>Perturb hidden state <span class="math-bold">x</span><sup>[<span class="math">l</span>]</sup> along gradient <span class="math">&nabla;<sub>x</sub> ENTREC</span></li>
+                <li>Verify positive derivative: <span class="term-highlight">d/d&alpha; CNSTSCORE(&alpha;) &gt; 0</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Simple Arrow -->
+          <div class="labeled-arrow" style="margin: 8px 0;">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="height: 24px;">
+              <path d="M12 0V20M12 20L7 15M12 20L17 15" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- Outcome Card -->
+          <div class="card outcome-card">
+            <div class="rq-title">Research Question 2</div>
+            <div class="rq-question">RQ2: Latent Pathway?</div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>

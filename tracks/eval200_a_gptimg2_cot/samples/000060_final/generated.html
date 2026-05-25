@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MARVEL: Multi-Modal Retrieval via Visual Module Plugin</title>
+  <style>
+    /* CSS reset and clean technical layout variables */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 30px;
+    }
+    
+    /* Layout Workspace styling */
+    .workspace {
+      width: 1200px;
+      background-color: #ffffff;
+      padding: 10px;
+      position: relative;
+    }
+
+    /* Colors and typography */
+    .color-orange { color: #E05B26; }
+    .color-gold { color: #D49324; }
+    .color-blue { color: #1E60B4; }
+    .color-purple { color: #7B1FA2; }
+    .color-green { color: #2E7D32; }
+
+    .header-section {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+    .header-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #000000;
+      letter-spacing: -0.5px;
+      margin-bottom: 3px;
+    }
+    .header-subtitle {
+      font-size: 14px;
+      color: #475569;
+      font-weight: 500;
+    }
+
+    /* Row Layout grids */
+    .row {
+      display: flex;
+      width: 100%;
+      margin-bottom: 12px;
+      justify-content: space-between;
+    }
+
+    /* Cards top section */
+    .input-card {
+      border-radius: 8px;
+      border: 2px solid;
+      padding: 12px 14px;
+      background: #ffffff;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .card-query {
+      width: 25%;
+      border-color: #E05B26;
+    }
+    .card-image {
+      width: 37%;
+      border-color: #D49324;
+    }
+    .card-text {
+      width: 35%;
+      border-color: #1E60B4;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: inline-block;
+    }
+    .card-body {
+      font-size: 11px;
+      line-height: 1.4;
+      color: #334155;
+    }
+
+    /* Math notation helper classes */
+    .math {
+      font-family: "Times New Roman", Times, serif;
+      font-style: italic;
+    }
+    .vec {
+      position: relative;
+      display: inline-block;
+    }
+    .vec::after {
+      content: "→";
+      position: absolute;
+      top: -10px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 0.75em;
+      font-style: normal;
+    }
+
+    /* Arrows section */
+    .vertical-connectors {
+      display: flex;
+      justify-content: space-around;
+      width: 100%;
+      height: 25px;
+      margin-top: -5px;
+      margin-bottom: 5px;
+    }
+
+    /* MS MARCO Sidebar Pretraining Block */
+    .sidebar-pretraining {
+      width: 110px;
+      border: 1.5px solid #64748b;
+      border-radius: 8px;
+      padding: 10px 8px;
+      text-align: center;
+      background: #ffffff;
+      font-size: 11px;
+      font-weight: bold;
+      line-height: 1.3;
+      align-self: center;
+    }
+
+    /* Main Workspace row grid */
+    .main-grid {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+      margin-bottom: 20px;
+    }
+    .main-column-left {
+      width: 120px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .main-column-center {
+      flex: 1;
+    }
+    .main-column-right {
+      width: 260px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* MS MARCO connecting arrow layout */
+    .horizontal-connector-left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-top: 10px;
+    }
+    .horizontal-connector-left span {
+      font-size: 10px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 4px;
+      color: #475569;
+      line-height: 1.2;
+    }
+
+    /* Universal Encoder container block */
+    .encoder-container {
+      border: 2px solid #0f172a;
+      border-radius: 12px;
+      padding: 18px;
+      background: #ffffff;
+      position: relative;
+    }
+    .encoder-title {
+      font-size: 15px;
+      font-weight: 800;
+      text-align: center;
+      color: #000000;
+      margin-bottom: 15px;
+    }
+
+    /* Sub-encoders section inside main encoder */
+    .sub-encoder-row {
+      display: flex;
+      justify-content: space-around;
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+    .sub-encoder-box {
+      border: 1.5px solid;
+      border-radius: 8px;
+      padding: 10px 15px;
+      width: 45%;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .sub-encoder-box.query {
+      border-color: #E05B26;
+    }
+    .sub-encoder-box.document {
+      border-color: #1E60B4;
+    }
+    .sub-encoder-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    /* Neural Net visualization details */
+    .nn-dots-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      width: 100%;
+    }
+    .nn-dots-column {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nn-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    .nn-dot.orange { background-color: #E05B26; }
+    .nn-dot.blue { background-color: #1E60B4; }
+    .nn-trapezoid {
+      background: #ffffff;
+      border: 1.5px solid;
+      clip-path: polygon(0 15%, 100% 0, 100% 100%, 0 85%);
+      width: 65px;
+      height: 38px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .nn-trapezoid.orange { border-color: #E05B26; }
+    .nn-trapezoid.blue { border-color: #1E60B4; }
+    .nn-ellipsis {
+      font-size: 12px;
+      font-weight: bold;
+      color: #64748b;
+    }
+    .nn-formula {
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* Dashed separator */
+    .dashed-separator {
+      border-top: 1.5px dashed #cbd5e1;
+      margin: 14px 0;
+    }
+
+    /* Bottom Row Components inside Main Encoder */
+    .encoder-bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    /* (a) Pretraining block */
+    .pretrain-adapt-box {
+      border: 1.5px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 10px;
+      width: 48%;
+      background: #ffffff;
+    }
+    .pretrain-title {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .pretrain-visuals {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 5px;
+    }
+    .stack-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .stack-label {
+      font-size: 9px;
+      font-weight: bold;
+      color: #64748b;
+    }
+    
+    /* Overlapping Stack effect classes */
+    .visual-stack {
+      position: relative;
+      width: 44px;
+      height: 48px;
+    }
+    .stack-item {
+      position: absolute;
+      width: 32px;
+      height: 36px;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      background: #ffffff;
+    }
+    .stack-item:nth-child(1) {
+      top: 0;
+      left: 8px;
+      z-index: 1;
+    }
+    .stack-item:nth-child(2) {
+      top: 4px;
+      left: 4px;
+      z-index: 2;
+    }
+    .stack-item:nth-child(3) {
+      top: 8px;
+      left: 0;
+      z-index: 3;
+      padding: 2px;
+      box-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .alignment-flow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .alignment-text {
+      font-size: 9px;
+      font-weight: bold;
+      text-align: center;
+      line-height: 1.2;
+      margin-bottom: 3px;
+    }
+    .alignment-formula {
+      font-size: 9px;
+      font-weight: bold;
+      margin-top: 3px;
+    }
+
+    /* Middle Connector plug visual features */
+    .visual-plug-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 12%;
+    }
+    .dense-striped-connection {
+      width: 18px;
+      height: 35px;
+      background: repeating-linear-gradient(0deg, #334155, #334155 3px, #ffffff 3px, #ffffff 6px);
+      border: 1.5px solid #0f172a;
+    }
+    .dense-connection-label {
+      font-size: 8px;
+      font-weight: bold;
+      text-align: center;
+      color: #334155;
+      line-height: 1.1;
+      margin-top: 4px;
+    }
+
+    /* Visual Module Plugin block */
+    .plugin-box {
+      border: 1.5px solid #D49324;
+      border-radius: 8px;
+      padding: 10px;
+      width: 48%;
+      background: #ffffff;
+    }
+    .plugin-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      color: #D49324;
+      margin-bottom: 6px;
+    }
+    .plugin-sub-layer {
+      border: 1px solid #DF9F28;
+      background-color: #FFFDF5;
+      border-radius: 4px;
+      padding: 4px;
+      font-size: 10px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 5px;
+    }
+    .plugin-tokens-sequence {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 3px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .token-item {
+      font-size: 9px;
+      font-weight: bold;
+      border-radius: 3px;
+      padding: 1px 3px;
+    }
+    .token-item.gold {
+      border: 1px solid #D49324;
+      background-color: #FFFEEA;
+    }
+    .token-item.blue {
+      border: 1px solid #1E60B4;
+      background-color: #F4F8FD;
+    }
+    .token-item.none {
+      font-size: 9px;
+      font-weight: bold;
+    }
+
+    /* Main Right column: equations container style */
+    .equations-container {
+      border: 1.5px solid #64748b;
+      border-radius: 10px;
+      padding: 14px;
+      background: #ffffff;
+    }
+    .equation-row {
+      margin-bottom: 12px;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .equation-row:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Middle bottom row: shared space & results */
+    .results-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+    .results-box-left {
+      width: 43%;
+      border: 2px solid #0f172a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: #ffffff;
+    }
+    .results-box-middle {
+      width: 14%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .results-box-right {
+      width: 41%;
+      border: 2px solid #0f172a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: #ffffff;
+    }
+
+    .results-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #000000;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    /* 3D scatter plot plot elements */
+    .scatter-plot-container {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+    .scatter-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 45%;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #334155;
+    }
+    .legend-icon-star {
+      color: #E74C3C;
+      font-size: 12px;
+    }
+    .legend-icon-dot-blue {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #1E60B4;
+    }
+    .legend-icon-dot-orange {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #D49324;
+    }
+    .legend-icon-rect-orange {
+      width: 8px;
+      height: 8px;
+      background-color: #D49324;
+    }
+    .scatter-plot-graph {
+      flex: 1;
+    }
+
+    /* Fusion retrieval table styling */
+    .fusion-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .fusion-table td {
+      padding: 4px 6px;
+      font-size: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .fusion-table tr:last-child td {
+      border-bottom: none;
+    }
+    .fusion-rank {
+      font-weight: bold;
+      width: 10px;
+    }
+    .fusion-tag-badge {
+      font-weight: bold;
+      color: #ffffff;
+      padding: 2px 4px;
+      border-radius: 3px;
+      text-align: center;
+      font-size: 8.5px;
+      text-transform: uppercase;
+      display: inline-block;
+      width: 36px;
+    }
+    .fusion-tag-badge.blue { background-color: #1E60B4; }
+    .fusion-tag-badge.orange { background-color: #D49324; }
+    .fusion-description {
+      font-weight: 500;
+      color: #334155;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+      max-width: 170px;
+    }
+
+    /* Double head central arrow styling */
+    .vertical-double-arrow-flow {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .vertical-double-arrow-text {
+      font-size: 11px;
+      font-weight: bold;
+      line-height: 1.25;
+      color: #1e293b;
+    }
+
+    /* Section (b) Modality-Balanced Container block */
+    .finetuning-container {
+      border: 2px solid #7B1FA2;
+      border-radius: 12px;
+      padding: 15px;
+      background: #ffffff;
+      position: relative;
+    }
+    .finetuning-title-main {
+      font-size: 13px;
+      font-weight: 800;
+      color: #7B1FA2;
+      margin-bottom: 10px;
+    }
+    .finetuning-flow-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .finetune-box {
+      border: 1.5px solid;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+    }
+    .finetune-box.orange { border-color: #E05B26; }
+    .finetune-box.green { border-color: #2E7D32; }
+    .finetune-box.purple { border-color: #7B1FA2; }
+    
+    .finetune-box-title {
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      text-align: center;
+    }
+    .finetune-box-content {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .finetune-loss-formula {
+      font-size: 12px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+    .finetune-loss-subtext {
+      font-size: 10px;
+      font-weight: bold;
+      text-align: center;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+<div class="workspace">
+
+  <!-- Main Top Header -->
+  <div class="header-section">
+    <div class="header-title">MARVEL: Multi-Modal Retrieval via Visual Module Plugin</div>
+    <div class="header-subtitle">Universal encoder for query, text documents, and image documents</div>
+  </div>
+
+  <!-- Row 1: Three Inputs cards -->
+  <div class="row">
+    
+    <!-- Query card -->
+    <div class="input-card card-query">
+      <!-- Orange Document SVG Icon -->
+      <svg width="28" height="36" viewBox="0 0 30 40" style="flex-shrink: 0; margin-top: 2px;">
+        <rect x="2" y="2" width="26" height="36" rx="4" fill="none" stroke="#E05B26" stroke-width="2"/>
+        <line x1="7" y1="10" x2="23" y2="10" stroke="#E05B26" stroke-width="2" stroke-linecap="round"/>
+        <line x1="7" y1="17" x2="23" y2="17" stroke="#E05B26" stroke-width="2" stroke-linecap="round"/>
+        <line x1="7" y1="24" x2="23" y2="24" stroke="#E05B26" stroke-width="2" stroke-linecap="round"/>
+        <line x1="7" y1="30" x2="15" y2="30" stroke="#E05B26" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <span class="card-title color-orange">Query <span class="math">q</span></span>
+        <div class="card-body">who wrote the paper that introduced the transformer architecture?</div>
+      </div>
+    </div>
+
+    <!-- Image Document card -->
+    <div class="input-card card-image">
+      <!-- Detailed Mountain SVG Mockup -->
+      <svg width="45" height="35" viewBox="0 0 45 35" style="border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc; flex-shrink: 0; margin-top: 2px;">
+        <circle cx="12" cy="11" r="3.5" fill="#FFC107" />
+        <polygon points="4,31 18,13 30,31" fill="#1E60B4" />
+        <polygon points="18,31 29,17 41,31" fill="#1565C0" opacity="0.75" />
+      </svg>
+      <div>
+        <span class="card-title color-gold">Image document <span class="math">d<sub>i</sub><sup>Image</sup> = (I, C)</span></span>
+        <div class="card-body">
+          <strong>Caption <span class="math">C</span>:</strong> The Transformer architecture from "Attention Is All You Need" paper. Figure 1.
+        </div>
+      </div>
+    </div>
+
+    <!-- Text Document card -->
+    <div class="input-card card-text">
+      <!-- Blue Document SVG Icon -->
+      <svg width="28" height="36" viewBox="0 0 30 40" style="flex-shrink: 0; margin-top: 2px;">
+        <rect x="2" y="2" width="26" height="36" rx="4" fill="none" stroke="#1E60B4" stroke-width="2"/>
+        <line x1="7" y1="10" x2="23" y2="10" stroke="#1E60B4" stroke-width="2" stroke-linecap="round"/>
+        <line x1="7" y1="17" x2="23" y2="17" stroke="#1E60B4" stroke-width="2" stroke-linecap="round"/>
+        <line x1="7" y1="24" x2="23" y2="24" stroke="#1E60B4" stroke-width="2" stroke-linecap="round"/>
+        <line x1="7" y1="30" x2="15" y2="30" stroke="#1E60B4" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <span class="card-title color-blue">Text document <span class="math">d<sub>i</sub><sup>Text</sup></span></span>
+        <div class="card-body">The Transformer model, introduced in "Attention Is All You Need" by Vaswani et al. (2017), relies solely on attention mechanisms ...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Downwards Connecting Arrows from Input Cards to Main Workspace -->
+  <div class="vertical-connectors">
+    <!-- Query Connector Arrow -->
+    <div style="width: 25%; display: flex; justify-content: center; margin-left: -50px;">
+      <svg width="20" height="25" viewBox="0 0 20 25">
+        <line x1="10" y1="0" x2="10" y2="18" stroke="#E05B26" stroke-width="2"/>
+        <polygon points="10,25 5,16 15,16" fill="#E05B26"/>
+      </svg>
+    </div>
+    <!-- Image Connector Arrow (Angled down-left) -->
+    <div style="width: 37%; display: flex; justify-content: center;">
+      <svg width="60" height="25" viewBox="0 0 60 25">
+        <path d="M 45,0 L 45,8 L 10,18" fill="none" stroke="#D49324" stroke-width="2"/>
+        <polygon points="10,24 6,15 14,19" fill="#D49324"/>
+      </svg>
+    </div>
+    <!-- Text Connector Arrow -->
+    <div style="width: 35%; display: flex; justify-content: center; margin-right: -40px;">
+      <svg width="20" height="25" viewBox="0 0 20 25">
+        <line x1="10" y1="0" x2="10" y2="18" stroke="#1E60B4" stroke-width="2"/>
+        <polygon points="10,25 5,16 15,16" fill="#1E60B4"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Row 2: Main Workspace layout block -->
+  <div class="main-grid">
+    
+    <!-- Sidebar MS MARCO Block -->
+    <div class="main-column-left">
+      <div class="sidebar-pretraining">
+        MS MARCO text retrieval pretraining
+      </div>
+      <div class="horizontal-connector-left">
+        <span>initialize /<br>pretrain</span>
+        <svg width="45" height="15" viewBox="0 0 45 15">
+          <line x1="0" y1="7" x2="35" y2="7" stroke="#0f172a" stroke-width="1.5"/>
+          <polygon points="45,7 35,4 35,10" fill="#0f172a"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Center Column: Universal Encoder & Plugin -->
+    <div class="main-column-center">
+      <div class="encoder-container">
+        
+        <div class="encoder-title">T5-ANCE-CLIP Universal Multi-Modal Encoder</div>
+        
+        <!-- Inside: Row 1 - Encoders -->
+        <div class="sub-encoder-row">
+          
+          <!-- Query Encoder box -->
+          <div class="sub-encoder-box query">
+            <span class="sub-encoder-title color-orange">Query Encoder</span>
+            <div class="nn-dots-container">
+              <!-- Left Dots -->
+              <div class="nn-dots-column">
+                <span class="nn-dot orange"></span>
+                <span class="nn-dot orange"></span>
+                <span class="nn-dot orange"></span>
+              </div>
+              <span class="nn-ellipsis">...</span>
+              <!-- Center Trapezoid -->
+              <div class="nn-trapezoid orange">T5</div>
+              <span class="nn-ellipsis">...</span>
+              <!-- Right Dots -->
+              <div class="nn-dots-column">
+                <span class="nn-dot orange"></span>
+                <span class="nn-dot orange"></span>
+                <span class="nn-dot orange"></span>
+              </div>
+            </div>
+            <div class="nn-formula">
+              T5-ANCE-CLIP(<span class="math">q</span>) &rarr; <span class="math"><span class="vec">q</span></span>
+            </div>
+          </div>
+
+          <!-- Document Encoder box -->
+          <div class="sub-encoder-box document">
+            <span class="sub-encoder-title color-blue">Document Encoder</span>
+            <div class="nn-dots-container">
+              <!-- Left Dots -->
+              <div class="nn-dots-column">
+                <span class="nn-dot blue"></span>
+                <span class="nn-dot blue"></span>
+                <span class="nn-dot blue"></span>
+              </div>
+              <span class="nn-ellipsis">...</span>
+              <!-- Center Trapezoid -->
+              <div class="nn-trapezoid blue">T5</div>
+              <span class="nn-ellipsis">...</span>
+              <!-- Right Dots -->
+              <div class="nn-dots-column">
+                <span class="nn-dot blue"></span>
+                <span class="nn-dot blue"></span>
+                <span class="nn-dot blue"></span>
+              </div>
+            </div>
+            <div class="nn-formula">
+              T5-ANCE-CLIP(<span class="math">d</span>) &rarr; <span class="math"><span class="vec">d</span></span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Separator -->
+        <div class="dashed-separator"></div>
+
+        <!-- Inside: Row 2 - Pretraining block & Plugin Block connected -->
+        <div class="encoder-bottom-row">
+          
+          <!-- Box (a) Pretraining block -->
+          <div class="pretrain-adapt-box">
+            <div class="pretrain-title">(a) Visual Module Adaption Pretraining</div>
+            <div class="pretrain-visuals">
+              <!-- Image stack -->
+              <div class="stack-container">
+                <span class="stack-label">Image stack</span>
+                <div class="visual-stack">
+                  <div class="stack-item"></div>
+                  <div class="stack-item"></div>
+                  <div class="stack-item">
+                    <svg width="26" height="22" viewBox="0 0 35 30" style="border: 1px solid #94a3b8; border-radius: 2px;">
+                      <circle cx="8" cy="8" r="2.5" fill="#FFC107" />
+                      <polygon points="3,20 12,8 20,20" fill="#1E60B4" />
+                      <polygon points="12,20 20,11 29,20" fill="#1565C0" opacity="0.75" />
+                    </svg>
+                  </div>
+                </div>
+                <span class="nn-ellipsis" style="margin-top:-5px;">...</span>
+              </div>
+
+              <!-- Alignment Flow element -->
+              <div class="alignment-flow">
+                <span class="alignment-text">image-caption<br>contrastive alignment</span>
+                <svg width="55" height="12" viewBox="0 0 55 12">
+                  <line x1="6" y1="6" x2="49" y2="6" stroke="#000000" stroke-width="1.5"/>
+                  <polygon points="0,6 7,2 7,10" fill="#000000"/>
+                  <polygon points="55,6 48,2 48,10" fill="#000000"/>
+                </svg>
+                <div class="alignment-formula math">L<sub>VM</sub> = L<sub>IC</sub> + L<sub>CI</sub></div>
+              </div>
+
+              <!-- Text stack -->
+              <div class="stack-container">
+                <span class="stack-label" style="text-align:right;">Caption / Text stack</span>
+                <div class="visual-stack">
+                  <div class="stack-item"></div>
+                  <div class="stack-item"></div>
+                  <div class="stack-item">
+                    <svg width="26" height="22" viewBox="0 0 30 40">
+                      <rect x="2" y="2" width="26" height="36" rx="2" fill="none" stroke="#1E60B4" stroke-width="2"/>
+                      <line x1="6" y1="10" x2="24" y2="10" stroke="#1E60B4" stroke-width="2"/>
+                      <line x1="6" y1="18" x2="24" y2="18" stroke="#1E60B4" stroke-width="2"/>
+                      <line x1="6" y1="26" x2="16" y2="26" stroke="#1E60B4" stroke-width="2"/>
+                    </svg>
+                  </div>
+                </div>
+                <span class="nn-ellipsis" style="margin-top:-5px;">...</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Central Connecting Line with Arrow inside -->
+          <div style="display: flex; align-items: center; justify-content: center; width: 6%;">
+            <svg width="25" height="20" viewBox="0 0 25 20">
+              <line x1="0" y1="10" x2="16" y2="10" stroke="#000000" stroke-width="2"/>
+              <polygon points="24,10 15,6 15,14" fill="#000000"/>
+            </svg>
+          </div>
+
+          <!-- Plugin visual interface block -->
+          <div class="plugin-box">
+            <div class="plugin-title">Visual Module Plugin</div>
+            <div class="plugin-sub-layer">
+              CLIP visual encoder: <span class="math">h<sub>I</sub></span> = CLIP(<span class="math">I</span>)
+            </div>
+            <div class="plugin-sub-layer">
+              Linear projection: <span class="math">I<sub>i</sub></span> = Linear(<span class="math">h<sub>i</sub></span>)
+            </div>
+            <div class="plugin-tokens-sequence">
+              <span class="token-item gold">&lt;start&gt;</span>
+              <span class="token-item gold"><span class="math">I<sub>1</sub></span></span>
+              <span class="token-item none">...</span>
+              <span class="token-item gold"><span class="math">I<sub>49</sub></span></span>
+              <span class="token-item gold">&lt;end&gt;</span>
+              <span class="token-item blue"><span class="math">e<sub>1</sub></span></span>
+              <span class="token-item none">...</span>
+              <span class="token-item blue"><span class="math">e<sub>k</sub></span></span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Right Column: Formulas Block -->
+    <div class="main-column-right">
+      <div class="equations-container">
+        
+        <!-- Eq 1 -->
+        <div class="equation-row">
+          <span class="math"><span class="vec">q</span></span> = T5-ANCE-CLIP(<span class="math">q</span>)
+        </div>
+        
+        <!-- Eq 2 -->
+        <div class="equation-row">
+          <span class="math"><span class="vec">d</span><sub>i</sub><sup>Text</sup></span> = T5-ANCE-CLIP(<span class="math">d<sub>i</sub><sup>Text</sup></span>)
+        </div>
+        
+        <!-- Eq 3 -->
+        <div class="equation-row">
+          <span class="math"><span class="vec">d</span><sub>i</sub><sup>Image</sup></span> = T5-ANCE-CLIP(<span class="math">d<sub>i</sub><sup>Image</sup></span>(<span class="math">I</span>), <span class="math">d<sub>i</sub><sup>Image</sup></span>(<span class="math">C</span>))
+        </div>
+        
+        <!-- Eq 4 -->
+        <div class="equation-row">
+          <span class="math">f(q, d<sub>i</sub>) = cos(<span class="vec">q</span>, <span class="vec">d</span><sub>i</sub>)</span>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Stripe Plugin Connection visual link overlap (Positioned exactly on Document Encoder and Plugin Connector) -->
+  <div style="position: absolute; top: 228px; left: 630px; z-index: 10;">
+    <div class="visual-plug-connector">
+      <div class="dense-striped-connection"></div>
+      <div class="dense-connection-label">plug visual features<br>into T5 input embeddings</div>
+    </div>
+  </div>
+
+  <!-- Arrows from Main Workspace Encoders to Embedding Space -->
+  <div style="display: flex; width: 100%; height: 25px; margin-top: -15px; margin-bottom: 5px;">
+    <!-- Query space down arrow -->
+    <div style="width: 320px; display: flex; justify-content: center; margin-left: 100px;">
+      <svg width="20" height="25" viewBox="0 0 20 25">
+        <line x1="10" y1="0" x2="10" y2="18" stroke="#000000" stroke-width="2"/>
+        <polygon points="10,25 5,16 15,16" fill="#000000"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Row 3: Results, Shared Spaces and Similarity logic -->
+  <div class="results-row">
+    
+    <!-- Shared Embedding Coordinate block -->
+    <div class="results-box-left">
+      <div class="results-title">Shared embedding space</div>
+      <div class="scatter-plot-container">
+        
+        <!-- Legend definitions -->
+        <div class="scatter-legend">
+          <div class="legend-item">
+            <span class="legend-icon-star">&#9733;</span>
+            <span>Query (<span class="math">q</span>)</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon-dot-blue"></span>
+            <span>Text docs</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon-dot-orange"></span>
+            <span>Image docs (captions)</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon-rect-orange"></span>
+            <span>Image docs (images)</span>
+          </div>
+        </div>
+
+        <!-- 3D Plot Representation SVG -->
+        <div class="scatter-plot-graph">
+          <svg width="150" height="110" viewBox="0 0 150 110" style="overflow: visible;">
+            <!-- Coordinate lines -->
+            <!-- z axis -->
+            <line x1="35" y1="90" x2="35" y2="15" stroke="#000000" stroke-width="1.5"/>
+            <polygon points="35,8 32,16 38,16" fill="#000000"/>
+            <text x="25" y="16" font-family="Times New Roman" font-style="italic" font-size="11">z</text>
+            
+            <!-- x axis -->
+            <line x1="35" y1="90" x2="135" y2="90" stroke="#000000" stroke-width="1.5"/>
+            <polygon points="142,90 133,87 133,93" fill="#000000"/>
+            <text x="144" y="94" font-family="Times New Roman" font-style="italic" font-size="11">x</text>
+
+            <!-- y axis -->
+            <line x1="35" y1="90" x2="10" y2="110" stroke="#000000" stroke-width="1.5"/>
+            <polygon points="6,113 10,105 15,109" fill="#000000"/>
+            <text x="17" y="114" font-family="Times New Roman" font-style="italic" font-size="11">y</text>
+
+            <!-- Separation hyper-plane curve line -->
+            <path d="M 40,75 C 80,68 110,78 135,62" fill="none" stroke="#000000" stroke-width="1.5"/>
+
+            <!-- Colored points representing docs -->
+            <!-- Red Star Query -->
+            <polygon points="85,38 87,43 92,43 88,46 90,51 85,48 80,51 82,46 78,43 83,43" fill="#E74C3C"/>
+
+            <!-- Blue Dots Text -->
+            <circle cx="108" cy="24" r="3.5" fill="#1E60B4"/>
+            <circle cx="120" cy="28" r="3.5" fill="#1E60B4"/>
+            <circle cx="125" cy="18" r="3.5" fill="#1E60B4"/>
+            <circle cx="114" cy="34" r="3.5" fill="#1E60B4"/>
+            <circle cx="131" cy="32" r="3.5" fill="#1E60B4"/>
+
+            <!-- Orange Dots Captions -->
+            <circle cx="50" cy="30" r="3.5" fill="#D49324"/>
+            <circle cx="58" cy="22" r="3.5" fill="#D49324"/>
+            <circle cx="65" cy="33" r="3.5" fill="#D49324"/>
+
+            <!-- Orange Squares Images -->
+            <rect x="52" y="80" width="7" height="7" fill="#D49324"/>
+            <rect x="68" y="78" width="7" height="7" fill="#D49324"/>
+            <rect x="78" y="84" width="7" height="7" fill="#D49324"/>
+            <rect x="90" y="81" width="7" height="7" fill="#D49324"/>
+          </svg>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Middle Connector: KNN logic -->
+    <div class="results-box-middle">
+      <div style="font-size: 11px; font-weight: bold; text-align: center; margin-bottom: 5px; color: #000000; line-height: 1.2;">
+        KNN Search<br>+ cosine similarity
+      </div>
+      <svg width="70" height="15" viewBox="0 0 70 15">
+        <line x1="0" y1="7" x2="58" y2="7" stroke="#000000" stroke-width="2"/>
+        <polygon points="70,7 58,3 58,11" fill="#000000"/>
+      </svg>
+    </div>
+
+    <!-- Fusion results Table display -->
+    <div class="results-box-right">
+      <div class="results-title">Fusion retrieval results</div>
+      <table class="fusion-table">
+        <tr>
+          <td class="fusion-rank">1</td>
+          <td><span class="fusion-tag-badge blue">Text</span></td>
+          <td class="fusion-description">Attention Is All You Need (Vaswani et al., 2017)</td>
+          <td style="color:#94a3b8; font-weight:bold;">...</td>
+        </tr>
+        <tr>
+          <td class="fusion-rank">2</td>
+          <td><span class="fusion-tag-badge orange">Image</span></td>
+          <td class="fusion-description">Figure 1: Transformer architecture diagram</td>
+          <td style="color:#94a3b8; font-weight:bold;">...</td>
+        </tr>
+        <tr>
+          <td class="fusion-rank">3</td>
+          <td><span class="fusion-tag-badge blue">Text</span></td>
+          <td class="fusion-description">The Transformer model (2017)</td>
+          <td style="color:#94a3b8; font-weight:bold;">...</td>
+        </tr>
+        <tr>
+          <td class="fusion-rank">4</td>
+          <td><span class="fusion-tag-badge orange">Image</span></td>
+          <td class="fusion-description">Transformer architecture (annotated figure)</td>
+          <td style="color:#94a3b8; font-weight:bold;">...</td>
+        </tr>
+        <tr>
+          <td class="fusion-rank">5</td>
+          <td><span class="fusion-tag-badge blue">Text</span></td>
+          <td class="fusion-description">Understanding attention in Transformers</td>
+          <td style="color:#94a3b8; font-weight:bold;">...</td>
+        </tr>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- Middle Connecting Double Headed Arrow representing Finetune flow -->
+  <div class="vertical-double-arrow-flow">
+    <svg width="25" height="40" viewBox="0 0 25 40">
+      <line x1="12" y1="8" x2="12" y2="32" stroke="#000000" stroke-width="2"/>
+      <polygon points="12,0 7,9 17,9" fill="#000000"/>
+      <polygon points="12,40 7,31 17,31" fill="#000000"/>
+    </svg>
+    <div class="vertical-double-arrow-text">
+      finetune encoder;<br>
+      freeze visual module
+    </div>
+  </div>
+
+  <!-- Row 4: (b) Modality-Balanced Finetuning -->
+  <div class="finetuning-container">
+    
+    <div class="finetuning-title-main">(b) Modality-Balanced Language Model Finetuning</div>
+
+    <div class="finetuning-flow-row">
+      
+      <!-- Box 1: Query q -->
+      <div class="finetune-box orange" style="width: 13%;">
+        <span class="finetune-box-title color-orange">Query <span class="math">q</span></span>
+        <div class="finetune-box-content">
+          <svg width="22" height="28" viewBox="0 0 30 40">
+            <rect x="2" y="2" width="26" height="36" rx="3" fill="none" stroke="#E05B26" stroke-width="2"/>
+            <line x1="6" y1="10" x2="24" y2="10" stroke="#E05B26" stroke-width="2"/>
+            <line x1="6" y1="18" x2="24" y2="18" stroke="#E05B26" stroke-width="2"/>
+            <line x1="6" y1="26" x2="16" y2="26" stroke="#E05B26" stroke-width="2"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Arrow 1 -->
+      <svg width="25" height="15" viewBox="0 0 25 15">
+        <line x1="0" y1="7" x2="17" y2="7" stroke="#000000" stroke-width="2"/>
+        <polygon points="25,7 16,3 16,11" fill="#000000"/>
+      </svg>
+
+      <!-- Box 2: Positive (relevant) -->
+      <div class="finetune-box green" style="width: 20%;">
+        <span class="finetune-box-title color-green">Positive (relevant)<br><span style="font-weight: normal; font-size:9.5px; color:#475569;">one positive doc</span></span>
+        <div class="finetune-box-content" style="gap: 8px;">
+          <svg width="18" height="24" viewBox="0 0 30 40">
+            <rect x="2" y="2" width="26" height="36" rx="3" fill="none" stroke="#1E60B4" stroke-width="2"/>
+            <line x1="6" y1="10" x2="24" y2="10" stroke="#1E60B4" stroke-width="2"/>
+            <line x1="6" y1="18" x2="24" y2="18" stroke="#1E60B4" stroke-width="2"/>
+          </svg>
+          <span style="font-size:10px; font-weight:bold; color:#475569;">or</span>
+          <svg width="28" height="22" viewBox="0 0 35 30" style="border: 1.5px solid #D49324; border-radius:3px;">
+            <circle cx="8" cy="8" r="2" fill="#FFC107" />
+            <polygon points="3,23 12,10 20,23" fill="#1E60B4" />
+            <polygon points="12,23 20,13 29,23" fill="#1565C0" opacity="0.75" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Arrow 2 -->
+      <svg width="25" height="15" viewBox="0 0 25 15">
+        <line x1="0" y1="7" x2="17" y2="7" stroke="#000000" stroke-width="2"/>
+        <polygon points="25,7 16,3 16,11" fill="#000000"/>
+      </svg>
+
+      <!-- Box 3: Hard Negatives (Balanced) -->
+      <div class="finetune-box purple" style="width: 32%;">
+        <span class="finetune-box-title color-purple">Hard negatives (balanced)</span>
+        <div class="finetune-box-content" style="justify-content: space-around; gap: 4px;">
+          <!-- Text Negatives stacked section -->
+          <div class="stack-container">
+            <span class="stack-label" style="font-size:8px;">Text negatives</span>
+            <div class="visual-stack" style="width:38px; height:42px;">
+              <div class="stack-item" style="width:26px; height:30px; border-color:#1E60B4;"></div>
+              <div class="stack-item" style="width:26px; height:30px; border-color:#1E60B4; top:3px; left:3px;"></div>
+              <div class="stack-item" style="width:26px; height:30px; border-color:#1E60B4; top:6px; left:0; padding:1px;">
+                <svg width="18" height="22" viewBox="0 0 30 40">
+                  <rect x="2" y="2" width="26" height="36" rx="2" fill="none" stroke="#1E60B4" stroke-width="2"/>
+                  <line x1="6" y1="10" x2="24" y2="10" stroke="#1E60B4" stroke-width="2"/>
+                  <line x1="6" y1="18" x2="24" y2="18" stroke="#1E60B4" stroke-width="2"/>
+                </svg>
+              </div>
+            </div>
+            <span class="nn-ellipsis" style="margin-top:-6px; font-size:10px;">...</span>
+          </div>
+
+          <span style="font-size:12px; font-weight:bold; color:#475569; margin-top:8px;">+</span>
+
+          <!-- Image Negatives stacked section -->
+          <div class="stack-container">
+            <span class="stack-label" style="font-size:8px;">Image negatives</span>
+            <div class="visual-stack" style="width:38px; height:42px;">
+              <div class="stack-item" style="width:26px; height:30px; border-color:#D49324;"></div>
+              <div class="stack-item" style="width:26px; height:30px; border-color:#D49324; top:3px; left:3px;"></div>
+              <div class="stack-item" style="width:26px; height:30px; border-color:#D49324; top:6px; left:0;">
+                <svg width="24" height="20" viewBox="0 0 35 30" style="border: 1px solid #D49324; border-radius:2px;">
+                  <circle cx="8" cy="8" r="1.5" fill="#FFC107" />
+                  <polygon points="3,23 12,12 20,23" fill="#1E60B4" />
+                  <polygon points="12,23 20,15 29,23" fill="#1565C0" opacity="0.75" />
+                </svg>
+              </div>
+            </div>
+            <span class="nn-ellipsis" style="margin-top:-6px; font-size:10px;">...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arrow 3 -->
+      <svg width="25" height="15" viewBox="0 0 25 15">
+        <line x1="0" y1="7" x2="17" y2="7" stroke="#000000" stroke-width="2"/>
+        <polygon points="25,7 16,3 16,11" fill="#000000"/>
+      </svg>
+
+      <!-- Box 4: Loss formula block -->
+      <div class="finetune-box purple" style="width: 25%;">
+        <span class="finetune-box-title color-purple">Loss (modality-balanced)</span>
+        <div class="finetune-loss-formula">
+          <span class="math">L<sub>LM</sub> = L<sub>Align</sub> + L<sub>Text</sub> + L<sub>Image</sub></span>
+        </div>
+        <div class="finetune-loss-subtext">
+          sample equal numbers of text and image hard negatives
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+</body>
+</html>

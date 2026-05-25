@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AdaRewriter Architecture</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #fff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .ada-rewriter-system {
+    width: 1200px;
+    height: 900px;
+    position: relative;
+    border: 3px solid #1a365d;
+    border-radius: 8px;
+    background: #fff;
+  }
+  .ada-rewriter-title {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 700;
+    color: #1a365d;
+  }
+  .phase-container {
+    position: absolute;
+    left: 20px; right: 20px;
+    border: 2px solid #64748b;
+    border-radius: 6px;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+  }
+  .training-phase {
+    top: 50px;
+    height: 380px;
+    background: #f0f4f8;
+  }
+  .inference-phase {
+    top: 480px;
+    height: 380px;
+    background: #fff7ed;
+  }
+  .phase-header {
+    position: absolute;
+    top: 10px; left: 16px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #334155;
+  }
+  .component {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #1e293b;
+    z-index: 2;
+  }
+  .component .math {
+    font-size: 12px;
+    font-weight: 400;
+    font-style: italic;
+    color: #475569;
+    margin-top: 4px;
+  }
+  .component .eq-ref {
+    font-size: 11px;
+    font-weight: 500;
+    color: #0369a1;
+    margin-top: 2px;
+  }
+  .entity-input {
+    background: #f3f4f6;
+    border: 1.5px solid #475569;
+  }
+  .entity-candidates {
+    background: #e0e7ff;
+    border: 1.5px solid #475569;
+    border-radius: 12px;
+  }
+  .entity-output-optimal {
+    background: #86efac;
+    border: 2.5px solid #16a34a;
+    box-shadow: 0 0 0 3px rgba(134, 239, 172, 0.4);
+    z-index: 4;
+  }
+  .entity-output {
+    background: #bbf7d0;
+    border: 1.5px solid #16a34a;
+  }
+  .module-llm {
+    background: #e0e7ff;
+    border: 1.5px solid #475569;
+  }
+  .module-retrieval {
+    background: #dcfce7;
+    border: 1.5px solid #475569;
+  }
+  .module-scoring {
+    background: #dbeafe;
+    border: 1.5px solid #475569;
+  }
+  .module-loss {
+    background: #fee2e2;
+    border: 1.5px solid #dc2626;
+  }
+  .module-selector {
+    background: #fef3c7;
+    border: 1.5px solid #d97706;
+  }
+  .model-gtheta {
+    background: #fef3c7;
+    border: 2.5px solid #d97706;
+    box-shadow: 0 10px 15px -3px rgba(217, 119, 6, 0.2), 0 4px 6px -4px rgba(217, 119, 6, 0.1);
+    z-index: 4;
+  }
+  .api-badge {
+    position: absolute;
+    top: -8px; right: -8px;
+    background: #7c3aed;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .connections-layer {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .icon-svg {
+    width: 20px; height: 20px;
+    margin-bottom: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="ada-rewriter-system">
+  <div class="ada-rewriter-title">AdaRewriter</div>
+
+  <!-- Training Phase -->
+  <div class="phase-container training-phase">
+    <div class="phase-header">§3.1 Reward Model Training</div>
+
+    <div class="component entity-input" style="width:140px;height:60px;left:60px;top:70px;">
+      <span>{q, H}</span>
+      <span class="math">session context</span>
+    </div>
+
+    <div class="component module-llm" style="width:180px;height:100px;left:260px;top:50px;">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2">
+        <circle cx="12" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/>
+        <circle cx="12" cy="19" r="2"/><path d="M12 7v4M8 12h8M12 16v3"/>
+      </svg>
+      <span>LLM Generator</span>
+      <span class="math">with I, D</span>
+    </div>
+
+    <div class="component entity-candidates" style="width:160px;height:80px;left:500px;top:60px;">
+      <span>Candidates</span>
+      <span class="math">S<sup>(1)</sup>, ..., S<sup>(n)</sup></span>
+    </div>
+
+    <div class="component module-retrieval" style="width:140px;height:70px;left:720px;top:30px;">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2">
+        <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+      </svg>
+      <span>Dense Retrieval</span>
+      <span class="math">r<sub>d</sub></span>
+    </div>
+
+    <div class="component module-retrieval" style="width:140px;height:70px;left:720px;top:130px;">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2">
+        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+      </svg>
+      <span>Sparse Retrieval</span>
+      <span class="math">r<sub>s</sub></span>
+    </div>
+
+    <div class="component module-scoring" style="width:160px;height:70px;left:920px;top:80px;">
+      <span>Fusion Score</span>
+      <span class="math">M(S<sup>(i)</sup>)</span>
+      <span class="eq-ref">Eq. (3)</span>
+    </div>
+
+    <div class="component module-loss" style="width:180px;height:80px;left:680px;top:240px;">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2">
+        <path d="M12 5v14M19 12l-7 7-7-7"/>
+      </svg>
+      <span>Contrastive Loss</span>
+      <span class="math">L<sub>rank</sub></span>
+      <span class="eq-ref">Eq. (2)</span>
+    </div>
+
+    <div class="component model-gtheta" style="width:160px;height:90px;left:440px;top:230px;">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2">
+        <rect x="4" y="4" width="16" height="16" rx="2"/>
+        <path d="M12 8v8M8 12h8"/>
+      </svg>
+      <span>Reward Model</span>
+      <span class="math">g<sub>θ</sub></span>
+      <span class="eq-ref">trained</span>
+    </div>
+  </div>
+
+  <!-- Inference Phase -->
+  <div class="phase-container inference-phase">
+    <div class="phase-header">§3.2 Best-of-N Inference</div>
+
+    <div class="component entity-input" style="width:140px;height:60px;left:60px;top:70px;">
+      <span>{q, H}</span>
+      <span class="math">session context</span>
+    </div>
+
+    <div class="component module-llm" style="width:180px;height:100px;left:260px;top:50px;">
+      <span class="api-badge">API/Local</span>
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2">
+        <circle cx="12" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/>
+        <circle cx="12" cy="19" r="2"/><path d="M12 7v4M8 12h8M12 16v3"/>
+      </svg>
+      <span>LLM Generator</span>
+      <span class="math">N candidates</span>
+    </div>
+
+    <div class="component entity-candidates" style="width:160px;height:80px;left:500px;top:60px;">
+      <span>Candidates</span>
+      <span class="math">S<sup>(1)</sup>, ..., S<sup>(N)</sup></span>
+    </div>
+
+    <div class="component model-gtheta" style="width:160px;height:90px;left:720px;top:50px;">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2">
+        <rect x="4" y="4" width="16" height="16" rx="2"/>
+        <path d="M12 8v8M8 12h8"/>
+      </svg>
+      <span>Reward Model</span>
+      <span class="math">g<sub>θ</sub></span>
+      <span class="eq-ref">plug-and-play</span>
+    </div>
+
+    <div class="component module-selector" style="width:140px;height:70px;left:940px;top:75px;">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2">
+        <path d="M8 21l4-4 4 4M12 17V3"/>
+      </svg>
+      <span>Best-of-N</span>
+      <span class="math">argmax</span>
+    </div>
+
+    <div class="component entity-output-optimal" style="width:140px;height:60px;left:940px;top:200px;">
+      <span>Selected</span>
+      <span class="math">S<sup>*</sup></span>
+    </div>
+
+    <div class="component module-retrieval" style="width:180px;height:80px;left:700px;top:190px;">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2">
+        <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+      </svg>
+      <span>Retrieval System</span>
+      <span class="math">retrieve passages</span>
+    </div>
+
+    <div class="component entity-output" style="width:140px;height:60px;left:500px;top:200px;">
+      <span>Passages</span>
+      <span class="math">relevant docs</span>
+    </div>
+  </div>
+
+  <!-- SVG Connections -->
+  <svg class="connections-layer" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <marker id="arrow-std" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8 z" fill="#64748b"/>
+      </marker>
+      <marker id="arrow-green" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+        <path d="M0,0 L12,5 L0,10 z" fill="#16a34a"/>
+      </marker>
+      <marker id="arrow-red" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8 z" fill="#dc2626"/>
+      </marker>
+      <marker id="arrow-amber" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8 z" fill="#d97706"/>
+      </marker>
+    </defs>
+
+    <!-- Training Flows -->
+    <!-- {q,H} -> LLM -->
+    <path d="M200 100 L260 100" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- LLM -> Candidates -->
+    <path d="M440 100 L500 100" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- Candidates -> Dense Retrieval -->
+    <path d="M660 80 L720 65" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- Candidates -> Sparse Retrieval -->
+    <path d="M660 120 L720 165" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- Dense -> Fusion -->
+    <path d="M860 65 L920 95" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- Sparse -> Fusion -->
+    <path d="M860 165 L920 135" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- Fusion -> Loss (implied via ranks) -->
+    <path d="M1000 115 L1000 180 L860 180 L860 240" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- Loss -> gθ (dashed feedback) -->
+    <path d="M680 280 L600 280" stroke="#dc2626" stroke-width="2" fill="none" stroke-dasharray="6,4" marker-end="url(#arrow-red)"/>
+    <!-- gθ self-loop for epochs -->
+    <path d="M440 275 C380 275, 380 230, 440 230" stroke="#dc2626" stroke-width="2" fill="none" stroke-dasharray="4,4" marker-end="url(#arrow-red)"/>
+
+    <!-- Inference Flows -->
+    <!-- {q,H} -> LLM -->
+    <path d="M200 520 L260 520" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- LLM -> Candidates -->
+    <path d="M440 520 L500 520" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- Candidates -> gθ -->
+    <path d="M660 100 L720 95" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- gθ -> Argmax -->
+    <path d="M880 95 L940 110" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- Argmax -> S* (thick green BEST) -->
+    <path d="M1010 145 L1010 200" stroke="#16a34a" stroke-width="3" fill="none" marker-end="url(#arrow-green)"/>
+    <!-- S* -> Retrieval -->
+    <path d="M940 230 L880 230" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-std)"/>
+    <!-- Retrieval -> Passages -->
+    <path d="M700 230 L640 230" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow-std)"/>
+
+    <!-- Cross-phase bridge: gθ training -> gθ inference -->
+    <path d="M520 320 L520 400 L800 400 L800 460" stroke="#d97706" stroke-width="2.5" fill="none" stroke-dasharray="3,3" marker-end="url(#arrow-amber)"/>
+    <text x="530" y="390" fill="#d97706" font-size="12" font-weight="600">plug-and-play</text>
+
+    <!-- Score labels on inference -->
+    <text x="690" y="85" fill="#475569" font-size="11" font-style="italic">scores</text>
+  </svg>
+</div>
+</body>
+</html>
+```

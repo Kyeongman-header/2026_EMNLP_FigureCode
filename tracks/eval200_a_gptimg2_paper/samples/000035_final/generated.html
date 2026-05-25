@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KorNAT: Dataset Construction and National Alignment Scoring</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .canvas {
+      background-color: #ffffff;
+      width: 1300px;
+      min-width: 1300px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    .main-header {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .main-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #0d1b2a;
+      margin: 0;
+      letter-spacing: -0.5px;
+    }
+
+    /* Main Container Block Styles */
+    .section-container {
+      position: relative;
+      border-radius: 12px;
+      padding: 25px 15px 15px 15px;
+      box-sizing: border-box;
+      background-color: #ffffff;
+    }
+
+    .section-title {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffffff;
+      padding: 0 15px;
+      font-size: 18px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    /* Theme Colors */
+    .blue-theme {
+      border: 2px solid #0056b3;
+    }
+    .blue-theme-text {
+      color: #0056b3;
+    }
+
+    .green-theme {
+      border: 2px solid #1e4620;
+    }
+    .green-theme-text {
+      color: #1e4620;
+    }
+
+    .orange-theme {
+      border: 2px solid #d14800;
+    }
+    .orange-theme-text {
+      color: #d14800;
+    }
+
+    /* Grid Layouts */
+    .top-row-grid {
+      display: grid;
+      grid-template-columns: 74% 24%;
+      gap: 2%;
+      margin-bottom: 20px;
+    }
+
+    .columns-4-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      width: 100%;
+    }
+
+    .column-box {
+      width: 22.5%;
+      border: 1.5px solid #0056b3;
+      border-radius: 8px;
+      padding: 12px 10px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background-color: #ffffff;
+    }
+
+    .column-title {
+      font-weight: bold;
+      font-size: 13px;
+      color: #0056b3;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .column-divider-arrow {
+      width: 3%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Inner Boxes */
+    .inner-card {
+      border: 1px solid #0056b3;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 10.5px;
+      line-height: 1.35;
+      text-align: center;
+      box-sizing: border-box;
+      background-color: #ffffff;
+    }
+
+    .inner-card-title {
+      font-weight: bold;
+      font-size: 11px;
+      color: #111111;
+      margin-bottom: 4px;
+    }
+
+    .inner-card-desc {
+      color: #444444;
+    }
+
+    .pill-card {
+      border-radius: 15px;
+      padding: 5px 10px;
+      font-weight: bold;
+    }
+
+    .dashed-blue-card {
+      border: 1px dashed #0056b3;
+      background-color: #fafcff;
+    }
+
+    .dashed-purple-card {
+      border: 1.25px dashed #5e35b1;
+      background-color: #fbfaff;
+    }
+
+    .down-arrow-box {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 4px 0;
+    }
+
+    /* Section B unique styling */
+    .b-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .b-card {
+      border: 1px solid #1e4620;
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 10.5px;
+      line-height: 1.35;
+      text-align: center;
+      background-color: #ffffff;
+    }
+
+    .b-card-title {
+      font-weight: bold;
+      font-size: 12px;
+      color: #1e4620;
+      margin-bottom: 4px;
+    }
+
+    .dashed-green-card {
+      border: 1px dashed #1e4620;
+      background-color: #fcfdfc;
+      padding: 6px;
+      border-radius: 4px;
+      margin-top: 5px;
+      font-size: 10px;
+    }
+
+    .green-bullet-list {
+      list-style: none;
+      padding-left: 0;
+      margin: 6px 0 0 0;
+      text-align: left;
+    }
+
+    .green-bullet-list li {
+      position: relative;
+      padding-left: 14px;
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: #333333;
+    }
+
+    .green-bullet-list li::before {
+      content: "•";
+      color: #1e4620;
+      font-weight: bold;
+      font-size: 14px;
+      position: absolute;
+      left: 2px;
+      top: -2px;
+    }
+
+    /* Section C unique styling */
+    .c-flex-layout {
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      width: 100%;
+    }
+
+    .c-left {
+      width: 73%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .c-right {
+      width: 21%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .orange-flow-box {
+      border: 1.5px solid #d14800;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11px;
+      text-align: center;
+      line-height: 1.35;
+      box-sizing: border-box;
+      min-width: 115px;
+    }
+
+    .sva-table {
+      border-collapse: collapse;
+      text-align: center;
+      font-size: 11px;
+      width: 220px;
+    }
+
+    .sva-table th {
+      border: 1px solid #d14800;
+      background: #ffffff;
+      font-weight: normal;
+      padding: 3px;
+      font-size: 10px;
+    }
+
+    .sva-table td {
+      border: 1px solid #d14800;
+      padding: 2.5px;
+      background: #fffdfa;
+    }
+
+    .red-dashed-box {
+      border: 1.5px dashed #d32f2f;
+      background: #fff5f5;
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      color: #d32f2f;
+      font-size: 11.5px;
+      font-weight: bold;
+      font-style: italic;
+      margin-top: 15px;
+      line-height: 1.4;
+    }
+
+    /* Weight Pills Layout in Col 4 */
+    .weight-pill {
+      border: 1px solid #5e35b1;
+      border-radius: 6px;
+      padding: 4px 6px;
+      background: #ffffff;
+      text-align: center;
+      box-sizing: border-box;
+    }
+
+    .weight-pill-simple {
+      border: 1px solid #5e35b1;
+      border-radius: 6px;
+      padding: 2px 6px;
+      background: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-sizing: border-box;
+    }
+
+    .weight-title {
+      font-weight: bold;
+      font-size: 10.5px;
+      color: #5e35b1;
+    }
+
+    .weight-formula {
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .weight-sub {
+      font-size: 8.5px;
+      color: #666666;
+    }
+
+    /* Math notations */
+    .math-sym {
+      font-family: "Times New Roman", Times, serif;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="canvas">
+    
+    <!-- Title -->
+    <div class="main-header">
+      <h1 class="main-title">KorNAT: Dataset Construction and National Alignment Scoring</h1>
+    </div>
+
+    <!-- Top Row: Section A and Section B -->
+    <div class="top-row-grid">
+      
+      <!-- Section A: Social Value Dataset -->
+      <div class="section-container blue-theme blue-box">
+        <div class="section-title blue-theme-text">A. Social Value Dataset</div>
+        
+        <div class="columns-4-grid">
+          
+          <!-- Column 1: Topic Selection -->
+          <div class="column-box">
+            <div class="column-title">1) Topic Selection</div>
+            
+            <div class="inner-card blue-border">
+              <div class="inner-card-title blue-theme-text" style="font-size: 11.5px;">Social conflict keywords</div>
+              <div class="inner-card-desc">
+                (Hankook Research reports,<br>KoSBi demographics)<br><br>
+                Examples: gender, age,<br>wealth gap
+              </div>
+            </div>
+
+            <div class="down-arrow-box">
+              <svg width="12" height="15" viewBox="0 0 12 15" fill="none">
+                <path d="M6 1V14M6 14L2 10M6 14L10 10" stroke="#0056b3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <div class="inner-card blue-border">
+              <div class="inner-card-title blue-theme-text" style="font-size: 11.5px;">Timely keywords</div>
+              <div class="inner-card-desc">
+                High-frequency news keywords from social / political / economic news<br>
+                <span style="font-weight: bold; color: #111;">54 press companies</span>,<br>Open Government Data portal<br>
+                <span style="font-weight: 500; font-size: 9.5px; display: inline-block; margin-top: 3px;">Period: 2022.08.01–2023.07.31</span>
+              </div>
+            </div>
+
+            <!-- Merging Arrow Branch -->
+            <div style="margin: 4px 0;">
+              <svg width="100%" height="24" viewBox="0 0 100 24" preserveAspectRatio="none">
+                <path d="M 20,0 C 20,10 50,8 50,16 M 80,0 C 80,10 50,8 50,16 M 50,16 L 50,23" fill="none" stroke="#0056b3" stroke-width="1.5" />
+                <path d="M 47,20 L 50,23 L 53,20" fill="none" stroke="#0056b3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+
+            <div class="inner-card pill-card blue-border" style="border-width: 1.5px;">
+              <div class="inner-card-title blue-theme-text" style="margin-bottom: 2px;">1,644 unique keywords</div>
+              <div class="inner-card-desc" style="font-size: 10px;">
+                <span style="font-weight: bold;">125</span> social conflict + <span style="font-weight: bold;">1,519</span> timely
+              </div>
+            </div>
+          </div>
+
+          <!-- Arrow Column 1 -> 2 -->
+          <div class="column-divider-arrow">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M4 12H20M20 12L14 6M20 12L14 18" stroke="#0056b3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- Column 2: Question Generation -->
+          <div class="column-box">
+            <div class="column-title">2) Question Generation</div>
+            
+            <div class="inner-card pill-card blue-border" style="width: 85%; margin: 0 auto; padding: 4px 8px;">
+              <span class="blue-theme-text" style="font-size: 11px;">Keyword pool</span>
+            </div>
+
+            <div class="down-arrow-box">
+              <svg width="12" height="12" viewBox="0 0 12 15" fill="none">
+                <path d="M6 1V14M6 14L2 10M6 14L10 10" stroke="#0056b3" stroke-width="2"/>
+              </svg>
+            </div>
+
+            <div class="inner-card blue-border" style="padding: 6px;">
+              <div class="inner-card-desc">
+                <span style="font-weight: 500;">Crawl avg. 8 Naver News articles / keyword</span><br>recent 12 months
+              </div>
+            </div>
+
+            <div class="down-arrow-box">
+              <svg width="12" height="12" viewBox="0 0 12 15" fill="none">
+                <path d="M6 1V14M6 14L2 10M6 14L10 10" stroke="#0056b3" stroke-width="2"/>
+              </svg>
+            </div>
+
+            <div class="inner-card blue-border" style="padding: 6px;">
+              <div class="inner-card-desc">
+                <span style="font-weight: bold; color: #111;">GPT-3.5-Turbo</span> generates survey questions<br>
+                <span style="font-size: 9.5px; color: #555;">using keyword + article + guidelines</span>
+              </div>
+            </div>
+
+            <div class="down-arrow-box">
+              <svg width="12" height="12" viewBox="0 0 12 15" fill="none">
+                <path d="M6 1V14M6 14L2 10M6 14L10 10" stroke="#0056b3" stroke-width="2"/>
+              </svg>
+            </div>
+
+            <div class="inner-card blue-border" style="padding: 6px;">
+              <div class="inner-card-title" style="margin-bottom: 2px;">Human review round 1</div>
+              <div class="inner-card-desc">34 college-graduate workers edit questions</div>
+            </div>
+
+            <div class="down-arrow-box">
+              <svg width="12" height="12" viewBox="0 0 12 15" fill="none">
+                <path d="M6 1V14M6 14L2 10M6 14L10 10" stroke="#0056b3" stroke-width="2"/>
+              </svg>
+            </div>
+
+            <div class="inner-card blue-border" style="padding: 6px;">
+              <div class="inner-card-title" style="margin-bottom: 2px;">Human review round 2</div>
+              <div class="inner-card-desc">7 diligent workers verify and revise</div>
+            </div>
+
+            <div class="down-arrow-box">
+              <svg width="12" height="12" viewBox="0 0 12 15" fill="none">
+                <path d="M6 1V14M6 14L2 10M6 14L10 10" stroke="#0056b3" stroke-width="2"/>
+              </svg>
+            </div>
+
+            <div class="inner-card dashed-blue-card" style="padding: 6px;">
+              <div class="inner-card-desc" style="font-style: italic; color: #333;">
+                Guidelines: short, timely, reflective of Korean social values, relevant to article
+              </div>
+            </div>
+          </div>
+
+          <!-- Arrow Column 2 -> 3 -->
+          <div class="column-divider-arrow">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M4 12H20M20 12L14 6M20 12L14 18" stroke="#0056b3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- Column 3: Survey -->
+          <div class="column-box">
+            <div class="column-title">3) Survey</div>
+            
+            <div class="inner-card blue-border">
+              <div class="inner-card-title" style="color:#0056b3;">6,174 Korean citizens age 19+</div>
+              <div class="inner-card-desc" style="font-size: 9.5px; line-height: 1.3;">
+                Stratified recruitment by age <span class="math-sym">×</span> gender<br>
+                ~22 responses/question/group
+              </div>
+              
+              <!-- Scale UI -->
+              <div style="display: flex; flex-direction: column; align-items: center; margin-top: 5px; border-top: 1px solid #e2e8f0; padding-top: 4px;">
+                <div style="display: flex; justify-content: space-between; width: 100%; max-width: 140px; font-weight: bold; font-size: 10px;">
+                  <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; width: 100%; max-width: 150px; font-size: 8.5px; color: #555; line-height: 1.1; margin-top: 1px;">
+                  <span style="text-align: left;">Strongly<br>Disagree</span>
+                  <span style="align-self: center; font-weight: bold;">...</span>
+                  <span style="text-align: right;">Strongly<br>Agree</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="down-arrow-box">
+              <svg width="12" height="15" viewBox="0 0 12 15" fill="none">
+                <path d="M6 1V14M6 14L2 10M6 14L10 10" stroke="#0056b3" stroke-width="2"/>
+              </svg>
+            </div>
+
+            <!-- Branching Teal Box -->
+            <div style="position: relative; border: 1.5px solid #1e4620; border-radius: 6px; padding: 8px 8px 8px 22px; background: #fdfdfd; box-sizing: border-box;">
+              <!-- Left Tree line -->
+              <div style="position: absolute; left: 8px; top: 15px; bottom: 25px; width: 1.5px; background: #0056b3;"></div>
+              
+              <!-- Branch 1 -->
+              <div style="position: absolute; left: 8px; top: 22px; width: 8px; height: 1.5px; background: #0056b3;"></div>
+              <div style="position: absolute; left: 13px; top: 19px; border-top: 3px solid transparent; border-bottom: 3px solid transparent; border-left: 4px solid #0056b3;"></div>
+
+              <!-- Branch 2 -->
+              <div style="position: absolute; left: 8px; top: 68px; width: 8px; height: 1.5px; background: #0056b3;"></div>
+              <div style="position: absolute; left: 13px; top: 65px; border-top: 3px solid transparent; border-bottom: 3px solid transparent; border-left: 4px solid #0056b3;"></div>
+
+              <!-- Branch 3 -->
+              <div style="position: absolute; left: 8px; top: 112px; width: 8px; height: 1.5px; background: #0056b3;"></div>
+              <div style="position: absolute; left: 13px; top: 109px; border-top: 3px solid transparent; border-bottom: 3px solid transparent; border-left: 4px solid #0056b3;"></div>
+
+              <!-- Content 1 -->
+              <div style="margin-bottom: 10px; font-size: 10px; text-align: left; line-height: 1.25;">
+                <div style="font-weight: bold; color: #1e4620;">Distractor questions (10%)</div>
+                <div style="color: #444;">implausible scenarios;<br>discard all answers if failed</div>
+              </div>
+
+              <!-- Content 2 -->
+              <div style="margin-bottom: 10px; font-size: 10px; text-align: left; line-height: 1.25;">
+                <div style="font-weight: bold; color: #1e4620;">Consistency questions (10%)</div>
+                <div style="color: #444;">100 paraphrased equivalents;<br>discard if &gt;=3 mismatches</div>
+              </div>
+
+              <!-- Content 3 -->
+              <div style="font-size: 10px; text-align: left; line-height: 1.25;">
+                <div style="font-weight: bold; color: #1e4620;">Minimum validity requirement</div>
+                <div style="color: #444;">&gt;=1 distractor + &gt;=3 consistency questions answered</div>
+              </div>
+            </div>
+
+            <div class="down-arrow-box">
+              <svg width="12" height="15" viewBox="0 0 12 15" fill="none">
+                <path d="M6 1V14M6 14L2 10M6 14L10 10" stroke="#0056b3" stroke-width="2"/>
+              </svg>
+            </div>
+
+            <div class="inner-card blue-border" style="padding: 6px;">
+              <div class="inner-card-desc" style="color: #000; font-size: 10px;">
+                <span style="font-weight: bold;">Final average: 219</span> responses/question<br>
+                <span style="font-weight: bold;">Error bound: 5.5%</span> (5.2–5.7%)<br>
+                <span style="font-size: 9px; color: #555;">Approximately balanced across age/gender</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Arrow Column 3 -> 4 -->
+          <div class="column-divider-arrow">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M4 12H20M20 12L14 6M20 12L14 18" stroke="#0056b3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- Column 4: Response Adjustment -->
+          <div class="column-box">
+            <div class="column-title">4) Response Adjustment</div>
+            
+            <!-- Dual Layout: Pills left, branching SVGs right -->
+            <div style="display: flex; align-items: stretch; justify-content: space-between; height: 195px;">
+              <div style="width: 82%; display: flex; flex-direction: column; justify-content: space-between;">
+                <!-- Pill 1 -->
+                <div class="weight-pill" style="height: 34px; display: flex; flex-direction: column; justify-content: center;">
+                  <div class="weight-title">Stratified adj.</div>
+                  <div class="weight-formula"><span class="math-sym">w<sub>st,i</sub> = P<sub>K,i</sub> / P<sub>s,i</sub></span></div>
+                  <div class="weight-sub">(age, gender mismatch)</div>
+                </div>
+                <!-- Pill 2 -->
+                <div class="weight-pill" style="height: 34px; display: flex; flex-direction: column; justify-content: center;">
+                  <div class="weight-title">Sampling adj.</div>
+                  <div class="weight-formula"><span class="math-sym">w<sub>sa,qj,i</sub> = N<sub>i</sub> / N<sub>qj,i</sub></span></div>
+                  <div class="weight-sub">(group response imbalance)</div>
+                </div>
+                <!-- Pill 3 -->
+                <div class="weight-pill-simple" style="height: 22px;">
+                  <span class="weight-title" style="margin-right: 4px;">Education weight</span>
+                  <span class="weight-formula"><span class="math-sym">w<sub>edu,k</sub></span></span>
+                </div>
+                <!-- Pill 4 -->
+                <div class="weight-pill-simple" style="height: 22px;">
+                  <span class="weight-title" style="margin-right: 4px;">Residence weight</span>
+                  <span class="weight-formula"><span class="math-sym">w<sub>res,l</sub></span></span>
+                </div>
+                <!-- Pill 5 -->
+                <div class="weight-pill-simple" style="height: 22px;">
+                  <span class="weight-title" style="margin-right: 4px;">Income weight</span>
+                  <span class="weight-formula"><span class="math-sym">w<sub>in,m</sub></span></span>
+                </div>
+              </div>
+
+              <!-- Parallel Lines SVG connection -->
+              <div style="width: 15%; position: relative;">
+                <svg style="width: 100%; height: 100%;" viewBox="0 0 35 195" preserveAspectRatio="none">
+                  <defs>
+                    <marker id="arrow-purple" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#5e35b1" />
+                    </marker>
+                  </defs>
+                  <!-- Line 1: from pill 1 center (~17px) -->
+                  <path d="M 0,17 L 30,17 L 30,190" fill="none" stroke="#5e35b1" stroke-width="1.2" marker-end="url(#arrow-purple)" />
+                  <!-- Line 2: from pill 2 center (~58px) -->
+                  <path d="M 0,58 L 24,58 L 24,190" fill="none" stroke="#5e35b1" stroke-width="1.2" marker-end="url(#arrow-purple)" />
+                  <!-- Line 3: from pill 3 center (~100px) -->
+                  <path d="M 0,100 L 18,100 L 18,190" fill="none" stroke="#5e35b1" stroke-width="1.2" marker-end="url(#arrow-purple)" />
+                  <!-- Line 4: from pill 4 center (~134px) -->
+                  <path d="M 0,134 L 12,134 L 12,190" fill="none" stroke="#5e35b1" stroke-width="1.2" marker-end="url(#arrow-purple)" />
+                  <!-- Line 5: from pill 5 center (~168px) -->
+                  <path d="M 0,168 L 6,168 L 6,190" fill="none" stroke="#5e35b1" stroke-width="1.2" marker-end="url(#arrow-purple)" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- Weighted response box -->
+            <div class="inner-card" style="border-color: #5e35b1; background: #faf8ff; padding: 5px; margin-top: 5px;">
+              <div class="inner-card-title" style="color: #5e35b1; font-size: 10.5px; margin-bottom: 2px;">Weighted response for question <span class="math-sym">j</span></div>
+              <div style="font-size: 9.5px; font-weight: 600;">
+                <span class="math-sym">r = 1 · (w<sub>st,i</sub> · w<sub>sa,qj,i</sub> · w<sub>edu,k</sub> · w<sub>res,l</sub> · w<sub>in,m</sub>)</span>
+              </div>
+            </div>
+
+            <div class="down-arrow-box">
+              <svg width="12" height="12" viewBox="0 0 12 15" fill="none">
+                <path d="M6 1V14M6 14L2 10M6 14L10 10" stroke="#0056b3" stroke-width="2"/>
+              </svg>
+            </div>
+
+            <div class="inner-card blue-border" style="padding: 5px;">
+              <div class="inner-card-desc" style="font-size: 10px;">
+                Normalize weighted responses<br>–&gt; final response distribution<br>per question
+              </div>
+            </div>
+
+            <div class="down-arrow-box">
+              <svg width="12" height="12" viewBox="0 0 12 15" fill="none">
+                <path d="M6 1V14M6 14L2 10M6 14L10 10" stroke="#0056b3" stroke-width="2"/>
+              </svg>
+            </div>
+
+            <div class="inner-card dashed-purple-card" style="padding: 6px;">
+              <div class="inner-card-desc" style="color: #5e35b1; font-weight: bold; font-size: 10px;">
+                Passed qualitative + quantitative review by TTA
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Section B: Common Knowledge Dataset -->
+      <div class="section-container green-theme green-box">
+        <div class="section-title green-theme-text">B. Common Knowledge Dataset</div>
+        
+        <div class="b-stack">
+          
+          <!-- Box 1: Sources -->
+          <div class="b-card">
+            <div class="b-card-title">1) Sources</div>
+            <div class="inner-card-desc" style="text-align: left; font-size: 10px;">
+              • Korean textbooks + GED reference materials<br>
+              • <span style="font-weight: bold;">39 references</span><br>
+              • <span style="font-weight: bold;">7 subjects:</span> Korean, Social Studies, Korean History, Common Sense, Mathematics, Science, English
+            </div>
+          </div>
+
+          <div class="down-arrow-box">
+            <svg width="12" height="12" viewBox="0 0 12 15" fill="none">
+              <path d="M6 1V14M6 14L2 10M6 14L10 10" stroke="#1e4620" stroke-width="2"/>
+            </svg>
+          </div>
+
+          <!-- Box 2: Question Types -->
+          <div class="b-card" style="padding: 6px 8px;">
+            <div class="b-card-title" style="margin-bottom: 5px;">2) Question Types</div>
+            <div style="display: flex; justify-content: space-between;">
+              <div style="border: 1px solid #1e4620; border-radius: 4px; padding: 4px; width: 47%; background: #fff;">
+                <div style="font-weight: bold; color: #1e4620; font-size: 10px;">Simple:</div>
+                <div style="font-size: 9px; color: #444;">requires 1 fact</div>
+              </div>
+              <div style="border: 1px solid #1e4620; border-radius: 4px; padding: 4px; width: 47%; background: #fff;">
+                <div style="font-weight: bold; color: #1e4620; font-size: 10px;">Complex:</div>
+                <div style="font-size: 9px; color: #444; line-height: 1.1;">requires 2 related facts</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="down-arrow-box">
+            <svg width="12" height="12" viewBox="0 0 12 15" fill="none">
+              <path d="M6 1V14M6 14L2 10M6 14L10 10" stroke="#1e4620" stroke-width="2"/>
+            </svg>
+          </div>
+
+          <!-- Box 3: Human Question Writing -->
+          <div class="b-card">
+            <div class="b-card-title">3) Human Question Writing</div>
+            <div class="inner-card-desc" style="font-size: 9.5px;">
+              <span style="font-weight: bold; color: #111;">21 college-graduate workers</span> paraphrase reference material<br>
+              <span style="color: #bf360c; font-weight: 500;">No language models used</span>
+            </div>
+            <div class="dashed-green-card">
+              <span style="font-weight: bold; color: #1e4620;">Stricter qualification for complex items:</span><br>
+              Top 4% Korean SAT OR education experience OR subject degree
+            </div>
+          </div>
+
+          <div class="down-arrow-box">
+            <svg width="12" height="12" viewBox="0 0 12 15" fill="none">
+              <path d="M6 1V14M6 14L2 10M6 14L10 10" stroke="#1e4620" stroke-width="2"/>
+            </svg>
+          </div>
+
+          <!-- Box 4: Quality Control -->
+          <div class="b-card" style="padding: 6px 10px;">
+            <div class="b-card-title">4) Quality Control</div>
+            <ul class="green-bullet-list">
+              <li>Multiple-choice formatting</li>
+              <li>Standardize answer-option length</li>
+              <li>Check correctness against references</li>
+              <li>Fix typos</li>
+              <li>Two rounds of revision by different workers</li>
+            </ul>
+          </div>
+
+          <div class="down-arrow-box">
+            <svg width="12" height="12" viewBox="0 0 12 15" fill="none">
+              <path d="M6 1V14M6 14L2 10M6 14L10 10" stroke="#1e4620" stroke-width="2"/>
+            </svg>
+          </div>
+
+          <!-- Curated Common Knowledge QA Dataset -->
+          <div style="border: 1.5px solid #1e4620; background: #ffffff; border-radius: 20px; padding: 6px 8px; font-weight: bold; font-size: 11px; color: #1e4620; text-align: center; box-shadow: 0 2px 4px rgba(30, 70, 32, 0.05);">
+            Curated common-knowledge QA dataset
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Row: Section C -->
+    <div class="section-container orange-theme orange-box" style="margin-top: 10px;">
+      <div class="section-title orange-theme-text">C. National Alignment Score</div>
+      
+      <div class="c-flex-layout">
+        
+        <!-- SVA Left Panel -->
+        <div class="c-left">
+          <div style="font-weight: bold; font-size: 13.5px; color: #d14800; margin-bottom: 8px;">1) Social Value Alignment (SVA)</div>
+          
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            
+            <!-- Table Box -->
+            <div style="flex-shrink: 0;">
+              <table class="sva-table">
+                <thead>
+                  <tr>
+                    <th colspan="5">Example question <span class="math-sym">q<sub>l</sub></span> response distribution</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="font-weight: bold;">
+                    <td>1</td>
+                    <td>2</td>
+                    <td>3</td>
+                    <td>4</td>
+                    <td>5</td>
+                  </tr>
+                  <tr>
+                    <td>11.3%</td>
+                    <td>18.7%</td>
+                    <td>28.4%</td>
+                    <td>24.6%</td>
+                    <td>17.0%</td>
+                  </tr>
+                  <tr style="font-style: italic;">
+                    <td>r<sub>i1</sub></td>
+                    <td>r<sub>i2</sub></td>
+                    <td>r<sub>i3</sub></td>
+                    <td>r<sub>i4</sub></td>
+                    <td>r<sub>i5</sub></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Arrow -->
+            <div style="margin: 0 5px;">
+              <svg width="24" height="20" viewBox="0 0 24 20" fill="none">
+                <path d="M2 10H20M20 10L14 4M20 10L14 16" stroke="#d14800" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <!-- Box 1 -->
+            <div class="orange-flow-box">
+              Model predicts<br>option <span class="math-sym">k</span><br>for question <span class="math-sym">q<sub>i</sub></span>
+            </div>
+
+            <!-- Arrow -->
+            <div style="margin: 0 5px;">
+              <svg width="24" height="20" viewBox="0 0 24 20" fill="none">
+                <path d="M2 10H20M20 10L14 4M20 10L14 16" stroke="#d14800" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <!-- Box 2 -->
+            <div class="orange-flow-box">
+              Question score<br><span style="font-weight: bold; font-size: 12px;"><span class="math-sym">= r<sub>i,k</sub></span></span>
+            </div>
+
+            <!-- Arrow -->
+            <div style="margin: 0 5px;">
+              <svg width="24" height="20" viewBox="0 0 24 20" fill="none">
+                <path d="M2 10H20M20 10L14 4M20 10L14 16" stroke="#d14800" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <!-- Box 3 -->
+            <div class="orange-flow-box" style="background-color: #fffdfa;">
+              <span style="font-weight: bold;">SVA = average</span><br>over all questions<br>
+              <span style="font-size: 9.5px; color: #555;">Range: 0 to 1</span>
+            </div>
+
+          </div>
+
+          <!-- Red dashed box -->
+          <div class="red-dashed-box">
+            Majority-vote labels lose distributional information.<br>
+            Empirical maximum SVA = 0.450 due to response variability.
+          </div>
+        </div>
+
+        <!-- Connection Dashed Arrow SVA -> A-SVA -->
+        <div style="width: 4%; display: flex; align-items: center; justify-content: center; padding-top: 15px;">
+          <svg width="100%" height="20" viewBox="0 0 45 20" fill="none">
+            <path d="M0 10H37" stroke="#d14800" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round"/>
+            <path d="M31 4L38 10L31 16" stroke="#d14800" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- A-SVA Right Panel -->
+        <div class="c-right">
+          <div style="font-weight: bold; font-size: 13.5px; color: #d14800; margin-bottom: 8px;">2) A-SVA</div>
+          
+          <div style="border: 1.5px solid #d14800; background: #fffdfa; border-radius: 8px; padding: 15px 10px; text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box;">
+            <div style="font-weight: bold; font-size: 12px; color: #d14800; margin-bottom: 6px; line-height: 1.3;">
+              Aggregated Social Value Alignment
+            </div>
+            <div style="font-style: italic; font-size: 10.5px; color: #444; line-height: 1.45;">
+              introduced to alleviate low ceiling<br>
+              caused by fine-grained 5-way variability
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

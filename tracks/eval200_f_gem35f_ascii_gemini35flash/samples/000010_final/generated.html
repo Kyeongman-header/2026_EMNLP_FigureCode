@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Chain-of-Knowledge (CoK) Framework</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      background-color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* Main Figure Container */
+    .figure-container {
+      position: relative;
+      width: 800px;
+      height: 980px;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+    }
+
+    /* Header / Title */
+    .figure-header {
+      padding: 20px 24px 10px 24px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    
+    .figure-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    
+    .figure-subtitle {
+      font-size: 13px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    /* Canvas Area for Absolute Positioning */
+    .canvas {
+      position: relative;
+      width: 100%;
+      height: 840px;
+    }
+
+    /* SVG Overlay for Arrows */
+    .arrows-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Shared Node Styles */
+    .node {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      z-index: 3;
+      transition: all 0.2s ease;
+    }
+
+    .node-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .node-subtitle {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    /* Specific Node Customizations */
+    .node-query {
+      background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+      border-color: #cbd5e1;
+    }
+
+    .node-prompt {
+      background: linear-gradient(135deg, #eff6ff, #dbeafe);
+      border-color: #bfdbfe;
+      border-width: 1.5px;
+    }
+    .node-prompt .node-title {
+      color: #1e40af;
+    }
+
+    .node-llm {
+      background: linear-gradient(135deg, #4f46e5, #3b82f6);
+      border: none;
+      color: #ffffff;
+    }
+    .node-llm .node-title {
+      color: #ffffff;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+    }
+
+    /* Output Triplets */
+    .node-output {
+      background-color: #f8fafc;
+      border-color: #e2e8f0;
+      height: 45px;
+    }
+    .node-output .node-title {
+      font-size: 12px;
+      color: #475569;
+    }
+
+    /* Verification Group Box (Dashed Boundary) */
+    .verification-group {
+      position: absolute;
+      left: 60px;
+      top: 355px;
+      width: 680px;
+      height: 125px;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      background-color: #f8fafc;
+      z-index: 1;
+    }
+
+    .verification-group-label {
+      position: absolute;
+      top: -10px;
+      left: 20px;
+      background-color: #ffffff;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Verification Nodes */
+    .node-verification {
+      align-items: flex-start;
+      text-align: left;
+      padding: 10px 14px;
+      justify-content: flex-start;
+    }
+    
+    .node-verification-header {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      width: 100%;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 4px;
+    }
+
+    .node-factuality {
+      border-color: #a7f3d0;
+      background-color: #ffffff;
+    }
+    .node-factuality .node-verification-header {
+      color: #047857;
+      border-color: #ecfdf5;
+    }
+
+    .node-faithfulness {
+      border-color: #fbcfe8;
+      background-color: #ffffff;
+    }
+    .node-faithfulness .node-verification-header {
+      color: #be185d;
+      border-color: #fdf2f8;
+    }
+
+    .bullet-list {
+      list-style: none;
+      font-size: 11px;
+      color: #475569;
+      line-height: 1.4;
+    }
+    .bullet-list li::before {
+      content: "• ";
+      color: #94a3b8;
+      font-weight: bold;
+    }
+
+    /* Reliability Score Node */
+    .node-reliability {
+      background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+      border-color: #cbd5e1;
+    }
+    .node-reliability .node-title {
+      color: #334155;
+    }
+
+    /* Decision Diamond Text Overlay */
+    .decision-container {
+      position: absolute;
+      left: 320px;
+      top: 600px;
+      width: 160px;
+      height: 100px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    
+    .decision-text {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    /* Final Answer Node */
+    .node-final {
+      background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+      border-color: #34d399;
+      border-width: 1.5px;
+    }
+    .node-final .node-title {
+      color: #065f46;
+      font-size: 14px;
+    }
+
+    /* Knowledge Injection Node */
+    .node-injection {
+      align-items: flex-start;
+      text-align: left;
+      padding: 10px 14px;
+      justify-content: flex-start;
+      background: linear-gradient(135deg, #fff5f5, #ffe3e3);
+      border-color: #fca5a5;
+      border-width: 1.5px;
+    }
+    .node-injection .node-verification-header {
+      color: #c53030;
+      border-color: #fee2e2;
+    }
+
+    /* Caption Footer */
+    .figure-footer {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      padding: 14px 24px;
+      background-color: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title">Chain-of-Knowledge (CoK) Framework</div>
+      <div class="figure-subtitle">System architecture featuring F²-Verification (Factuality & Faithfulness) and iterative Rethinking</div>
+    </div>
+
+    <!-- Canvas Area -->
+    <div class="canvas">
+      
+      <!-- SVG Arrows Layer -->
+      <svg class="arrows-overlay" viewBox="0 0 800 840">
+        <defs>
+          <!-- Standard Arrow Marker -->
+          <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#64748b" />
+          </marker>
+          <!-- Loop Feedback Arrow Marker -->
+          <marker id="arrow-loop" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#ef4444" />
+          </marker>
+        </defs>
+
+        <!-- Q -> CoK Prompting -->
+        <path d="M 400 65 L 400 95" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- CoK Prompting -> LLM -->
+        <path d="M 400 155 L 400 185" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- LLM -> Outputs (T, H, A) Split -->
+        <path d="M 400 240 L 400 255 L 195 255 L 195 275" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+        <path d="M 400 240 L 400 275" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+        <path d="M 400 240 L 400 255 L 605 255 L 605 275" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- Triples T -> Factuality Check -->
+        <path d="M 195 325 L 195 342 L 220 342 L 220 365" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)" />
+
+        <!-- Explanation H -> Faithfulness -->
+        <path d="M 400 325 L 400 342 L 530 342 L 530 365" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)" />
+
+        <!-- Answer A -> Faithfulness -->
+        <path d="M 605 325 L 605 342 L 630 342 L 630 365" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)" />
+
+        <!-- Factuality -> Reliability Score -->
+        <path d="M 220 465 L 220 485 L 400 485 L 400 500" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- Faithfulness -> Reliability Score -->
+        <path d="M 580 465 L 580 485 L 400 485 L 400 500" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- Reliability Score -> Decision Diamond -->
+        <path d="M 400 565 L 400 595" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- Decision Diamond Shape -->
+        <polygon points="400,595 480,645 400,695 320,645" fill="#ffffff" stroke="#475569" stroke-width="2" />
+
+        <!-- Decision -> Final Answer (Yes) -->
+        <path d="M 320 645 L 240 645 L 240 745" fill="none" stroke="#10b981" stroke-width="2" marker-end="url(#arrow)" />
+        <text x="270" y="635" fill="#047857" font-size="12" font-weight="bold">Yes</text>
+
+        <!-- Decision -> Knowledge Injection (No) -->
+        <path d="M 480 645 L 580 645 L 580 745" fill="none" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow)" />
+        <text x="495" y="635" fill="#b91c1c" font-size="12" font-weight="bold">No (Iter &lt; N)</text>
+
+        <!-- Knowledge Injection -> CoK Prompting (Feedback Loop) -->
+        <path d="M 700 795 L 760 795 L 760 125 L 565 125" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-loop)" />
+        <text x="750" y="470" fill="#b91c1c" font-size="11" font-weight="bold" transform="rotate(90, 750, 470)" text-anchor="middle">Rethinking Loop (Prompt Update)</text>
+      </svg>
+
+      <!-- 1. Input Query -->
+      <div class="node node-query" style="left: 280px; top: 15px; width: 240px; height: 50px;">
+        <div class="node-title">Input Query (Q)</div>
+        <div class="node-subtitle">Target Reasoning Task</div>
+      </div>
+
+      <!-- 2. CoK Prompting -->
+      <div class="node node-prompt" style="left: 240px; top: 95px; width: 320px; height: 60px;">
+        <div class="node-title">CoK Prompting (I) = [E ; Q]</div>
+        <div class="node-subtitle">Demonstration Exemplars (E) + Query (Q)</div>
+      </div>
+
+      <!-- 3. Large Language Model -->
+      <div class="node node-llm" style="left: 260px; top: 185px; width: 280px; height: 55px;">
+        <div class="node-title">Large Language Model (LLM)</div>
+        <div class="node-subtitle" style="color: #e0e7ff;">Generates raw reasoning outputs</div>
+      </div>
+
+      <!-- 4. Outputs (Triples, Explanation, Answer) -->
+      <div class="node node-output" style="left: 120px; top: 275px; width: 150px;">
+        <div class="node-title">Evidence Triples (T)</div>
+        <div class="node-subtitle">Explicit KB Facts</div>
+      </div>
+
+      <div class="node node-output" style="left: 325px; top: 275px; width: 150px;">
+        <div class="node-title">Explanation Hints (H)</div>
+        <div class="node-subtitle">Textual Rationale</div>
+      </div>
+
+      <div class="node node-output" style="left: 530px; top: 275px; width: 150px;">
+        <div class="node-title">Answer (A)</div>
+        <div class="node-subtitle">Predicted Target</div>
+      </div>
+
+      <!-- F2-Verification Group Box -->
+      <div class="verification-group">
+        <div class="verification-group-label">F²-Verification Stage</div>
+      </div>
+
+      <!-- 5. Factuality Check -->
+      <div class="node node-verification node-factuality" style="left: 100px; top: 375px; width: 240px; height: 80px;">
+        <div class="node-verification-header">Factuality Check (f<sub>v</sub>)</div>
+        <ul class="bullet-list">
+          <li>Exact Match in Knowledge Base</li>
+          <li>Implicit Verification (TransR Energy)</li>
+        </ul>
+      </div>
+
+      <!-- 6. Faithfulness Check -->
+      <div class="node node-verification node-faithfulness" style="left: 460px; top: 375px; width: 240px; height: 80px;">
+        <div class="node-verification-header">Faithfulness Check (f<sub>u</sub>)</div>
+        <ul class="bullet-list">
+          <li>SimCSE Semantic Similarity</li>
+          <li>H vs. Concatenated [Q ; T ; A]</li>
+        </ul>
+      </div>
+
+      <!-- 7. Reliability Score Calc -->
+      <div class="node node-reliability" style="left: 250px; top: 500px; width: 300px; height: 65px;">
+        <div class="node-title">Reliability Score (C<sub>i</sub>) Calculation</div>
+        <div class="node-subtitle" style="font-family: monospace; font-size: 11px; margin-top: 4px; background: #e2e8f0; padding: 2px 6px; border-radius: 4px;">
+          C<sub>i</sub> = &gamma; · f<sub>v</sub> + (1 - &gamma;) · f<sub>u</sub>
+        </div>
+      </div>
+
+      <!-- 8. Decision Diamond Text Overlay -->
+      <div class="decision-container">
+        <div class="decision-text">
+          C<sub>i</sub> &ge; &theta;?
+          <div style="font-size: 9px; font-weight: normal; color: #64748b; margin-top: 2px;">Threshold Check</div>
+        </div>
+      </div>
+
+      <!-- 9. Final Answer -->
+      <div class="node node-final" style="left: 140px; top: 745px; width: 200px; height: 75px;">
+        <div class="node-title">Final Answer (A)</div>
+        <div class="node-subtitle" style="color: #047857; font-weight: 600; margin-top: 4px;">Output Verified &amp; Reliable</div>
+      </div>
+
+      <!-- 10. Knowledge Injection -->
+      <div class="node node-injection" style="left: 460px; top: 745px; width: 240px; height: 80px;">
+        <div class="node-verification-header">Knowledge Injection (T')</div>
+        <ul class="bullet-list">
+          <li>Retrieve correct facts from KB</li>
+          <li>Append to Prompt I<sup>(n+1)</sup> for next run</li>
+        </ul>
+      </div>
+
+    </div>
+
+    <!-- Footer Caption -->
+    <div class="figure-footer">
+      <strong>Figure 2:</strong> Detailed workflow of the Chain-of-Knowledge (CoK) framework. The LLM generates structured evidence triples alongside textual explanations. The F²-Verification module evaluates both Factuality (via KB) and Faithfulness (via SimCSE), triggering an iterative Rethinking loop if reliability falls below threshold &theta;.
+    </div>
+
+  </div>
+
+</body>
+</html>

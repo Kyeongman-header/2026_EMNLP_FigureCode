@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>QA Framework Architecture</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #263238; background: #f5f5f5; }
+
+.sys-arch-canvas {
+  position: relative;
+  width: 1400px;
+  height: 1040px;
+  margin: 0 auto;
+  background: #fff;
+  overflow: hidden;
+}
+
+.title-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: #212529;
+  letter-spacing: 0.02em;
+}
+
+.tier { position: absolute; left: 68px; right: 68px; }
+.approaches-tier {
+  top: 56px;
+  height: 480px;
+  display: grid;
+  grid-template-columns: 400px 400px 400px;
+  gap: 32px;
+}
+
+.pipeline-tier {
+  top: 592px;
+  height: 400px;
+  display: grid;
+  grid-template-columns: 360px 360px 360px;
+  gap: 32px;
+  justify-content: center;
+}
+
+.approach-col {
+  position: relative;
+  padding: 24px;
+  border-radius: 12px;
+  background: #fafafa;
+  border: 1px solid #e0e0e0;
+}
+
+.approach-col::before {
+  content: attr(data-title);
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #212529;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.node {
+  position: absolute;
+  border-width: 2px;
+  border-style: solid;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  z-index: 5;
+}
+
+.node .icon {
+  position: absolute;
+  top: 8px; left: 8px;
+  width: 20px; height: 20px;
+  z-index: 6;
+}
+
+.node .label {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  z-index: 6;
+}
+
+.node .math {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 15px;
+}
+
+.node--question {
+  width: 80px; height: 48px;
+  background: #fff;
+  border-color: #37474F;
+  color: #263238;
+}
+
+.node--retriever, .node--generator {
+  width: 96px; height: 56px;
+}
+
+.node--retriever {
+  background: #E3F2FD;
+  border-color: #1976D2;
+  color: #0D47A1;
+}
+
+.node--generator {
+  background: #FFF3E0;
+  border-color: #F57C00;
+  color: #E65100;
+}
+
+.node--corpus {
+  width: 72px; height: 48px;
+  background: #ECEFF1;
+  border-color: #455A64;
+  color: #263238;
+}
+
+.node--docs {
+  width: 160px;
+  min-height: 64px;
+  padding: 12px;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.node--docs-retrieved {
+  background: #E3F2FD;
+  border-color: #1976D2;
+  color: #0D47A1;
+}
+
+.node--docs-generated {
+  background: #FFF3E0;
+  border-color: #F57C00;
+  color: #E65100;
+}
+
+.node--reader {
+  width: 80px; height: 64px;
+  background: #F3E5F5;
+  border-color: #7B1FA2;
+  color: #4A148C;
+}
+
+.node--reader-hybrid {
+  box-shadow: 0 4px 12px rgba(123,31,162,0.18);
+}
+
+.node--answer {
+  width: 96px; height: 48px;
+  background: #fff;
+  border-color: #37474F;
+  color: #263238;
+}
+
+.node--sub-node {
+  width: 80px; height: 48px;
+}
+
+.tracing-module {
+  position: absolute;
+  left: 40px; top: 456px;
+  width: 320px; height: 72px;
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: center;
+}
+
+.tracing-module .node {
+  position: relative;
+  width: 128px; height: 48px;
+}
+
+.pipeline-step {
+  position: relative;
+  padding: 20px;
+  height: 360px;
+  background: #E0F2F1;
+  border: 2px solid #00796B;
+  border-radius: 12px;
+  color: #004D40;
+}
+
+.pipeline-step::before {
+  content: attr(data-step);
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 12px;
+  color: #00796B;
+}
+
+.track {
+  position: absolute;
+  width: 150px;
+}
+
+.track--retrieval { left: 20px; }
+.track--generation { right: 20px; }
+
+.track .node {
+  position: relative;
+  margin-bottom: 12px;
+}
+
+.track .node:last-child { margin-bottom: 0; }
+
+.reader-output {
+  position: absolute;
+  width: 140px; height: 80px;
+  background: #fff;
+  border: 2px solid #37474F;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+
+.reader-output--ret { left: 20px; top: 60px; }
+.reader-output--gen { right: 20px; top: 60px; }
+
+.trace-check {
+  position: absolute;
+  width: 140px; height: 24px;
+  top: 148px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.trace-check--ret { left: 20px; }
+.trace-check--gen { right: 20px; }
+
+.check-icon {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: #2E7D32;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.check-icon::after {
+  content: "✓";
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.em-evaluator {
+  position: absolute;
+  top: 60px; left: 50%;
+  transform: translateX(-50%);
+  background: #424242;
+  color: #fff;
+  border-radius: 10px;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  height: 20px;
+  display: flex;
+  align-items: center;
+}
+
+.subset {
+  position: absolute;
+  width: 140px; height: 80px;
+  border-radius: 8px;
+  border-width: 2px;
+  border-style: solid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  top: 120px;
+}
+
+.subset--aig {
+  left: 20px;
+  background: #FFE0B2;
+  border-color: #EF6C00;
+  color: #E65100;
+}
+
+.subset--air {
+  right: 20px;
+  background: #BBDEFB;
+  border-color: #1565C0;
+  color: #0D47A1;
+}
+
+.node--quintet {
+  position: absolute;
+  left: 1184px; top: 120px;
+  width: 240px; height: 120px;
+  background: #fff;
+  border-color: #37474F;
+  color: #263238;
+  padding: 16px;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.quintet-list {
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.quintet-list .math { font-size: 13px; }
+
+.metric-panel {
+  position: absolute;
+  bottom: 32px; right: 68px;
+  width: 320px; height: 140px;
+  background: #fafafa;
+  border: 2px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 16px;
+  z-index: 8;
+}
+
+.metric-panel h4 {
+  font-size: 13px;
+  font-weight: 700;
+  color: #212529;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.metric-formula {
+  font-family: "Courier New", monospace;
+  font-size: 15px;
+  line-height: 1.8;
+  color: #263238;
+}
+
+.connection-layer {
+  position: absolute;
+  top: 0; left: 0;
+  width: 1400px; height: 1040px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+</style>
+</head>
+<body>
+
+<div class="sys-arch-canvas" role="img" aria-describedby="fig-caption">
+  <div class="sr-only" id="fig-caption">Architecture diagram showing three QA approaches (Retrieval-Augmented, Generation-Augmented, Hybrid) and a dataset construction pipeline with three steps.</div>
+
+  <div class="title-bar">QA Framework Architecture & Dataset Construction Pipeline</div>
+
+  <!-- APPROACHES TIER -->
+  <section class="tier approaches-tier">
+
+    <!-- Retrieval Column -->
+    <article class="approach-col approach--retrieval" data-title="Retrieval-Augmented">
+      <div class="node node--question" style="left:160px;top:24px;" aria-label="Question q">
+        <span class="math">q</span>
+      </div>
+      <div class="node node--retriever" style="left:152px;top:104px;" aria-label="Retriever gamma">
+        <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="#1976D2" stroke-width="1.5"><circle cx="8" cy="8" r="5"/><line x1="12" y1="12" x2="17" y2="17"/></svg>
+        <span class="label"><span class="math">γ</span></span>
+      </div>
+      <div class="node node--corpus" style="left:264px;top:104px;" aria-label="Corpus C">
+        <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="#455A64" stroke-width="1.5"><ellipse cx="10" cy="5" rx="6" ry="3"/><path d="M4,5v8c0,1.7 2.7,3 6,3s6-1.3 6-3V5"/></svg>
+        <span class="label"><span class="math">C</span></span>
+      </div>
+      <div class="node node--docs node--docs-retrieved" style="left:120px;top:188px;" aria-label="Retrieved document d1 gamma">
+        <span class="label"><span class="math">d₁[γ]</span></span>
+        <div style="margin-top:4px;font-size:10px;opacity:0.8;">Bermuda is a British Overseas Territory in the North Atlantic Ocean.</div>
+      </div>
+      <div class="node node--reader" style="left:160px;top:296px;" aria-label="Reader phi for retrieval">
+        <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="#7B1FA2" stroke-width="1.5"><path d="M3,4h14v12H3z"/><line x1="7" y1="4" x2="7" y2="16"/><line x1="11" y1="4" x2="11" y2="16"/></svg>
+        <span class="label"><span class="math">φ</span></span>
+      </div>
+      <div class="node node--answer node--answer-ret" style="left:152px;top:392px;" aria-label="Answer a gamma phi">
+        <span class="label"><span class="math">a[γ]φ</span></span>
+      </div>
+    </article>
+
+    <!-- Generation Column -->
+    <article class="approach-col approach--generation" data-title="Generation-Augmented">
+      <div class="node node--question" style="left:160px;top:24px;" aria-label="Question q">
+        <span class="math">q</span>
+      </div>
+      <div class="node node--generator" style="left:152px;top:104px;" aria-label="Generator rho">
+        <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="#F57C00" stroke-width="1.5"><path d="M14,3l3,3-8,8H6v-3z"/><line x1="12" y1="5" x2="15" y2="8"/></svg>
+        <span class="label"><span class="math">ρ</span></span>
+      </div>
+      <div class="node node--docs node--docs-generated" style="left:120px;top:188px;" aria-label="Generated document d1 rho">
+        <span class="label"><span class="math">d₁[ρ]</span></span>
+        <div style="margin-top:4px;font-size:10px;opacity:0.8;">Bermuda is an island territory known for its pink-sand beaches.</div>
+      </div>
+      <div class="node node--reader" style="left:160px;top:296px;" aria-label="Reader phi for generation">
+        <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="#7B1FA2" stroke-width="1.5"><path d="M3,4h14v12H3z"/><line x1="7" y1="4" x2="7" y2="16"/><line x1="11" y1="4" x2="11" y2="16"/></svg>
+        <span class="label"><span class="math">φ</span></span>
+      </div>
+      <div class="node node--answer node--answer-gen" style="left:152px;top:392px;" aria-label="Answer a rho phi">
+        <span class="label"><span class="math">a[ρ]φ</span></span>
+      </div>
+    </article>
+
+    <!-- Hybrid Column -->
+    <article class="approach-col approach--hybrid" data-title="Hybrid">
+      <div class="node node--question" style="left:160px;top:24px;" aria-label="Question q">
+        <span class="math">q</span>
+      </div>
+      <div class="node node--retriever node--sub-node" style="left:80px;top:104px;" aria-label="Retriever gamma">
+        <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="#1976D2" stroke-width="1.5"><circle cx="8" cy="8" r="5"/><line x1="12" y1="12" x2="17" y2="17"/></svg>
+        <span class="label"><span class="math">γ</span></span>
+      </div>
+      <div class="node node--generator node--sub-node" style="left:240px;top:104px;" aria-label="Generator rho">
+        <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="#F57C00" stroke-width="1.5"><path d="M14,3l3,3-8,8H6v-3z"/><line x1="12" y1="5" x2="15" y2="8"/></svg>
+        <span class="label"><span class="math">ρ</span></span>
+      </div>
+      <div class="node node--corpus" style="left:160px;top:104px;" aria-label="Corpus C">
+        <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="#455A64" stroke-width="1.5"><ellipse cx="10" cy="5" rx="6" ry="3"/><path d="M4,5v8c0,1.7 2.7,3 6,3s6-1.3 6-3V5"/></svg>
+        <span class="label"><span class="math">C</span></span>
+      </div>
+      <div class="node node--docs node--docs-retrieved" style="left:40px;top:188px;" aria-label="Retrieved document d1 gamma">
+        <span class="label"><span class="math">d₁[γ]</span></span>
+        <div style="margin-top:4px;font-size:10px;opacity:0.8;">British Overseas Territory in the North Atlantic.</div>
+      </div>
+      <div class="node node--docs node--docs-generated" style="left:200px;top:188px;" aria-label="Generated document d1 rho">
+        <span class="label"><span class="math">d₁[ρ]</span></span>
+        <div style="margin-top:4px;font-size:10px;opacity:0.8;">Island territory, pink-sand beaches.</div>
+      </div>
+      <div class="node node--reader node--reader-hybrid" style="left:160px;top:296px;" aria-label="Reader phi for hybrid">
+        <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="#7B1FA2" stroke-width="1.5"><path d="M3,4h14v12H3z"/><line x1="7" y1="4" x2="7" y2="16"/><line x1="11" y1="4" x2="11" y2="16"/></svg>
+        <span class="label"><span class="math">φ</span></span>
+      </div>
+      <div class="node node--answer node--answer-hybrid" style="left:152px;top:392px;" aria-label="Merged answer a phi">
+        <span class="label"><span class="math">aφ</span></span>
+      </div>
+
+      <div class="tracing-module" aria-label="Tracing comparison references">
+        <div class="node node--answer node--answer-ref-ret" aria-label="Reference answer a gamma phi">
+          <span class="label"><span class="math">a[γ]φ</span></span>
+        </div>
+        <div class="node node--answer node--answer-ref-gen" aria-label="Reference answer a rho phi">
+          <span class="label"><span class="math">a[ρ]φ</span></span>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- PIPELINE TIER -->
+  <section class="tier pipeline-tier">
+
+    <!-- Step 1 -->
+    <div class="pipeline-step step--prep" data-step="Step 1: Context Preparation">
+      <div class="track track--retrieval">
+        <div class="node node--question" style="width:64px;height:36px;margin:0 auto 12px;" aria-label="Question q">
+          <span class="math">q</span>
+        </div>
+        <div class="node node--retriever" style="width:80px;height:44px;margin:0 auto 12px;" aria-label="Retriever gamma">
+          <span class="label"><span class="math">γ</span></span>
+        </div>
+        <div class="node node--corpus" style="width:64px;height:36px;margin:0 auto 12px;" aria-label="Corpus C">
+          <span class="label"><span class="math">C</span></span>
+        </div>
+        <div class="node node--docs node--docs-retrieved" style="width:130px;min-height:48px;margin:0 auto;" aria-label="Retrieved document d1 gamma">
+          <span class="label"><span class="math">d₁[γ]</span></span>
+        </div>
+      </div>
+      <div class="track track--generation">
+        <div class="node node--question" style="width:64px;height:36px;margin:0 auto 12px;" aria-label="Question q">
+          <span class="math">q</span>
+        </div>
+        <div class="node node--generator" style="width:80px;height:44px;margin:0 auto 12px;" aria-label="Generator rho with GenRead prompt">
+          <span class="label"><span class="math">ρ</span></span>
+          <div style="font-size:9px;margin-top:2px;">GenRead</div>
+        </div>
+        <div class="node node--docs node--docs-generated" style="width:130px;min-height:48px;margin:48px auto 0;" aria-label="Generated document d1 rho">
+          <span class="label"><span class="math">d₁[ρ]</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="pipeline-step step--filter" data-step="Step 2: Sample Filtering">
+      <div class="reader-output reader-output--ret" aria-label="Reader output a gamma phi">
+        <span class="math">a[γ]φ</span>
+        <div style="font-size:10px;margin-top:4px;opacity:0.7;">from <span class="math">d₁[γ]</span></div>
+      </div>
+      <div class="reader-output reader-output--gen" aria-label="Reader output a rho phi">
+        <span class="math">a[ρ]φ</span>
+        <div style="font-size:10px;margin-top:4px;opacity:0.7;">from <span class="math">d₁[ρ]</span></div>
+      </div>
+      <div class="trace-check trace-check--ret">
+        <div class="check-icon"></div>
+        <span>a ⊆ d₁[γ]</span>
+      </div>
+      <div class="trace-check trace-check--gen">
+        <div class="check-icon"></div>
+        <span>a ⊆ d₁[ρ]</span>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="pipeline-step step--build" data-step="Step 3: Build Dataset">
+      <div class="em-evaluator" aria-label="Exact Match evaluation">EM = 1?</div>
+      <div class="subset subset--aig" aria-label="AIG subset">
+        <div style="font-weight:700;font-size:12px;">AIG</div>
+        <div style="font-size:10px;margin-top:4px;">Gen-only correct</div>
+      </div>
+      <div class="subset subset--air" aria-label="AIR subset">
+        <div style="font-weight:700;font-size:12px;">AIR</div>
+        <div style="font-size:10px;margin-top:4px;">Ret-only correct</div>
+      </div>
+    </div>
+
+    <!-- Terminal Quintet -->
+    <div class="node node--quintet" style="left:1184px;top:120px;" aria-label="Quintet sample structure">
+      <div style="font-weight:700;font-size:12px;margin-bottom:8px;">Sample</div>
+      <ol class="quintet-list">
+        <li><span class="math">q</span></li>
+        <li><span class="math">d₁[γ]</span></li>
+        <li><span class="math">d₁[ρ]</span></li>
+        <li><span class="math">a[γ]φ</span></li>
+        <li><span class="math">a[ρ]φ</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- METRIC PANEL -->
+  <aside class="metric-panel" aria-label="DiffGR metric formula">
+    <h4>DiffGR Metric</h4>
+    <div class="metric-formula">
+      ρ<sub>gen</sub> = P(aφ = a[ρ]φ)<br>
+      ρ<sub>ret</sub> = P(aφ = a[γ]φ)<br>
+      DiffGR = ρ<sub>gen</sub> − ρ<sub>ret</sub>
+    </div>
+  </aside>
+
+  <!-- SVG CONNECTION LAYER -->
+  <svg class="connection-layer" viewBox="0 0 1400 1040" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8 L0,0" fill="#37474F"/>
+      </marker>
+      <marker id="arrowhead-purple" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8 L0,0" fill="#7B1FA2"/>
+      </marker>
+      <marker id="arrowhead-red" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+        <path d="M0,0 L10,4 L0,8 L0,0" fill="#C62828"/>
+      </marker>
+    </defs>
+
+    <!-- RETRIEVAL EDGES -->
+    <g class="edges edges--retrieval">
+      <!-- q -> γ -->
+      <path d="M268,80 C268,104 268,104 268,104" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- γ <-> C -->
+      <path d="M348,132 L396,132" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <path d="M396,124 L348,124" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- γ -> d1[γ] -->
+      <path d="M268,160 C268,188 268,188 268,188" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- d1[γ] -> φ -->
+      <path d="M268,252 C268,296 268,296 268,296" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- q -> φ -->
+      <path d="M268,72 C220,72 220,328 268,328" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- φ -> a[γ]φ -->
+      <path d="M268,360 C268,392 268,392 268,392" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    </g>
+
+    <!-- GENERATION EDGES -->
+    <g class="edges edges--generation">
+      <!-- q -> ρ -->
+      <path d="M732,80 C732,104 732,104 732,104" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- ρ -> d1[ρ] -->
+      <path d="M732,160 C732,188 732,188 732,188" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- d1[ρ] -> φ -->
+      <path d="M732,252 C732,296 732,296 732,296" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- q -> φ -->
+      <path d="M732,72 C684,72 684,328 732,328" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- φ -> a[ρ]φ -->
+      <path d="M732,360 C732,392 732,392 732,392" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    </g>
+
+    <!-- HYBRID EDGES -->
+    <g class="edges edges--hybrid">
+      <!-- q -> γ -->
+      <path d="M1196,80 C1196,104 1196,104 1196,104" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- q -> ρ -->
+      <path d="M1196,80 C1196,104 1196,104 1196,104" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- γ -> d1[γ] -->
+      <path d="M1156,152 C1156,188 1156,188 1156,188" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- ρ -> d1[ρ] -->
+      <path d="M1236,152 C1236,188 1236,188 1236,188" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- d1[γ] -> φ -->
+      <path d="M1156,252 C1156,296 1156,296 1156,296" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- d1[ρ] -> φ -->
+      <path d="M1236,252 C1236,296 1236,296 1236,296" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- q -> φ -->
+      <path d="M1196,72 C1148,72 1148,328 1196,328" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- φ -> aφ -->
+      <path d="M1196,360 C1196,392 1196,392 1196,392" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- aφ -> a[γ]φ (tracing) -->
+      <path d="M1196,440 C1196,456 1196,456 1196,456" stroke="#7B1FA2" stroke-width="2" fill="none" stroke-dasharray="4,4" marker-end="url(#arrowhead-purple)"/>
+      <!-- aφ -> a[ρ]φ (tracing) -->
+      <path d="M1196,440 C1196,456 1196,456 1196,456" stroke="#7B1FA2" stroke-width="2" fill="none" stroke-dasharray="4,4" marker-end="url(#arrowhead-purple)"/>
+    </g>
+
+    <!-- PIPELINE EDGES -->
+    <g class="edges edges--pipeline">
+      <!-- Step 1 to Step 2 -->
+      <path d="M488,720 L488,736 L520,736 L520,720" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- Step 2 to Step 3 -->
+      <path d="M880,720 L880,736 L912,736 L912,720" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- Step 3 to Quintet -->
+      <path d="M1272,720 L1272,736 L1304,736 L1304,720" stroke="#37474F" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+      <!-- EM to AIG/AIR (conflict edges) -->
+      <path d="M1196,680 C1196,720 1196,720 1196,720" stroke="#C62828" stroke-width="2" fill="none" stroke-dasharray="6,4" marker-end="url(#arrowhead-red)"/>
+    </g>
+  </svg>
+</div>
+
+</body>
+</html>

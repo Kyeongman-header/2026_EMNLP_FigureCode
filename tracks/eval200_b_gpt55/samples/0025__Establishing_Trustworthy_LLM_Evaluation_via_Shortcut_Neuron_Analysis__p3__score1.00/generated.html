@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Method Overview</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f3f6fb;font-family:Arial,Helvetica,sans-serif;color:#172033}
+  .wrap{width:1180px;height:760px;margin:18px auto;background:#fff;border:1px solid #cfd7e6;border-radius:16px;box-shadow:0 8px 24px rgba(25,45,80,.12);position:relative;overflow:hidden;padding:18px}
+  .title{position:absolute;left:24px;top:14px;font-weight:800;font-size:20px;letter-spacing:.2px;color:#122044}
+  .phase{position:absolute;top:52px;border:2px solid #9fb4d8;border-radius:14px;background:#f8fbff;padding:14px}
+  .locate{left:24px;width:720px;height:620px}
+  .eval{right:24px;width:390px;height:620px}
+  .phase h2{margin:0 0 12px 0;text-align:center;font-size:18px;color:#183a72}
+  .subgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;height:540px}
+  .panel{border:1.5px solid #c8d5ea;border-radius:12px;background:#fff;padding:12px;position:relative}
+  .panel h3{margin:0 0 8px;font-size:15px;color:#264b86;text-align:center}
+  .sample{background:#eef5ff;border:1px dashed #87a8d9;border-radius:10px;padding:8px;font-size:12px;text-align:center;color:#24344d;margin-bottom:8px}
+  .models{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  .model{border:1.5px solid #8fb0df;border-radius:10px;background:linear-gradient(#ffffff,#f1f6ff);padding:8px;text-align:center;min-height:154px}
+  .model strong{display:block;font-size:12px;margin-bottom:6px;color:#1c3970}
+  .stack{height:92px;border-radius:8px;background:repeating-linear-gradient(to bottom,#dfeaff 0,#dfeaff 13px,#ffffff 13px,#ffffff 18px);border:1px solid #a9bde0;position:relative;margin:4px 10px}
+  .stack:before{content:"× L";position:absolute;right:5px;top:3px;font-size:11px;font-weight:700;color:#36527e}
+  .block{font-size:10px;background:#fff;border:1px solid #b7c7e3;border-radius:5px;margin:7px auto;padding:3px;width:72px}
+  .acts{display:flex;justify-content:center;gap:4px;margin-top:6px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#ea7b5c;border:1px solid #b8523a}
+  .dot.blue{background:#5a9be7;border-color:#3e73b2}
+  .score{margin-top:12px;background:#fff7e8;border:1.5px solid #e8b55d;border-radius:10px;padding:9px;text-align:center;font-size:12px;color:#5b3a04;font-weight:700}
+  .heat{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:8px auto 0;width:210px}
+  .cell{height:13px;border-radius:3px;background:#e7edf7}
+  .hot{background:#f28c50}.warm{background:#f4c36d}.cool{background:#9fc2f0}
+  .patchrow{display:grid;grid-template-columns:1fr 42px 1fr;align-items:center;gap:7px;margin-top:8px}
+  .mini{border:1.5px solid #9db7df;border-radius:10px;background:#f7fbff;padding:8px;text-align:center;font-size:12px;min-height:106px}
+  .mini .stack{height:58px;margin:5px 18px}
+  .plus{font-size:24px;text-align:center;color:#456aa0;font-weight:800}
+  .cache{background:#eef9f0;border:1.5px solid #82c58b;border-radius:10px;padding:7px;margin-top:8px;text-align:center;font-size:12px;color:#23572a}
+  .metric{background:#fff3f0;border:1.5px solid #e89d8f;border-radius:10px;padding:8px;margin-top:10px;font-size:12px;text-align:center;color:#82301e;font-weight:700}
+  .combine{position:absolute;left:250px;bottom:16px;width:240px;background:#293b63;color:white;border-radius:14px;padding:11px;text-align:center;font-weight:800;font-size:14px;box-shadow:0 4px 12px rgba(20,40,70,.22)}
+  .chips{display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+  .chip{border-radius:12px;background:#fff;border:1px solid #c7d4ea;padding:4px 8px;font-size:11px;color:#324765}
+  .evalbody{height:540px;display:grid;grid-template-rows:auto auto auto 1fr;gap:12px}
+  .bench{background:#eef5ff;border:1px dashed #87a8d9;border-radius:10px;padding:9px;text-align:center;font-size:12px}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .evalmodel{border:1.5px solid #8fb0df;border-radius:10px;background:linear-gradient(#fff,#f2f7ff);padding:9px;text-align:center;font-size:12px}
+  .evalmodel strong{display:block;color:#1c3970;margin-bottom:5px}
+  .patchbox{border:2px solid #e49a4b;background:#fff9ef;border-radius:12px;padding:10px;text-align:center}
+  .patchbox strong{font-size:14px;color:#7b4607}
+  .neurons{display:flex;justify-content:center;gap:5px;margin:8px 0}
+  .neuron{width:16px;height:16px;border-radius:50%;background:#f28c50;border:2px solid #bd5b25}
+  .output{border:1.5px solid #b7c5db;border-radius:12px;background:#f9fbfe;padding:12px;text-align:center}
+  .bars{display:flex;height:95px;gap:26px;align-items:end;justify-content:center;margin-top:8px;border-bottom:1px solid #9aa9bf}
+  .bar{width:46px;border-radius:7px 7px 0 0;display:flex;align-items:flex-start;justify-content:center;color:#fff;font-size:11px;font-weight:700;padding-top:6px}
+  .ori{height:86px;background:#d65f45}.te{height:48px;background:#4c8ed9}.ref{height:43px;background:#63aa68}
+  .legend{display:flex;justify-content:center;gap:12px;font-size:11px;margin-top:8px;color:#44536a}
+  .key:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .kori:before{background:#d65f45}.kte:before{background:#4c8ed9}.kref:before{background:#63aa68}
+  .note{font-size:12px;color:#40516b;line-height:1.35;margin-top:8px}
+  svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+  .arrow{stroke:#5577aa;stroke-width:2.2;fill:none;marker-end:url(#arrow)}
+  .arrow2{stroke:#d08031;stroke-width:2.4;fill:none;marker-end:url(#arrow)}
+  .label{position:absolute;background:#fff;border:1px solid #cbd7e8;border-radius:12px;padding:4px 8px;font-size:11px;color:#38506f;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title">Shortcut Neuron Patching for Trustworthy Evaluation</div>
+
+  <svg viewBox="0 0 1180 760" aria-hidden="true">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#5577aa"></path>
+      </marker>
+    </defs>
+    <path class="arrow" d="M188 210 C188 240 188 255 188 278"></path>
+    <path class="arrow" d="M385 210 C385 240 385 255 385 278"></path>
+    <path class="arrow" d="M224 420 C270 450 325 450 366 420"></path>
+    <path class="arrow" d="M553 248 C553 275 553 290 553 314"></path>
+    <path class="arrow" d="M629 248 C629 275 629 290 629 314"></path>
+    <path class="arrow2" d="M488 582 C530 625 585 625 624 582"></path>
+    <path class="arrow" d="M500 640 C565 682 775 682 846 628"></path>
+    <path class="arrow" d="M744 356 C800 356 812 356 844 356"></path>
+    <path class="arrow2" d="M978 273 C978 302 978 318 978 346"></path>
+    <path class="arrow2" d="M978 450 C978 480 978 498 978 530"></path>
+  </svg>
+
+  <section class="phase locate">
+    <h2>Phase 1: Locate Shortcut Neurons</h2>
+    <div class="subgrid">
+      <div class="panel">
+        <h3>Comparative Analysis</h3>
+        <div class="sample"><b>GSM8K samples</b><br>If James has a routine ...? <b>Answer is</b></div>
+        <div class="models">
+          <div class="model">
+            <strong>Contaminated Model</strong>
+            <div class="stack">
+              <div class="block">MHA</div>
+              <div class="block">MLP</div>
+            </div>
+            <div class="acts"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+            <small>last-token activations</small>
+          </div>
+          <div class="model">
+            <strong>Uncontaminated Model</strong>
+            <div class="stack">
+              <div class="block">MHA</div>
+              <div class="block">MLP</div>
+            </div>
+            <div class="acts"><span class="dot blue"></span><span class="dot blue"></span><span class="dot blue"></span><span class="dot blue"></span></div>
+            <small>last-token activations</small>
+          </div>
+        </div>
+        <div class="score">Calculate average activation distance<br><span style="font-weight:400">RMS difference over contaminated dataset</span></div>
+        <div class="heat">
+          <span class="cell cool"></span><span class="cell"></span><span class="cell warm"></span><span class="cell"></span><span class="cell hot"></span><span class="cell"></span><span class="cell cool"></span><span class="cell"></span>
+          <span class="cell"></span><span class="cell warm"></span><span class="cell"></span><span class="cell hot"></span><span class="cell warm"></span><span class="cell"></span><span class="cell"></span><span class="cell cool"></span>
+          <span class="cell cool"></span><span class="cell"></span><span class="cell"></span><span class="cell warm"></span><span class="cell hot"></span><span class="cell warm"></span><span class="cell"></span><span class="cell"></span>
+        </div>
+        <div class="chips">
+          <span class="chip">Comparative score S</span>
+          <span class="chip">layer × neuron map</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Causal Analysis by Dynamic Patching</h3>
+        <div class="sample"><b>Current prompt X<sub>t</sub></b><br>If James has a routine ...? <b>Answer</b></div>
+        <div class="patchrow">
+          <div class="mini">
+            <b>Base Model M<sub>0</sub></b>
+            <div class="stack"></div>
+            cache activations
+          </div>
+          <div class="plus">+</div>
+          <div class="mini">
+            <b>Patched Model</b>
+            <div class="stack"></div>
+            M<sub>con</sub> / M<sub>un</sub>
+          </div>
+        </div>
+        <div class="cache">Replace investigated neuron activations during generation</div>
+        <div class="metric">Measure accuracy change<br>C = drop on contaminated model + preservation on uncontaminated model</div>
+        <div class="chips">
+          <span class="chip">run M<sub>0</sub></span>
+          <span class="chip">patch M<sub>con</sub>, M<sub>un</sub></span>
+          <span class="chip">append next token</span>
+        </div>
+      </div>
+    </div>
+    <div class="combine">Rank by comparative + causal scores<br>Located Shortcut Neurons</div>
+  </section>
+
+  <section class="phase eval">
+    <h2>Phase 2: Trustworthy Evaluation</h2>
+    <div class="evalbody">
+      <div class="bench"><b>Reference benchmark / GSM8K sample</b><br>If James has a routine ...? Answer is</div>
+      <div class="twocol">
+        <div class="evalmodel">
+          <strong>Base Model</strong>
+          <div class="stack"></div>
+          source activations
+        </div>
+        <div class="evalmodel">
+          <strong>Model Under Test</strong>
+          paraphrase-contaminated<br>or real-world model
+        </div>
+      </div>
+      <div class="patchbox">
+        <strong>Shortcut Neuron Patching</strong>
+        <div class="neurons"><span class="neuron"></span><span class="neuron"></span><span class="neuron"></span><span class="neuron"></span></div>
+        Replace only shortcut-neuron activations with base-model activations at inference time.
+      </div>
+      <div class="output">
+        <b>Patching accuracy on benchmark</b>
+        <div class="bars">
+          <div class="bar ori">Ori.</div>
+          <div class="bar te">TE</div>
+          <div class="bar ref">Ref</div>
+        </div>
+        <div class="legend">
+          <span class="key kori">Original</span>
+          <span class="key kte">Trustworthy eval.</span>
+          <span class="key kref">Reference</span>
+        </div>
+        <div class="note">Suppressed shortcut reasoning lowers inflated contaminated scores while preserving true task capability.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="label" style="left:300px;top:690px">select neurons with large divergence and causal shortcut effect</div>
+  <div class="label" style="left:822px;top:330px">inference phase</div>
+</div>
+</body>
+</html>

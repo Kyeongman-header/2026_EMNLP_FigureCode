@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Latent Multi-Hop Reasoning in LLMs</title>
+<style>
+    :root {
+        --bg-color: #ffffff;
+        --text-color: #333333;
+        --llm-bg: #f0f4f8;
+        --llm-border: #cbd5e1;
+        --token-bg: #e2e8f0;
+        --token-border: #94a3b8;
+        --highlight-bg: #fef3c7;
+        --highlight-border: #f59e0b;
+        --arrow-hop1: #ec4899;
+        --arrow-hop2: #f97316;
+        --arrow-proj: #8b5cf6;
+        --arrow-consistency: #10b981;
+        --arrow-shift-up: #10b981;
+        --arrow-shift-down: #ef4444;
+        --bar-color: #3b82f6;
+        --bar-target: #1e40af;
+    }
+
+    body {
+        margin: 0;
+        padding: 20px;
+        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+    }
+
+    .figure-container {
+        position: relative;
+        width: 1000px;
+        height: 600px;
+        background: #fff;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        border: 1px solid #e5e7eb;
+        overflow: hidden;
+    }
+
+    /* SVG Overlay for Arrows */
+    .svg-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 10;
+    }
+
+    /* Layout Grid */
+    .layout-grid {
+        display: grid;
+        grid-template-rows: 1fr 1fr;
+        grid-template-columns: 1fr;
+        height: 100%;
+        padding: 40px;
+        box-sizing: border-box;
+        gap: 40px;
+    }
+
+    /* LLM Blocks */
+    .llm-block {
+        background-color: var(--llm-bg);
+        border: 2px solid var(--llm-border);
+        border-radius: 8px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    .llm-label {
+        position: absolute;
+        top: 10px;
+        left: 15px;
+        font-weight: bold;
+        color: #64748b;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    /* Token Sequences */
+    .token-sequence {
+        display: flex;
+        gap: 4px;
+        margin-top: 15px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .token {
+        background-color: var(--token-bg);
+        border: 1px solid var(--token-border);
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-family: monospace;
+        position: relative;
+    }
+
+    .token.highlight {
+        background-color: var(--highlight-bg);
+        border-color: var(--highlight-border);
+        font-weight: bold;
+    }
+
+    .token.strikethrough {
+        text-decoration: line-through;
+        color: #999;
+        background-color: #f1f5f9;
+    }
+
+    /* Internal Probing Module */
+    .probing-module {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 220px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px dashed #8b5cf6;
+        border-radius: 8px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        z-index: 5;
+    }
+
+    .hidden-state-node {
+        background: #fff;
+        border: 1px solid #333;
+        padding: 2px 6px;
+        font-family: 'Times New Roman', serif;
+        font-style: italic;
+        font-size: 1rem;
+        margin-bottom: 5px;
+    }
+
+    .recall-title {
+        font-size: 0.75rem;
+        color: #666;
+        margin-bottom: 5px;
+        text-transform: uppercase;
+    }
+
+    .recall-dist {
+        display: flex;
+        align-items: flex-end;
+        gap: 2px;
+        height: 40px;
+    }
+
+    .mini-bar {
+        width: 10px;
+        background-color: #cbd5e1;
+    }
+
+    .mini-bar.target {
+        background-color: var(--bar-target);
+        height: 100%;
+    }
+
+    /* Output Distributions */
+    .output-area {
+        position: absolute;
+        right: 40px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .dist-title {
+        font-size: 0.8rem;
+        margin-bottom: 5px;
+        color: #666;
+    }
+
+    .dist-bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 4px;
+        height: 60px;
+    }
+
+    .bar {
+        width: 12px;
+        background-color: var(--bar-color);
+        transition: height 0.3s;
+    }
+
+    .bar.target {
+        background-color: var(--bar-target);
+    }
+
+    /* Labels */
+    .label-text {
+        font-size: 0.8rem;
+        font-weight: bold;
+        fill: #333;
+    }
+    
+    .arrow-label {
+        font-size: 0.9rem;
+        font-weight: bold;
+        fill: #333;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="figure-container">
+    <!-- SVG Overlay for Connections -->
+    <svg class="svg-overlay" viewBox="0 0 1000 600" preserveAspectRatio="none">
+        <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+            </marker>
+            <marker id="arrowhead-hop1" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="var(--arrow-hop1)" />
+            </marker>
+            <marker id="arrowhead-hop2" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="var(--arrow-hop2)" />
+            </marker>
+            <marker id="arrowhead-proj" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="var(--arrow-proj)" />
+            </marker>
+            <marker id="arrowhead-consistency" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="var(--arrow-consistency)" />
+            </marker>
+        </defs>
+
+        <!-- Hop 1: Prompt to Recall -->
+        <!-- From "Superstition" token (approx x: 550, y: 480) to Recall Module (approx x: 500, y: 350) -->
+        <path d="M 560 480 Q 560 420 500 380" fill="none" stroke="var(--arrow-hop1)" stroke-width="3" marker-end="url(#arrowhead-hop1)" />
+        <text x="570" y="430" class="arrow-label" fill="var(--arrow-hop1)">Hop 1</text>
+
+        <!-- Projection: Hidden State to Recall Dist -->
+        <!-- From x^l (approx x: 500, y: 300) to Recall Dist (approx x: 500, y: 340) -->
+        <path d="M 500 310 L 500 330" fill="none" stroke="var(--arrow-proj)" stroke-width="2" stroke-dasharray="4" marker-end="url(#arrowhead-proj)" />
+
+        <!-- Hop 2: Recall to Output -->
+        <!-- From Recall Module (approx x: 500, y: 350) to Output Dist (approx x: 850, y: 350) -->
+        <path d="M 520 350 Q 650 350 820 350" fill="none" stroke="var(--arrow-hop2)" stroke-width="3" marker-end="url(#arrowhead-hop2)" />
+        <text x="650" y="330" class="arrow-label" fill="var(--arrow-hop2)">Hop 2</text>
+
+        <!-- Consistency Bracket -->
+        <!-- Connecting Top Output (y: 150) and Bottom Output (y: 350) at x: 920 -->
+        <path d="M 920 150 L 920 350" fill="none" stroke="var(--arrow-consistency)" stroke-width="2" marker-start="url(#arrowhead-consistency)" marker-end="url(#arrowhead-consistency)" />
+        <text x="930" y="250" class="arrow-label" fill="var(--arrow-consistency)" transform="rotate(-90, 930, 250)">Consistency</text>
+
+        <!-- Strike-through line for "Thriller" -->
+        <!-- Approx coords for "Thriller" token -->
+        <line x1="480" y1="480" x2="530" y2="480" stroke="#ef4444" stroke-width="2" />
+    </svg>
+
+    <div class="layout-grid">
+        
+        <!-- Top Region: One-Hop Reference -->
+        <div class="llm-block" id="top-llm">
+            <div class="llm-label">LLM (One-Hop Baseline)</div>
+            
+            <!-- Input Tokens -->
+            <div class="token-sequence">
+                <div class="token">The</div>
+                <div class="token">mother</div>
+                <div class="token">of</div>
+                <div class="token highlight">Stevie</div>
+                <div class="token highlight">Wonder</div>
+                <div class="token">is</div>
+            </div>
+
+            <!-- Output Distribution -->
+            <div class="output-area">
+                <div class="dist-title">P(· | τ₁H)</div>
+                <div class="dist-bars">
+                    <div class="bar" style="height: 20%;"></div>
+                    <div class="bar" style="height: 30%;"></div>
+                    <div class="bar target" style="height: 90%;"></div> <!-- Lula -->
+                    <div class="bar" style="height: 10%;"></div>
+                    <div class="bar" style="height: 15%;"></div>
+                </div>
+                <div style="font-size: 0.7rem; margin-top: 4px; color: #666;">Lula</div>
+            </div>
+        </div>
+
+        <!-- Bottom Region: Two-Hop Experimental -->
+        <div class="llm-block" id="bottom-llm">
+            <div class="llm-label">LLM (Two-Hop Experimental)</div>
+
+            <!-- Internal Probing Module -->
+            <div class="probing-module">
+                <div class="hidden-state-node">x<sup>l</sup></div>
+                <div class="recall-title">Entity Recall Projection</div>
+                <div class="recall-dist">
+                    <div class="mini-bar" style="height: 30%;"></div>
+                    <div class="mini-bar" style="height: 40%;"></div>
+                    <div class="mini-bar target"></div> <!-- Stevie Wonder -->
+                    <div class="mini-bar" style="height: 20%;"></div>
+                    <div class="mini-bar" style="height: 10%;"></div>
+                </div>
+                <div style="font-size: 0.7rem; margin-top: 4px; color: #666;">Stevie Wonder</div>
+            </div>
+
+            <!-- Input Tokens -->
+            <div class="token-sequence">
+                <div class="token">The</div>
+                <div class="token">mother</div>
+                <div class="token">of</div>
+                <div class="token">the</div>
+                <div class="token">singer</div>
+                <div class="token">of</div>
+                <div class="token strikethrough">'Thriller'</div>
+                <div class="token highlight">'Superstition'</div>
+                <div class="token">is</div>
+            </div>
+
+            <!-- Output Distribution -->
+            <div class="output-area">
+                <div class="dist-title">P(· | τ₂H)</div>
+                <div class="dist-bars">
+                    <div class="bar" style="height: 25%;"></div>
+                    <div class="bar" style="height: 35%;"></div>
+                    <div class="bar target" style="height: 85%;"></div> <!-- Lula -->
+                    <div class="bar" style="height: 15%;"></div>
+                    <div class="bar" style="height: 20%;"></div>
+                </div>
+                <div style="font-size: 0.7rem; margin-top: 4px; color: #666;">Lula</div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>

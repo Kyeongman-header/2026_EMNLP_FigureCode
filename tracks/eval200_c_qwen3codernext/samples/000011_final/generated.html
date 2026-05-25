@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KnowAda Pipeline Figure</title>
+    <style>
+        :root {
+            --llm-color: #2563EB;
+            --vlm-color: #EA580C;
+            --data-color: #059669;
+            --unknown-color: #DC2626;
+            --bg-color: #F3F4F6;
+            --text-color: #1F2937;
+            --box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            --border-radius: 8px;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        .pipeline {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .stage {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .stage-header {
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 16px;
+            color: var(--text-color);
+        }
+        
+        .component {
+            margin-bottom: 12px;
+            padding: 12px;
+            border-radius: var(--border-radius);
+            background: white;
+            box-shadow: var(--box-shadow);
+        }
+        
+        .input-box {
+            border-left: 4px solid var(--data-color);
+        }
+        
+        .llm-box {
+            border-left: 4px solid var(--llm-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .vlm-box {
+            border-left: 4px solid var(--vlm-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .question-list {
+            list-style: none;
+            padding-left: 0;
+            margin: 0;
+        }
+        
+        .question-item {
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            background: #F9FAFB;
+            border: 1px solid #E5E7EB;
+        }
+        
+        .unknown-question {
+            border: 1px solid var(--unknown-color);
+            background: #FEE2E2;
+            position: relative;
+        }
+        
+        .difficulty-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--unknown-color);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .difficulty-calc {
+            font-family: monospace;
+            font-size: 13px;
+            color: #4B5563;
+            margin: 8px 0;
+            white-space: pre;
+        }
+        
+        .threshold-line {
+            border-top: 1px dashed #D1D5DB;
+            margin: 12px 0;
+            position: relative;
+        }
+        
+        .threshold-label {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: #6B7280;
+        }
+        
+        .caption-edit {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .caption-part {
+            padding: 8px;
+            border-radius: 6px;
+            background: #F9FAFB;
+        }
+        
+        .deleted {
+            text-decoration: line-through;
+            color: #9CA3AF;
+        }
+        
+        .replaced {
+            color: var(--data-color);
+            font-weight: 600;
+        }
+        
+        .legend {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 12px;
+            margin-top: 20px;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+        }
+        
+        .legend-icon {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+        
+        .svg-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .llm-icon {
+            background: var(--llm-color);
+        }
+        
+        .vlm-icon {
+            background: var(--vlm-color);
+        }
+        
+        .arrow-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 40px;
+        }
+        
+        .arrow-label {
+            font-size: 12px;
+            color: #6B7280;
+            text-align: center;
+            margin-top: 4px;
+        }
+        
+        .answer-samples {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin: 8px 0;
+        }
+        
+        .answer {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            background: #F9FAFB;
+            border: 1px solid #E5E7EB;
+        }
+        
+        .correct {
+            background: #D1FAE5;
+            border-color: #10B981;
+        }
+        
+        .incorrect {
+            background: #FEE2E2;
+            border-color: var(--unknown-color);
+        }
+        
+        .stats-row {
+            display: flex;
+            gap: 16px;
+            font-size: 13px;
+            color: #4B5563;
+            margin: 8px 0;
+        }
+        
+        .stats-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .stats-label {
+            font-weight: 600;
+        }
+        
+        .caption-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .caption-block {
+            padding: 10px;
+            border-radius: 6px;
+            background: #F9FAFB;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .proposition-list {
+            list-style: none;
+            padding-left: 0;
+            margin: 0;
+        }
+        
+        .proposition {
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            background: #F9FAFB;
+            border-left: 3px solid var(--data-color);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        @media (max-width: 768px) {
+            .pipeline {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="pipeline">
+            <!-- Stage 1: Question Generation -->
+            <div class="stage">
+                <div class="stage-header">Stage 1: Question Generation</div>
+                
+                <div class="component input-box">
+                    <div class="caption-container">
+                        <div class="caption-block">
+                            <strong>Input:</strong> Dense caption
+                        </div>
+                        <div class="caption-block" style="font-size: 13px; color: #4B5563;">
+                            "The image features a few ducks swimming in the water. There are at least four ducks visible. The atmosphere is peaceful and tranquil."
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="component llm-box">
+                    <div class="svg-icon llm-icon">L</div>
+                    <span>LLM (Gemini)</span>
+                </div>
+                
+                <div class="component">
+                    <div class="caption-container">
+                        <div class="caption-block">
+                            <strong>Atomic Propositions</strong>
+                        </div>
+                        <ul class="proposition-list">
+                            <li class="proposition">There are ducks swimming in the water</li>
+                            <li class="proposition">There are at least four ducks visible</li>
+                            <li class="proposition">The atmosphere is peaceful and tranquil</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="component">
+                    <div class="caption-container">
+                        <div class="caption-block">
+                            <strong>Generated Questions</strong>
+                        </div>
+                        <ul class="question-list">
+                            <li class="question-item">How many ducks are visible in the water?</li>
+                            <li class="question-item">Is the atmosphere tranquil?</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Arrow 1 -->
+            <div class="arrow-container">
+                <svg width="40" height="100">
+                    <defs>
+                        <linearGradient id="grad1" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" style="stop-color:#2563EB;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#EA580C;stop-opacity:1" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M20,10 L20,40" stroke="url(#grad1)" stroke-width="2" marker-end="url(#arrowhead)"/>
+                    <path d="M20,60 L20,90" stroke="url(#grad1)" stroke-width="2" marker-end="url(#arrowhead)"/>
+                    <polygon id="arrowhead" points="20,10 15,20 25,20" fill="url(#grad1)"/>
+                </svg>
+                <div class="arrow-label">Generate</div>
+            </div>
+            
+            <!-- Stage 2: Knowledge Probing -->
+            <div class="stage">
+                <div class="stage-header">Stage 2: Knowledge Probing</div>
+                
+                <div class="component">
+                    <div class="caption-container">
+                        <div class="caption-block">
+                            <strong>Questions</strong>
+                        </div>
+                        <ul class="question-list">
+                            <li class="question-item unknown-question" title="Unknown to VLM (df > T)">
+                                <span class="difficulty-badge" title="Difficulty score: |I| / (|C| + |I|)">df = 0.6</span>
+                                How many limousines are parked?
+                            </li>
+                            <li class="question-item" title="Known questions (df ≤ T)">
+                                How many ducks are visible?
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="component vlm-box">
+                    <div class="svg-icon vlm-icon">V</div>
+                    <span>VLM</span>
+                </div>
+                
+                <div class="component">
+                    <div class="caption-container">
+                        <div class="caption-block">
+                            <strong>Answer Samples (m=10)</strong>
+                        </div>
+                        <div class="answer-samples">
+                            <span class="answer correct">3</span>
+                            <span class="answer correct">4</span>
+                            <span class="answer incorrect">0</span>
+                            <span class="answer incorrect">2</span>
+                            <span class="answer correct">5</span>
+                            <span class="answer incorrect">1</span>
+                            <span class="answer incorrect">0</span>
+                            <span class="answer correct">3</span>
+                            <span class="answer incorrect">2</span>
+                            <span class="answer incorrect">1</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="component">
+                    <div class="stats-row">
+                        <div class="stats-item">
+                            <span class="stats-label">C = 4</span>
+                            <span style="color: #10B981; font-size: 10px;">✓</span>
+                        </div>
+                        <div class="stats-item">
+                            <span class="stats-label">I = 6</span>
+                            <span style="color: var(--unknown-color); font-size: 10px;">✗</span>
+                        </div>
+                    </div>
+                    
+                    <div class="difficulty-calc">
+                        df = |I| / (|C| + |I|) = 6 / (4 + 6) = 0.6
+                    </div>
+                    
+                    <div class="threshold-line">
+                        <span class="threshold-label">T = 0.2</span>
+                    </div>
+                    
+                    <div class="stats-row">
+                        <div class="stats-item">
+                            <span>df = 0.6 > T → <strong>unknown</strong></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Arrow 2 -->
+            <div class="arrow-container">
+                <svg width="40" height="100">
+                    <defs>
+                        <linearGradient id="grad2" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" style="stop-color:#EA580C;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#059669;stop-opacity:1" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M20,10 L20,40" stroke="url(#grad2)" stroke-width="2" marker-end="url(#arrowhead2)"/>
+                    <path d="M20,60 L20,90" stroke="url(#grad2)" stroke-width="2" marker-end="url(#arrowhead2)"/>
+                    <polygon id="arrowhead2" points="20,10 15,20 25,20" fill="url(#grad2)"/>
+                </svg>
+                <div class="arrow-label">Probe</div>
+            </div>
+            
+            <!-- Stage 3: Caption Rewriting -->
+            <div class="stage">
+                <div class="stage-header">Stage 3: Caption Rewriting</div>
+                
+                <div class="component">
+                    <div class="caption-container">
+                        <div class="caption-block">
+                            <strong>Input</strong>
+                        </div>
+                        <div class="caption-block" style="font-size: 13px; color: #4B5563;">
+                            <strong>Original:</strong> "The image features a few ducks swimming in the water. There are at least four ducks visible. The atmosphere is peaceful and tranquil. There are three limousines parked nearby."
+                        </div>
+                        <div class="caption-block" style="font-size: 13px; color: #4B5563;">
+                            <strong>Unknown Qs:</strong> "How many limousines are parked?"
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="component llm-box">
+                    <div class="svg-icon llm-icon">L</div>
+                    <span>LLM (Gemini)</span>
+                </div>
+                
+                <div class="component">
+                    <div class="caption-container">
+                        <div class="caption-block">
+                            <strong>Output: Rewritten Caption</strong>
+                        </div>
+                        <div class="caption-block">
+                            "The image features a few ducks swimming in the water. There are at least four ducks visible. The atmosphere is peaceful and tranquil. There are <span class="deleted">three limousines</span> <span class="replaced">vehicles</span> parked nearby."
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-icon" style="background: var(--llm-color);"></div>
+                <span>LLM</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="background: var(--vlm-color);"></div>
+                <span>VLM</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="background: var(--data-color);"></div>
+                <span>Data</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="background: var(--unknown-color);"></div>
+                <span>Unknown</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="border-top: 1px dashed #D1D5DB; background: transparent; width: 16px;"></div>
+                <span>Threshold T</span>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 20px; font-size: 14px; color: #6B7280;">
+            Figure: KnowAda pipeline. LLMs (blue) generate questions and rewrite captions; VLM (orange) is probed for knowledge gaps; green boxes denote data flow.
+        </div>
+    </div>
+</body>
+</html>

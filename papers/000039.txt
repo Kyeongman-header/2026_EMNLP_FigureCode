@@ -1,0 +1,176 @@
+# 3 **g-SAEs**
+
+A g-SAE is a standard SAE but with the following
+activation function:
+
+_σ_ ( **z** ) _i_ =
+
+**z** _i_ if _i_ _K_
+_∈_
+0 otherwise
+
+_K_ = TopK - **z** + _β_ **z**  _W T_ dec 
+_◦_ _[· ∇]_ **[x]** _[L]_ [(] **[x]** [)]
+
+where _L_ ( **x** ) is the function mapping a residual
+stream activation to its associated predictive cross
+entropy loss, _W_ dec is the decoder matrix, and _β_ is
+a tunable hyperparameter. This activation function
+selects _k_ latents **z** _i_ based on two criteria: 1) the
+value of **z** _i_, and 2) **z** _i_ times the _i_ th component of
+_W_ dec _[T]_
+of the gradient at _[· ∇]_ **[x]** _[L]_ [(] **[x]** [)][, which is the linear transformation] **x** into the SAE latent space. The
+latter term can be thought of as the attribution of
+**z** with respect to the model loss; it resembles the
+attribution vector derived by attribution patching
+(Nanda, 2024) [2] . The term **z**  _W T_ dec  represents the local linear approximation of the effect _◦_ _[· ∇]_ **[x]** _[L]_ [(] **[x]** [)]
+that turning latent **z** _i_ off has on the loss yielded by
+**x** .
+
+These dual criteria place productive constraints
+on both the encoder and decoder: when _β_ is high,
+the decoder is forced to work with only latents
+corresponding to directions in the input space with
+large effects as estimated by the local linear approximation, and therefore learn to reconstruct **x** by
+leveraging these directions. Likewise, with high _β_,
+the encoder is only updated along rows corresponding to high-influence latents, (because in backpropagation, no gradients flow through the zeroed-out
+latents) and consequently, it must learn a decomposition of **x** along directions with high attributions
+with respect to the model’s loss. Thus, while the
+SAE loss remains reconstruction error, the SAE is
+biased towards learning latents oriented towards
+high-influence directions. A major advantage of
+our method is that this is accomplished without
+incorporating gradients with respect to **x** into the
+loss function of the SAE, which we find tends to
+be unstable and expensive.
+
+The experiments in this section are all performed
+on layer 7 of GPT-2 small. [3] For g-SAEs, we use
+_β_ = 10 [5] . Following Dooms and Wilhelm (2024),
+we use the added cross-entropy loss to measure
+the impact on the model prediction and normalized
+MSE to measure reconstruction:
+
+added( **x** ) =
+_L_ _[L]_ [(] **[ˆx]** [)] _[ −L]_ ( **x** ) [(] **[x]** [)]
+
+[)] _[ −L]_ [(] **[x]** [)]
+
+_,_ NMSE( **x** ) =
+( **x** ) _[∥]_ **[x]** _[ −]_ **x** **[ˆx]** 2 _[∥]_ [2]
+_L_ _∥_ _∥_
+
+**x** 2
+_∥_ _∥_
+
+[Existing Figure Reconstruction CoT / Design Plan]
+## phase1_topology
+
+Module families: input/loss signals, encoder/decoder linear maps, latent scoring-and-selection, and reconstruction output form the major functional families. [Paper-grounded]
+Primary flow: residual activation x → encoder projection to latent z → TopK gating using activation-plus-attribution score → decoder reconstruction to x̂. [Paper-grounded]
+Secondary flow: a parallel supervision/conditioning path computes ∇xL(x), projects it through Wdecᵀ into latent space, and feeds that attribution signal into the gating score rather than the reconstruction loss. [Paper-grounded]
+Merge/split structure: the topology splits at x into an encoding branch and a loss-gradient branch, then merges at the latent selection stage before continuing as a single decoding path. [Design inference]
+Grouping principle: units are grouped by algebraic role—forward representation transforms in one stage, loss-derived attribution transforms in another, and the selection operator as the semantic junction where both criteria are combined. [Design inference]
+Emphasis point: the g-SAE contribution is the latent selection mechanism y = TopK(z + β z ◦ attribution), so that stage should receive the strongest visual prominence relative to standard encoder/decoder blocks. [Paper-grounded]
+
+## phase2_layout
+
+Canvas direction: The canvas reads primarily top-to-bottom because the paper’s computation is a staged pipeline from input through encoding, latent selection, and reconstruction, while the auxiliary attribution path is a side branch that rejoins the main stream before decoding. [Design inference]
+
+Macro hierarchy: The outer canvas contains one central primary-flow column plus a secondary attribution column and a narrow support column for loss/context, satisfying a three-zone requirement; this is implemented as a 5-column, 11-row scaffold with content-bearing columns of 290px, 300px, and 300px separated by 10px and 20px gutters. [Implementation choice]
+
+Branch arrangement: Parallel branches are arranged as vertically stacked stage sequences, with the main encoder–selector–decoder family occupying the center and the gradient-projection family occupying the right, while the loss signal sits as a compact left-side support that routes into the selector logic. [Design inference]
+
+Alignment law: Semantically corresponding stages share row bands so that source variables, linear maps, intermediate formulas, and merge points align horizontally across branches, and the main path remains center-anchored to preserve a single dominant spine. [Design inference]
+
+Spacing law: Major phases require visibly larger separation than within-phase transitions, so coarse row heights mark stage changes and fine rows absorb connector clearance; this is realized with row sizes 30, 20, 40, 10, 30, 30, 30, 10, 40, 20, 30px plus 30px top and 40px bottom padding. [Implementation choice]
+
+Layout mechanism: The structure is best explained as mixed but grid-dominant: a global grid enforces cross-branch correspondence and merge geometry, while local centering inside each cell uses flexible wrappers to normalize differently sized mathematical blocks. [Implementation choice]
+
+## phase3_styling
+
+Size families: Major state and formula containers must be large enough to carry full mathematical expressions while preserving a dominant central pipeline, with compact terminals and small annotation-scale marks for auxiliary cues; this is satisfied by 300×30px full-width equation boxes, 120×30px terminal state boxes, a 90×30px compact loss box, 40px-tall transform shapes, and 14–18px text tiers. [Implementation choice]
+
+Color mapping: Color should separate semantic roles by keeping ordinary computation neutral, learned forward transforms lightly emphasized, attribution-side transforms muted, and the focal contribution token distinctly warm against otherwise cool/gray accents; this is realized with white data boxes, blue forward-transform fills (#c4d7ff / #c0d2ff), gray attribution/decoder fills (#f2f2f2), a red highlight/accent (#e5b3b3 / #d9534f), black text/strokes, and a light page/background neutral (#f8f9fa, #f0f0f0). [Implementation choice]
+
+Border system: Semantic types are separated by a uniform thin black outline for all node families, with rounded rectangles for variables/equations and straight-edged trapezoids for linear maps so algebraic operators read as a distinct class; this is implemented with 1.5px black strokes throughout, 5px corner radius on boxes, rounded line joins on polygonal transforms, and no heavy border-weight variation across standard modules. [Implementation choice]
+
+Typography hierarchy: The text system should privilege symbolic readability over decorative contrast, using a single serif math-friendly family with size and weight changes to distinguish primary variables, module labels, and dense inline formulas; this is implemented with Times New Roman throughout, 18px for primary labels, 16px for secondary equations, 15px for dense formulas, 14px for the most compact selector text, bold for key state symbols, italics for mathematical letters, and ~0.65em sub/superscripts. [Implementation choice]
+
+Connector style: Flow relations should use a common arrow grammar where primary computation is solid black, auxiliary but still operative transfer can be neutral gray, and special loss/attribution influence is marked as nonstandard via dashed warm-colored routing; this is implemented with 1.5px lines, black arrowheads for main paths, gray arrows (#999999) for side transfer, red dashed paths (#d9534f, dash 5 4) for the exceptional influence path, and small 5px bend radii at turns. [Implementation choice]
+
+Highlight token: The key method should be emphasized by combining formula density, central placement, and selective warm-color reuse rather than by globally restyling the whole figure, so the contribution reads as a single focal semantic token; this is achieved by the compact TopK equation box in the main spine, the red dashed influence route feeding it, and the isolated red bar among otherwise blue bars to signal selected/high-impact contribution. [Design inference]
+
+## phase4_structural_ir
+
+Groups:
+- G1: Main SAE path | parent=ROOT | role=primary encode-select-decode stage chain | order=1. [Paper-grounded]
+- G2: Attribution path | parent=ROOT | role=auxiliary gradient-to-latent influence stage chain | order=2. [Paper-grounded]
+- G3: Loss support | parent=ROOT | role=side supervision source and attribution cue | order=0. [Design inference]
+
+Rendered subgroups:
+- SG1: Encoder block | parent=G1 | role=forward transform plus latent formation | border=none | emphasis=blue. [Design inference]
+- SG2: Selector block | parent=G1 | role=merge point combining activation and attribution criteria | border=none | emphasis=orange. [Paper-grounded]
+- SG3: Decoder block | parent=G1 | role=reconstruction from selected latents | border=none | emphasis=neutral. [Design inference]
+- SG4: Gradient projection block | parent=G2 | role=map loss gradient into latent coordinates | border=none | emphasis=neutral. [Paper-grounded]
+
+Nodes:
+- N1: x | parent=G1 | type=data | role=input residual activation; constraint=compact terminal distinct from full-width equations, implemented as 120×30 with centered placement. [Implementation choice]
+- N2: Wenc | parent=SG1 | type=module | role=encoder linear map; constraint=operator class distinct from state boxes, implemented as a 40px-tall blue trapezoid. [Implementation choice]
+- N3: z = Wenc x + benc | parent=SG1 | type=model | role=latent pre-selection state; constraint=full formula needs stage-width occupancy, implemented as 300×30. [Implementation choice]
+- N4: y = TopK(z + β z ◦ |Wdecᵀ∇xL(x)|) | parent=SG2 | type=model | role=g-SAE activation/selection rule; constraint=central focal formula with same width as other equations, implemented as 300×30. [Paper-grounded]
+- N5: Wdec | parent=SG3 | type=module | role=decoder linear map; constraint=operator class mirrored against encoder, implemented as a 40px-tall gray trapezoid. [Implementation choice]
+- N6: x̂ | parent=G1 | type=data | role=reconstruction output; constraint=terminal symmetry with input, implemented as 120×30 with centered placement. [Implementation choice]
+- N7: ∇xL(x) | parent=G2 | type=data | role=loss gradient source for attribution; constraint=compact terminal aligned to x row, implemented as 120×30. [Paper-grounded]
+- N8: Wdecᵀ | parent=SG4 | type=module | role=project gradient into latent space; constraint=operator class matching other transforms, implemented as a 40px-tall gray trapezoid. [Implementation choice]
+- N9: Wdecᵀ∇xL(x) | parent=SG4 | type=model | role=latent-space attribution vector; constraint=full formula needs stage-width occupancy, implemented as 300×30. [Paper-grounded]
+- N10: L(x) | parent=G3 | type=data | role=loss value feeding attribution context; constraint=small support token rather than full stage block, implemented as 90×30. [Paper-grounded]
+- N11: attribution bars | parent=G3 | type=family | role=local exemplar of latent influence magnitudes with one emphasized member; constraint=show selective influence without enumerating all latents, implemented as 5 vertical bars on a shared baseline with 1 red exemplar. [Design inference]
+
+Edges:
+- E1: N1 -> N2 -> N3 -> N4 -> N5 -> N6 | kind=primary-flow. [Paper-grounded]
+- E2: N7 -> N8 -> N9 -> N4 | kind=auxiliary-flow. [Paper-grounded]
+- E3: N1 -> N7 | kind=carry-over. [Paper-grounded]
+- E4: N10 -> N4 | kind=auxiliary-flow. [Design inference]
+- E5: N10 -> N11 | kind=carry-over. [Design inference]
+
+Containment:
+- G1 contains N1, SG1, SG2, SG3, N6; SG1 contains N2, N3; SG2 contains N4; SG3 contains N5. [Design inference]
+- G2 contains N7, SG4; SG4 contains N8, N9; G3 contains N10, N11. [Design inference]
+
+Global layout:
+- Stages arranged left-to-right as Loss support, Main SAE path, Attribution path; within each stage, computation proceeds top-to-bottom. [Design inference]
+- G1 paired_with G2 as mirrored intervention stages, with row-matched source, transform, and formula levels. [Design inference]
+- N4 sits between SG1 and SG3 as transfer marker for the merged selection decision. [Design inference]
+
+Internal arrangement:
+- G1 | top=N1 | middle=SG1 then SG2 | bottom=SG3 then N6. [Design inference]
+- G2 | top=N7 | middle=SG4 | bottom=connector returning to N4. [Design inference]
+- G3 arranged_as=stacked column, with compact loss token above a centered bar exemplar block. [Implementation choice]
+
+Alignment rules:
+- N1 and N7 aligned_by=centered row; N3 and N9 aligned_by=centered row; N2, N8, and N5 matched_by=same model height. [Implementation choice]
+- Homologous stage elements matched_by=same vertical order and same caption-free center alignment across the main and attribution columns. [Design inference]
+
+Rendered exemplars:
+- latent influence family | semantic_count=latent vector over all SAE features | shown_as=5 rendered exemplars | pattern=single row of unequal-height bars with the fourth bar emphasized. [Design inference]
+
+Label placement:
+- Variable/data labels | attached_to=their own boxes | position=center. [Implementation choice]
+- Module labels | attached_to=trapezoid operators | position=center. [Implementation choice]
+
+Connector families:
+- primary connectors | color=black | stroke=solid | typical_role=forward computation and merge continuation. [Implementation choice]
+- attribution-emphasis connectors | color=orange | stroke=dashed | typical_role=loss-derived influence into the selector. [Implementation choice]
+- carry-over connectors | color=other | stroke=solid | typical_role=neutral transfer from input toward gradient computation. [Implementation choice]
+- primary connectors | source_anchor=bottom/right | target_anchor=top/left. [Implementation choice]
+
+Panel structure:
+- main panel | role=main panel | caption=none | caption_position=none. [Implementation choice]
+
+Abstraction policy:
+- Kept explicit: the three stage groups, the selector formula, the mirrored transform/equation pairs, and the 5-bar attribution exemplar; collapsed into families: generic latent dimensions and all nonessential per-feature details, while preserving the single highlighted exemplar and the row-matched merge geometry as essential. [Design inference]
+
+## phase5_js_compaction_strategy
+
+The repeated visual families are generated by bounded inline JavaScript from explicit arrays: all node placements, repeated rounded data/equation boxes, the three trapezoid transform modules, the primary/auxiliary/carry-over connector paths, and the five attribution bars. The bar family is represented as a five-entry height/color array so the fourth red bar remains explicit in the data while avoiding repeated path markup. The connector family is represented as fixed path/line arrays with predetermined marker colors and no dynamic routing. The main mathematical formulas remain explicit strings in the node data because their semantic content is unique and must stay faithful. SVG marker definitions and CSS styling remain explicit because they are shared infrastructure rather than repeated visual instances.

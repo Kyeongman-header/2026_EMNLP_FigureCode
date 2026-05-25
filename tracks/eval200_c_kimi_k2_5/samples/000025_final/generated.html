@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Shortcut Neuron Patching Methodology</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #F9FAFB; }
+
+.methodology-diagram {
+  width: 1200px; height: 800px; position: relative;
+  background: #F9FAFB;
+  background-image: radial-gradient(#E5E7EB 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.phase { position: absolute; top: 0; height: 100%; }
+.phase--locate { left: 0; width: 780px; border-right: 1px solid rgba(209,213,219,0.5); }
+.phase--evaluate { left: 780px; width: 420px; }
+
+.phase__header {
+  position: absolute; top: 20px; left: 24px;
+  font-size: 18px; font-weight: 700; color: #111827; letter-spacing: -0.025em;
+}
+
+.analysis-lane { position: absolute; left: 0; width: 100%; }
+.analysis-lane--comparative { top: 60px; height: 360px; }
+.analysis-lane--causal { top: 440px; height: 360px; }
+
+.model-node {
+  position: absolute; width: 140px; height: 90px;
+  border-radius: 8px; padding: 8px;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.model-node__label {
+  font-size: 14px; font-weight: 600; text-align: center;
+}
+.model-node__sublabel {
+  font-size: 11px; font-weight: 400; text-align: center; opacity: 0.8;
+}
+
+.layer-stack { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.layer { height: 40px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 500; }
+
+.model-node--contaminated { background: #FEE2E2; border: 2px solid #DC2626; color: #991B1B; }
+.model-node--contaminated .layer { background: #FECACA; color: #991B1B; }
+.model-node--uncontaminated { background: #DBEAFE; border: 2px solid #2563EB; color: #1E40AF; }
+.model-node--uncontaminated .layer { background: #BFDBFE; color: #1E40AF; }
+.model-node--base { background: #F3F4F6; border: 2px solid #6B7280; color: #374151; }
+.model-node--base .layer { background: #E5E7EB; color: #374151; }
+.model-node--patched { background: #EDE9FE; border: 2px solid #7C3AED; color: #5B21B6; }
+.model-node--patched .layer { background: #DDD6FE; color: #5B21B6; }
+.model-node--evaluation { background: #FEF3C7; border: 2px solid #F59E0B; color: #92400E; }
+.model-node--evaluation .layer { background: #FDE68A; color: #92400E; }
+
+.calculation-node {
+  position: absolute; width: 80px; height: 60px;
+  background: #F0FDF4; border: 2px solid #10B981; border-radius: 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+}
+.formula { font-family: "Courier New", monospace; font-size: 13px; color: #059669; font-weight: 600; }
+.formula-sub { font-size: 10px; color: #059669; }
+
+.dataset-label {
+  position: absolute; font-size: 12px; font-weight: 400; font-style: italic; color: #6B7280;
+}
+
+.patched-pair { position: absolute; display: flex; flex-direction: column; gap: 40px; }
+
+.evaluation-workbench { position: absolute; top: 200px; left: 0; width: 100%; height: 300px; }
+
+.metrics-table {
+  position: absolute; top: 600px; left: 50px;
+  width: 320px; border-collapse: collapse;
+  background: white; border-radius: 8px;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+  font-size: 13px;
+}
+.metrics-table th, .metrics-table td {
+  padding: 12px 16px; text-align: center; border-bottom: 1px solid #E5E7EB;
+}
+.metrics-table th { background: #F9FAFB; font-weight: 600; color: #374151; }
+.metrics-table tr:last-child td { border-bottom: none; }
+
+.neuron-overlay {
+  position: absolute; width: 28px; height: 28px;
+  background: #FCD34D; border-radius: 50%;
+  box-shadow: 0 0 0 3px #FCD34D, 0 0 4px 3px rgba(252,211,77,0.4);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700; color: #92400E;
+}
+
+.connections-layer {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 10;
+}
+.flow-line { fill: none; }
+.flow-line--comparative { stroke: #F59E0B; stroke-width: 2px; stroke-dasharray: 5,5; }
+.flow-line--causal { stroke: #10B981; stroke-width: 2.5px; }
+.flow-line--shortcut { stroke: #7C3AED; stroke-width: 2px; stroke-dasharray: 3,3; }
+
+.lane-label {
+  position: absolute; left: 24px; font-size: 12px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.05em; color: #6B7280;
+}
+</style>
+</head>
+<body>
+
+<section class="methodology-diagram" role="img" aria-label="Shortcut Neuron Patching Methodology Overview">
+  
+  <!-- Phase 1: Locate -->
+  <div class="phase phase--locate" data-phase="1">
+    <div class="phase__header">Phase 1: Locate Shortcut Neurons</div>
+    
+    <!-- Comparative Analysis Lane -->
+    <div class="analysis-lane analysis-lane--comparative">
+      <span class="lane-label" style="top: 0;">Comparative Analysis</span>
+      
+      <span class="dataset-label" style="left: 120px; top: 140px;">GSM8K Samples</span>
+      
+      <article class="model-node model-node--contaminated" id="m-con" style="left: 120px; top: 160px;" tabindex="0" aria-describedby="tooltip-mcon">
+        <div class="model-node__label">M<sub>con</sub></div>
+        <div class="model-node__sublabel">Contaminated</div>
+        <div class="layer-stack">
+          <div class="layer layer--mha">MHA × L</div>
+          <div class="layer layer--mlp">MLP × L</div>
+        </div>
+      </article>
+      
+      <article class="model-node model-node--uncontaminated" id="m-un" style="left: 320px; top: 160px;" tabindex="0" aria-describedby="tooltip-mun">
+        <div class="model-node__label">M<sub>un</sub></div>
+        <div class="model-node__sublabel">Uncontaminated</div>
+        <div class="layer-stack">
+          <div class="layer layer--mha">MHA × L</div>
+          <div class="layer layer--mlp">MLP × L</div>
+        </div>
+      </article>
+      
+      <div class="calculation-node" style="left: 220px; top: 175px;" aria-label="Comparison Score Formula">
+        <span class="formula">S<sub>i</sub><sup>l</sup></span>
+        <span class="formula-sub">RMS distance</span>
+      </div>
+    </div>
+    
+    <!-- Causal Analysis Lane -->
+    <div class="analysis-lane analysis-lane--causal">
+      <span class="lane-label" style="top: 0;">Causal Analysis</span>
+      
+      <span class="dataset-label" style="left: 120px; top: 540px;">GSM8K Samples</span>
+      
+      <article class="model-node model-node--base" id="m-patch" style="left: 120px; top: 560px;" tabindex="0" aria-describedby="tooltip-m0">
+        <div class="model-node__label">M<sub>0</sub></div>
+        <div class="model-node__sublabel">Patching Source</div>
+        <div class="layer-stack">
+          <div class="layer layer--mha">MHA × L</div>
+          <div class="layer layer--mlp">MLP × L</div>
+        </div>
+      </article>
+      
+      <div class="patched-pair" style="left: 400px; top: 510px;">
+        <article class="model-node model-node--patched model-node--patched-con" style="position: relative;" tabindex="0">
+          <div class="model-node__label">M<sub>con</sub><sup>patched</sup></div>
+          <div class="model-node__sublabel">Patched Model</div>
+          <div class="layer-stack">
+            <div class="layer layer--mha">MHA × L</div>
+            <div class="layer layer--mlp">MLP × L</div>
+          </div>
+        </article>
+        
+        <article class="model-node model-node--patched model-node--patched-un" style="position: relative;" tabindex="0">
+          <div class="model-node__label">M<sub>un</sub><sup>patched</sup></div>
+          <div class="model-node__sublabel">Patched Model</div>
+          <div class="layer-stack">
+            <div class="layer layer--mha">MHA × L</div>
+            <div class="layer layer--mlp">MLP × L</div>
+          </div>
+        </article>
+      </div>
+      
+      <div class="calculation-node" style="left: 580px; top: 545px;" aria-label="Causal Score Formula">
+        <span class="formula">C<sub>N</sub></span>
+        <span class="formula-sub">Δ accuracy</span>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Phase 2: Evaluate -->
+  <div class="phase phase--evaluate" data-phase="2">
+    <div class="phase__header" style="left: 24px;">Phase 2: Trustworthy Evaluation</div>
+    
+    <div class="evaluation-workbench">
+      <span class="dataset-label" style="left: 120px; top: 340px;">GSM8K Samples</span>
+      
+      <article class="model-node model-node--base model-node--reference" style="left: 120px; top: 360px;" tabindex="0">
+        <div class="model-node__label">M<sub>0</sub></div>
+        <div class="model-node__sublabel">Reference</div>
+        <div class="layer-stack">
+          <div class="layer layer--mha">MHA × L</div>
+          <div class="layer layer--mlp">MLP × L</div>
+        </div>
+      </article>
+      
+      <article class="model-node model-node--evaluation" id="m-e" style="left: 320px; top: 360px;" tabindex="0">
+        <div class="model-node__label">M<sub>e</sub></div>
+        <div class="model-node__sublabel">Evaluation Model</div>
+        <div class="layer-stack">
+          <div class="layer layer--mha">MHA × L</div>
+          <div class="layer layer--mlp">MLP × L</div>
+        </div>
+        <!-- Shortcut neuron overlays -->
+        <div class="neuron-overlay" style="left: 20px; top: 35px;" aria-label="Shortcut neuron at layer 8, neuron 347">N<sub>1</sub></div>
+        <div class="neuron-overlay" style="left: 55px; top: 50px;" aria-label="Shortcut neuron at layer 12, neuron 892">N<sub>2</sub></div>
+        <div class="neuron-overlay" style="left: 90px; top: 40px;" aria-label="Shortcut neuron at layer 15, neuron 156">N<sub>3</sub></div>
+      </article>
+    </div>
+    
+    <table class="metrics-table" summary="Trustworthy Evaluation Results">
+      <thead>
+        <tr>
+          <th>Ref Acc</th>
+          <th>Ori</th>
+          <th>TE</th>
+          <th>Δacc</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>72.5%</td>
+          <td>85.3%</td>
+          <td>73.1%</td>
+          <td style="color: #DC2626; font-weight: 600;">-12.2%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  
+  <!-- SVG Connection Layer -->
+  <svg class="connections-layer" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <marker id="arrow-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#10B981"/>
+      </marker>
+      <marker id="arrow-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#7C3AED"/>
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#F59E0B"/>
+      </marker>
+    </defs>
+    
+    <!-- Comparative Analysis Flows -->
+    <!-- M_con to S calculator -->
+    <path class="flow-line flow-line--comparative" d="M 260 205 L 220 205" marker-end="url(#arrow-amber)"/>
+    <!-- M_un to S calculator -->
+    <path class="flow-line flow-line--comparative" d="M 320 205 L 300 205" marker-end="url(#arrow-amber)"/>
+    
+    <!-- Causal Patching Flows - M_0 to patched models -->
+    <path class="flow-line flow-line--causal" d="M 260 605 Q 330 582 400 560" marker-end="url(#arrow-emerald)"/>
+    <path class="flow-line flow-line--causal" d="M 260 605 Q 330 628 400 650" marker-end="url(#arrow-emerald)"/>
+    
+    <!-- Patched models to C_N calculator -->
+    <path class="flow-line flow-line--causal" d="M 540 555 L 580 560" marker-end="url(#arrow-emerald)"/>
+    <path class="flow-line flow-line--causal" d="M 540 645 L 580 590" marker-end="url(#arrow-emerald)"/>
+    
+    <!-- Shortcut neuron flow to evaluation -->
+    <path class="flow-line flow-line--shortcut" d="M 660 560 L 750 400" marker-end="url(#arrow-violet)"/>
+    
+    <!-- M_0 reference to M_e patching -->
+    <path class="flow-line flow-line--causal" d="M 260 405 L 320 405" marker-end="url(#arrow-emerald)"/>
+  </svg>
+  
+</section>
+
+</body>
+</html>

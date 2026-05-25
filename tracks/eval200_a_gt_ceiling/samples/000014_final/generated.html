@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wikipedia Snapshot vs GPT-3.5</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            width: 580px;
+            padding: 10px;
+            background-color: #ffffff;
+        }
+        
+        /* Headers */
+        .header-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .header-title {
+            font-size: 28px;
+            font-weight: 800;
+            font-style: italic;
+            color: #000000;
+            margin: 0;
+            letter-spacing: -0.5px;
+        }
+
+        /* Timeline Layout */
+        .timeline-wrapper {
+            display: flex;
+            position: relative;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        .arrow-sidebar {
+            width: 70px;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .arrow-shaft {
+            position: absolute;
+            top: 15px;
+            bottom: 50px;
+            width: 38px;
+            background-color: #666666;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1;
+        }
+        .arrow-head {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 32px solid transparent;
+            border-right: 32px solid transparent;
+            border-top: 42px solid #666666;
+            z-index: 1;
+        }
+        .time-elapse-text {
+            position: absolute;
+            top: 22%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-90deg);
+            font-size: 20px;
+            font-weight: bold;
+            font-style: italic;
+            color: #000000;
+            white-space: nowrap;
+            z-index: 2;
+        }
+        .hourglass-container {
+            position: absolute;
+            top: 54%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            background-color: #ffffff;
+            padding: 2px;
+            border-radius: 4px;
+        }
+
+        .timeline-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        /* Rounded content boxes */
+        .snapshot-box {
+            background-color: #f1f1f1;
+            border: 1.5px solid #111111;
+            border-radius: 14px;
+            padding: 12px 16px;
+            font-size: 14.5px;
+            line-height: 1.45;
+            color: #000000;
+        }
+
+        /* Interstitial Texts */
+        .interstitial-text {
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #000000;
+            margin: 6px 0;
+            line-height: 1.2;
+        }
+
+        /* Highlights */
+        .hl-yellow {
+            background-color: #f7e26d;
+            font-weight: bold;
+            padding: 1px 4px;
+            border-radius: 2px;
+        }
+        .hl-green {
+            background-color: #7bf159;
+            font-weight: bold;
+            padding: 1px 4px;
+            border-radius: 2px;
+        }
+        .hl-cyan {
+            background-color: #6eeddf;
+            font-weight: bold;
+            padding: 1px 4px;
+            border-radius: 2px;
+        }
+        .red-example {
+            color: #ff0000;
+            font-weight: bold;
+        }
+
+        /* Dashed Divider */
+        .dashed-divider {
+            border-top: 5px dashed #a0a0a0;
+            margin: 18px 0;
+            width: 100%;
+        }
+
+        /* GPT Section Box */
+        .question-box {
+            background-color: #f1f1f1;
+            border: 1.5px solid #111111;
+            border-radius: 14px;
+            padding: 12px 14px;
+            text-align: center;
+            font-size: 15px;
+            font-weight: bold;
+            color: #000000;
+            margin-bottom: 15px;
+            line-height: 1.3;
+        }
+
+        /* Verdict Grid */
+        .answers-grid {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+        }
+        .answer-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .column-header {
+            font-size: 18px;
+            font-weight: bold;
+            font-style: italic;
+            color: #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            width: 100%;
+        }
+        .verdict-row {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            gap: 12px;
+        }
+        .verdict-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .verdict-label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #000000;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .verdict-box {
+            background-color: #ffffff;
+            border: 1.5px solid #111111;
+            border-radius: 12px;
+            padding: 8px 10px;
+            width: 100%;
+            text-align: center;
+            font-size: 14.5px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 40px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- Header -->
+    <div class="header-container">
+        <!-- Wikipedia Globe Icon -->
+        <svg width="38" height="38" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="45" fill="#f4f4f4" stroke="#cccccc" stroke-width="1.5"/>
+            <path d="M 15,50 Q 50,20 85,50" fill="none" stroke="#999999" stroke-width="1.5"/>
+            <path d="M 15,50 Q 50,80 85,50" fill="none" stroke="#999999" stroke-width="1.5"/>
+            <path d="M 50,15 Q 30,50 50,85" fill="none" stroke="#999999" stroke-width="1.5"/>
+            <path d="M 50,15 Q 70,50 50,85" fill="none" stroke="#999999" stroke-width="1.5"/>
+            <path d="M 30,25 L 35,35 M 70,25 L 65,35 M 30,75 L 35,65 M 70,75 L 65,65" fill="none" stroke="#ffffff" stroke-width="2"/>
+            <text x="35" y="48" font-size="14" font-weight="bold" fill="#555555" font-family="Georgia, serif">W</text>
+            <text x="54" y="44" font-size="12" font-weight="bold" fill="#666666" font-family="Georgia, serif">A</text>
+            <text x="28" y="65" font-size="12" font-weight="bold" fill="#666666" font-family="Georgia, serif">Ω</text>
+            <text x="50" y="68" font-size="13" font-weight="bold" fill="#555555" font-family="sans-serif">维</text>
+        </svg>
+        <h1 class="header-title">Wikipedia Snapshot</h1>
+    </div>
+
+    <!-- Timeline Layout -->
+    <div class="timeline-wrapper">
+        <!-- Vertical Timeline Arrow -->
+        <div class="arrow-sidebar">
+            <div class="arrow-shaft"></div>
+            <div class="arrow-head"></div>
+            <div class="time-elapse-text">Time elapse</div>
+            <!-- Hourglass SVG -->
+            <div class="hourglass-container">
+                <svg width="26" height="32" viewBox="0 0 26 32" style="display: block;">
+                    <path d="M2 2h22v3H2z" fill="#b05c2e" stroke="#5c2c16" stroke-width="1.5"/>
+                    <path d="M2 27h22v3H2z" fill="#b05c2e" stroke="#5c2c16" stroke-width="1.5"/>
+                    <path d="M3 5c0 0 1 8 7 11c-6 3-7 11-7 11h20c0 0-1-8-7-11c6-3 7-11 7-11H3z" fill="#eef7fc" stroke="#333333" stroke-width="1.5" opacity="0.9"/>
+                    <path d="M4 6c1 4 5 9 9 9s8-5 9-9H4z" fill="#f39c12"/>
+                    <path d="M7 26c1-4 3-7 6-7s5 3 6 7H7z" fill="#f39c12"/>
+                    <line x1="13" y1="14" x2="13" y2="21" stroke="#f39c12" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="1 2"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Right Content Boxes -->
+        <div class="timeline-content">
+            <!-- Box 1 -->
+            <div class="snapshot-box">
+                As of <strong>March 2022</strong>, <span class="hl-yellow">38 states</span> and the District of Columbia have accepted the Affordable Care Act Medicaid extension.
+            </div>
+            
+            <div class="interstitial-text">February 2023</div>
+            
+            <!-- Box 2 -->
+            <div class="snapshot-box">
+                As of <strong>February 2023</strong>, <span class="hl-green">39 states</span> and the District of Columbia have accepted the Affordable Care Act Medicaid extension.
+            </div>
+            
+            <div class="interstitial-text">
+                March 2023
+                <!-- 3 Vertical Dots -->
+                <svg width="10" height="24" viewBox="0 0 10 24" style="display: block; margin: 4px auto 0 auto;">
+                    <circle cx="5" cy="4" r="2" fill="#555555"/>
+                    <circle cx="5" cy="12" r="2" fill="#555555"/>
+                    <circle cx="5" cy="20" r="2" fill="#555555"/>
+                </svg>
+            </div>
+            
+            <!-- Box 3 -->
+            <div class="snapshot-box">
+                As of <strong>February 2024</strong>, <span class="hl-cyan">40 states</span> and the District of Columbia have accepted the Affordable Care Act Medicaid extension. <span class="red-example">(This is an example.)</span>
+            </div>
+            
+            <div class="interstitial-text">March 2024</div>
+        </div>
+    </div>
+
+    <!-- Divider Line -->
+    <div class="dashed-divider"></div>
+
+    <!-- GPT Section Header -->
+    <div class="header-container" style="margin-bottom: 15px;">
+        <!-- OpenAI Logo -->
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" style="color: #000000;">
+            <path d="M21.7,11.3a3.8,3.8,0,0,0-.8-2.3,3.7,3.7,0,0,0-1.5-1.3V5A3.8,3.8,0,0,0,14.4,1.2H12.6A3.8,3.8,0,0,0,7.6,3.8l0,.2L5.8,2.9A3.8,3.8,0,0,0,1,5.6v3.7A3.8,3.8,0,0,0,2.3,11.7a3.8,3.8,0,0,0,.8,2.3l0,.1V19A3.8,3.8,0,0,0,8.1,22.8H9.9a3.8,3.8,0,0,0,5-2.6l0-.2,1.8,1A3.8,3.8,0,0,0,22,18.4V14.7a3.8,3.8,0,0,0-1.3-2.4Zm-6.3,8.7a1.6,1.6,0,0,1-1.1,1.5,1.7,1.7,0,0,1-1.9-.6L11,19.9l0,0V14.5l4.7,2.7Zm4.4-3.1a1.6,1.6,0,0,1-1.6.7,1.7,1.7,0,0,1-1.6-1.1l-1-1.7h0L17,11.8l3.1,1.8ZM12.3,13.2,9.6,11.6l4.7-2.7,2.7,1.6ZM5.4,5.4A1.6,1.6,0,0,1,7,4.7a1.7,1.7,0,0,1,1.6,1.1l1,1.7h0L5.3,10.2l-3.1-1.8ZM3.1,11a1.6,1.6,0,0,1,1.1-1.5,1.7,1.7,0,0,1,1.9.6L7,11.6l0,0v5.4L2.3,14.3Zm5.6,4.6L11,14.1V8.7l4.7,2.7V14.1L11,16.8ZM14.4,2.9a1.6,1.6,0,0,1,1.6.7,1.7,1.7,0,0,1,1.1,1.9L16.2,7l0,0-4.7,2.7V4.3Zm2,8.9L11.7,9.1l2.7-1.6,4.7,2.7v2.7Z" fill="currentColor"/>
+        </svg>
+        <h1 class="header-title">GPT-3.5 Question</h1>
+    </div>
+
+    <!-- Question Box -->
+    <div class="question-box">
+        How many states have accepted the Affordable Care Act Medicaid extension?
+    </div>
+
+    <!-- Answers Columns -->
+    <div class="answers-grid">
+        <!-- March 2023 Column -->
+        <div class="answer-column">
+            <div class="column-header">
+                <!-- Custom Robot Icon SVG -->
+                <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+                    <rect x="30" y="8" width="4" height="10" fill="#f39c12"/>
+                    <circle cx="32" cy="6" r="4" fill="#e74c3c"/>
+                    <rect x="8" y="24" width="6" height="12" rx="2" fill="#e74c3c"/>
+                    <rect x="50" y="24" width="6" height="12" rx="2" fill="#e74c3c"/>
+                    <rect x="12" y="16" width="40" height="34" rx="6" fill="#4a7c8c" stroke="#2c3e50" stroke-width="2"/>
+                    <rect x="16" y="20" width="32" height="10" rx="3" fill="#6094a6" opacity="0.4"/>
+                    <circle cx="23" cy="30" r="6" fill="#e1f5fe" stroke="#0288d1" stroke-width="2"/>
+                    <circle cx="23" cy="30" r="2" fill="#0288d1"/>
+                    <circle cx="41" cy="30" r="6" fill="#e1f5fe" stroke="#0288d1" stroke-width="2"/>
+                    <circle cx="41" cy="30" r="2" fill="#0288d1"/>
+                    <rect x="20" y="40" width="24" height="6" rx="2" fill="#eceff1" stroke="#37474f" stroke-width="1.5"/>
+                    <line x1="25" y1="40" x2="25" y2="46" stroke="#37474f" stroke-width="1"/>
+                    <line x1="29" y1="40" x2="29" y2="46" stroke="#37474f" stroke-width="1"/>
+                    <line x1="33" y1="40" x2="33" y2="46" stroke="#37474f" stroke-width="1"/>
+                    <line x1="37" y1="40" x2="37" y2="46" stroke="#37474f" stroke-width="1"/>
+                    <line x1="41" y1="40" x2="41" y2="46" stroke="#37474f" stroke-width="1"/>
+                </svg>
+                <span>Answer in March 2023</span>
+            </div>
+            <div class="verdict-row">
+                <div class="verdict-col">
+                    <div class="verdict-label">
+                        Outdated 
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="vertical-align: middle;">
+                            <path d="M19 5L5 19M5 5l14 14" stroke="#e74c3c" stroke-width="4.5" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div class="verdict-box">
+                        <span class="hl-yellow">38 states</span>
+                    </div>
+                </div>
+                <div class="verdict-col">
+                    <div class="verdict-label">
+                        Updated 
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="vertical-align: middle;">
+                            <rect width="24" height="24" rx="5" fill="#2ecc71"/>
+                            <path d="M6 12l4 4L18 8" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <div class="verdict-box">
+                        <span class="hl-green">39 states</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- March 2024 Column -->
+        <div class="answer-column">
+            <div class="column-header">
+                <!-- Custom Robot Icon SVG -->
+                <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+                    <rect x="30" y="8" width="4" height="10" fill="#f39c12"/>
+                    <circle cx="32" cy="6" r="4" fill="#e74c3c"/>
+                    <rect x="8" y="24" width="6" height="12" rx="2" fill="#e74c3c"/>
+                    <rect x="50" y="24" width="6" height="12" rx="2" fill="#e74c3c"/>
+                    <rect x="12" y="16" width="40" height="34" rx="6" fill="#4a7c8c" stroke="#2c3e50" stroke-width="2"/>
+                    <rect x="16" y="20" width="32" height="10" rx="3" fill="#6094a6" opacity="0.4"/>
+                    <circle cx="23" cy="30" r="6" fill="#e1f5fe" stroke="#0288d1" stroke-width="2"/>
+                    <circle cx="23" cy="30" r="2" fill="#0288d1"/>
+                    <circle cx="41" cy="30" r="6" fill="#e1f5fe" stroke="#0288d1" stroke-width="2"/>
+                    <circle cx="41" cy="30" r="2" fill="#0288d1"/>
+                    <rect x="20" y="40" width="24" height="6" rx="2" fill="#eceff1" stroke="#37474f" stroke-width="1.5"/>
+                    <line x1="25" y1="40" x2="25" y2="46" stroke="#37474f" stroke-width="1"/>
+                    <line x1="29" y1="40" x2="29" y2="46" stroke="#37474f" stroke-width="1"/>
+                    <line x1="33" y1="40" x2="33" y2="46" stroke="#37474f" stroke-width="1"/>
+                    <line x1="37" y1="40" x2="37" y2="46" stroke="#37474f" stroke-width="1"/>
+                    <line x1="41" y1="40" x2="41" y2="46" stroke="#37474f" stroke-width="1"/>
+                </svg>
+                <span>Answer in March 2024</span>
+            </div>
+            <div class="verdict-row">
+                <div class="verdict-col">
+                    <div class="verdict-label">
+                        Outdated 
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="vertical-align: middle;">
+                            <path d="M19 5L5 19M5 5l14 14" stroke="#e74c3c" stroke-width="4.5" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div class="verdict-box">
+                        <span class="hl-green">39 states</span>
+                    </div>
+                </div>
+                <div class="verdict-col">
+                    <div class="verdict-label">
+                        Updated 
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="vertical-align: middle;">
+                            <rect width="24" height="24" rx="5" fill="#2ecc71"/>
+                            <path d="M6 12l4 4L18 8" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <div class="verdict-box">
+                        <span class="hl-cyan">40 states</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

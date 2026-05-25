@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AdaRewriter Methodology</title>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    background-color: #f9f9f9;
+  }
+
+  .container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: auto auto auto;
+    gap: 20px 40px;
+    padding: 30px;
+    background-color: #fff;
+    border: 1px solid #ddd;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    border-radius: 8px;
+    position: relative;
+  }
+
+  .box {
+    border: 1px solid #a0a0a0;
+    padding: 15px;
+    border-radius: 6px;
+    background-color: #eef;
+    text-align: center;
+    font-size: 0.9em;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 80px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+
+  .process-box {
+    background-color: #e0ffe0;
+    border-color: #6a9;
+  }
+
+  .data-box {
+    background-color: #ffe0e0;
+    border-color: #a66;
+  }
+
+  .model-box {
+    background-color: #e0e0ff;
+    border-color: #66a;
+  }
+
+  .label {
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #333;
+  }
+
+  .sub-label {
+    font-size: 0.8em;
+    color: #555;
+  }
+
+  .section-title {
+    grid-column: 1 / -1;
+    text-align: center;
+    font-weight: bold;
+    font-size: 1.2em;
+    margin-bottom: 10px;
+    color: #222;
+  }
+
+  .section-title.top {
+    grid-row: 1;
+  }
+
+  .section-title.bottom {
+    grid-row: 4;
+    margin-top: 20px;
+  }
+
+  .svg-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .arrow {
+    stroke: #333;
+    stroke-width: 2;
+    fill: none;
+    marker-end: url(#arrowhead);
+  }
+
+  #arrowhead {
+    fill: #333;
+  }
+
+  .connector-text {
+    font-size: 0.75em;
+    fill: #555;
+    text-anchor: middle;
+  }
+
+  .grid-item-1-1 { grid-area: 2 / 1; }
+  .grid-item-1-2 { grid-area: 2 / 2; }
+  .grid-item-1-3 { grid-area: 2 / 3; }
+  .grid-item-2-1 { grid-area: 3 / 1; }
+  .grid-item-2-2 { grid-area: 3 / 2; }
+  .grid-item-2-3 { grid-area: 3 / 3; }
+  .grid-item-3-1 { grid-area: 5 / 1; }
+  .grid-item-3-2 { grid-area: 5 / 2; }
+  .grid-item-3-3 { grid-area: 5 / 3; }
+
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="section-title top">Reward Model Training (Offline)</div>
+
+  <div class="box data-box grid-item-1-1" id="llm-input">
+    <div class="label">Conversational Session</div>
+    <div class="sub-label">{q, H}</div>
+  </div>
+
+  <div class="box model-box grid-item-1-2" id="llm-generate">
+    <div class="label">Vanilla LLM</div>
+    <div class="sub-label">Generate Candidates S<sup>(1)</sup>...S<sup>(n)</sup></div>
+    <div class="sub-label">Eq. (3)</div>
+  </div>
+
+  <div class="box process-box grid-item-1-3" id="ranking-assessment">
+    <div class="label">Ranking Assessment</div>
+    <div class="sub-label">End-to-end Scoring Function</div>
+    <div class="sub-label">Eq. (4)</div>
+  </div>
+
+  <div class="box model-box grid-item-2-2" id="reward-model">
+    <div class="label">Reward Model g<sub>θ</sub></div>
+    <div class="sub-label">BERT-sized model</div>
+    <div class="sub-label">Eq. (5)</div>
+  </div>
+
+  <div class="box process-box grid-item-2-3" id="contrastive-loss">
+    <div class="label">Contrastive Ranking Loss</div>
+    <div class="sub-label">Eq. (2)</div>
+  </div>
+
+  <div class="section-title bottom">Best-of-N Inference (Online)</div>
+
+  <div class="box data-box grid-item-3-1" id="inference-input">
+    <div class="label">Conversational Session</div>
+    <div class="sub-label">{q, H}</div>
+  </div>
+
+  <div class="box model-box grid-item-3-2" id="inference-llm">
+    <div class="label">Vanilla LLM</div>
+    <div class="sub-label">Generate Candidates S<sup>(1)</sup>...S<sup>(N)</sup></div>
+    <div class="sub-label">Eq. (3)</div>
+  </div>
+
+  <div class="box process-box grid-item-3-3" id="selection">
+    <div class="label">Select Best Reformulation</div>
+    <div class="sub-label">arg max g<sub>θ</sub>(S<sup>(j)</sup>, q, H)</div>
+    <div class="sub-label">Eq. (6)</div>
+  </div>
+
+  <svg class="svg-container">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7"></polygon>
+      </marker>
+    </defs>
+
+    <!-- Training Phase Arrows -->
+    <path class="arrow" d="M 180 170 L 280 170" /> <!-- LLM Input to LLM Generate -->
+    <path class="arrow" d="M 480 170 L 580 170" /> <!-- LLM Generate to Ranking Assessment -->
+    <path class="arrow" d="M 680 170 L 680 270 L 580 270" /> <!-- Ranking Assessment to Contrastive Loss -->
+    <path class="arrow" d="M 480 270 L 380 270" /> <!-- LLM Generate to Reward Model -->
+    <path class="arrow" d="M 580 270 L 480 270" /> <!-- Contrastive Loss to Reward Model -->
+    <path class="arrow" d="M 380 270 L 380 170" /> <!-- Reward Model to LLM Generate (Feedback loop implied) -->
+
+    <!-- Inference Phase Arrows -->
+    <path class="arrow" d="M 180 500 L 280 500" /> <!-- Inference Input to Inference LLM -->
+    <path class="arrow" d="M 480 500 L 580 500" /> <!-- Inference LLM to Selection -->
+    <path class="arrow" d="M 380 270 L 380 400 L 480 400 L 480 500" /> <!-- Reward Model to Inference LLM (as g_theta) -->
+    <path class="arrow" d="M 380 270 L 380 400 L 580 400 L 580 500" /> <!-- Reward Model to Selection (as g_theta) -->
+
+    <!-- Text labels for arrows -->
+    <text class="connector-text" x="230" y="160">Candidates Generation</text>
+    <text class="connector-text" x="530" y="160">S<sup>(i)</sup></text>
+    <text class="connector-text" x="630" y="220">Ranked S<sup>(i)</sup></text>
+    <text class="connector-text" x="430" y="260">Scores r<sub>i</sub></text>
+    <text class="connector-text" x="530" y="260">Loss L</text>
+    <text class="connector-text" x="330" y="220">Train</text>
+
+    <text class="connector-text" x="230" y="490">Candidates Generation</text>
+    <text class="connector-text" x="530" y="490">S<sup>(j)</sup></text>
+    <text class="connector-text" x="430" y="440">g<sub>θ</sub></text>
+    <text class="connector-text" x="530" y="440">g<sub>θ</sub></text>
+    <text class="connector-text" x="680" y="500">S<sup>(k)</sup></text>
+  </svg>
+</div>
+
+</body>
+</html>

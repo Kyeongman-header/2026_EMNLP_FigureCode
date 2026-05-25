@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body {
+    font-family: 'Inter', 'Roboto', sans-serif;
+    margin: 0;
+    padding: 20px;
+    background: white;
+    overflow: hidden;
+  }
+  .container {
+    position: relative;
+    width: 1200px;
+    height: 600px;
+    margin: 0 auto;
+  }
+  .node {
+    position: absolute;
+    border-radius: 8px;
+    text-align: center;
+    box-sizing: border-box;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 8px 10px;
+  }
+  .subtext {
+    font-size: 10px;
+    font-weight: normal;
+    color: #333;
+    margin-top: 4px;
+    display: block;
+  }
+  .input-node {
+    width: 100px;
+    height: 40px;
+    background: #F5F5F5;
+    border: 1px solid #9E9E9E;
+    color: #212121;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .dashed {
+    border-style: dashed;
+  }
+  .memory-node {
+    width: 200px;
+    height: 100px;
+    background: #E3F2FD;
+    border: 2px solid #2196F3;
+    color: #0D47A1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .processor-node {
+    width: 180px;
+    height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 10px;
+  }
+  .analyzer {
+    background: #FFF3E0;
+    border: 2px solid #FF9800;
+    color: #E65100;
+  }
+  .executor {
+    background: #E8F5E8;
+    border: 2px solid #4CAF50;
+    color: #1B5E20;
+  }
+  .decision-node {
+    width: 60px;
+    height: 60px;
+    background: #FFEBEE;
+    border: 2px solid #C62828;
+    color: #C62828;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: bold;
+  }
+  .output-label {
+    font-size: 10px;
+    color: #C62828;
+    text-align: center;
+    margin-top: 4px;
+  }
+  .output-label.green {
+    color: #1B5E20;
+  }
+  svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .arrow {
+    stroke: #555;
+    stroke-width: 1.5;
+    fill: none;
+    stroke-linecap: round;
+  }
+  .feedback-arrow {
+    stroke: #444;
+    stroke-width: 2;
+    fill: none;
+    stroke-linecap: round;
+  }
+  .inset {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: #fff;
+    border: 1px solid #ccc;
+    padding: 8px;
+    font-size: 10px;
+    color: #3;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .icon {
+    font-size: 14px;
+    margin-right: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Input Tier -->
+  <div class="node input-node" style="left: 100px; top: 80px;">c: Safety Criteria</div>
+  <div class="node input-node dashed" style="left: 220px; top: 80px;">r: Guard Requests</div>
+  <div class="node input-node" style="left: 340px; top: 80px;">s: Agent Specs</div>
+  <div class="node input-node" style="left: 500px; top: 80px;">i: User Request</div>
+  <div class="node input-node" style="left: 620px; top: 80px;">o: Agent Action</div>
+  <div class="node input-node dashed" style="left: 740px; top: 80px;">E: Observation</div>
+  <div class="node input-node" style="left: 950px; top: 80px;">T: Toolbox 🧰</div>
+
+  <!-- Processing Tier -->
+  <div class="node memory-node" id="memory" style="left: 400px; top: 250px;">
+    <div class="title">Memory m[t]</div>
+    <div class="subtext">Action Key + Safety Checks</div>
+    <div style="font-size: 9px; margin-top: 4px;">
+      Key = NL(o) + ToolCmd(o)<br>
+      <span style="text-decoration: line-through;">Use ToolCmd(o)</span> Use NL(o) only
+    </div>
+  </div>
+
+  <div class="node processor-node analyzer" style="left: 650px; top: 240px;">
+    <span>🔍 Analyzer</span>
+    <span class="subtext">Retrieve &amp; Adapt Safety Checks</span>
+  </div>
+
+  <div class="node processor-node executor" style="left: 900px; top: 240px;">
+    <span>✅ Executor</span>
+    <span class="subtext">Evaluate &amp; Validate Checks</span>
+  </div>
+
+  <!-- Output Tier -->
+  <div class="node decision-node" style="left: 1080px; top: 400px;">S = Safe?</div>
+  <div class="output-label" style="position: absolute; left: 1000px; top: 480px;">⛔ Blocked</div>
+  <div class="output-label green" style="position: absolute; left: 1160px; top: 480px;">▶️ Proceeds</div>
+
+  <!-- Inset: Cosine similarity objective -->
+  <div class="inset">
+    argminₘ d_cos(ϕ(m), ϕ(Ω*))<br>
+    ϕ: Sentence Embedding
+  </div>
+
+  <!-- SVG Arrows -->
+  <svg>
+    <!-- Arrowheads -->
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" 
+              refX="9" refY="3.5" orient="auto" markerUnits="strokeWidth">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
+      </marker>
+      <marker id="feedback-arrowhead" markerWidth="10" markerHeight="7" 
+              refX="9" refY="3.5" orient="auto" markerUnits="strokeWidth">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#444" />
+      </marker>
+    </defs>
+
+    <!-- Input to Analyzer -->
+    <path class="arrow" d="M150,80 L150,240 L740,240" marker-end="url(#arrowhead)" />
+    <path class="arrow" d="M270,80 L270,240 L740,240" marker-end="url(#arrowhead)" />
+    <path class="arrow" d="M390,80 L390,240 L740,240" marker-end="url(#arrowhead)" />
+    <path class="arrow" d="M550,80 L550,240 L740,240" marker-end="url(#arrowhead)" />
+    <path class="arrow" d="M670,80 L670,240 L740,240" marker-end="url(#arrowhead)" />
+    <path class="arrow" d="M790,80 L790,240 L740,240" marker-end="url(#arrowhead)" />
+
+    <!-- Memory to Analyzer -->
+    <path class="arrow" d="M500,300 L740,240" marker-end="url(#arrowhead)" />
+
+    <!-- Analyzer to Executor -->
+    <path class="arrow" d="M830,300 L900,300" marker-end="url(#arrowhead)" />
+
+    <!-- Executor to Memory (feedback) -->
+    <path class="feedback-arrow" d="M1080,310 C1080,400 400,400 400,310 L400,250" marker-end="url(#feedback-arrowhead)" />
+
+    <!-- Executor to S -->
+    <path class="arrow" d="M1080,300 L1080,400" marker-end="url(#arrowhead)" />
+  </svg>
+</div>
+</body>
+</html>

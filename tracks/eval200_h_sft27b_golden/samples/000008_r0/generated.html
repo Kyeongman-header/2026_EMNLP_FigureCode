@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA System Architectures</title>
+<style>
+    :root {
+        --color-bg: #ffffff;
+        --color-text: #000000;
+        --color-border: #000000;
+        --color-blue: #0070c0;
+        --color-blue-light: #e6f0fa;
+        --color-orange: #f08c00;
+        --color-orange-light: #fff1e0;
+        --color-green: #00a651;
+        --color-green-light: #e6f7ea;
+        --color-red: #d32f2f;
+        --font-family: Arial, Helvetica, sans-serif;
+    }
+
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        font-family: var(--font-family);
+        background-color: var(--color-bg);
+        color: var(--color-text);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 20px;
+    }
+
+    .outer-wrapper {
+        display: flex;
+        width: 100%;
+        max-width: 1200px;
+        gap: 20px;
+    }
+
+    .left-column {
+        display: flex;
+        flex-direction: column;
+        width: 48%;
+        gap: 20px;
+    }
+
+    .right-column {
+        display: flex;
+        flex-direction: column;
+        width: 52%;
+    }
+
+    .diagram-section {
+        position: relative;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        overflow: hidden;
+        background: var(--color-bg);
+    }
+
+    .diagram-section.left {
+        height: 320px;
+    }
+
+    .diagram-section.right {
+        height: 660px;
+    }
+
+    .component-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+    }
+
+    .component-layer > * {
+        pointer-events: auto;
+    }
+
+    .connector-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+    }
+
+    .connector-layer svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .section-title {
+        position: absolute;
+        bottom: 10px;
+        left: 15px;
+        font-size: 14px;
+        font-weight: bold;
+        background: var(--color-bg);
+        padding: 0 5px;
+        z-index: 10;
+    }
+
+    .question-box {
+        width: 140px;
+        border: 1px solid var(--color-border);
+        border-radius: 4px;
+        background: var(--color-bg);
+        display: flex;
+        flex-direction: column;
+        z-index: 5;
+    }
+
+    .question-box .title {
+        background: var(--color-border);
+        color: var(--color-bg);
+        font-size: 12px;
+        font-weight: bold;
+        text-align: center;
+        padding: 4px 0;
+    }
+
+    .question-box .content {
+        padding: 8px;
+        font-size: 12px;
+        line-height: 1.3;
+        text-align: center;
+    }
+
+    .agent-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        z-index: 5;
+    }
+
+    .agent-box {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border: 1px solid var(--color-border);
+        background: var(--color-bg);
+    }
+
+    .agent-box svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .agent-label {
+        margin-top: 6px;
+        font-size: 12px;
+        font-weight: bold;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .retriever-bg .agent-box { background: var(--color-blue-light); }
+    .retriever-bg .agent-label { color: var(--color-blue); }
+    .retriever-bg svg { fill: var(--color-blue); }
+
+    .generator-bg .agent-box { background: var(--color-orange-light); }
+    .generator-bg .agent-label { color: var(--color-orange); }
+    .generator-bg svg { fill: var(--color-orange); }
+
+    .reader-bg .agent-box { background: var(--color-green-light); }
+    .reader-bg .agent-label { color: var(--color-green); }
+    .reader-bg svg { fill: var(--color-green); }
+
+    .stacked-cards {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        z-index: 5;
+    }
+
+    .card {
+        width: 130px;
+        min-height: 70px;
+        border: 1px solid var(--color-border);
+        border-radius: 4px;
+        background: var(--color-bg);
+        padding: 8px;
+        font-size: 11px;
+        line-height: 1.3;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .card-1 { margin: 0; z-index: 3; }
+    .card-2 { margin: -10px 0 0 10px; z-index: 2; }
+    .card-3 { margin: -20px 0 0 20px; z-index: 1; }
+
+    .retrieved-card { background: var(--color-blue-light); }
+    .generated-card { background: var(--color-orange-light); }
+
+    .contexts-title {
+        font-size: 11px;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 5px;
+        white-space: nowrap;
+    }
+
+    .retrieved-title { color: var(--color-blue); }
+    .generated-title { color: var(--color-orange); }
+
+    .corpus-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        z-index: 5;
+    }
+
+    .corpus-label {
+        font-size: 12px;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .corpus-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+    }
+
+    .corpus-doc {
+        width: 24px;
+        height: 32px;
+        border: 1px solid var(--color-border);
+        border-radius: 2px;
+        background: var(--color-bg);
+        box-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .corpus-doc-1 { margin: 0; z-index: 3; }
+    .corpus-doc-2 { margin: -10px 0 0 5px; z-index: 2; }
+    .corpus-doc-3 { margin: -20px 0 0 10px; z-index: 1; }
+
+    .result-text {
+        font-size: 12px;
+        font-weight: bold;
+        z-index: 5;
+    }
+
+    .highlight {
+        color: var(--color-red);
+        font-weight: bold;
+    }
+
+    .svg-defs {
+        width: 0;
+        height: 0;
+        position: absolute;
+    }
+</style>
+</head>
+<body>
+
+<div class="outer-wrapper">
+    <div class="left-column">
+        <!-- Diagram (a) -->
+        <div class="diagram-section left">
+            <div class="section-title">(a) Retrieval-Augmented Approach</div>
+            
+            <div class="component-layer">
+                <div class="question-box" style="top: 110px; left: 20px;">
+                    <div class="title">question</div>
+                    <div class="content">what is bermuda competing in the winter olympics?</div>
+                </div>
+
+                <div class="corpus-container" style="top: 20px; left: 180px;">
+                    <div class="corpus-label">corpus</div>
+                    <div class="corpus-stack">
+                        <div class="corpus-doc corpus-doc-1"></div>
+                        <div class="corpus-doc corpus-doc-2"></div>
+                        <div class="corpus-doc corpus-doc-3"></div>
+                    </div>
+                </div>
+
+                <div class="agent-container retriever-bg" style="top: 110px; left: 160px;">
+                    <div class="agent-box">
+                        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                    </div>
+                    <div class="agent-label">retriever</div>
+                </div>
+
+                <div class="stacked-cards" style="top: 105px; left: 260px;">
+                    <div class="contexts-title retrieved-title">retrieved contexts</div>
+                    <div class="card retrieved-card card-1">Bermuda was represented by one athlete, <span class="highlight">cross-country skier</span> Tucker Murphy...</div>
+                    <div class="card retrieved-card card-2"></div>
+                    <div class="card retrieved-card card-3"></div>
+                </div>
+
+                <div class="agent-container reader-bg" style="top: 110px; left: 420px;">
+                    <div class="agent-box">
+                        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                    </div>
+                    <div class="agent-label">reader</div>
+                </div>
+
+                <div class="result-text" style="top: 110px; left: 520px;">cross-country skiing</div>
+            </div>
+
+            <div class="connector-layer">
+                <svg>
+                    <defs>
+                        <marker id="arrow-a" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" markerUnits="strokeWidth">
+                            <path d="M0,0 L6,3 L0,6 Z" fill="black" />
+                        </marker>
+                    </defs>
+                    <!-- Corpus to Retriever -->
+                    <path d="M 192 52 L 192 110" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-a)" />
+                    <!-- Question to Retriever -->
+                    <path d="M 160 130 L 160 130" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-a)" />
+                    <!-- Retriever to Contexts -->
+                    <path d="M 202 130 L 260 130" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-a)" />
+                    <!-- Contexts to Reader -->
+                    <path d="M 390 130 L 420 130" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-a)" />
+                    <!-- Question to Reader (Bypass) -->
+                    <path d="M 160 130 C 250 130, 350 130, 420 130" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-a)" />
+                    <!-- Reader to Result -->
+                    <path d="M 462 130 L 520 130" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-a)" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- Diagram (b) -->
+        <div class="diagram-section left">
+            <div class="section-title">(b) Generation-Augmented Approach</div>
+            
+            <div class="component-layer">
+                <div class="question-box" style="top: 110px; left: 20px;">
+                    <div class="title">question</div>
+                    <div class="content">what is bermuda competing in the winter olympics?</div>
+                </div>
+
+                <div class="agent-container generator-bg" style="top: 110px; left: 160px;">
+                    <div class="agent-box">
+                        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                    </div>
+                    <div class="agent-label">generator</div>
+                </div>
+
+                <div class="stacked-cards" style="top: 105px; left: 260px;">
+                    <div class="contexts-title generated-title">generated contexts</div>
+                    <div class="card generated-card card-1">Athletes of Bermuda representing the country in <span class="highlight">skeleton</span>...</div>
+                    <div class="card generated-card card-2"></div>
+                    <div class="card generated-card card-3"></div>
+                </div>
+
+                <div class="agent-container reader-bg" style="top: 110px; left: 420px;">
+                    <div class="agent-box">
+                        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                    </div>
+                    <div class="agent-label">reader</div>
+                </div>
+
+                <div class="result-text" style="top: 110px; left: 520px;">skeleton</div>
+            </div>
+
+            <div class="connector-layer">
+                <svg>
+                    <defs>
+                        <marker id="arrow-b" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" markerUnits="strokeWidth">
+                            <path d="M0,0 L6,3 L0,6 Z" fill="black" />
+                        </marker>
+                    </defs>
+                    <!-- Question to Generator -->
+                    <path d="M 160 130 L 160 130" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-b)" />
+                    <!-- Generator to Contexts -->
+                    <path d="M 202 130 L 260 130" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-b)" />
+                    <!-- Contexts to Reader -->
+                    <path d="M 390 130 L 420 130" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-b)" />
+                    <!-- Question to Reader (Bypass) -->
+                    <path d="M 160 130 C 250 130, 350 130, 420 130" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-b)" />
+                    <!-- Reader to Result -->
+                    <path d="M 462 130 L 520 130" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-b)" />
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-column">
+        <!-- Diagram (c) -->
+        <div class="diagram-section right">
+            <div class="section-title">(c) Hybrid Approach</div>
+            
+            <div class="component-layer">
+                <div class="question-box" style="top: 280px; left: 20px;">
+                    <div class="title">question</div>
+                    <div class="content">what is bermuda competing in the winter olympics?</div>
+                </div>
+
+                <div class="corpus-container" style="top: 20px; left: 180px;">
+                    <div class="corpus-label">corpus</div>
+                    <div class="corpus-stack">
+                        <div class="corpus-doc corpus-doc-1"></div>
+                        <div class="corpus-doc corpus-doc-2"></div>
+                        <div class="corpus-doc corpus-doc-3"></div>
+                    </div>
+                </div>
+
+                <div class="agent-container retriever-bg" style="top: 110px; left: 160px;">
+                    <div class="agent-box">
+                        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                    </div>
+                    <div class="agent-label">retriever</div>
+                </div>
+
+                <div class="agent-container generator-bg" style="top: 450px; left: 160px;">
+                    <div class="agent-box">
+                        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                    </div>
+                    <div class="agent-label">generator</div>
+                </div>
+
+                <div class="stacked-cards" style="top: 105px; left: 320px;">
+                    <div class="contexts-title retrieved-title">retrieved contexts</div>
+                    <div class="card retrieved-card card-1">Bermuda was represented by one athlete, <span class="highlight">cross-country skier</span> Tucker Murphy...</div>
+                    <div class="card retrieved-card card-2"></div>
+                    <div class="card retrieved-card card-3"></div>
+                </div>
+
+                <div class="stacked-cards" style="top: 445px; left: 320px;">
+                    <div class="contexts-title generated-title">generated contexts</div>
+                    <div class="card generated-card card-1">Athletes of Bermuda representing the country in <span class="highlight">skeleton</span>...</div>
+                    <div class="card generated-card card-2"></div>
+                    <div class="card generated-card card-3"></div>
+                </div>
+
+                <div class="agent-container reader-bg" style="top: 280px; left: 480px;">
+                    <div class="agent-box">
+                        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                    </div>
+                    <div class="agent-label">reader</div>
+                </div>
+
+                <div class="result-text" style="top: 280px; left: 580px;">skeleton</div>
+            </div>
+
+            <div class="connector-layer">
+                <svg>
+                    <defs>
+                        <marker id="arrow-c" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" markerUnits="strokeWidth">
+                            <path d="M0,0 L6,3 L0,6 Z" fill="black" />
+                        </marker>
+                    </defs>
+                    <!-- Corpus to Retriever -->
+                    <path d="M 192 52 L 192 130" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-c)" />
+                    
+                    <!-- Question to Retriever -->
+                    <path d="M 160 300 C 160 200, 160 150, 160 130" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-c)" />
+                    
+                    <!-- Question to Generator -->
+                    <path d="M 160 300 C 160 350, 160 430, 160 470" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-c)" />
+                    
+                    <!-- Question to Reader (Bypass) -->
+                    <path d="M 160 300 L 480 300" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-c)" />
+                    
+                    <!-- Retriever to Retrieved Contexts -->
+                    <path d="M 202 130 L 320 130" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-c)" />
+                    
+                    <!-- Generator to Generated Contexts -->
+                    <path d="M 202 470 L 320 470" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-c)" />
+                    
+                    <!-- Retrieved Contexts to Reader -->
+                    <path d="M 450 130 C 450 200, 450 250, 480 280" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-c)" />
+                    
+                    <!-- Generated Contexts to Reader -->
+                    <path d="M 450 470 C 450 400, 450 350, 480 320" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-c)" />
+                    
+                    <!-- Reader to Result -->
+                    <path d="M 522 300 L 580 300" stroke="black" stroke-width="1.5" fill="none" marker-end="url(#arrow-c)" />
+                </svg>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

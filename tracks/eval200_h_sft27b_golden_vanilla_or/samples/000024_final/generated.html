@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Figure 2: Trustworthy Evaluation Methodology</title>
+<style>
+    :root {
+        --bg-color: #ffffff;
+        --text-color: #333333;
+        --border-color: #cccccc;
+        --col-gap: 60px;
+        --row-gap: 10px;
+        --box-width: 24px;
+        --box-height: 24px;
+        --arrow-orange: #e67e22;
+        --arrow-blue: #3498db;
+        --arrow-black: #333333;
+        --box-red: #ffcccc;
+        --box-red-border: #ff6666;
+        --box-green: #ccffcc;
+        --box-green-border: #66cc66;
+    }
+
+    body {
+        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        background-color: var(--bg-color);
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+    }
+
+    .diagram-container {
+        position: relative;
+        width: 1000px;
+        height: 600px;
+        background: #fff;
+        /* border: 1px solid #eee; */
+    }
+
+    /* SVG Overlay for Arrows */
+    .svg-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 10;
+    }
+
+    /* Legend */
+    .legend-container {
+        position: absolute;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 40px;
+        background: #f9f9f9;
+        padding: 10px 20px;
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        font-size: 12px;
+        z-index: 20;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .legend-box {
+        width: 16px;
+        height: 16px;
+        border: 1px solid;
+    }
+
+    .red-box {
+        background-color: var(--box-red);
+        border-color: var(--box-red-border);
+    }
+
+    .green-box {
+        background-color: var(--box-green);
+        border-color: var(--box-green-border);
+    }
+
+    .legend-arrow {
+        width: 20px;
+        height: 2px;
+        position: relative;
+    }
+    
+    .legend-arrow::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        top: -3px;
+        border-top: 4px solid transparent;
+        border-bottom: 4px solid transparent;
+    }
+
+    .arrow-orange { background-color: var(--arrow-orange); }
+    .arrow-orange::after { border-left: 5px solid var(--arrow-orange); }
+
+    .arrow-blue { background-color: var(--arrow-blue); }
+    .arrow-blue::after { border-left: 5px solid var(--arrow-blue); }
+
+    /* Main Layout Grid */
+    .main-content {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 100%;
+        padding: 0 40px;
+        box-sizing: border-box;
+        position: relative;
+        z-index: 5;
+    }
+
+    /* Input Section */
+    .input-section {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 120px;
+    }
+
+    .label-gsm8k {
+        font-weight: bold;
+        font-size: 14px;
+        margin-bottom: 10px;
+        color: #555;
+    }
+
+    .vertical-text-container {
+        border: 1px solid var(--border-color);
+        padding: 10px;
+        background: #fff;
+        text-align: center;
+        font-size: 12px;
+        line-height: 1.4;
+        width: 100px;
+        height: 140px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .highlight {
+        font-weight: bold;
+        color: #000;
+    }
+
+    /* Neuron Columns */
+    .columns-wrapper {
+        display: flex;
+        align-items: center;
+        gap: var(--col-gap);
+    }
+
+    .column-container {
+        display: flex;
+        flex-direction: column;
+        gap: var(--row-gap);
+        position: relative;
+    }
+
+    .block {
+        width: var(--box-width);
+        height: var(--box-height);
+        border: 1px solid var(--border-color);
+        background-color: #fff;
+        position: relative;
+    }
+
+    .block.red {
+        background-color: var(--box-red);
+        border-color: var(--box-red-border);
+    }
+
+    .block.green {
+        background-color: var(--box-green);
+        border-color: var(--box-green-border);
+    }
+
+    .dots-vertical {
+        text-align: center;
+        font-size: 16px;
+        color: #999;
+        line-height: 1;
+        margin: 2px 0;
+    }
+
+    .diagonal-dots {
+        font-size: 24px;
+        color: #999;
+        font-weight: bold;
+        letter-spacing: 2px;
+        transform: rotate(0deg);
+        margin: 0 10px;
+    }
+
+    /* Output Section */
+    .output-section {
+        display: flex;
+        flex-direction: column;
+        gap: 40px;
+        width: 100px;
+    }
+
+    .result-box {
+        border: 1px solid var(--border-color);
+        padding: 10px;
+        text-align: center;
+        font-size: 14px;
+        font-weight: bold;
+        background: #fff;
+        width: 80px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .result-box.inflated {
+        border-color: var(--arrow-orange);
+        color: var(--arrow-orange);
+    }
+
+    .result-box.trustworthy {
+        border-color: var(--arrow-blue);
+        color: var(--arrow-blue);
+    }
+
+    /* Labels for columns */
+    .col-label {
+        position: absolute;
+        bottom: -25px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 10px;
+        color: #666;
+        white-space: nowrap;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="diagram-container">
+    
+    <!-- Legend -->
+    <div class="legend-container">
+        <div class="legend-item">
+            <div class="legend-box red-box"></div>
+            <span>Contaminated Region</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-box green-box"></div>
+            <span>Uncontaminated Region</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-arrow arrow-orange"></div>
+            <span>Shortcut Path</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-arrow arrow-blue"></div>
+            <span>Patching Path</span>
+        </div>
+    </div>
+
+    <!-- SVG Overlay for Connections -->
+    <svg class="svg-overlay">
+        <defs>
+            <marker id="arrowhead-orange" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#e67e22" />
+            </marker>
+            <marker id="arrowhead-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#3498db" />
+            </marker>
+            <marker id="arrowhead-black" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#333333" />
+            </marker>
+        </defs>
+
+        <!-- 1. Input to Base Model (Token Mapping) -->
+        <!-- Source: Input Box (approx x=160, y=300) to Col 1 (approx x=280) -->
+        <line x1="160" y1="280" x2="270" y2="280" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead-black)" />
+        <line x1="160" y1="300" x2="270" y2="300" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead-black)" />
+        <line x1="160" y1="320" x2="270" y2="320" stroke="#333" stroke-width="1.5" marker-end="url(#arrowhead-black)" />
+
+        <!-- 2. Patching Path (Blue) -->
+        <!-- 2.1 Base Activation (Col 1, Block 3) to Clean Target (Col 2, Block 1) -->
+        <!-- Col 1 Block 3 approx y=320. Col 2 Block 1 approx y=240 -->
+        <path d="M 282 320 C 320 320, 320 240, 368 240" fill="none" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead-blue)" />
+
+        <!-- 2.2 Propagation of Clean Activations (Col 2, Block 1 to Col 3, Block 1) -->
+        <!-- Col 2 Block 1 approx y=240. Col 3 Block 1 approx y=240 -->
+        <line x1="392" y1="240" x2="530" y2="240" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead-blue)" />
+
+        <!-- 2.3 Clean Activation to Trustworthy Output (Col 3, Block 7 to Output 2) -->
+        <!-- Col 3 Block 7 approx y=400. Output 2 approx y=420 -->
+        <path d="M 554 400 C 600 400, 600 420, 650 420" fill="none" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead-blue)" />
+
+        <!-- 3. Shortcut Path (Orange) -->
+        <!-- 3.1 Base Activation (Col 1, Block 3) to Contaminated Shortcut (Col 2, Block 3) -->
+        <!-- Col 1 Block 3 approx y=320. Col 2 Block 3 approx y=320 -->
+        <line x1="282" y1="320" x2="368" y2="320" stroke="#e67e22" stroke-width="2" marker-end="url(#arrowhead-orange)" />
+
+        <!-- 3.2 Propagation of Shortcut Reasoning (Col 2, Block 3 to Col 3, Block 5) -->
+        <!-- Col 2 Block 3 approx y=320. Col 3 Block 5 approx y=360 -->
+        <path d="M 392 320 C 440 320, 440 360, 530 360" fill="none" stroke="#e67e22" stroke-width="2" marker-end="url(#arrowhead-orange)" />
+
+        <!-- 3.3 Shortcut Activation to Inflated Output (Col 3, Block 5 to Output 1) -->
+        <!-- Col 3 Block 5 approx y=360. Output 1 approx y=340 -->
+        <path d="M 554 360 C 600 360, 600 340, 650 340" fill="none" stroke="#e67e22" stroke-width="2" marker-end="url(#arrowhead-orange)" />
+
+    </svg>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        
+        <!-- Input Section -->
+        <div class="input-section">
+            <div class="label-gsm8k">GSM8K Sample</div>
+            <div class="vertical-text-container">
+                <span>If James has a routine...?</span>
+                <br>
+                <span class="highlight">Answer is</span>
+            </div>
+        </div>
+
+        <!-- Neuron Columns -->
+        <div class="columns-wrapper">
+            
+            <!-- Column 1: Base Model (Uncontaminated) -->
+            <div class="column-container" id="col1">
+                <div class="block green"></div>
+                <div class="block green"></div>
+                <div class="block green" id="c1b3"></div> <!-- Source for both paths -->
+                <div class="dots-vertical">...</div>
+                <div class="block green"></div>
+                <div class="col-label">Base Model</div>
+            </div>
+
+            <!-- Diagonal Dots -->
+            <div class="diagonal-dots">...</div>
+
+            <!-- Column 2: Intermediate Layer (Mixed) -->
+            <div class="column-container" id="col2">
+                <div class="block green" id="c2b1"></div> <!-- Target for Patching -->
+                <div class="block green"></div>
+                <div class="block red" id="c2b3"></div> <!-- Target for Shortcut -->
+                <div class="dots-vertical">...</div>
+                <div class="block red"></div>
+                <div class="col-label">Layer l</div>
+            </div>
+
+            <!-- Diagonal Dots -->
+            <div class="diagonal-dots">...</div>
+
+            <!-- Column 3: Deep Layer (Mixed) -->
+            <div class="column-container" id="col3">
+                <div class="block green" id="c3b1"></div> <!-- Target for Patching Prop -->
+                <div class="block green"></div>
+                <div class="block green"></div>
+                <div class="block green"></div>
+                <div class="block red" id="c3b5"></div> <!-- Target for Shortcut Prop -->
+                <div class="dots-vertical">...</div>
+                <div class="block green" id="c3b7"></div> <!-- Source for Trustworthy Output -->
+                <div class="col-label">Layer L</div>
+            </div>
+
+        </div>
+
+        <!-- Output Section -->
+        <div class="output-section">
+            <div class="result-box inflated" id="out1">36</div>
+            <div class="result-box trustworthy" id="out2">0</div>
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>

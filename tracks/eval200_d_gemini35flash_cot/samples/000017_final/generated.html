@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Diffusion-EAGS Overview</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f8f8f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .diffusion-eags-diagram {
+            width: 1200px;
+            height: 800px;
+            margin: 40px auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            padding: 30px;
+            box-sizing: border-box;
+            position: relative; /* For absolute positioning of SVG and labels */
+        }
+
+        h1 {
+            font-size: 36px;
+            color: #2c3e50;
+            margin-bottom: 35px;
+            font-weight: 600;
+        }
+
+        .main-content-area {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            width: 100%;
+            height: calc(100% - 80px); /* Account for h1 height + margin */
+        }
+
+        .training-section, .inference-section {
+            width: 48%;
+            height: 100%;
+            border: 1px solid #dcdcdc;
+            border-radius: 10px;
+            padding: 25px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            background-color: #fdfdfd;
+            box-shadow: inset 0 0 8px rgba(0,0,0,0.05);
+        }
+
+        .training-section h2 {
+            font-size: 28px;
+            color: #2980b9;
+            margin-bottom: 30px;
+            font-weight: 500;
+        }
+
+        .inference-section h2 {
+            font-size: 28px;
+            color: #d35400;
+            margin-bottom: 30px;
+            font-weight: 500;
+        }
+
+        .component-block {
+            width: 280px;
+            min-height: 70px;
+            background-color: #ecf0f1;
+            border: 2px solid #bdc3c7;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            font-size: 17px;
+            color: #34495e;
+            padding: 12px;
+            box-sizing: border-box;
+            position: relative;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .component-block:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+        }
+
+        .data-block {
+            background-color: #e8f6f8;
+            border-color: #4dc0e0;
+            color: #219ebc;
+            font-weight: 500;
+        }
+
+        .loss-block {
+            background-color: #fde7e7;
+            border-color: #e74c3c;
+            color: #c0392b;
+            font-weight: 500;
+        }
+
+        .eags-block {
+            width: 380px;
+            height: 420px;
+            background-color: #fff8e1;
+            border: 2px solid #f39c12;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            padding: 20px;
+            box-sizing: border-box;
+            position: relative;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        .eags-block::before {
+            content: 'Iterative Refinement';
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #f39c12;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .eags-sub-step {
+            width: 90%;
+            height: 60px;
+            background-color: #fffde7;
+            border: 1px solid #ffcc80;
+            border-radius: 6px;
+            font-size: 15px;
+            color: #e67e22;
+            margin: 10px auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+        }
+
+        .math-label {
+            font-style: italic;
+            font-size: 13px;
+            position: absolute;
+            background-color: rgba(255,255,255,0.9);
+            padding: 3px 7px;
+            border-radius: 4px;
+            border: 1px solid #bbb;
+            color: #555;
+            z-index: 10;
+            white-space: nowrap;
+        }
+
+        .arrow-vertical {
+            width: 2px;
+            height: 25px;
+            background-color: #666;
+            position: relative;
+            margin: 0 auto;
+        }
+
+        .arrow-vertical::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: -4px;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 8px solid #666;
+        }
+
+        .eags-internal-arrow {
+            height: 15px; /* Shorter arrows for internal steps */
+        }
+
+        .theta-connection-label {
+            position: absolute;
+            font-size: 14px;
+            color: #555;
+            background-color: #fff;
+            padding: 5px 10px;
+            border: 1px solid #888;
+            border-radius: 5px;
+            white-space: nowrap;
+            z-index: 10;
+        }
+
+        svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            pointer-events: none; /* Allow clicks to pass through */
+            z-index: 5;
+        }
+    </style>
+</head>
+<body>
+    <div class="diffusion-eags-diagram">
+        <h1>Diffusion-EAGS Overview</h1>
+
+        <div class="main-content-area">
+            <div class="training-section">
+                <h2>Training (Forward Process)</h2>
+
+                <div class="data-block component-block" id="training-input-sequence">
+                    Original Sequence X
+                </div>
+                <div class="arrow-vertical"></div>
+
+                <div class="component-block" id="ens-block">
+                    Entropy-based Noise Scheduling (ENS)
+                    <span class="math-label" style="top: -15px; right: -10px;">H(x<sub>i</sub>)</span>
+                </div>
+                <div class="arrow-vertical"></div>
+
+                <div class="data-block component-block" id="masked-sequence-training">
+                    Masked Sequence X[t]
+                    <span class="math-label" style="bottom: -15px; right: -10px;">[M]</span>
+                </div>
+                <div class="arrow-vertical"></div>
+
+                <div class="component-block" id="diffusion-model-training">
+                    Diffusion Model (with parameters θ)
+                    <span class="math-label" style="bottom: -15px; right: -10px;">θ</span>
+                </div>
+                <div class="arrow-vertical"></div>
+
+                <div class="loss-block component-block" id="cross-entropy-loss">
+                    Cross-Entropy Diffusion Loss
+                </div>
+            </div>
+
+            <div class="inference-section">
+                <h2>Inference (Backward Process)</h2>
+
+                <div class="data-block component-block" id="inference-initial-sequence">
+                    Fully Masked Sequence X[T]
+                    <span class="math-label" style="bottom: -15px; right: -10px;">Y</span>
+                </div>
+                <div class="arrow-vertical"></div>
+
+                <div class="eags-block component-block" id="eags-main-block">
+                    <div class="eags-sub-step" id="eags-entropy-calc">
+                        Entropy Calculation
+                        <span class="math-label" style="top: -10px; right: -5px;">H(X[t])</span>
+                    </div>
+                    <div class="arrow-vertical eags-internal-arrow"></div>
+                    <div class="eags-sub-step" id="eags-variable-selection">
+                        Variable Selection
+                        <span class="math-label" style="top: -10px; right: -5px;">M<sub>t</sub></span>
+                        <span class="math-label" style="bottom: -10px; right: -5px;">τ<sub>t</sub></span>
+                    </div>
+                    <div class="arrow-vertical eags-internal-arrow"></div>
+                    <div class="eags-sub-step" id="eags-sampling-step">
+                        Sampling Pθ(x'<sub>i</sub> | X[t], Y)
+                    </div>
+                    <div class="arrow-vertical eags-internal-arrow"></div>
+                    <div class="eags-sub-step" id="eags-update-step">
+                        Update X[t] &rarr; X[t-1]
+                    </div>
+                </div>
+                <div class="arrow-vertical"></div>
+
+                <div class="data-block component-block" id="inference-refined-sequence">
+                    Refined Sequence X[0]
+                </div>
+            </div>
+        </div>
+
+        <svg>
+            <defs>
+                <marker id="arrowhead-black" markerWidth="10" markerHeight="7" refX="8" refY="3.5" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L10,3.5 L0,7 Z" fill="#666" />
+                </marker>
+                <marker id="arrowhead-red" markerWidth="10" markerHeight="7" refX="8" refY="3.5" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L10,3.5 L0,7 Z" fill="#e74c3c" />
+                </marker>
+                <marker id="arrowhead-orange" markerWidth="10" markerHeight="7" refX="8" refY="3.5" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L10,3.5 L0,7 Z" fill="#f39c12" />
+                </marker>
+                <marker id="arrowhead-gray" markerWidth="10" markerHeight="7" refX="8" refY="3.5" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L10,3.5 L0,7 Z" fill="#888" />
+                </marker>
+            </defs>
+
+            <!-- Feedback arrow from Loss to Diffusion Model -->
+            <path id="feedback-arrow" stroke="#e74c3c" stroke-width="2" fill="none" marker-end="url(#arrowhead-red)" />
+
+            <!-- EAGS Internal Loop Arrow -->
+            <path id="eags-loop-arrow" stroke="#f39c12" stroke-width="2" fill="none" marker-end="url(#arrowhead-orange)" />
+
+            <!-- Theta Parameter Connection -->
+            <path id="theta-connection-path" stroke="#888" stroke-width="2" stroke-dasharray="5,5" fill="none" marker-end="url(#arrowhead-gray)" />
+        </svg>
+        <div class="theta-connection-label" id="theta-connection-label">Trained Model Parameters (θ)</div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const diagram = document.querySelector('.diffusion-eags-diagram');
+            const diagramRect = diagram.getBoundingClientRect();
+
+            const getCenter = (elementId) => {
+                const el = document.getElementById(elementId);
+                const rect = el.getBoundingClientRect();
+                return {
+                    x: rect.left + rect.width / 2 - diagramRect.left,
+                    y: rect.top + rect.height / 2 - diagramRect.top
+                };
+            };
+
+            const getBottomCenter = (elementId) => {
+                const el = document.getElementById(elementId);
+                const rect = el.getBoundingClientRect();
+                return {
+                    x: rect.left + rect.width / 2 - diagramRect.left,
+                    y: rect.bottom - diagramRect.top
+                };
+            };
+
+            const getTopCenter = (elementId) => {
+                const el = document.getElementById(elementId);
+                const rect = el.getBoundingClientRect();
+                return {
+                    x: rect.left + rect.width / 2 - diagramRect.left,
+                    y: rect.top - diagramRect.top
+                };
+            };
+
+            const getRightCenter = (elementId) => {
+                const el = document.getElementById(elementId);
+                const rect = el.getBoundingClientRect();
+                return {
+                    x: rect.right - diagramRect.left,
+                    y: rect.top + rect.height / 2 - diagramRect.top
+                };
+            };
+
+            const getLeftCenter = (elementId) => {
+                const el = document.getElementById(elementId);
+                const rect = el.getBoundingClientRect();
+                return {
+                    x: rect.left - diagramRect.left,
+                    y: rect.top + rect.height / 2 - diagramRect.top
+                };
+            };
+
+            // Feedback arrow from Loss to Diffusion Model
+            const lossBottom = getBottomCenter('cross-entropy-loss');
+            const diffusionModelTop = getTopCenter('diffusion-model-training');
+            const feedbackPath = document.getElementById('feedback-arrow');
+            const feedbackControlX1 = lossBottom.x + 80; // Curve out right
+            const feedbackControlY1 = lossBottom.y;
+            const feedbackControlX2 = diffusionModelTop.x + 80; // Curve up right
+            const feedbackControlY2 = diffusionModelTop.y - 50; // Curve up
+            feedbackPath.setAttribute('d', `M ${lossBottom.x} ${lossBottom.y} C ${feedbackControlX1} ${feedbackControlY1}, ${feedbackControlX2} ${feedbackControlY2}, ${diffusionModelTop.x} ${diffusionModelTop.y}`);
+
+
+            // EAGS Internal Loop Arrow
+            const updateBottomRight = getRightCenter('eags-update-step');
+            const entropyTopLeft = getLeftCenter('eags-entropy-calc');
+            const eagsLoopPath = document.getElementById('eags-loop-arrow');
+            const eagsBlockRect = document.getElementById('eags-main-block').getBoundingClientRect();
+            const eagsBlockRight = eagsBlockRect.right - diagramRect.left;
+            const eagsBlockTop = eagsBlockRect.top - diagramRect.top;
+
+            const loopStartX = updateBottomRight.x + 10;
+            const loopStartY = updateBottomRight.y;
+            const loopControlX1 = eagsBlockRight + 20;
+            const loopControlY1 = loopStartY;
+            const loopControlX2 = eagsBlockRight + 20;
+            const loopControlY2 = eagsBlockTop + 20;
+            const loopEndX = entropyTopLeft.x - 10;
+            const loopEndY = entropyTopLeft.y;
+
+            eagsLoopPath.setAttribute('d', `M ${loopStartX} ${loopStartY} 
+                                            C ${loopControlX1} ${loopControlY1}, 
+                                              ${loopControlX2} ${loopControlY2}, 
+                                              ${loopEndX} ${loopEndY}`);
+
+
+            // Theta Parameter Connection
+            const diffusionModelRight = getRightCenter('diffusion-model-training');
+            const samplingLeft = getLeftCenter('eags-sampling-step');
+            const thetaPath = document.getElementById('theta-connection-path');
+            const thetaLabel = document.getElementById('theta-connection-label');
+
+            const midY = (diffusionModelRight.y + samplingLeft.y) / 2;
+            const midX = (diffusionModelRight.x + samplingLeft.x) / 2;
+
+            // Path: Diffusion Model (right) -> horizontal -> vertical -> horizontal -> Sampling (left)
+            const hOffset = 50; // Horizontal extension
+            const vOffset = 0; // Vertical offset for the horizontal line
+
+            thetaPath.setAttribute('d', `M ${diffusionModelRight.x} ${diffusionModelRight.y} 
+                                        L ${diffusionModelRight.x + hOffset} ${diffusionModelRight.y} 
+                                        L ${diffusionModelRight.x + hOffset} ${samplingLeft.y} 
+                                        L ${samplingLeft.x} ${samplingLeft.y}`);
+            
+            // Position the label
+            thetaLabel.style.left = `${diffusionModelRight.x + hOffset / 2}px`;
+            thetaLabel.style.top = `${diffusionModelRight.y - 25}px`;
+            thetaLabel.style.transform = 'translateX(-50%)';
+        });
+    </script>
+</body>
+</html>

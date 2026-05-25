@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MARVEL: Multi-Modal Retrieval via Visual Module Plugin</title>
+  <style>
+    :root {
+      --blue-border: #1a73e8;
+      --blue-bg: #f0f6ff;
+      --blue-text: #0d47a1;
+      --blue-dark: #0f3c73;
+      --orange-border: #e65c00;
+      --orange-bg: #fff5eb;
+      --orange-text: #bf360c;
+      --green-border: #2e7d32;
+      --green-bg: #f1f8e9;
+      --green-text: #1b5e20;
+      --purple-border: #7b1fa2;
+      --purple-bg: #faf4fc;
+      --purple-text: #4a148c;
+      --dark-border: #333333;
+      --gray-light: #f8f9fa;
+      --gray-border: #cccccc;
+    }
+
+    body {
+      margin: 0;
+      padding: 15px;
+      background-color: #f5f7fa;
+      font-family: 'Segoe UI', -apple-system, Roboto, Arial, sans-serif;
+      color: #212529;
+      font-size: 11.5px;
+      line-height: 1.3;
+    }
+
+    .marvel-container {
+      background-color: #ffffff;
+      border-radius: 8px;
+      padding: 20px;
+      max-width: 1220px;
+      margin: 0 auto;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+      box-sizing: border-box;
+    }
+
+    .main-title {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 800;
+      color: #000000;
+      margin: 0 0 20px 0;
+      letter-spacing: -0.5px;
+    }
+
+    /* Core Utility Components */
+    .card {
+      border-radius: 6px;
+      padding: 6px 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      box-sizing: border-box;
+      background-color: #fff;
+    }
+
+    .card-blue { border: 1.5px solid var(--blue-border); background-color: var(--blue-bg); color: var(--blue-dark); }
+    .card-orange { border: 1.5px solid var(--orange-border); background-color: var(--orange-bg); color: var(--orange-text); }
+    .card-green { border: 1.5px solid var(--green-border); background-color: var(--green-bg); color: var(--green-text); }
+    .card-purple { border: 1.5px solid var(--purple-border); background-color: var(--purple-bg); color: var(--purple-text); }
+
+    .card-dashed { border-style: dashed; }
+    .card-filled-blue { background-color: #e3f2fd; border: 1.5px solid #90caf9; }
+    .card-filled-orange { background-color: #ffe0b2; border: 1.5px solid #ffb74d; }
+
+    .italic { font-style: italic; }
+    .bold { font-weight: bold; }
+    .font-small { font-size: 10px; }
+    .font-large { font-size: 13px; }
+    .text-black { color: #000; }
+
+    .flex-row { display: flex; align-items: center; }
+    .flex-column { display: flex; flex-direction: column; }
+    .gap-5 { gap: 5px; }
+    .gap-10 { gap: 10px; }
+
+    /* Icons */
+    .icon {
+      width: 14px;
+      height: 14px;
+      vertical-align: middle;
+      display: inline-block;
+    }
+    .icon-blue { color: var(--blue-border); }
+    .icon-orange { color: var(--orange-border); }
+
+    /* Top Architecture Section */
+    .top-architecture {
+      display: grid;
+      grid-template-columns: 160px 40px 480px 40px 180px 40px 170px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .col-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .col-inputs .card {
+      height: 48px;
+    }
+
+    .col-inputs .large-input-card {
+      height: 70px;
+      position: relative;
+    }
+
+    /* Universal Encoder Block */
+    .universal-encoder-container {
+      border: 1.5px solid var(--dark-border);
+      border-radius: 12px;
+      padding: 12px;
+      background-color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+    }
+
+    .encoder-header {
+      text-align: center;
+      font-weight: bold;
+      font-size: 12px;
+      margin-bottom: 10px;
+      color: #000;
+    }
+
+    .encoder-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .language-encoder-box {
+      border: 1.5px solid var(--blue-border);
+      background-color: var(--blue-bg);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .visual-plugin-box {
+      border: 1.5px dashed var(--orange-border);
+      background-color: var(--orange-bg);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .visual-plugin-title {
+      font-size: 9.5px;
+      font-weight: bold;
+      color: var(--orange-text);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .plugin-node {
+      border: 1px solid var(--orange-border);
+      background-color: #ffffff;
+      border-radius: 4px;
+      padding: 3px 6px;
+      width: 90%;
+      text-align: center;
+      font-size: 9.5px;
+      color: var(--orange-text);
+    }
+
+    .token-bar {
+      grid-column: span 2;
+      border: 1px solid var(--gray-border);
+      background-color: #fafafa;
+      border-radius: 6px;
+      padding: 5px;
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      font-weight: bold;
+    }
+
+    .token-bubble {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+    }
+    .token-bubble-blue { border: 1px solid var(--blue-border); background-color: var(--blue-bg); color: var(--blue-dark); }
+    .token-bubble-orange { border: 1px solid var(--orange-border); background-color: var(--orange-bg); color: var(--orange-text); }
+
+    /* Visual & Caption Pathway Below Left Inputs */
+    .pathway-container {
+      grid-column: 1 / span 3;
+      display: grid;
+      grid-template-columns: 160px 40px 480px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    .image-caption-split {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pathway-flow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: #ffffff;
+      border-radius: 8px;
+      padding: 6px;
+    }
+
+    .mini-landscape-svg {
+      border: 1px solid #777;
+      border-radius: 3px;
+      width: 42px;
+      height: 32px;
+      background-color: #e0f2f1;
+    }
+
+    .patch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 8px);
+      gap: 2px;
+    }
+    .patch-dot {
+      width: 8px;
+      height: 8px;
+      background-color: #ffe0b2;
+      border: 1px solid var(--orange-border);
+    }
+
+    /* Embeddings Column */
+    .col-embeddings {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .col-embeddings .card {
+      height: 52px;
+    }
+
+    .vector-dots {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .dot-blue { background-color: var(--blue-border); }
+    .dot-orange { background-color: var(--orange-border); }
+
+    /* Downstream Pipeline Column */
+    .col-pipeline {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .col-pipeline .card {
+      height: 52px;
+    }
+    .col-pipeline .large-pipeline-card {
+      height: 70px;
+    }
+
+    /* Middle Section Divider Badge */
+    .section-divider {
+      position: relative;
+      text-align: center;
+      margin: 20px 0;
+    }
+    .section-divider-line {
+      border-top: 1px dashed #777;
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      z-index: 1;
+    }
+    .section-divider-badge {
+      position: relative;
+      z-index: 2;
+      background-color: #ffffff;
+      border: 1px solid var(--dark-border);
+      border-radius: 20px;
+      padding: 4px 16px;
+      display: inline-block;
+      font-weight: bold;
+      color: #333;
+    }
+
+    /* Bottom Training Systems Section */
+    .bottom-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .system-panel {
+      border: 1.5px solid var(--dark-border);
+      border-radius: 12px;
+      padding: 15px;
+      background-color: #ffffff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+    }
+
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      text-align: center;
+      color: #000;
+    }
+
+    /* Layout Panel A */
+    .panel-a-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pretrain-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .pretrain-middle {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .image-caption-alignment-box {
+      border: 1.5px solid var(--green-border);
+      background-color: var(--green-bg);
+      color: var(--green-text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      text-align: center;
+      margin: 10px auto;
+      max-width: 250px;
+    }
+
+    .negative-minibatch-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 5px;
+    }
+
+    /* Layout Panel B */
+    .panel-b-grid {
+      display: grid;
+      grid-template-columns: 100px 18px 250px 18px 100px;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .panel-b-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .panel-b-inputs .card {
+      height: 38px;
+      font-size: 9px;
+    }
+
+    .panel-b-outputs {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .panel-b-outputs .card {
+      height: 38px;
+      font-size: 9px;
+    }
+
+    .universal-encoder-finetune {
+      border: 1.5px solid var(--dark-border);
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .language-encoder-finetune {
+      background-color: var(--blue-bg);
+      border: 1.5px solid var(--blue-border);
+      border-radius: 6px;
+      padding: 6px;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .visual-plugin-finetune {
+      border: 1.5px dashed var(--orange-border);
+      background-color: var(--orange-bg);
+      border-radius: 6px;
+      padding: 6px;
+      text-align: center;
+    }
+
+    .finetune-loss-box {
+      border: 1.5px solid var(--green-border);
+      background-color: var(--green-bg);
+      color: var(--green-text);
+      border-radius: 8px;
+      padding: 8px;
+      margin-top: 10px;
+      font-size: 10px;
+    }
+
+    /* Embedding Space Area */
+    .embedding-space-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 10px;
+      border-left: 1px dashed var(--gray-border);
+    }
+
+    .embedding-space-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-self: flex-start;
+      margin-top: 8px;
+      font-size: 9.5px;
+    }
+
+    .legend-indicator-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    /* SVG Lines & Markers Styling */
+    .svg-connector {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Bottom Global Legend */
+    .global-legend {
+      margin-top: 20px;
+      border: 1px solid var(--gray-border);
+      background-color: #fafafa;
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-around;
+      gap: 15px;
+      font-size: 10px;
+    }
+
+    .legend-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-color-box {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="marvel-container">
+
+  <!-- Header Section -->
+  <h1 class="main-title">MARVEL: Multi-Modal Retrieval via Visual Module Plugin</h1>
+
+  <!-- Top System Architecture Layout -->
+  <div class="top-architecture">
+    
+    <!-- Column 1: Inputs -->
+    <div class="col-inputs">
+      <div class="card card-blue font-large">
+        <span>Query <span class="italic">q</span></span>
+        <span class="font-small">(text)</span>
+      </div>
+      <div class="card card-blue font-large">
+        <span>Text document <span class="italic">d<sub>i</sub><sup>Text</sup></span></span>
+        <span class="font-small">(text)</span>
+      </div>
+      <div class="card card-orange large-input-card font-large">
+        <span class="bold">Image document <span class="italic">d<sub>i</sub><sup>Image</sup></span></span>
+        <span class="font-small" style="margin-top: 2px;">= {image <span class="italic">I</span>, caption <span class="italic">C</span>}</span>
+      </div>
+    </div>
+
+    <!-- Arrow Col 1-2 -->
+    <div style="height: 100%;">
+      <svg class="svg-connector" viewBox="0 0 40 220" preserveAspectRatio="none">
+        <defs>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--blue-border)" />
+          </marker>
+          <marker id="arrow-orange" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--orange-border)" />
+          </marker>
+        </defs>
+        <!-- Query vector input arrow -->
+        <line x1="0" y1="28" x2="35" y2="28" stroke="var(--blue-border)" stroke-width="1.5" marker-end="url(#arrow-blue)" />
+        <!-- Text document input arrow -->
+        <line x1="0" y1="92" x2="35" y2="92" stroke="var(--blue-border)" stroke-width="1.5" marker-end="url(#arrow-blue)" />
+        <!-- Image document pathway connection (captions & image splits) -->
+        <path d="M 0 170 Q 20 170 20 152 T 40 135" stroke="var(--orange-border)" stroke-width="1.5" fill="none" marker-end="url(#arrow-orange)" />
+        <path d="M 0 170 Q 20 170 20 195 T 40 215" stroke="var(--orange-border)" stroke-width="1.5" fill="none" marker-end="url(#arrow-orange)" />
+      </svg>
+    </div>
+
+    <!-- Column 2: Universal Encoder Block -->
+    <div>
+      <div class="universal-encoder-container">
+        <div class="encoder-header">Universal Encoder: T5-ANCE-CLIP</div>
+        <div class="encoder-layout">
+          <!-- Left: Language Encoder Box -->
+          <div class="language-encoder-box">
+            <div class="bold font-large" style="color: var(--blue-text);">T5-ANCE language encoder</div>
+            <div class="font-small" style="color: var(--blue-text); margin-top: 4px;">(frozen during pretraining; tuned in finetuning)</div>
+          </div>
+          <!-- Right: Visual Plugin Box -->
+          <div class="visual-plugin-box">
+            <span class="visual-plugin-title">Visual plugin</span>
+            <div class="plugin-node bold">CLIP visual encoder</div>
+            <svg viewBox="0 0 24 12" width="16" height="8" fill="none" stroke="var(--orange-border)" stroke-width="2"><path d="M12 0v12M8 8l4 4 4-4"/></svg>
+            <div class="plugin-node bold">Linear projection</div>
+          </div>
+          <!-- Bottom Token sequence bar -->
+          <div class="token-bar">
+            <span class="font-small text-black">&lt;start&gt;</span>
+            <span class="token-bubble token-bubble-orange">I<sub>1</sub></span>
+            <span class="text-black">...</span>
+            <span class="token-bubble token-bubble-orange">I<sub>49</sub></span>
+            <span class="font-small text-black">&lt;end&gt;</span>
+            <span class="token-bubble token-bubble-blue">e<sub>1</sub></span>
+            <span class="text-black">...</span>
+            <span class="token-bubble token-bubble-blue">e<sub>k</sub></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Arrow Col 2-3 -->
+    <div style="height: 100%;">
+      <svg class="svg-connector" viewBox="0 0 40 220" preserveAspectRatio="none">
+        <line x1="0" y1="28" x2="35" y2="28" stroke="var(--blue-border)" stroke-width="1.5" marker-end="url(#arrow-blue)" />
+        <line x1="0" y1="92" x2="35" y2="92" stroke="var(--blue-border)" stroke-width="1.5" marker-end="url(#arrow-blue)" />
+        <line x1="0" y1="155" x2="35" y2="155" stroke="var(--orange-border)" stroke-width="1.5" marker-end="url(#arrow-orange)" />
+      </svg>
+    </div>
+
+    <!-- Column 3: Output Embeddings -->
+    <div class="col-embeddings">
+      <div class="card card-blue">
+        <span class="bold">Query embedding <span class="italic">q</span></span>
+        <span class="font-small">(vector)</span>
+        <div class="vector-dots">
+          <span class="dot dot-blue"></span><span class="dot dot-blue"></span><span class="dot dot-blue"></span>
+          <span class="font-small">...</span>
+        </div>
+      </div>
+      <div class="card card-blue">
+        <span class="bold">Text document embedding <span class="italic">d<sub>i</sub><sup>Text</sup></span></span>
+        <span class="font-small">(vector)</span>
+        <div class="vector-dots">
+          <span class="dot dot-blue"></span><span class="dot dot-blue"></span><span class="dot dot-blue"></span>
+          <span class="font-small">...</span>
+        </div>
+      </div>
+      <div class="card card-orange">
+        <span class="bold">Image document embedding <span class="italic">d<sub>i</sub><sup>Image</sup></span></span>
+        <span class="font-small">(vector)</span>
+        <div class="vector-dots">
+          <span class="dot dot-orange"></span><span class="dot dot-orange"></span><span class="dot dot-orange"></span>
+          <span class="font-small">...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Arrow Col 3-4 -->
+    <div style="height: 100%;">
+      <svg class="svg-connector" viewBox="0 0 40 220" preserveAspectRatio="none">
+        <defs>
+          <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--purple-border)" />
+          </marker>
+        </defs>
+        <!-- Embedding merger flow to pipeline -->
+        <path d="M 0 28 L 20 28 L 20 60 L 35 60" stroke="var(--purple-border)" stroke-width="1.5" fill="none" marker-end="url(#arrow-purple)" />
+        <path d="M 0 92 L 35 92" stroke="var(--purple-border)" stroke-width="1.5" fill="none" marker-end="url(#arrow-purple)" />
+        <path d="M 0 155 L 20 155 L 20 120 L 35 120" stroke="var(--purple-border)" stroke-width="1.5" fill="none" marker-end="url(#arrow-purple)" />
+      </svg>
+    </div>
+
+    <!-- Column 4: Retreival Pipeline -->
+    <div class="col-pipeline">
+      <div class="card card-purple">
+        <span class="bold">Cosine similarity</span>
+        <span class="italic font-small">f(q, d<sub>i</sub>)</span>
+      </div>
+      <div class="card card-purple">
+        <span class="bold" style="font-size: 10px;">KNN search over multi-modal collection</span>
+        <span class="bold italic font-small">D = T &cup; I</span>
+      </div>
+      <div class="card card-purple large-pipeline-card">
+        <span class="bold">Ranked results:</span>
+        <span class="font-small">text + image docs</span>
+        <div class="flex-row gap-5" style="margin-top: 5px;">
+          <svg class="icon icon-blue" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+          <span class="font-small">...</span>
+          <svg class="icon icon-orange" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zm-5.04-6.71l-2.75 3.54-1.96-2.36L6.5 17h11l-3.54-4.71z"/></svg>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Lower Pathway Row for Inputs Image & Caption Splits (Top Architecture Section) -->
+  <div class="pathway-container">
+    <!-- Image Caption split nodes -->
+    <div class="image-caption-split">
+      <div class="flex-row" style="justify-content: flex-end; gap: 4px;">
+        <span class="italic bold text-orange">I</span>
+        <span class="font-small" style="color:#777;">(image)</span>
+      </div>
+      <div class="flex-row" style="justify-content: flex-end; gap: 4px;">
+        <span class="italic bold text-blue">C</span>
+        <span class="font-small" style="color:#777;">(caption)</span>
+      </div>
+    </div>
+    
+    <!-- Connectors -->
+    <div>
+      <svg class="svg-connector" viewBox="0 0 40 70" preserveAspectRatio="none">
+        <line x1="0" y1="12" x2="35" y2="12" stroke="var(--orange-border)" stroke-width="1.5" marker-end="url(#arrow-orange)" />
+        <line x1="0" y1="52" x2="35" y2="52" stroke="var(--blue-border)" stroke-width="1.5" marker-end="url(#arrow-blue)" />
+      </svg>
+    </div>
+
+    <!-- Alignment of Pipeline components -->
+    <div class="flex-column gap-10">
+      <!-- Image pipeline -->
+      <div class="pathway-flow">
+        <!-- mini vector illustration landscape -->
+        <svg class="mini-landscape-svg" viewBox="0 0 40 30">
+          <rect width="40" height="30" fill="#e0f2f1"/>
+          <circle cx="30" cy="10" r="4" fill="#fff59d"/>
+          <path d="M 0 30 L 15 12 L 28 30 Z" fill="#4db6ac"/>
+          <path d="M 12 30 L 25 18 L 40 30 Z" fill="#26a69a"/>
+          <line x1="0" y1="28" x2="40" y2="28" stroke="#111" stroke-width="1.5"/>
+        </svg>
+        
+        <svg viewBox="0 0 20 10" width="16" height="8" fill="none" stroke="#666" stroke-width="2"><path d="M0 5h16M11 1l5 4-5 4"/></svg>
+
+        <div class="card card-orange font-small bold" style="padding: 4px 6px;">CLIP visual encoder</div>
+        
+        <svg viewBox="0 0 20 10" width="16" height="8" fill="none" stroke="#666" stroke-width="2"><path d="M0 5h16M11 1l5 4-5 4"/></svg>
+
+        <div class="flex-column align-center">
+          <div class="patch-grid">
+            <span class="patch-dot"></span><span class="patch-dot"></span><span class="patch-dot"></span><span class="patch-dot"></span>
+            <span class="patch-dot"></span><span class="patch-dot"></span><span class="patch-dot"></span><span class="patch-dot"></span>
+          </div>
+          <span style="font-size: 8px; text-align: center; margin-top: 2px;">49 patch features<br><span class="italic">h<sub>I</sub><sup>1</sup>...h<sub>I</sub><sup>49</sup></span></span>
+        </div>
+
+        <svg viewBox="0 0 20 10" width="16" height="8" fill="none" stroke="#666" stroke-width="2"><path d="M0 5h16M11 1l5 4-5 4"/></svg>
+
+        <div class="card card-orange font-small bold" style="padding: 4px 6px;">Linear projection</div>
+
+        <svg viewBox="0 0 20 10" width="16" height="8" fill="none" stroke="#666" stroke-width="2"><path d="M0 5h16M11 1l5 4-5 4"/></svg>
+
+        <div class="flex-row gap-5">
+          <span class="token-bubble token-bubble-orange">I<sub>1</sub></span>
+          <span class="token-bubble token-bubble-orange">I<sub>2</sub></span>
+          <span class="font-small">...</span>
+          <span class="token-bubble token-bubble-orange">I<sub>49</sub></span>
+        </div>
+      </div>
+
+      <!-- Caption pipeline -->
+      <div class="pathway-flow">
+        <div class="card card-blue font-small bold" style="padding: 4px 12px;">
+          Text (caption) tokens <span class="text-black italic bold" style="margin-left:8px;">e<sub>1</sub>, e<sub>2</sub>, ..., e<sub>k</sub></span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Divider Pill Tag -->
+  <div class="section-divider">
+    <div class="section-divider-line"></div>
+    <div class="section-divider-badge">One universal encoder for query, text docs, and image docs</div>
+  </div>
+
+  <!-- Bottom Columns: (a) Pretraining & (b) Finetuning systems -->
+  <div class="bottom-layout">
+    
+    <!-- System A: Pretraining -->
+    <div class="system-panel">
+      <div class="panel-title">(a) Visual Module Adaption Pretraining</div>
+      <div class="panel-a-flow">
+        
+        <!-- Pretrain Image Row -->
+        <div class="pretrain-top">
+          <div class="flex-column" style="align-items: center; width: 50px;">
+            <span class="bold text-orange italic">Image I</span>
+            <svg class="mini-landscape-svg" viewBox="0 0 40 30" style="margin-top:2px;">
+              <rect width="40" height="30" fill="#e0f2f1"/>
+              <path d="M 0 30 L 15 12 L 28 30 Z" fill="#4db6ac"/>
+              <path d="M 12 30 L 25 18 L 40 30 Z" fill="#26a69a"/>
+            </svg>
+          </div>
+
+          <svg viewBox="0 0 16 10" width="12" height="8" fill="none" stroke="#666" stroke-width="2"><path d="M0 5h12M7 1l5 4-5 4"/></svg>
+
+          <div class="card card-orange font-small bold" style="padding: 4px;">
+            CLIP visual encoder
+            <svg class="icon icon-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:10px; height:10px; margin-top:2px;"><path d="M12 2v20M17 5L7 19M19 12H5M19 17L5 7"/></svg>
+          </div>
+
+          <svg viewBox="0 0 16 10" width="12" height="8" fill="none" stroke="#666" stroke-width="2"><path d="M0 5h12M7 1l5 4-5 4"/></svg>
+
+          <div class="flex-column align-center" style="font-size: 8px;">
+            <div class="patch-grid" style="gap:1px;">
+              <span class="patch-dot" style="width:6px; height:6px;"></span><span class="patch-dot" style="width:6px; height:6px;"></span><span class="patch-dot" style="width:6px; height:6px;"></span>
+              <span class="patch-dot" style="width:6px; height:6px;"></span><span class="patch-dot" style="width:6px; height:6px;"></span><span class="patch-dot" style="width:6px; height:6px;"></span>
+            </div>
+            <span style="font-size: 7.5px; margin-top:1px;">49 patch features <span class="italic">h<sub>I</sub><sup>1</sup>..h<sub>I</sub><sup>49</sup></span></span>
+          </div>
+
+          <svg viewBox="0 0 16 10" width="12" height="8" fill="none" stroke="#666" stroke-width="2"><path d="M0 5h12M7 1l5 4-5 4"/></svg>
+
+          <div class="card card-orange font-small bold" style="padding: 4px;">
+            Linear projection
+            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" style="color:var(--orange-text); width:10px; height:10px; margin-top:2px;"><path d="M17.66 11.57c-.77-2.9-2.7-5.1-5.07-6.81a12.5 12.5 0 0 0-5.06 6.1c-.1.29-.3.38-.49.18a3.1 3.1 0 0 1-.77-2.17c.07-1.15.53-2.14 1.17-3A10.3 10.3 0 0 0 3.34 11c-.45 1.9-.17 3.8.84 5.5a9 9 0 0 0 15.35-1.3z"/></svg>
+          </div>
+
+          <svg viewBox="0 0 16 10" width="12" height="8" fill="none" stroke="#666" stroke-width="2"><path d="M0 5h12M7 1l5 4-5 4"/></svg>
+
+          <div class="flex-row gap-5">
+            <span class="token-bubble token-bubble-orange" style="font-size:8px; padding:1px 3px;">I<sub>1</sub></span>
+            <span class="token-bubble token-bubble-orange" style="font-size:8px; padding:1px 3px;">I<sub>2</sub></span>
+            <span>...</span>
+            <span class="token-bubble token-bubble-orange" style="font-size:8px; padding:1px 3px;">I<sub>49</sub></span>
+          </div>
+        </div>
+
+        <!-- Pretrain Middle Flow -->
+        <div class="pretrain-middle" style="margin-top: 10px;">
+          <!-- Left: Caption block -->
+          <div class="flex-column gap-10" style="width: 140px;">
+            <div class="card card-blue size-std" style="padding: 4px 6px;">
+              <span class="bold font-small">Caption <span class="italic">C</span></span>
+              <span class="font-small">(text)</span>
+            </div>
+            <div class="card card-blue font-small" style="padding: 4px;">
+              Text (caption) tokens <span class="italic font-small bold">e<sub>1</sub>, e<sub>2</sub>...e<sub>k</sub></span>
+            </div>
+          </div>
+
+          <!-- Middle-Right: Language Encoder and Embeddings -->
+          <div style="position: relative; width: 280px; height: 110px;">
+            <svg class="svg-connector" viewBox="0 0 280 110" style="position: absolute; top:0; left:0; z-index: 1;">
+              <!-- Arrows mapping to encoder and outputs -->
+              <path d="M 10 90 L 40 90 L 40 50 L 55 50" stroke="var(--blue-border)" stroke-width="1.5" fill="none" marker-end="url(#arrow-blue)" />
+              <path d="M 135 30 L 195 30" stroke="#000" stroke-width="1.5" fill="none" marker-end="url(#arrow-blue)" />
+              <!-- Top Image projected tokens connector -->
+              <path d="M 270 -10 L 270 20 L 135 20" stroke="var(--orange-border)" stroke-dasharray="3,3" stroke-width="1.5" fill="none" />
+              <!-- Caption Embeddings connector -->
+              <path d="M 100 50 L 100 80 L 195 80" stroke="var(--blue-border)" stroke-width="1.5" fill="none" marker-end="url(#arrow-blue)" />
+            </svg>
+
+            <!-- T5-ANCE language encoder box (Pretraining) -->
+            <div class="card card-blue font-small bold" style="position: absolute; left: 50px; top: 12px; width: 100px; height: 50px; z-index: 2; border-style: dashed;">
+              T5-ANCE language encoder
+              <span class="font-small italic text-black" style="font-weight: normal; margin-top: 2px;">(frozen during pretraining)</span>
+              <svg class="icon icon-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:10px; height:10px; margin-top:2px;"><path d="M12 2v20M17 5L7 19M19 12H5M19 17L5 7"/></svg>
+            </div>
+
+            <!-- Image embedding box -->
+            <div class="card card-orange font-small" style="position: absolute; right: 0; top: 12px; width: 85px; height: 36px; z-index: 2;">
+              <span class="bold">Image embedding <span class="italic">v<sub>I</sub></span></span>
+              <div class="vector-dots">
+                <span class="dot dot-orange" style="width:6px; height:6px;"></span><span class="dot dot-orange" style="width:6px; height:6px;"></span>
+                <span>...</span>
+              </div>
+            </div>
+
+            <!-- Caption embedding box -->
+            <div class="card card-blue font-small" style="position: absolute; right: 0; top: 62px; width: 85px; height: 36px; z-index: 2;">
+              <span class="bold">Caption embedding <span class="italic">v<sub>C</sub></span></span>
+              <div class="vector-dots">
+                <span class="dot dot-blue" style="width:6px; height:6px;"></span><span class="dot dot-blue" style="width:6px; height:6px;"></span>
+                <span>...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alignment Loss Block -->
+        <div class="image-caption-alignment-box">
+          <div class="bold">Image-Caption Alignment Loss</div>
+          <div class="bold font-large" style="margin-top: 4px;">&1441;<sub>VM</sub> = &1441;<sub>IC</sub> + &1441;<sub>CI</sub></div>
+        </div>
+
+        <!-- Mini-Batch negative options -->
+        <div class="negative-minibatch-container">
+          <div class="flex-column gap-5">
+            <div class="card card-green card-dashed font-small" style="padding: 3px 6px;">
+              <span class="bold text-black">Positive pair (<span class="italic">I, C<sup>+</sup></span>)</span>
+            </div>
+            <span class="font-small text-black">Negative captions<br>from mini-batch</span>
+            <div class="flex-row gap-5">
+              <span class="token-bubble token-bubble-blue" style="border-style: dashed;">C<sub>1</sub><sup>-</sup></span>
+              <span>...</span>
+              <span class="token-bubble token-bubble-blue" style="border-style: dashed;">C<sub>N</sub><sup>-</sup></span>
+            </div>
+          </div>
+
+          <!-- Connecting Arrows for Loss -->
+          <div style="width: 80px; height: 60px;">
+            <svg class="svg-connector" viewBox="0 0 80 60">
+              <!-- Left feedback to alignment loss -->
+              <path d="M 5 5 Q 40 5 40 25" stroke="var(--green-border)" stroke-dasharray="3,3" stroke-width="1.2" fill="none" marker-end="url(#arrow-green)" />
+              <!-- Right feedback to alignment loss -->
+              <path d="M 75 5 Q 40 5 40 25" stroke="var(--green-border)" stroke-dasharray="3,3" stroke-width="1.2" fill="none" marker-end="url(#arrow-green)" />
+            </svg>
+          </div>
+
+          <div class="flex-column gap-5" style="align-items: flex-end;">
+            <div class="card card-green card-dashed font-small" style="padding: 4px 8px;">
+              Adapt visual understanding<br>module to T5-ANCE
+            </div>
+            <span class="font-small text-black">Negative images<br>from mini-batch</span>
+            <div class="flex-row gap-5">
+              <span class="token-bubble token-bubble-orange" style="border-style: dashed;">I<sub>1</sub><sup>-</sup></span>
+              <span>...</span>
+              <span class="token-bubble token-bubble-orange" style="border-style: dashed;">I<sub>N</sub><sup>-</sup></span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- System B: Balanced Language Model Finetuning -->
+    <div class="system-panel" style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 10px;">
+      
+      <!-- Finetuning Core flow -->
+      <div style="border-right: 1px dashed var(--gray-border); padding-right: 10px;">
+        <div class="panel-title">(b) Modality-Balanced Language Model Finetuning</div>
+        
+        <div class="panel-b-grid">
+          <!-- Inputs (Left) -->
+          <div class="panel-b-inputs">
+            <div class="card card-blue">
+              <span class="bold">Query <span class="italic">q</span></span>
+              <span>(text)</span>
+            </div>
+            <div class="card card-blue">
+              <span class="bold">Positive doc <span class="italic">d<sup>+</sup></span></span>
+              <span>(relevant)</span>
+            </div>
+            <div class="card card-blue">
+              <span class="bold">Text negative <span class="italic">d<sup>-Text</sup></span></span>
+              <span>(hard negative)</span>
+            </div>
+            <div class="card card-orange">
+              <span class="bold">Image negative <span class="italic">d<sup>-Image</sup></span></span>
+              <span>(hard negative)</span>
+            </div>
+          </div>
+
+          <!-- Arrows Left to Center -->
+          <svg class="svg-connector" viewBox="0 0 18 180" preserveAspectRatio="none">
+            <line x1="0" y1="20" x2="18" y2="20" stroke="#424242" stroke-width="1.2" marker-end="url(#arrow-blue)" />
+            <line x1="0" y1="65" x2="18" y2="65" stroke="#424242" stroke-width="1.2" marker-end="url(#arrow-blue)" />
+            <line x1="0" y1="110" x2="18" y2="110" stroke="#424242" stroke-width="1.2" marker-end="url(#arrow-blue)" />
+            <line x1="0" y1="155" x2="18" y2="155" stroke="#424242" stroke-width="1.2" marker-end="url(#arrow-orange)" />
+          </svg>
+
+          <!-- Center Encoder Box -->
+          <div class="universal-encoder-finetune">
+            <div class="bold text-black" style="font-size: 9px; text-align: center; margin-bottom: 4px;">Universal Encoder: T5-ANCE-CLIP</div>
+            
+            <div class="language-encoder-finetune">
+              <div class="bold font-small text-blue">T5-ANCE language encoder</div>
+              <div class="italic text-blue-dark" style="font-size: 8px;">(tuned during finetuning)</div>
+              <!-- Fire icon -->
+              <svg class="icon" viewBox="0 0 24 24" fill="currentColor" style="color:var(--orange-text); width:12px; height:12px; margin-top:2px;"><path d="M17.66 11.57c-.77-2.9-2.7-5.1-5.07-6.81a12.5 12.5 0 0 0-5.06 6.1c-.1.29-.3.38-.49.18a3.1 3.1 0 0 1-.77-2.17c.07-1.15.53-2.14 1.17-3A10.3 10.3 0 0 0 3.34 11c-.45 1.9-.17 3.8.84 5.5a9 9 0 0 0 15.35-1.3z"/></svg>
+            </div>
+
+            <div class="visual-plugin-finetune">
+              <span class="visual-plugin-title" style="font-size: 8px;">Visual plugin (frozen)</span>
+              <div class="flex-row gap-5" style="justify-content: center; margin-top: 2px;">
+                <span class="font-small text-black" style="background:#fff; padding:2px; border-radius:3px;">CLIP visual encoder</span>
+                <!-- Lock Icon -->
+                <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" style="color:#222;"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+              </div>
+              <div class="flex-row gap-5" style="justify-content: center; margin-top: 2px;">
+                <span class="font-small text-black" style="background:#fff; padding:2px; border-radius:3px;">Linear projection</span>
+                <!-- Lock Icon -->
+                <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" style="color:#222;"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Arrows Center to Right -->
+          <svg class="svg-connector" viewBox="0 0 18 180" preserveAspectRatio="none">
+            <line x1="0" y1="20" x2="18" y2="20" stroke="#424242" stroke-width="1.2" marker-end="url(#arrow-blue)" />
+            <line x1="0" y1="65" x2="18" y2="65" stroke="#424242" stroke-width="1.2" marker-end="url(#arrow-blue)" />
+            <line x1="0" y1="110" x2="18" y2="110" stroke="#424242" stroke-width="1.2" marker-end="url(#arrow-blue)" />
+            <line x1="0" y1="155" x2="18" y2="155" stroke="#424242" stroke-width="1.2" marker-end="url(#arrow-orange)" />
+          </svg>
+
+          <!-- Outputs (Right) -->
+          <div class="panel-b-outputs">
+            <div class="card card-blue">
+              <span class="bold"><span class="italic">q</span></span>
+              <div class="vector-dots"><span class="dot dot-blue" style="width:4px; height:4px;"></span><span class="dot dot-blue" style="width:4px; height:4px;"></span></div>
+            </div>
+            <div class="card card-blue">
+              <span class="bold"><span class="italic">d<sup>+</sup></span></span>
+              <div class="vector-dots"><span class="dot dot-blue" style="width:4px; height:4px;"></span><span class="dot dot-blue" style="width:4px; height:4px;"></span></div>
+            </div>
+            <div class="card card-blue">
+              <span class="bold"><span class="italic">d<sup>-Text</sup></span></span>
+              <div class="vector-dots"><span class="dot dot-blue" style="width:4px; height:4px;"></span><span class="dot dot-blue" style="width:4px; height:4px;"></span></div>
+            </div>
+            <div class="card card-orange">
+              <span class="bold"><span class="italic">d<sup>-Image</sup></span></span>
+              <div class="vector-dots"><span class="dot dot-orange" style="width:4px; height:4px;"></span><span class="dot dot-orange" style="width:4px; height:4px;"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Finetune Loss Block -->
+        <div class="finetune-loss-box">
+          <div class="bold">&1441;<sub>LM</sub> (modality-balanced hard negative training)</div>
+          <div style="margin-top: 4px;">
+            <div>&1441;<sub>Align</sub> : align <span class="italic">q</span> with relevant <span class="italic">d<sup>+</sup></span></div>
+            <div>&1441;<sub>Text</sub> : text negative discrimination</div>
+            <div>&1441;<sub>Image</sub> : image negative discrimination</div>
+          </div>
+        </div>
+
+        <!-- Same number badge -->
+        <div class="card card-green card-dashed font-small" style="padding: 4px; margin-top: 6px; display: inline-block;">
+          Same number of text and image negatives
+        </div>
+      </div>
+
+      <!-- Embedding Space Visualizer (Rightmost Panel B) -->
+      <div class="embedding-space-column">
+        <span class="bold text-purple" style="font-size: 10px; text-align: center;">Universal shared embedding space (after finetuning)</span>
+        
+        <!-- Star radiating vector diagram -->
+        <svg width="150" height="150" viewBox="0 0 160 160" style="margin-top: 10px;">
+          <!-- dashed circle -->
+          <circle cx="80" cy="80" r="72" fill="#faf5ff" stroke="var(--purple-border)" stroke-width="1.5" stroke-dasharray="4,4" />
+          <!-- Radial dashed lines from center query q -->
+          <line x1="80" y1="80" x2="40" y2="50" stroke="#7b1fa2" stroke-width="1" stroke-dasharray="2,2" />
+          <line x1="80" y1="80" x2="120" y2="40" stroke="#7b1fa2" stroke-width="1" stroke-dasharray="2,2" />
+          <line x1="80" y1="80" x2="130" y2="110" stroke="#7b1fa2" stroke-width="1" stroke-dasharray="2,2" />
+          <line x1="80" y1="80" x2="50" y2="120" stroke="#7b1fa2" stroke-width="1" stroke-dasharray="2,2" />
+          
+          <!-- Center query star -->
+          <g transform="translate(80, 80)">
+            <polygon points="0,-8 2,-2 8,-2 3,2 5,8 0,4 -5,8 -3,2 -8,-2 -2,-2" fill="var(--purple-border)" />
+          </g>
+
+          <!-- Text nodes (blue dots) -->
+          <circle cx="40" cy="50" r="5" fill="#e3f2fd" stroke="var(--blue-border)" stroke-width="1.5" />
+          <circle cx="120" cy="40" r="5" fill="#e3f2fd" stroke="var(--blue-border)" stroke-width="1.5" />
+          <circle cx="110" cy="130" r="5" fill="#e3f2fd" stroke="var(--blue-border)" stroke-width="1.5" />
+          <circle cx="30" cy="95" r="5" fill="#e3f2fd" stroke="var(--blue-border)" stroke-width="1.5" />
+
+          <!-- Image nodes (orange dots) -->
+          <circle cx="130" cy="110" r="5" fill="#ffe0b2" stroke="var(--orange-border)" stroke-width="1.5" />
+          <circle cx="50" cy="120" r="5" fill="#ffe0b2" stroke="var(--orange-border)" stroke-width="1.5" />
+          <circle cx="45" cy="80" r="5" fill="#ffe0b2" stroke="var(--orange-border)" stroke-width="1.5" />
+          <circle cx="135" cy="75" r="5" fill="#ffe0b2" stroke="var(--orange-border)" stroke-width="1.5" />
+        </svg>
+
+        <div class="embedding-space-legend">
+          <div class="flex-row">
+            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" style="color:var(--purple-border); width:12px; height:12px; margin-right:4px;"><polygon points="12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9"/></svg>
+            <span>Query <span class="italic">q</span></span>
+          </div>
+          <div class="flex-row">
+            <span class="legend-indicator-dot" style="background-color: #e3f2fd; border: 1.5px solid var(--blue-border);"></span>
+            <span>Text documents</span>
+          </div>
+          <div class="flex-row">
+            <span class="legend-indicator-dot" style="background-color: #ffe0b2; border: 1.5px solid var(--orange-border);"></span>
+            <span>Image documents</span>
+          </div>
+        </div>
+
+        <div class="card card-purple font-small" style="padding: 6px; margin-top: 10px; border-radius: 6px;">
+          <span class="bold">Text and image documents are jointly retrievable</span>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Footer Legend explanation bar -->
+  <div class="global-legend">
+    <div class="legend-group">
+      <div class="legend-color-box" style="background-color: var(--blue-border);"></div>
+      <span class="bold">Text / Language</span>
+    </div>
+    <div class="legend-group">
+      <div class="legend-color-box" style="background-color: var(--orange-border);"></div>
+      <span class="bold">Visual / Image</span>
+    </div>
+    <div class="legend-group">
+      <div class="legend-color-box" style="background-color: var(--green-border);"></div>
+      <span class="bold">Objective / Loss</span>
+    </div>
+    <div class="legend-group">
+      <div class="legend-color-box" style="background-color: var(--purple-border);"></div>
+      <span class="bold">Retrieval / Embedding Space</span>
+    </div>
+    <div class="legend-group">
+      <svg viewBox="0 0 24 12" width="20" height="10" fill="none" stroke="#222" stroke-width="2" style="vertical-align: middle;"><path d="M0 6h18M13 1l5 5-5 5"/></svg>
+      <span>Data flow</span>
+    </div>
+    <div class="legend-group">
+      <svg viewBox="0 0 24 12" width="20" height="10" fill="none" stroke="#222" stroke-width="2" stroke-dasharray="3,3" style="vertical-align: middle;"><path d="M0 6h18M13 1l5 5-5 5"/></svg>
+      <span>Loss / Supervision</span>
+    </div>
+    <div class="legend-group">
+      <svg class="icon icon-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px; height:12px;"><path d="M12 2v20M17 5L7 19M19 12H5M19 17L5 7"/></svg>
+      <span>Frozen</span>
+    </div>
+    <div class="legend-group">
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" style="color:#222;"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+      <span>Locked (frozen)</span>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

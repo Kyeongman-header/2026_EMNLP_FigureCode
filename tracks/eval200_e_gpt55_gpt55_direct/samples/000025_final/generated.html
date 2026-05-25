@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shortcut Neuron Patching Methodology</title>
+<style>
+  :root{
+    --bg:#f7f9fc; --ink:#1d2b3a; --muted:#596b7c; --blue:#dcecff; --blue2:#6aa8e8;
+    --orange:#ffe7c8; --orange2:#e69b45; --green:#ddf4e6; --green2:#55aa72;
+    --purple:#eadfff; --purple2:#8a6fd1; --red:#ffe0df; --red2:#d96c68;
+    --line:#506070; --panel:#ffffff;
+  }
+  html,body{margin:0;background:#eef2f7;font-family:Arial,Helvetica,sans-serif;color:var(--ink);}
+  .figure{
+    width:1280px;height:720px;margin:0 auto;background:var(--bg);position:relative;
+    box-sizing:border-box;padding:18px 22px 16px 22px;overflow:hidden;
+  }
+  .title{font-weight:700;text-align:center;font-size:22px;letter-spacing:.2px;margin-bottom:6px;}
+  .subtitle{font-size:13px;text-align:center;color:var(--muted);margin-bottom:10px;}
+  .grid{display:grid;grid-template-columns: 1.05fr 1.18fr 1.07fr;gap:18px;height:604px;position:relative;z-index:2;}
+  .panel{
+    background:var(--panel);border:2px solid #d3dce8;border-radius:18px;padding:13px 14px 12px;
+    box-shadow:0 2px 7px rgba(30,50,80,.08);position:relative;
+  }
+  .panel h2{margin:0 0 8px;font-size:17px;text-align:center;}
+  .phase{position:absolute;top:9px;left:14px;font-size:12px;font-weight:700;color:#fff;border-radius:12px;padding:4px 9px;}
+  .p1{background:var(--purple2)} .p2{background:var(--orange2)} .p3{background:var(--green2)}
+  .box{border-radius:12px;border:1.6px solid #b9c6d4;background:#fff;padding:8px;margin:8px 0;font-size:13px;line-height:1.25;}
+  .small{font-size:12px;color:var(--muted);}
+  .tiny{font-size:10px;color:var(--muted);}
+  .row{display:flex;gap:8px;align-items:stretch;}
+  .col{flex:1;}
+  .dataset{background:#f4f7fb;border-style:dashed;text-align:center;}
+  .model{background:var(--blue);border-color:var(--blue2);}
+  .contam{background:var(--red);border-color:var(--red2);}
+  .clean{background:var(--green);border-color:var(--green2);}
+  .base{background:var(--purple);border-color:var(--purple2);}
+  .score{background:#fff8e8;border-color:#ddb661;}
+  .neurons{background:#f4ecff;border-color:#aa8deb;}
+  .eval{background:#eaf8ef;border-color:#78bd8b;}
+  .label{font-weight:700;display:block;margin-bottom:3px;}
+  .token{
+    display:inline-block;background:#fff;border:1px solid #c7d2de;border-radius:7px;padding:4px 6px;margin:2px;
+    font-size:12px;white-space:nowrap;
+  }
+  .layerStack{display:flex;justify-content:center;gap:7px;margin:8px 0 4px;}
+  .layer{width:54px;height:108px;border-radius:10px;border:1.8px solid #8fb1d5;background:linear-gradient(#f9fcff,#dcecff);position:relative;text-align:center;font-size:11px;padding-top:5px;box-sizing:border-box;}
+  .layer:before,.layer:after{content:"";position:absolute;left:11px;right:11px;height:1px;background:#8fb1d5;}
+  .layer:before{top:38px}.layer:after{top:72px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#5b95d1;display:inline-block;margin:4px 3px;}
+  .hot{background:#d95d59;box-shadow:0 0 0 3px rgba(217,93,89,.16);}
+  .formula{font-family:Georgia,serif;text-align:center;font-size:13px;background:#fbfdff;border-radius:9px;padding:7px;border:1px solid #dde5ef;}
+  .arrowText{text-align:center;color:#40566b;font-weight:700;font-size:12px;margin:-2px 0;}
+  .vs{font-weight:800;color:#994a45;text-align:center;font-size:18px;margin-top:2px;}
+  .metric{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px;}
+  .pill{border-radius:999px;padding:6px 8px;text-align:center;font-size:12px;font-weight:700;}
+  .good{background:#dff3e6;color:#24633b}.bad{background:#ffe0df;color:#93413d}
+  .callout{position:absolute;bottom:10px;left:16px;right:16px;background:#f9fbff;border-left:5px solid var(--blue2);padding:7px 10px;border-radius:8px;font-size:12px;color:#44576b;}
+  .patchLoop{border:1.6px dashed #d79a45;background:#fffaf2;border-radius:13px;padding:8px;margin-top:8px;}
+  .step{display:flex;gap:7px;margin:5px 0;align-items:flex-start;font-size:12px;}
+  .num{min-width:20px;height:20px;border-radius:50%;background:var(--orange2);color:#fff;text-align:center;line-height:20px;font-weight:700;font-size:11px;}
+  .outputTable{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px;}
+  .cell{border-radius:8px;background:#fff;border:1px solid #cbd8e4;padding:6px;text-align:center;font-size:12px;}
+  .cell b{font-size:13px;}
+  .caption{position:absolute;left:32px;right:32px;bottom:10px;font-size:12px;color:#4f6070;text-align:center;}
+  svg.connectors{position:absolute;left:0;top:0;width:1280px;height:720px;z-index:1;pointer-events:none;}
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="title">Overview: Identifying and Patching Shortcut Neurons for Trustworthy LLM Evaluation</div>
+  <div class="subtitle">Contaminated benchmarks can create shortcut reasoning; the method locates neurons responsible for inflated scores and patches them during inference.</div>
+
+  <svg class="connectors" viewBox="0 0 1280 720" aria-hidden="true">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L9,3 L0,6 Z" fill="#506070"></path>
+      </marker>
+      <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L9,3 L0,6 Z" fill="#d48731"></path>
+      </marker>
+      <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L9,3 L0,6 Z" fill="#438d5d"></path>
+      </marker>
+    </defs>
+    <path d="M406 350 C430 350, 430 350, 455 350" stroke="#506070" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+    <path d="M830 350 C854 350, 854 350, 879 350" stroke="#506070" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+    <text x="421" y="331" font-size="12" fill="#40566b" font-weight="700">candidate neurons</text>
+    <text x="843" y="331" font-size="12" fill="#40566b" font-weight="700">validated shortcut set</text>
+    <path d="M655 251 C710 210, 785 220, 816 279" stroke="#d48731" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#arrowOrange)"/>
+    <text x="715" y="210" font-size="11" fill="#9a5c18" font-weight="700">dynamic generation loop</text>
+    <path d="M1065 446 C1065 505, 1010 532, 965 514" stroke="#438d5d" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#arrowGreen)"/>
+  </svg>
+
+  <div class="grid">
+    <section class="panel">
+      <span class="phase p1">Phase 1</span>
+      <h2>Locate by Comparative Analysis</h2>
+      <div class="box dataset">
+        <span class="label">Prompt dataset with contamination D</span>
+        <span class="token">GSM8K sample</span><span class="token">MATH item</span><span class="token">paraphrase</span><br>
+        <span class="small">Example prompt: “If James has a routine...? Answer is”</span>
+      </div>
+      <div class="row">
+        <div class="box contam col">
+          <span class="label">Contaminated model M<sub>con</sub></span>
+          Fine-tuned on benchmark data<br><span class="small">may memorize or exploit shortcuts</span>
+        </div>
+        <div class="box clean col">
+          <span class="label">Uncontaminated model M<sub>un</sub></span>
+          Fine-tuned on irrelevant data<br><span class="small">preserves normal capability</span>
+        </div>
+      </div>
+      <div class="layerStack">
+        <div class="layer">Layer l<br><span class="dot"></span><span class="dot hot"></span><br><span class="dot"></span><span class="dot"></span><br><span class="dot hot"></span></div>
+        <div class="layer">× L<br><span class="dot"></span><span class="dot"></span><br><span class="dot hot"></span><span class="dot"></span><br><span class="dot"></span></div>
+        <div class="layer">MLP<br><span class="dot hot"></span><span class="dot"></span><br><span class="dot"></span><span class="dot"></span><br><span class="dot"></span></div>
+        <div class="layer">MHA<br><span class="dot"></span><span class="dot"></span><br><span class="dot"></span><span class="dot hot"></span><br><span class="dot"></span></div>
+      </div>
+      <div class="box score">
+        <span class="label">Activation comparison on last token</span>
+        Cache neuron activations a<sup>l</sup><sub>i</sub>(x<sub>T</sub>|M<sub>con</sub>) and a<sup>l</sup><sub>i</sub>(x<sub>T</sub>|M<sub>un</sub>).
+        <div class="formula">S<sup>l</sup><sub>i</sub>(M,D) = RMS<sub>x∈D</sub> [ a<sup>l</sup><sub>i</sub>(x<sub>T</sub>|M<sub>con</sub>) − a<sup>l</sup><sub>i</sub>(x<sub>T</sub>|M<sub>un</sub>) ]</div>
+      </div>
+      <div class="callout"><b>Output:</b> neurons/layers with the largest activation divergence between contaminated and clean models.</div>
+    </section>
+
+    <section class="panel">
+      <span class="phase p2">Phase 2</span>
+      <h2>Locate by Causal Analysis</h2>
+      <div class="row">
+        <div class="box base col">
+          <span class="label">Patching model M<sub>0</sub></span>
+          Vanilla base model supplies reference activations.
+        </div>
+        <div class="box model col">
+          <span class="label">Patched model</span>
+          M<sub>con</sub> or M<sub>un</sub> receives replacement activations.
+        </div>
+      </div>
+      <div class="patchLoop">
+        <span class="label">Dynamic activation patching during open-ended generation</span>
+        <div class="step"><span class="num">1</span><span>Run M<sub>0</sub> on current prompt X<sub>t</sub>; cache candidate neuron activations.</span></div>
+        <div class="step"><span class="num">2</span><span>Run patched model on the same prompt; replace selected neuron activations, leave other neurons unchanged.</span></div>
+        <div class="step"><span class="num">3</span><span>Generate next token x<sub>t</sub>, append to prompt X<sub>t+1</sub>, and repeat until completion.</span></div>
+      </div>
+      <div class="box">
+        <span class="label">Causal score balances two effects</span>
+        <div class="metric">
+          <div class="pill bad">Large drop for M<sub>con</sub><br><span class="tiny">shortcut suppressed</span></div>
+          <div class="pill good">Small drop for M<sub>un</sub><br><span class="tiny">true ability preserved</span></div>
+        </div>
+        <div class="formula" style="margin-top:8px;">C<sub>N</sub> = [a(M<sub>con</sub>) − a<sub>patch</sub>(M<sub>con</sub>|M<sub>0</sub>)] + 1 − [a(M<sub>un</sub>) − a<sub>patch</sub>(M<sub>un</sub>|M<sub>0</sub>)]</div>
+      </div>
+      <div class="box neurons">
+        <span class="label">Shortcut neuron set N</span>
+        Select neurons with both high comparative score and high causal score.
+        <div class="layerStack" style="margin-bottom:0">
+          <div class="layer" style="height:70px;width:70px;">Layer 8<br><span class="dot hot"></span><span class="dot hot"></span></div>
+          <div class="layer" style="height:70px;width:70px;">Layer 15<br><span class="dot"></span><span class="dot hot"></span></div>
+          <div class="layer" style="height:70px;width:70px;">Layer 22<br><span class="dot hot"></span><span class="dot"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <span class="phase p3">Phase 3</span>
+      <h2>Shortcut Neuron Patching for Evaluation</h2>
+      <div class="box dataset">
+        <span class="label">Model under test M<sub>e</sub></span>
+        Real-world or paraphrase-contaminated model evaluated on a reference benchmark.
+      </div>
+      <div class="row">
+        <div class="box model col">
+          <span class="label">Inference prompt</span>
+          <span class="token">If James...</span><span class="token">Answer</span><span class="token">is</span>
+        </div>
+        <div class="box base col">
+          <span class="label">Base model M<sub>0</sub></span>
+          Provides clean activations for located shortcut neurons.
+        </div>
+      </div>
+      <div class="box eval">
+        <span class="label">Patch only shortcut neurons N</span>
+        During inference, replace activations of N in M<sub>e</sub> with corresponding activations from M<sub>0</sub>.
+        <div class="arrowText">M<sub>e</sub> + clean activations on N → patched model</div>
+      </div>
+      <div class="vs">Original Accuracy vs Trustworthy Evaluation</div>
+      <div class="outputTable">
+        <div class="cell"><b>Vanilla / clean</b><br>TE ≈ original<br><span class="tiny">capability retained</span></div>
+        <div class="cell"><b>Contaminated</b><br>inflated score drops<br><span class="tiny">shortcut removed</span></div>
+        <div class="cell"><b>Paraphrased contamination</b><br>robust correction<br><span class="tiny">input shortcuts reduced</span></div>
+      </div>
+      <div class="box score">
+        <span class="label">Trustworthiness criteria</span>
+        <b>A1:</b> suppress supernormal performance from contamination.<br>
+        <b>A2:</b> avoid damaging the model’s genuine reasoning ability.
+      </div>
+      <div class="callout"><b>Final result:</b> benchmark scores closer to the model’s true capability under contamination.</div>
+    </section>
+  </div>
+
+  <div class="caption">
+    Method overview reconstructed from the paper: comparative activation distance identifies suspicious regions, causal dynamic patching validates shortcut neurons, and inference-time patching produces trustworthy evaluation scores.
+  </div>
+</div>
+</body>
+</html>

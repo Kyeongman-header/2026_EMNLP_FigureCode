@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .active-prompt-diagram {
+      display: flex;
+      width: 1200px;
+      height: 600px;
+      gap: 40px;
+      padding: 20px;
+      background-color: #f9f9f9;
+      position: relative;
+    }
+
+    .diagram-section {
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      gap: 15px;
+    }
+
+    .diagram-section--data {
+      width: 300px;
+    }
+
+    .diagram-section--processing {
+      width: 500px;
+    }
+
+    .diagram-section--output {
+      width: 300px;
+    }
+
+    .diagram-block {
+      border-radius: 8px;
+      padding: 15px;
+      position: relative;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      transition: transform 0.2s, background-color 0.2s;
+    }
+
+    .diagram-block:hover {
+      transform: scale(1.02);
+    }
+
+    .data-block {
+      height: 100px;
+      background-color: rgba(74, 144, 226, 0.1);
+      border: 2px solid rgba(74, 144, 226, 0.2);
+    }
+    .data-block:hover { background-color: rgba(74, 144, 226, 0.2); }
+
+    .llm-block {
+      height: 80px;
+      background-color: rgba(155, 89, 182, 0.1);
+      border: 2px solid rgba(155, 89, 182, 0.2);
+    }
+    .llm-block:hover { background-color: rgba(155, 89, 182, 0.2); }
+
+    .uncertainty-block {
+      height: 300px;
+      background-color: rgba(230, 126, 34, 0.1);
+      border: 2px solid rgba(230, 126, 34, 0.2);
+    }
+    .uncertainty-block:hover { background-color: rgba(230, 126, 34, 0.2); }
+
+    .selection-block {
+      height: 80px;
+      background-color: rgba(243, 156, 18, 0.1);
+      border: 2px solid rgba(243, 156, 18, 0.2);
+    }
+    .selection-block:hover { background-color: rgba(243, 156, 18, 0.2); }
+
+    .annotation-block {
+      height: 100px;
+      background-color: rgba(39, 174, 96, 0.1);
+      border: 2px solid rgba(39, 174, 96, 0.2);
+    }
+    .annotation-block:hover { background-color: rgba(39, 174, 96, 0.2); }
+
+    .inference-block {
+      height: 120px;
+      background-color: rgba(142, 68, 173, 0.1);
+      border: 2px solid rgba(142, 68, 173, 0.2);
+    }
+    .inference-block:hover { background-color: rgba(142, 68, 173, 0.2); }
+
+    .uncertainty-metrics-container {
+      display: grid;
+      grid-template-rows: repeat(3, 90px);
+      gap: 15px;
+      height: 100%;
+    }
+
+    .metric-block {
+      border-radius: 8px;
+      padding: 10px;
+      position: relative;
+      background-color: rgba(255, 255, 255, 0.5);
+      box-shadow: inset 0 0 5px rgba(0,0,0,0.05);
+    }
+
+    .block-icon {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+
+    .block-heading {
+      font-size: 16px;
+      font-weight: bold;
+      margin-left: 34px;
+      margin-bottom: 5px;
+    }
+
+    .block-content {
+      font-size: 14px;
+      line-height: 16px;
+      margin-left: 34px;
+    }
+
+    svg.connection-arrows {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .arrow {
+      marker-end: url(#arrowhead);
+    }
+  </style>
+</head>
+<body>
+  <div class="active-prompt-diagram">
+    <svg class="connection-arrows">
+      <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="currentColor" />
+        </marker>
+      </defs>
+
+      <!-- Main flow arrows -->
+      <line class="arrow" x1="280" y1="150" x2="310" y2="150" stroke="#4A90E2" stroke-width="4" stroke-opacity="0.6" />
+      <line class="arrow" x1="580" y1="150" x2="610" y2="150" stroke="#E67E22" stroke-width="4" stroke-opacity="0.6" />
+      <line class="arrow" x1="880" y1="150" x2="910" y2="150" stroke="#27AE60" stroke-width="4" stroke-opacity="0.6" />
+      
+      <!-- Internal uncertainty arrows -->
+      <line class="arrow" x1="450" y1="135" x2="450" y2="165" stroke="#E67E22" stroke-width="4" stroke-opacity="0.6" />
+      <line class="arrow" x1="450" y1="225" x2="450" y2="255" stroke="#E67E22" stroke-width="4" stroke-opacity="0.6" />
+    </svg>
+
+    <!-- Section 1: Data & LLM -->
+    <div class="diagram-section diagram-section--data">
+      <div class="diagram-block data-block">
+        <div class="block-icon">🗄</div>
+        <div class="block-heading">Unlabeled Training Data</div>
+        <div class="block-content">D<sub>tr</sub></div>
+      </div>
+      <div class="diagram-block data-block">
+        <div class="block-icon">🗄</div>
+        <div class="block-heading">Test Data</div>
+        <div class="block-content">D<sub>te</sub></div>
+      </div>
+      <div class="diagram-block llm-block">
+        <div class="block-icon">🧠</div>
+        <div class="block-heading">LLM</div>
+        <div class="block-content">k Forward Passes</div>
+      </div>
+    </div>
+
+    <!-- Section 2: Uncertainty & Selection -->
+    <div class="diagram-section diagram-section--processing">
+      <div class="diagram-block uncertainty-block">
+        <div class="block-icon">📊</div>
+        <div class="block-heading">Uncertainty Estimation</div>
+        <div class="uncertainty-metrics-container">
+          <div class="metric-block">
+            <div class="block-heading">Disagreement</div>
+            <div class="block-content">Count of unique outputs</div>
+          </div>
+          <div class="metric-block">
+            <div class="block-heading">Entropy</div>
+            <div class="block-content">Distribution uncertainty</div>
+          </div>
+          <div class="metric-block">
+            <div class="block-heading">Variance</div>
+            <div class="block-content">Numerical answer spread</div>
+          </div>
+        </div>
+      </div>
+      <div class="diagram-block selection-block">
+        <div class="block-icon">✓</div>
+        <div class="block-heading">Selection</div>
+        <div class="block-content">Top-n Uncertain Questions</div>
+      </div>
+    </div>
+
+    <!-- Section 3: Annotation & Inference -->
+    <div class="diagram-section diagram-section--output">
+      <div class="diagram-block annotation-block">
+        <div class="block-icon">✏</div>
+        <div class="block-heading">Human Annotation</div>
+        <div class="block-content">Ground Truth Labels</div>
+      </div>
+      <div class="diagram-block inference-block">
+        <div class="block-icon">🎯</div>
+        <div class="block-heading">Inference</div>
+        <div class="block-content">Few-shot Prompting + Self-Consistency</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

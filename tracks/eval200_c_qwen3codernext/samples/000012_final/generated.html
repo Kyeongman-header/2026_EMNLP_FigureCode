@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>KnowAda Pipeline Methodology</title>
+    <style>
+        :root {
+            --primary-blue: #2563EB;
+            --vlm-green: #059669;
+            --unknown-red: #DC2626;
+            --success-green: #10B981;
+            --warning-yellow: #F59E0B;
+            --text-primary: #1F2937;
+            --text-secondary: #6B7280;
+            --bg-color: #F9FAFB;
+            --box-bg: #FFFFFF;
+            --border-color: #E5E7EB;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .figure-container {
+            width: 1200px;
+            height: 400px;
+            position: relative;
+            background-color: var(--bg-color);
+        }
+        .stage-box {
+            position: absolute;
+            width: 300px;
+            height: 350px;
+            background-color: var(--box-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            padding: 24px;
+            box-sizing: border-box;
+        }
+        .stage-title-bar {
+            height: 40px;
+            background: linear-gradient(to bottom, #F3F4F6, #E5E7EB);
+            border-radius: 8px;
+            margin-bottom: 16px;
+            padding: 8px 16px;
+            font-weight: bold;
+            font-size: 16px;
+            color: var(--text-primary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+        }
+        .process-diagram {
+            margin-bottom: 16px;
+        }
+        .data-node {
+            background-color: #F9FAFB;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            margin: 8px 0;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        .llm-box {
+            background-color: var(--primary-blue);
+            color: white;
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            font-weight: bold;
+            margin: 16px 0;
+        }
+        .vlm-box {
+            background-color: var(--vlm-green);
+            color: white;
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            font-weight: bold;
+            margin: 16px 0;
+        }
+        .parameter-badge {
+            background-color: var(--success-green);
+            color: white;
+            border-radius: 12px;
+            padding: 4px 12px;
+            font-size: 12px;
+            display: inline-block;
+            width: 80px;
+            height: 24px;
+            text-align: center;
+            line-height: 24px;
+            margin-top: 8px;
+        }
+        .example-callout {
+            position: absolute;
+            bottom: 20px;
+            right: 120px;
+            width: 120px;
+            height: 80px;
+            background-color: #FEF3C7;
+            border: 1px solid var(--warning-yellow);
+            border-radius: 8px;
+            padding: 8px;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        .unknown-highlight {
+            border: 1.5px dashed var(--unknown-red);
+            background-color: #FEF3C7;
+        }
+        .arrow-label {
+            font-weight: bold;
+            font-size: 12px;
+            color: var(--text-primary);
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .decision-diamond {
+            width: 100px;
+            height: 80px;
+            background-color: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            transform: rotate(45deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            margin: 16px auto;
+        }
+        .decision-diamond span {
+            transform: rotate(-45deg);
+        }
+        .difficulty-formula {
+            background-color: #1E293B;
+            color: #E2E8F0;
+            font-family: monospace;
+            font-size: 11px;
+            padding: 8px;
+            border-radius: 4px;
+            margin: 8px 0;
+            text-align: center;
+        }
+        .answer-bubble {
+            background-color: white;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 4px 8px;
+            margin: 4px 0;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+        }
+        .answer-bubble.correct { color: var(--vlm-green); }
+        .answer-bubble.incorrect { color: var(--unknown-red); }
+        .strikethrough { text-decoration: line-through; color: var(--text-secondary); }
+        .final-label { font-weight: bold; font-size: 14px; margin-top: 8px; }
+        .y-connector {
+            width: 12px;
+            height: 12px;
+            border-left: 2px solid var(--text-primary);
+            border-bottom: 2px solid var(--text-primary);
+            margin: 0 auto;
+        }
+        .icon {
+            width: 24px;
+            height: 24px;
+            stroke: var(--text-primary);
+            stroke-width: 2px;
+            fill: none;
+            margin: 0 auto 16px auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <!-- Stage 1: LLM-based VQG -->
+        <div class="stage-box" style="left: 40px;">
+            <div class="stage-title-bar">Stage 1: VQG</div>
+            <div class="process-diagram">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                </svg>
+                <div class="data-node" style="font-size: 13px;">
+                    <strong>Dense Caption d ∈ D:</strong><br>
+                    "The image features a few ducks..."
+                </div>
+                <div class="llm-box" style="width: 100%; margin-top: 16px;">LLM</div>
+                <div class="parameter-badge" style="position: absolute; top: 120px; right: 20px;">n = 5</div>
+                <div class="data-node" style="font-size: 13px;">
+                    <strong>Questions Q = {q₁,...,qₙ}</strong><br>
+                    - "What animal is in the image?"<br>
+                    - "What color are the ducks?"<br>
+                    - "What is the background?"
+                </div>
+            </div>
+            <div class="example-callout">
+                <strong>Example:</strong><br>
+                n = 5 for short caption
+            </div>
+        </div>
+
+        <!-- Stage 2: VLM Knowledge Probing -->
+        <div class="stage-box" style="left: 360px; width: 320px;">
+            <div class="stage-title-bar">Stage 2: Knowledge Probing</div>
+            <div class="process-diagram">
+                <div class="data-node" style="font-size: 13px;">
+                    <strong>Questions Q</strong>
+                </div>
+                <div class="vlm-box" style="width: 100%; margin-top: 16px;">VLM</div>
+                <div class="parameter-badge" style="position: absolute; top: 120px; right: 20px;">m = 10</div>
+                <div class="data-node" style="font-size: 13px;">
+                    <strong>Answers Aᵢ</strong>
+                </div>
+                <div class="answer-bubble correct">
+                    <span style="margin-right: 4px;">✓</span> Monorail
+                </div>
+                <div class="answer-bubble incorrect">
+                    <span style="margin-right: 4px;">✗</span> Train
+                </div>
+                <div class="answer-bubble correct">
+                    <span style="margin-right: 4px;">✓</span> Bus
+                </div>
+                <div class="answer-bubble incorrect">
+                    <span style="margin-right: 4px;">✗</span> Truck
+                </div>
+                <div class="difficulty-formula">
+                    dfᵢ = |Iᵢ| / (|Cᵢ| + |Iᵢ|)<br>
+                    df = 4/10 = 0.4
+                </div>
+                <div class="parameter-badge" style="position: absolute; top: 280px; right: 20px;">T = 20%</div>
+                <div class="decision-diamond">
+                    <span>dfᵢ > T?</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px;">
+                    <span style="color: var(--vlm-green);">Known</span>
+                    <span style="color: var(--unknown-red);">Unknown</span>
+                </div>
+                <div class="data-node unknown-highlight" style="font-size: 13px; margin-top: 16px;">
+                    <strong>Qᵢ^unknown</strong><br>
+                    - "What vehicle is in the image?"
+                </div>
+            </div>
+            <div class="example-callout">
+                <strong>Example:</strong><br>
+                df = 4/10 = 0.4 → Known
+            </div>
+        </div>
+
+        <!-- Stage 3: Caption Rewriting -->
+        <div class="stage-box" style="left: 700px;">
+            <div class="stage-title-bar">Stage 3: Caption Rewriting</div>
+            <div class="process-diagram">
+                <div class="y-connector"></div>
+                <div style="display: flex; justify-content: space-between; margin-top: 8px;">
+                    <div class="data-node unknown-highlight" style="width: 45%; font-size: 13px;">
+                        <strong>Qᵢ^unknown</strong>
+                    </div>
+                    <div class="data-node" style="width: 45%; font-size: 13px;">
+                        <strong>Original dᵢ</strong><br>
+                        "three <s>limousines</s> vehicles"
+                    </div>
+                </div>
+                <div class="llm-box" style="width: 100%; margin-top: 16px;">
+                    <div style="display: flex; align-items: center; justify-content: center;">
+                        <svg class="icon" style="width: 16px; height: 16px; margin-right: 8px;" viewBox="0 0 24 24">
+                            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                        </svg>
+                        Gemini LLM
+                    </div>
+                </div>
+                <div class="data-node" style="font-size: 13px;">
+                    <strong>Rewritten Caption</strong><br>
+                    "The image features a few ducks and vehicles."
+                </div>
+                <div class="final-label">KnowAda-adapted caption</div>
+            </div>
+            <div class="example-callout">
+                <strong>Example:</strong><br>
+                three <s>limousines</s> vehicles
+            </div>
+        </div>
+
+        <!-- Arrows -->
+        <svg style="position: absolute; top: 0; left: 0; width: 1200px; height: 400px; pointer-events: none;">
+            <!-- Stage 1 to Stage 2 -->
+            <path d="M340 180 C360 180 360 180 360 180" stroke="var(--text-primary)" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <text x="350" y="170" class="arrow-label">Generate</text>
+            
+            <!-- Stage 2 to Stage 3 (Solid) -->
+            <path d="M680 180 C700 180 700 180 700 180" stroke="var(--text-primary)" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <text x="690" y="170" class="arrow-label">Probe</text>
+            
+            <!-- Unknown questions to Stage 3 (Dashed) -->
+            <path d="M680 260 C700 260 700 260 700 260" stroke="var(--unknown-red)" stroke-width="2" stroke-dasharray="4,2" fill="none" marker-end="url(#arrowhead)"/>
+            <text x="690" y="250" class="arrow-label" style="color: var(--unknown-red);">Unknown</text>
+        </svg>
+        <svg style="position: absolute; top: 0; left: 0; width: 1200px; height: 400px; pointer-events: none;">
+            <defs>
+                <marker id="arrowhead" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto">
+                    <polygon points="0 0, 6 3, 0 6" fill="var(--text-primary)"/>
+                </marker>
+            </defs>
+        </svg>
+    </div>
+</body>
+</html>

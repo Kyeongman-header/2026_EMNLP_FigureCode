@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>System Architecture Diagram</title>
+<style>
+  body{margin:0;padding:0;font-family:Inter,sans-serif;background:#FAFAFA;}
+  .arch{position:relative;width:1200px;height:800px;margin:40px auto;background:#FAFAFA;padding:20px;box-sizing:border-box;}
+  .arch__grid{display:grid;grid-template-columns:repeat(3,1fr);column-gap:60px;height:100%;align-items:start;}
+  .arch__column{display:flex;flex-direction:column;align-items:center;row-gap:40px;}
+  .arch__node{
+    width:260px;height:80px;background:#FFFFFF;border:1px solid #D0D0D0;
+    box-shadow:0 2px 4px rgba(0,0,0,0.1);border-radius:6px;
+    display:flex;align-items:center;padding:12px;box-sizing:border-box;
+    transition:background 0.2s,box-shadow 0.2s;
+  }
+  .arch__node--dataset{
+    width:300px;height:100px;background:#E8F4FF;
+  }
+  .arch__node--dashboard{
+    width:260px;align-self:stretch;
+  }
+  .arch__icon{
+    width:24px;height:24px;margin-right:8px;flex-shrink:0;fill:#333333;
+  }
+  .arch__label{
+    font-size:16px;font-weight:600;color:#222222;line-height:1.4;
+  }
+  .arch__subtitle{
+    font-size:12px;font-weight:400;color:#555555;margin-left:32px;
+  }
+  .arch__node:hover{
+    background:#F0F8FF;box-shadow:0 4px 8px rgba(0,0,0,0.15);
+  }
+  .arch__connectors{
+    position:absolute;top:0;left:0;pointer-events:none;
+  }
+  .arch__connectors line{
+    stroke:#6A6A6A;stroke-width:2;marker-end:url(#arrowhead);
+  }
+  @media (max-width:800px){
+    .arch{width:100%;height:auto;}
+    .arch__grid{grid-template-columns:1fr;row-gap:60px;}
+  }
+</style>
+</head>
+<body>
+<div class="arch" role="region" aria-label="System Architecture Diagram">
+  <div class="arch__grid">
+    <!-- Column 1: Data Ingestion -->
+    <div class="arch__column arch__column--data">
+      <div class="arch__node arch__node--source" data-id="source" role="group" aria-label="TESS Data Source">
+        <svg class="arch__icon" viewBox="0 0 24 24"><path d="M4 6h16v12H4z M4 6a8 2 0 0 1 16 0" fill="none" stroke="currentColor"/></svg>
+        <div class="arch__label">TESS Data Source</div>
+      </div>
+      <div class="arch__node arch__node--agent" data-id="agent" role="group" aria-label="Data-Construction Agent powered by o4-mini-high">
+        <svg class="arch__icon" viewBox="0 0 24 24"><path d="M12 2 L19 8 L12 14 L5 8 Z" fill="none" stroke="currentColor"/></svg>
+        <div>
+          <div class="arch__label">Data-Construction Agent</div>
+          <div class="arch__subtitle">o4‑mini‑high</div>
+        </div>
+      </div>
+      <div class="arch__node arch__node--dataset" data-id="dataset" role="group" aria-label="Dataset D, 2.9 M responses">
+        <svg class="arch__icon" viewBox="0 0 24 24"><path d="M6 4h12v16H6z M6 8h12 M6 12h12 M6 16h12" fill="none" stroke="currentColor"/></svg>
+        <div>
+          <div class="arch__label">Dataset D</div>
+          <div class="arch__subtitle">2.9 M responses</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Column 2: Model Training -->
+    <div class="arch__column arch__column--training">
+      <div class="arch__node arch__node--sft" data-id="sft" role="group" aria-label="Supervised Finetuning (SFT)">
+        <svg class="arch__icon" viewBox="0 0 24 24"><path d="M4 20 L20 4" stroke="currentColor" stroke-width="2"/><path d="M4 4h6v6" fill="none" stroke="currentColor"/></svg>
+        <div class="arch__label">Supervised Finetuning (SFT)</div>
+      </div>
+      <div class="arch__node arch__node--oracle" data-id="oracle" role="group" aria-label="SFT + Oracle Reasoning">
+        <svg class="arch__icon" viewBox="0 0 24 24"><path d="M4 4h16v16H4z" fill="none" stroke="currentColor"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor"/></svg>
+        <div class="arch__label">SFT + Oracle Reasoning</div>
+      </div>
+      <div class="arch__node arch__node--dpo" data-id="dpo" role="group" aria-label="Contrastive Preference Tuning (DPO)">
+        <svg class="arch__icon" viewBox="0 0 24 24"><path d="M6 20 L12 4 L18 20 Z" fill="none" stroke="currentColor"/></svg>
+        <div class="arch__label">Contrastive Preference Tuning (DPO)</div>
+      </div>
+      <div class="arch__node arch__node--model" data-id="model" role="group" aria-label="Finetuned Model F′">
+        <svg class="arch__icon" viewBox="0 0 24 24"><path d="M4 4h16v16H4z" fill="none" stroke="currentColor"/><path d="M8 8h8v8H8z" fill="none" stroke="currentColor"/></svg>
+        <div class="arch__label">Finetuned Model F′</div>
+      </div>
+    </div>
+
+    <!-- Column 3: Evaluation & Reporting -->
+    <div class="arch__column arch__column--eval">
+      <div class="arch__node arch__node--accuracy" data-id="accuracy" role="group" aria-label="Individual Response Accuracy">
+        <svg class="arch__icon" viewBox="0 0 24 24"><path d="M4 12h16" stroke="currentColor" stroke-width="2"/><path d="M8 8l8 8" stroke="currentColor" stroke-width="2"/></svg>
+        <div class="arch__label">Individual Response Accuracy</div>
+      </div>
+      <div class="arch__node arch__node--wasserstein" data-id="wasserstein" role="group" aria-label="Distribution Alignment (Wasserstein)">
+        <svg class="arch__icon" viewBox="0 0 24 24"><path d="M4 12c4-8 8 8 12 0" fill="none" stroke="currentColor"/></svg>
+        <div class="arch__label">Distribution Alignment (Wasserstein)</div>
+      </div>
+      <div class="arch__node arch__node--dashboard" data-id="dashboard" role="group" aria-label="Result Dashboard">
+        <svg class="arch__icon" viewBox="0 0 24 24"><path d="M4 4h16v16H4z" fill="none" stroke="currentColor"/><path d="M8 12h8 M8 16h5" stroke="currentColor"/></svg>
+        <div class="arch__label">Result Dashboard</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SVG overlay for connectors -->
+  <svg class="arch__connectors" width="1200" height="800" aria-hidden="true">
+    <defs>
+      <marker id="arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" fill="#6A6A6A">
+        <path d="M0,0 L0,6 L6,3 z"/>
+      </marker>
+    </defs>
+    <line data-from="source" data-to="agent"/>
+    <line data-from="agent" data-to="dataset"/>
+    <line data-from="dataset" data-to="sft"/>
+    <line data-from="dataset" data-to="oracle"/>
+    <line data-from="dataset" data-to="dpo"/>
+    <line data-from="sft" data-to="model"/>
+    <line data-from="oracle" data-to="model"/>
+    <line data-from="dpo" data-to="model"/>
+    <line data-from="model" data-to="accuracy"/>
+    <line data-from="model" data-to="wasserstein"/>
+    <line data-from="accuracy" data-to="dashboard"/>
+    <line data-from="wasserstein" data-to="dashboard"/>
+  </svg>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  const container = document.querySelector('.arch');
+  const rectContainer = container.getBoundingClientRect();
+  const nodes = {};
+  container.querySelectorAll('.arch__node').forEach(el=>{
+    const id = el.dataset.id;
+    const r = el.getBoundingClientRect();
+    nodes[id] = {
+      x: r.left + r.width/2 - rectContainer.left,
+      y: r.top + r.height/2 - rectContainer.top
+    };
+  });
+  container.querySelectorAll('.arch__connectors line').forEach(line=>{
+    const from = line.dataset.from;
+    const to = line.dataset.to;
+    if(nodes[from] && nodes[to]){
+      line.setAttribute('x1', nodes[from].x);
+      line.setAttribute('y1', nodes[from].y);
+      line.setAttribute('x2', nodes[to].x);
+      line.setAttribute('y2', nodes[to].y);
+    }
+  });
+});
+</script>
+</body>
+</html>

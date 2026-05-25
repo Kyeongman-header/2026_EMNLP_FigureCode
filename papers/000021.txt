@@ -1,0 +1,445 @@
+**2** **Finding the Best Tree**
+
+
+We consider the study of **rooted** **directed**
+**weighted graphs**, which we will abbreviate to simply **graphs** . [7] A graph is given by _G_ = ( _ρ, N_ _, E_ )
+where _N_ is a set of _N_ + 1 nodes with a designated
+root node _ρ ∈N_ and _E_ is a set of directed weighted
+edges. Each edge _e_ = ( _i_ A _j_ ) _∈E_ has a weight
+_w_ ( _e_ ) _∈_ R+. We assume that self-loops are not allowed in the graph (i.e., ( _i_ A _i_ ) _̸∈E_ ). Additionally,
+we assume our graph is not a multi-graph, therefore, there can exist at most one edge from node _i_
+to node _j_ . [8] When it is clear from context, we abuse
+notation and use _j_ _∈_ _G_ and _e ∈_ _G_ for _j_ _∈N_ and
+_e ∈E_ respectively. When discussing runtimes, we
+will assume a fully connected graph ( _|E|_ = _N_ [2] ). [9]
+
+An **arborescence** (henceforth called a **tree** ) of _G_
+is a subgraph _d_ = ( _ρ, N_ _, E_ _[′]_ ) such that _E_ _[′]_ _⊆E_ and
+the following is true:
+
+
+1. For all _j_ _∈N_ ∖ _{ρ}_, _|{_ ( A _j_ ) _∈E_ _[′]_ _}|_ = 1.
+
+2. _d_ does not contain any cycles.
+
+
+Other definitions of trees can also include that
+there is at least one edge emanating from the root.
+However, this condition is immediately satisfied
+by the above two conditions. A **dependency tree**
+
+7As we use the algorithm in Zmigrod et al. (2020) as our
+base algorithm, we borrow their notation wherever convenient.
+8We make this assumption for simplicity, the algorithms
+presented here will also work with multi-graphs. This might be
+desirable for decoding labeled dependency trees. However, we
+note that in most graph-based parsers such as Qi et al. (2020)
+and Ma and Hovy (2017), dependency labels are extracted
+after the unlabeled tree has been decoded.
+9We make this assumption as in the context of dependency
+parsing, we generate scores for each possible edge. Furthermore, (Tarjan, 1977) prove that the runtime of finding the best
+tree for dense graphs is _O_ ( _N_ [2] ). This is _O_ ( _|E|_ log _N_ ) in the
+non-dense case.
+
+_d_ = ( _ρ, N_ _, E_ _[′]_ ) is a tree with the extra constraint
+
+
+3. _|{_ ( _ρ_ A ~~)~~ _∈N_ _[′]_ _}|_ = 1
+
+
+The set of all trees and dependency trees in a graph
+are given by _A_ ( _G_ ) and _D_ ( _G_ ) respectively. The
+weight of a tree is given by the sum of its edge
+weights [10]
+
+
+    _w_ ( _d_ ) = _w_ ( _e_ ) (1)
+
+
+_e∈d_
+
+This paper concerns finding the _K_ highestweighted (henceforce called _**K**_ **-best** ) tree or dependency tree, these are denoted by _G_ [(] _[K]_ [)] and _G_ [[] _[K]_ []]
+
+respectively. Tarjan (1977); Camerini et al. (1979)
+provided the details for an _O_ ( _N_ [2] ) algorithm for
+decoding the one-best tree. This algorithm was extended by Gabow and Tarjan (1984) to find the best
+dependency tree in _O_ ( _N_ [2] ) time. We borrow the
+algorithm (and notation) of Zmigrod et al. (2020),
+who provide an exposition and proofs of these algorithms in the context of non-projective dependency
+parsing. The pseudocode for finding _G_ [(1)] and _G_ [[1]]
+
+is given in Fig. 3. We briefly describe the key components of the algorithm. [11]
+
+The **greedy** **graph** of _G_ is denoted by _[−]_ [A] _G_ =
+( _ρ, N_ _, E_ _[′]_ ) where _E_ _[′]_ contains the highest weighted
+incoming edge to each non-root node. Therefore, if
+
+_−_ A
+_G_ has no cycles, then _[−]_ [A] _G_ = _G_ [(1)] . A cycle _C_ in _[−]_ [A] _G_
+is called a **critical cycle** . If we encounter a critical
+cycle in the algorithm, we contract the graph by
+the critical cycle. A graph **contraction**, _G/C_, by a
+cycle _C_ replaces the nodes in _C_ by a mega-node
+_c_ such that the nodes of _G/C_ are _N_ ∖ _C_ _∪{c}_ .
+Furthermore, for each edge _e_ = ( _i_ A _j_ ) _∈_ _G_ :
+
+
+1. If _i_ _̸∈_ _C_ and _j_ _∈_ _C_, then _e_ _[′]_ = ( _i_ A _c_ ) _∈_
+
+               - _−_ A
+_G/C_ such that _w_ ( _e_ _[′]_ ) = _w_ ( _e_ ) + _w_ _Cj_
+
+where _Cj_ is the subgraph of _C_ rooted at _j_ .
+
+2. If _i_ _∈_ _C_ and _j_ _̸∈_ _C_, then _e_ _[′]_ = ( _c_ A _j_ ) _∈_
+_G/C_ such that _w_ ( _e_ _[′]_ ) = _w_ ( _e_ ).
+
+3. If _i ̸∈_ _C_ and _j_ _̸∈_ _C_, then _e ∈_ _G/C_ .
+
+4. If _i_ _∈_ _C_ and _j_ _∈_ _C_, then there is no edge
+related to ( _i_ A _j_ ) in _G/C_ .
+
+
+There also exists a bookkeeping function _π_ such
+
+
+10For inference, the weight of a trees often decomposes
+multiplicatively rather than additively over the edges. One can
+take the exponent (or logarithm) of the original edge weights
+to make the weights distribute additively (or multiplicative).
+11For a more complete and detailed description as well as a
+proof of correctness, please refer to the original manuscripts.
+
+_e_ _[′]_ _∈σ_
+
+13: **if** _[−−]_ _G\\_ [A] _e_ has cycle _C_ :
+
+14: **return** constrain _G/C_ - ↬ _C_
+
+15: **else**
+
+16: **return** constrain( _G\\e_ )
+
+
+Figure 3: Algorithms for finding _G_ [(1)] and _G_ [[1]] . These
+are from Zmigrod et al. (2020).
+
+
+that for all _e_ _[′]_ _∈_ _G/C_, _π_ ( _e_ _[′]_ ) _∈_ _G_ . This bookkeeping
+function returns the edge in the original graph that
+led to the creation of the edge in the contracted
+graph using one of the constructions above.
+Finding _G_ [(1)] is then the task of finding a con
+tracted graph _G_ _[′]_ such that _[−]_ _G_ [A] _[′]_ = _G_ _[′]_ [(1)] . Once this is
+done, we can stitch back the cycles we contracted.
+If _G_ _[′]_ = _G/C_, for any _d_ _∈A_ ( _G/C_ ), _d_ ↬ _C_ _∈_
+_A_ ( _G_ ) is the tree made with edges _π_ ( _d_ ) ( _π_ applied
+
+to each edge _d_ ) and _[−]_ _C_ [A] _j_ where _Cj_ is the subgraph of
+the nodes in _C_ rooted at node _j_ and _π_ ( _e_ ) = ( _i_ A _j_ )
+for _e_ = ( _i_ A _c_ ) _∈_ _d_ . The contraction weighting scheme means that _w_ ( _d_ ) = _w_ ( _d_ ↬ _C_ ) (Georgiadis, 2003). Therefore, _G_ [(1)] = ( _G_ _[′]_ [(1)] ↬ _C_ ) [(1)] .
+The strategy for finding _G_ [[1]] is to find the contracted graph for _G_ [(1)] and attempt to remove edges
+emanating from the root. This was first proposed
+by Gabow and Tarjan (1984). When we consider
+removing an edge emanating from the root, we are
+doing this in a possibly contracted graph, and so an
+edge ( _ρ_ A _j_ ) may exist multiple times in the graph.
+We denote _G\\e_ to be the graph _G_ with all edges
+with the same end-points as _e_ removed. Fig. 2 gives
+an example of a graph _G_, its best tree _G_ [(1)], and its
+best dependency tree _G_ [[1]] .
+The runtime complexity of finding _G_ [(1)] or _G_ [[1]]
+
+is _O_ ( _N_ [2] ) for dense graphs by using efficient priority queues and sorting algorithms (Tarjan, 1977;
+Gabow and Tarjan, 1984). We assume this runtime
+
+1: **def** opt( _G_ ) :
+
+2: **if** _[−]_ [A] _G_ has a cycle _C_ : _▷_ _Recursive case_
+
+3: **return** opt _G/C_ - ↬ _C_
+
+4: **else** _▷_ _Base case_
+
+5: **if** we require a dependency tree :
+
+6: **return** constrain( _G_ )
+
+7: **else**
+
+8: **return** _[−]_ [A] _G_
+
+9: **def** constrain( _G_ ) :
+
+10: _σ_ _←_ set of _ρ_ ’s outgoing edges in _[−]_ [A] _G_
+
+11: **if** _|σ|_ = 1 : **return** _[−]_ [A] _G_ _▷_ _Constraint satisfied_
+
+12: _e ←_ argmax
+
+ - _−−−_ A
+_w_ _G\\e_ _[′]_
+
+**3** **Finding the Second Best Tree**
+
+
+In the following two sections, we provide a simplified reformulation of Camerini et al. (1980) to find
+the _K_ -best trees. The simplifications additionally
+provide a constant time speed-up over Camerini
+et al. (1980)’s algorithm. We discuss the differences throughout our exposition.
+The underlying concept behind finding the _K_  best tree, is that _G_ [(] _[K]_ [)] is the second best tree _G_ _[′]_ [(2)]
+
+of some subgraph _G_ _[′]_ _⊆_ _G_ . In order to explore the
+space of subgraphs, we introduce the concept of
+edge inclusion and exclusion graphs.
+
+**Definition 1** (Edge inclusion and exclusion) **.** For
+any graph _G_ and edge _e_ _∈_ _G_, the **edge-inclusion**
+**graph** _G_ + _e_ _⊂_ _G_ is the graph such that for
+any _d_ _∈A_ ( _G_ + _e_ ), _e_ _∈_ _d_ . Similarly, the **edge-**
+**exclusion graph** _G −_ _e ⊂_ _G_ is the graph such that
+for any _d ∈A_ ( _G −_ _e_ ), _e ̸∈_ _d_ .
+
+When we discuss finding the _K_ -best dependency
+trees in §5, we implicitly change the above definition to use _D_ ( _G_ + _e_ ) and _D_ ( _G −_ _e_ ) instead of
+_A_ ( _G_ + _e_ ) and _A_ ( _G −_ _e_ ) respectively.
+In this section, we will specifically focus on finding _G_ [(2)], we extend this to finding the _G_ [(] _[k]_ [)] in §4.
+Finding _G_ [(2)] relies on the following fundamental
+theorem.
+
+**Theorem 1.** _For any graph G and e ∈_ _G_ [(1)]
+
+_G_ [(2)] = ( _G −_ _e_ ) [(1)] (6)
+
+_where_
+
+         _e_ = argmax _e_ _[′]_ _∈G_ [(1)] _[w]_ ( _G −_ _e_ _[′]_ ) [(1)][] (7)
+
+Theorem 1 states that we can find _G_ [(2)] by
+identifying an edge _e_ _∈_ _G_ [(1)] such that _G_ [(2)] =
+( _G −_ _e_ ) [(1)] . We next show an efficient method for
+identifying this edge, as well as the weight of _G_ [(2)]
+
+without actually having to find _G_ [(2)] .
+
+**Definition 2** (Blue and red edges) **.** For any graph
+
+1: **def** next( _G_ ) :
+
+2: **if** _[−]_ [A] _G_ has a cycle _C_ : _▷_ _Recursive case_
+
+3: _d, ⟨w, e⟩←_ next _G/C_
+
+4: _d_ _[′]_ _←_ _d_ ↬ _C_
+
+5: _e_ _[′]_ _←_ argmin _e_ _[′′]_ _∈C∩d_ _[′]_ _[w][G,d][′]_ [(] _[e][′′]_ [)]
+
+6: _w_ _[′]_ _←_ _w_ ( _d_ _[′]_ ) _−_ _wG,d′_ ( _e_ )
+
+- _w_ ( _e_ ) _−_ _w_ - _e_ _[′]_ [] (4)
+
+7: **return** _d_ _[′]_ _,_ max( _⟨w, π_ ( _e_ ) _⟩, ⟨w_ _[′]_ _, e_ _[′]_ _⟩_ )
+
+8: **else** _▷_ _Base case_
+
+_wG,d_ ( _e_ ) = min
+_e_ _[′]_ _∈_ **b** ( _G,e,d_ )
+
+9: _e ←_ argmin
+
+_wG_ ( _e_ _[′]_ )
+
+A
+_e_ _[′]_ _∈_ _[−]_ _G_
+
+      - _−_ A
+10: _w_ _←_ _w_ _G_ _−_ _wG_ ( _e_ )
+
+11: **return** _[−]_ [A] _G, ⟨w, e⟩_
+
+Figure 5: Algorithm for finding _G_ [(1)], the best edge _e_
+to delete to find _G_ [(2)], and _w_ - _G_ [(2)][] .
+
+_G_, tree _d_ _∈A_ ( _G_ ), and edge _e_ = ( _i_ A _j_ ) _∈_ _d_,
+the set of **blue** **edges** **b** ( _G, e, d_ ) and **red** **edges**
+**r** ( _G, e, d_ ) are defined by [12]
+
+**b** ( _G, e, d_ ) [def] = _{e_ _[′]_ =( _i_ _[′]_ A _j_ ) _| w_  - _e_ _[′]_ [] _≤_ _w_ ( _e_ ) _,_
+
+_d_ ∖ _{e} ∪{e_ _[′]_ _} ∈A_ ( _G_ ) _}_
+(2)
+
+**r** ( _G, e, d_ ) [def] = _{e_ _[′]_ =( _i_ _[′]_ A _j_ ) _| e_ _[′]_ _̸∈_ **b** ( _G, e, d_ ) _}_
+(3)
+
+**Corollary 1.** _For any graph G, if G_ [(1)] = _[−]_ [A] _G, then_
+_G_ [(2)] = ( _G −_ _e_ ) [(1)] _where e is given by_
+
+_e_ = argmin _e_ _[′]_ _∈G_ [(1)] _[w][G]_       - _e_ _[′]_ [] (5)
+
+_Furthermore, w_ - _G_ [(2)][] = _w_ - _G_ [(1)][] _−_ _wG_ ( _e_ ) _._
+
+**Lemma** **2.** _For_ _any_ _G_ _with_ _a_ _critical_ _cy-_
+_cle_ _C,_ _either_ _G_ [(2)] = ( _G/C_ ) [(2)] ↬ _C_ _(with_
+_w_ - _G_ [(2)][] = _w_ ( _G/C_ ) [(2)][] _)_ _or_ _G_ [(2)] = ( _G −_ _e_ ) [(1)]
+
+_(with_ _w_ - _G_ [(2)][] = _w_ - _G_ [(1)][] _−_ _wG_ ( _e_ ) _)_ _for_ _some_
+_e ∈_ _C ∩_ _G_ [(1)] _._
+
+**4** **Finding the** _K_ **[th]** **Best Tree**
+
+
+In the previous section, we found an efficient
+method for finding _G_ [(2)] . We now utilize this
+method to efficiently find the _K_ -best trees.
+
+**Lemma** **3.** _For_ _any_ _graph_ _G_ _and_ _K_ _>_ 1 _,_ _there_
+_exists_ _a_ _subgraph_ _G_ _[′]_ _⊆_ _G_ _and_ 1 _≤_ _l_ _<_ _K_ _such_
+_that G_ [(] _[l]_ [)] = _G_ _[′]_ [(1)] _and G_ [(] _[K]_ [)] = _G_ _[′]_ [(2)] _._
+
+Lemma 3 suggests that we can find the _K_ -best
+trees by only examining the second best trees of
+subgraphs of _G_ . This idea is formalized as algorithm kbest in Fig. 7.
+
+1: **def** kbest( _G, K_ ) :
+
+2: _⟨G_ [(1)] _, ⟨w, e⟩⟩←_ next( _G_ )
+
+3: **yield** _G_ [(1)]
+
+4: _Q ←_ priority ~~q~~ ueue([ _⟨w, e, G_ _⟩ ])
+
+5: **for** _k_ = 2 _, . . ., K_ :
+
+6: **if** _Q._ empty() : **return**
+
+7: _⟨w, e, G_ _[′]_ _⟩←_ _Q._ pop()
+
+8: _⟨G_ [(] _[k]_ [)] _, ⟨w_ _[′]_ _, e_ _[′]_ _⟩⟩←_ next( _G_ _[′]_ _−_ _e_ )
+
+9: **yield** _G_ [(] _[k]_ [)]
+
+10: _Q._ push( _⟨w_ _[′]_ _, e_ _[′]_ _, G_ _[′]_ _−_ _e⟩_ )
+
+11: _⟨·, ⟨w_ _[′′]_ _, e_ _[′′]_ _⟩⟩←_ next( _G_ _[′]_ + _e_ )
+
+12: _Q._ push( _⟨w_ _[′′]_ _, e_ _[′′]_ _, G_ _[′]_ + _e⟩_ )
+
+Figure 7: _K_ -best tree enumeration algorithm.
+
+**5** **Finding the** _K_ **[th]** **Best** _**Dependency**_ **Tree**
+
+
+In this section, we present a novel extension to the
+algorithm presented thus far, that allows us to efficiently find the _K_ -best dependen
+
+[Existing Figure Reconstruction CoT / Design Plan]
+## phase1_topology
+
+Module families: weighted input/subgraph states, one-best/next-best tree solvers, edge decision operators for inclusion or exclusion, and a priority-driven enumeration frontier for ranked outputs. [Paper-grounded]
+Primary flow: initialize from the best tree, compute the best removable edge and successor score, then iteratively expand subgraphs through edge exclusion/inclusion to emit the next ranked tree. [Paper-grounded]
+Secondary flow: a root-constrained dependency branch specializes the generic tree search by separating root-edge changes from same-root second-best search; cycle contraction and stitching-back act as recursive internal support rather than a separate stage. [Paper-grounded]
+Merge/split structure: each selected subgraph state bifurcates into two descendants, G−e and G+e, while convergence occurs logically in the priority queue that merges candidate successors by weight into a single ranked stream. [Paper-grounded]
+Grouping principle: units belong together when they represent the same subgraph under a fixed decision history, with each stage bundling a candidate tree, its score, and the pivot edge that defines the next branch operation. [Design inference]
+Emphasis point: the focal mechanism is the next/k-best branching rule around the pivotal edge, because the paper’s contribution is efficient ranked enumeration via second-best subproblems rather than the base one-best decoder alone. [Design inference]
+
+## phase2_layout
+
+Canvas direction: The canvas reads left to right because the paper’s enumeration procedure repeatedly expands a current best subgraph into successor subproblems and emits later-ranked trees in sequence, so horizontal progression naturally encodes temporal rank advancement. [Design inference]
+
+Macro hierarchy: The outer canvas should contain one linear sequence of stage groups, where each stage group bundles a state panel and its outgoing branching transition; this satisfies the need to alternate “current subgraph/tree state” with “decision expansion,” and is realized with a single horizontal container whose children alternate fixed-size state blocks (130×155 px) and transition bands (90×270 px). [Implementation choice]
+
+Branch arrangement: Repeated stages are arranged as a zig-zag family with alternating high and low placements, expressing that each selected edge induces two parallel descendants, one for inclusion and one for exclusion, without requiring a full binary tree spread; the alternation is implemented by two vertical offsets for otherwise identical blocks, 10 px for the upper tier and 85 px for the lower tier. [Implementation choice]
+
+Alignment law: All state panels obey equal width, equal height, and shared internal vertical partitioning so that rank labels, graph content, and pivot-edge annotations remain comparable across stages; this is enforced by identical block dimensions (130×155 px), a top text band of 37.5 px, a central graph field of 90 px, and a bottom text band of 22.5 px. [Implementation choice]
+
+Spacing law: Major phases must be separated enough to host explicit branch labels and directional connectors, while internal submodules stay tightly packed to preserve each state as a single unit; this is satisfied by dedicating a 90 px inter-stage transition region and keeping internal text-to-content padding minimal at 5 px bottom in headers and 2 px top in footers. [Implementation choice]
+
+Layout mechanism: The structure is best explained as mixed but primarily flex-like at the macro level and stacked-box at the micro level, because the paper describes a sequential frontier expansion with repeated sibling decisions rather than a strict matrix, while each state itself is a vertically ordered bundle of metadata, graph, and decision cue. [Design inference]
+
+## phase3_styling
+
+Size families: Major state modules must be uniform so ranked subgraphs remain directly comparable across iterations, with a large family for state panels, a medium family for internal graph fields, and a small family for labels/annotations; this is satisfied by 130×155 px outer modules, a 90 px-tall internal graph region, 16 px primary labels, 18 px branch annotations, and 11–12 px node/superscript text. [Implementation choice]
+
+Color mapping: Semantic color should separate current selected structure, candidate replacement structure, deactivated/excluded content, and neutral scaffolding so inclusion–exclusion logic is legible at a glance; this is realized with black #000000 for neutral/current edges and frames, green #1A982C for active alternative or retained decision-relevant edges, blue #0000FF for the focal pivot/replacement edge, gray #999999 for suppressed background edges, red #E31A1C for explicit exclusion marks, and white #FFFFFF node fills. [Implementation choice]
+
+Border system: Containers and graph primitives should use a consistent solid-line system to signal that all panels are instances of the same subgraph-state type, while semantic removal is shown by overlaid cancellation rather than border variation; this is implemented with 2.5 px solid black outer borders, 8 px corner radius on modules, 1.2 px black node outlines, and 2.5–3 px red cross marks for excluded edges or blocked branches. [Implementation choice]
+
+Typography hierarchy: Mathematical state identifiers and scores should occupy the highest text tier, branch operators a larger annotation tier, and node or superscript details a reduced support tier, matching paper conventions for algorithmic objects and local graph notation; this is implemented with Times-style serif text throughout, 16 px centered module headers/footers, 18 px connector labels for ±e, 11 px node labels, and 12 px superscripts. [Design inference]
+
+Connector style: Flow links should be directional and heavier than internal graph edges because they encode the enumeration procedure rather than graph content, with paired outgoing relations denoting the two subproblem families G+e and G−e; this is satisfied by 2 px black arrows with large arrowheads for inter-module transitions, versus 1.5 px colored directed edges with matching arrowheads inside modules. [Implementation choice]
+
+Highlight token: The emphasized contribution should be the pivot-edge branching token that turns one best tree into ranked successors, so the visual highlight combines a distinct edge color, explicit ±e operator labels, and red cancellation marks to distinguish include/exclude outcomes; in exact terms this uses blue #0000FF for the focal edge, 18 px ±e labels on transition arrows, and red #E31A1C X-overlays at 2.5–3 px stroke where an option is ruled out. [Design inference]
+
+## phase4_structural_ir
+
+Groups:
+- g0: ranked-tree-enumeration chain | parent=ROOT | role=main panel | order=1; the paper’s k-best procedure is rendered as a single horizontal sequence of current-best subgraph states alternating with branch-expansion stages, with the structural requirement of one state followed by one binary decision band repeated four times and satisfied by 4 state groups and 4 transition groups in left-to-right order. [Design inference]
+- g1: state family | parent=g0 | role=ranked subgraph/tree stage | order=1,3,5,7; each state must package rank identity, local graph instance, and pivot-edge metadata in a uniform frame for comparability, realized by repeated 130×155 modules with a 37.5 px header, 90 px graph field, and 22.5 px footer. [Implementation choice]
+- g2: branch family | parent=g0 | role=include/exclude expansion stage | order=2,4,6,8; each branch stage must expose the two descendants implied by Definition 1 and kbest queue expansion, realized by 90×270 transfer bands carrying one +e path and one −e path. [Paper-grounded]
+
+Rendered subgroups:
+- sg1: state-internal stack | parent=g1 | role=local grouping of caption, graph, and pivot label | border=solid | emphasis=neutral; the state family uses a single bordered container rather than nested semantic boxes, with the requirement of preserving a three-part reading order and exact values of 2.5 px solid border and 8 px corner radius. [Implementation choice]
+- sg2: graph-content field | parent=sg1 | role=local graph rendering area | border=none | emphasis=mixed; the internal graph must isolate node/edge structure from textual metadata, satisfied by a centered 90 px-tall middle field spanning the full module width. [Implementation choice]
+
+Nodes:
+- n1: ranked-state module | parent=g1 | type=family | role=current subgraph with its best tree and next removable edge. [Paper-grounded]
+- n2: branch operator band | parent=g2 | type=family | role=binary split into inclusion and exclusion descendants. [Paper-grounded]
+- n3: state header | parent=sg1 | type=caption | role=rank index and total weight label. [Design inference]
+- n4: state footer | parent=sg1 | type=label | role=pivot edge selected for the next split. [Paper-grounded]
+- n5: local graph exemplar | parent=sg2 | type=model | role=small directed weighted graph/tree instance with highlighted active, candidate, and excluded edges. [Design inference]
+
+Edges:
+- e1: g1 -> g2 | kind=primary-flow; each state feeds the immediately following branch stage as the source of the selected edge e used for expansion. [Paper-grounded]
+- e2: g2 -> g1 | kind=fan-out; each branch stage emits exactly two outgoing alternatives corresponding to G+e and G−e, with one upper and one lower destination slot in the rendered chain. [Paper-grounded]
+- e3: successive state modules -> successive state modules | kind=carry-over; the chain encodes ranked outputs G[1] through G[4] as a monotone left-to-right progression rather than a full binary tree. [Design inference]
+
+Containment:
+- g0 contains <state1, branch1, state2, branch2, state3, branch3, state4, branch4>. [Implementation choice]
+- g1 contains <sg1>; sg1 contains <n3, sg2, n4>; g2 contains <upper +e connector, lower −e connector>. [Implementation choice]
+
+Global layout:
+- Stages arranged left-to-right as <state1, branch1, state2, branch2, state3, branch3, state4, branch4>. [Design inference]
+- state family paired_with branch family as sequential rounds. [Design inference]
+- No separate legend or separator is inserted between stages; the transfer object is the branch band itself. [Implementation choice]
+
+Internal arrangement:
+- g1 | top=rank/weight caption | middle=5-node directed graph exemplar | bottom=pivot-edge text. [Implementation choice]
+- sg2 | left=root and one child anchor | right=two vertically separated child anchors | middle=one interior node; this preserves a stable local signature across all states while only edge status changes. [Implementation choice]
+- state family arranged_as=staggered cluster; the requirement is to show binary expansion without full tree width, satisfied by alternating vertical offsets of 10 px for upper states and 85 px for lower states. [Implementation choice]
+
+Alignment rules:
+- all state modules aligned_by=shared module width and centered internal stack. [Implementation choice]
+- homologous state captions and footers matched_by=same caption level and same model height, enabling direct comparison of rank, weight, and pivot edge across stages. [Design inference]
+
+Rendered exemplars:
+- ranked subgraph/tree states | semantic_count=K-best prefix of arbitrary length | shown_as=4 | pattern=alternating up/down single-file chain. [Design inference]
+- local graph family | semantic_count=general rooted directed weighted graph | shown_as=1 repeated 4 times | pattern=5-node fixed-layout exemplar with status-changing edges. [Implementation choice]
+- branch descendants | semantic_count=2 per selected edge | shown_as=2 | pattern=one upper +e path and one lower −e path in each branch band. [Paper-grounded]
+
+Label placement:
+- rank/weight caption | attached_to=state header | position=top. [Implementation choice]
+- pivot-edge label | attached_to=state footer | position=bottom. [Implementation choice]
+- branch operator labels | attached_to=connector family | position=inline. [Implementation choice]
+
+Connector families:
+- inter-stage branch connectors | color=black | stroke=solid | typical_role=enumeration flow and binary subproblem generation. [Implementation choice]
+- inter-stage branch connectors | source_anchor=left | target_anchor=right. [Implementation choice]
+- internal graph edges | color=black/blue/green/gray | stroke=solid | typical_role=neutral tree edge / focal pivot edge / active alternative edge / suppressed edge status. [Design inference]
+
+Panel structure:
+- main chain | role=main panel | caption=none | caption_position=none. [Implementation choice]
+- state module | role=subpanel | caption=rank-and-weight text plus pivot-edge text | caption_position=top and bottom. [Design inference]
+
+Abstraction policy:
+- Kept explicit: the alternating state/branch stage grammar, the three-part state stack, the two-way +e/−e split, the fixed local graph signature, and the rendered exemplar count of four ranked states; collapsed into families: repeated state modules, repeated branch bands, and repeated node/edge styling classes rather than enumerating every local edge as a separate structural object. [Design inference]
+
+## phase5_js_compaction_strategy
+
+The four ranked-state panels should be generated from a bounded `states` data array, because they share the same 130×155 frame, header/footer layout, fixed five-node graph coordinates, and fixed eight-edge geometry. Each state keeps only its rank, weight, upper/lower stagger class, pivot footer, per-edge color/status classes, and red cancellation-mark coordinates as explicit data.
+
+The local graph family should use one deterministic SVG helper that draws the shared edge paths and node labels, then applies the per-state status vector. This preserves the exact semantic differences between black, green, blue, and gray edges without manually repeating the same five nodes and eight paths four times.
+
+The four branch bands should be generated from a bounded `flows` array with two connector records per band. Each record stores the arrow path, ±e label position, sign, and optional blocked-branch red X coordinate, preserving the zig-zag include/exclude structure while avoiding repeated SVG markup.
+
+SVG marker definitions, red-X symbols, CSS classes, and the paper-specific coordinate values remain explicit, since they are small shared primitives or sample-specific geometry rather than large repeated DOM families.

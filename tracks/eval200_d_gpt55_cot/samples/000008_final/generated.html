@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracing How LLMs Merge Retrieved and Generated Contexts</title>
+<style>
+  :root{
+    --ret:#2563EB;--ret-pale:#DBEAFE;--ret-b:#60A5FA;
+    --gen:#7C3AED;--gen-pale:#EDE9FE;--gen-b:#A78BFA;
+    --reader:#0F766E;--reader-pale:#CCFBF1;--gold:#F59E0B;--gold-pale:#FEF3C7;
+    --success:#16A34A;--success-pale:#DCFCE7;--reject:#94A3B8;
+    --text:#0F172A;--muted:#475569;--line:#64748B;--panel:#fff;--bg:#F8FAFC;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e5e7eb;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--text)}
+  .diagram-root{
+    width:1600px;height:980px;position:relative;margin:0 auto;overflow:hidden;background-color:var(--bg);
+    background-image:radial-gradient(circle,#CBD5E1 1px,transparent 1.2px);background-size:24px 24px;
+  }
+  .diagram-root:before{content:"";position:absolute;inset:0;background:rgba(248,250,252,.72);pointer-events:none}
+  .abs{position:absolute}
+  .title-block h1{margin:0;font-size:26px;line-height:32px;letter-spacing:-.02em;font-weight:760}
+  .title-block p{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:20px;font-weight:500}
+  .legend{background:rgba(255,255,255,.72);border:1.5px solid #E2E8F0;border-radius:16px;padding:9px 14px;font-size:12px;color:#334155}
+  .legend-row{display:flex;align-items:center;gap:9px;height:18px;margin:0 0 5px}
+  .swatch{width:14px;height:14px;border-radius:4px;display:inline-block}
+  .framework-band,.panel-card,.gate,.dataset-output,.hybrid-tracing,.metric-capsule,.source-card,.processor,.context-card,.answer-token,.stage-label,.control-note,.tag{
+    position:absolute
+  }
+  .framework-band{background:var(--panel);border:1.5px solid #E2E8F0;border-radius:20px;box-shadow:0 10px 24px rgba(15,23,42,.055)}
+  .band-title{position:absolute;left:18px;top:12px;font-size:12px;font-weight:720;color:#475569;text-transform:uppercase;letter-spacing:.04em}
+  .panel-card{background:#F8FAFC;border:1.5px solid #E2E8F0;border-radius:16px;padding:14px 16px}
+  .card-title{font-size:13px;font-weight:760;color:#334155}
+  .mini-node{position:absolute;border:1.4px solid #CBD5E1;background:#fff;border-radius:999px;height:32px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:720;color:#334155}
+  .mini-circle{position:absolute;border-radius:50%;border:1.5px solid #94A3B8;background:#fff;display:flex;align-items:center;justify-content:center;font-family:Georgia,"Times New Roman",serif;font-size:20px;font-weight:700;color:#0f172a}
+  .mini-context{position:absolute;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:720}
+  .stage-label{background:#E2E8F0;color:#334155;padding:4px 12px;border-radius:999px;font-size:13px;line-height:18px;font-weight:720}
+  .source-card{background:#fff;border:1.5px solid #CBD5E1;border-radius:16px;padding:14px 14px 12px 54px;box-shadow:0 4px 12px rgba(15,23,42,.06)}
+  .source-card.gold{background:var(--gold-pale);border-color:var(--gold)}
+  .icon{position:absolute;left:14px;top:16px;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800}
+  .source-card h3,.processor h3,.context-card h3,.gate h3,.dataset-output h3,.hybrid-tracing h3,.metric-capsule h3{margin:0;font-size:13px;line-height:17px;font-weight:760}
+  .source-card p,.processor p,.context-card p,.gate p,.dataset-output p,.hybrid-tracing p,.metric-capsule p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:14px;font-weight:500}
+  .processor{background:#fff;border:1.5px solid;border-radius:16px;padding:13px 12px 10px 18px;box-shadow:0 4px 12px rgba(15,23,42,.07)}
+  .processor:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:5px;border-radius:0 8px 8px 0;background:currentColor}
+  .processor.ret{border-color:var(--ret);color:var(--ret)}
+  .processor.gen{border-color:var(--gen);color:var(--gen)}
+  .processor h3{color:#0F172A}.processor p{font-size:10.5px}
+  .context-card{border:1.5px solid;border-radius:16px;padding:12px;box-shadow:0 4px 12px rgba(15,23,42,.055)}
+  .context-card.ret{background:linear-gradient(180deg,#EFF6FF 0%,#DBEAFE 100%);border-color:var(--ret-b)}
+  .context-card.gen{background:linear-gradient(180deg,#F5F3FF 0%,#EDE9FE 100%);border-color:var(--gen-b)}
+  .context-card.ret h3{color:var(--ret)}.context-card.gen h3{color:var(--gen)}
+  .context-card p{font-size:10px;line-height:13px;color:#334155}
+  .reader-node{position:absolute;background:#F0FDFA;border:1.5px solid #14B8A6;border-radius:16px;padding:12px 10px;text-align:center;box-shadow:0 4px 12px rgba(15,23,42,.06)}
+  .reader-node .r{font-family:Georgia,"Times New Roman",serif;font-size:22px;font-weight:700;color:var(--reader);line-height:22px}
+  .reader-node .s{font-size:10px;color:#0f766e;margin-top:4px}
+  .answer-token{border:1.5px solid;border-radius:14px;text-align:center;padding:7px 4px;box-shadow:0 4px 12px rgba(15,23,42,.05)}
+  .answer-token .math{font-family:Georgia,"Times New Roman",serif;font-size:18px;font-weight:700}
+  .answer-token .sub{font-size:9px;margin-top:2px}
+  .answer-token.ret{background:var(--ret-pale);border-color:#3B82F6;color:#1E3A8A}
+  .answer-token.gen{background:var(--gen-pale);border-color:#8B5CF6;color:#4C1D95}
+  .answer-token.hy{background:#ECFEFF;border-color:#06B6D4;color:#155E75}
+  .gate{background:#fff;border:1.5px solid #CBD5E1;border-radius:18px;box-shadow:0 10px 24px rgba(15,23,42,.08);padding:16px}
+  .check-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#F8FAFC;border:1.3px solid #CBD5E1;border-radius:12px;padding:8px 10px;margin-top:13px;font-size:13px;color:#334155}
+  .check{width:19px;height:19px;border-radius:50%;background:var(--success-pale);color:var(--success);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;flex:0 0 auto}
+  .discard{position:absolute;border:1.3px dashed #94A3B8;background:#F1F5F9;border-radius:10px;color:#64748B;opacity:.45;font-size:10px;text-align:center;padding-top:12px}
+  .xor{display:inline-flex;align-items:center;justify-content:center;background:#0F172A;color:#fff;border-radius:999px;width:42px;height:24px;font-size:11px;font-weight:800}
+  .em-row{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:11px;color:#334155}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .dataset-output{background:#fff;border:1.5px solid #CBD5E1;border-radius:20px;box-shadow:0 14px 32px rgba(15,23,42,.12);overflow:hidden}
+  .dataset-header{height:48px;background:#0F172A;color:#fff;padding:9px 14px}
+  .dataset-header h3{font-size:14px;line-height:16px}.dataset-header p{color:#CBD5E1;font-size:10px;margin-top:1px}
+  .subset{position:absolute;border:1.5px solid;border-radius:14px;padding:14px 12px 10px;overflow:hidden}
+  .subset:before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:currentColor}
+  .subset h4{margin:0;font-size:16px;line-height:19px;font-weight:820}
+  .subset p{margin:4px 0;color:#334155;font-size:10.5px;line-height:13px}
+  .subset .formula{font-family:Georgia,"Times New Roman",serif;font-size:11px;line-height:14px;color:#0f172a;margin-top:6px}
+  .subset.aig{background:#F5F3FF;border-color:var(--gen);color:var(--gen)}
+  .subset.air{background:#EFF6FF;border-color:var(--ret);color:var(--ret)}
+  .success-badge{display:inline-block;margin-top:5px;background:var(--success-pale);border:1px solid #86EFAC;color:#166534;border-radius:999px;padding:2px 7px;font-size:9.5px;font-weight:760}
+  .schema-box{position:absolute;background:#F8FAFC;border:1.3px solid #CBD5E1;border-radius:10px;padding:10px 9px;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:12px;color:#334155}
+  .tag,.control-note{border:1.3px solid #CBD5E1;background:#F1F5F9;color:#475569;border-radius:999px;font-size:10px;font-weight:700;text-align:center;padding-top:5px}
+  .hybrid-tracing,.metric-capsule{background:#fff;border:1.5px solid #CBD5E1;border-radius:18px;box-shadow:0 10px 24px rgba(15,23,42,.08);padding:16px}
+  .chip{position:absolute;height:30px;min-width:64px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:780;border:1.4px solid #CBD5E1;background:#F8FAFC}
+  .big-reader{position:absolute;width:62px;height:62px;border-radius:50%;background:#F0FDFA;border:1.6px solid #14B8A6;display:flex;align-items:center;justify-content:center;font-family:Georgia,"Times New Roman",serif;font-size:27px;font-weight:800;color:var(--reader)}
+  .compare{position:absolute;font-size:11px;color:#475569;border:1.2px dashed #94A3B8;background:#F8FAFC;border-radius:999px;padding:5px 9px}
+  .metric-capsule{border-left:6px solid #0891B2}
+  .metric-capsule .f1{font-family:Georgia,"Times New Roman",serif;font-size:15px;color:#334155;margin-top:10px}
+  .metric-capsule .f2{font-family:Georgia,"Times New Roman",serif;font-size:18px;color:#0E7490;margin-top:8px;font-weight:700}
+  .metric-capsule .cap{font-size:12px;color:#475569;margin-top:6px}
+  .math{font-family:Georgia,"Times New Roman",serif}
+  svg.flow{position:absolute;left:0;top:0;width:1600px;height:980px;pointer-events:none;z-index:1}
+  .content{position:absolute;inset:0;z-index:2}
+</style>
+</head>
+<body>
+<div class="diagram-root" role="img" aria-label="Methodology diagram for constructing context-conflicting QA datasets and tracing answer source reliance">
+  <svg class="flow" viewBox="0 0 1600 980" aria-hidden="true">
+    <defs>
+      <marker id="arrow-ret" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#2563EB"/></marker>
+      <marker id="arrow-gen" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#7C3AED"/></marker>
+      <marker id="arrow-neutral" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker>
+      <marker id="arrow-gold" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#F59E0B"/></marker>
+      <marker id="arrow-green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#16A34A"/></marker>
+      <marker id="arrow-cyan" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0891B2"/></marker>
+    </defs>
+
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M287 393 C305 393 312 424 335 424" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arrow-ret)"/>
+      <path d="M287 494 C309 494 309 424 335 424" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arrow-ret)"/>
+      <path d="M287 420 C315 450 300 584 335 584" stroke="#7C3AED" stroke-width="2.4" marker-end="url(#arrow-gen)"/>
+      <path d="M485 424 L530 424" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arrow-ret)"/>
+      <path d="M485 584 L530 584" stroke="#7C3AED" stroke-width="2.4" marker-end="url(#arrow-gen)"/>
+      <path d="M790 424 C800 424 800 418 810 418" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arrow-ret)"/>
+      <path d="M790 584 C800 584 800 578 810 578" stroke="#7C3AED" stroke-width="2.4" marker-end="url(#arrow-gen)"/>
+      <path d="M920 418 L940 418" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arrow-ret)"/>
+      <path d="M920 578 L940 578" stroke="#7C3AED" stroke-width="2.4" marker-end="url(#arrow-gen)"/>
+      <path d="M1022 418 C1030 418 1030 450 1040 450" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arrow-ret)"/>
+      <path d="M1022 578 C1030 578 1030 555 1040 555" stroke="#7C3AED" stroke-width="2.4" marker-end="url(#arrow-gen)"/>
+      <path d="M1160 610 L1160 636" stroke="#64748B" stroke-width="2.4" marker-end="url(#arrow-neutral)"/>
+      <path d="M287 679 L610 679 L610 692 L1040 692" stroke="#F59E0B" stroke-width="2.4" marker-end="url(#arrow-gold)"/>
+      <path d="M1280 670 L1300 670 L1300 458 L1334 458" stroke="#7C3AED" stroke-width="2.4" marker-end="url(#arrow-gen)"/>
+      <path d="M1280 710 L1300 710 L1300 590 L1334 590" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arrow-ret)"/>
+      <path d="M1438 696 C1370 760 1090 754 940 800" stroke="#0891B2" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrow-cyan)"/>
+      <path d="M970 859 L1015 859" stroke="#0891B2" stroke-width="2.4" marker-end="url(#arrow-cyan)"/>
+
+      <path d="M180 196 L130 196" stroke="#64748B" stroke-width="1.5" opacity=".35"/>
+      <path d="M184 196 L230 196" stroke="#64748B" stroke-width="1.5" opacity=".55" marker-end="url(#arrow-neutral)"/>
+      <path d="M312 196 L340 196" stroke="#64748B" stroke-width="1.5" opacity=".55" marker-end="url(#arrow-neutral)"/>
+      <path d="M394 196 L410 196" stroke="#64748B" stroke-width="1.5" opacity=".55" marker-end="url(#arrow-neutral)"/>
+
+      <path d="M649 196 L700 196" stroke="#64748B" stroke-width="1.5" opacity=".55" marker-end="url(#arrow-neutral)"/>
+      <path d="M790 196 L915 196" stroke="#64748B" stroke-width="1.5" opacity=".55" marker-end="url(#arrow-neutral)"/>
+      <path d="M969 196 L979 196" stroke="#64748B" stroke-width="1.5" opacity=".55" marker-end="url(#arrow-neutral)"/>
+
+      <path d="M1130 196 C1160 182 1190 174 1229 174" stroke="#2563EB" stroke-width="1.5" opacity=".58" marker-end="url(#arrow-ret)"/>
+      <path d="M1130 196 C1160 212 1190 220 1229 220" stroke="#7C3AED" stroke-width="1.5" opacity=".58" marker-end="url(#arrow-gen)"/>
+      <path d="M1243 174 C1272 177 1290 192 1310 196" stroke="#64748B" stroke-width="1.5" opacity=".55" marker-end="url(#arrow-neutral)"/>
+      <path d="M1243 220 C1272 217 1290 202 1310 196" stroke="#64748B" stroke-width="1.5" opacity=".55" marker-end="url(#arrow-neutral)"/>
+      <path d="M1370 196 L1476 196" stroke="#64748B" stroke-width="1.5" opacity=".55" marker-end="url(#arrow-neutral)"/>
+    </g>
+  </svg>
+
+  <div class="content">
+    <div class="title-block abs" style="left:40px;top:28px;width:1160px;height:62px">
+      <h1>Tracing How LLMs Merge Retrieved and Generated Contexts</h1>
+      <p>Controlled context-conflicting dataset construction and answer-source attribution.</p>
+    </div>
+
+    <div class="legend abs" style="left:1240px;top:34px;width:300px;height:54px">
+      <div class="legend-row"><span class="swatch" style="background:#2563EB"></span>Retrieved context / AIR lane</div>
+      <div class="legend-row"><span class="swatch" style="background:#7C3AED"></span>Generated context / AIG lane</div>
+      <div class="legend-row" style="margin-top:-2px"><span class="swatch" style="background:#F59E0B"></span>Gold answer / exact match</div>
+    </div>
+
+    <div class="framework-band" style="left:40px;top:118px;width:1520px;height:150px">
+      <div class="band-title">High-level QA settings from the paper</div>
+
+      <div class="panel-card" style="left:16px;top:16px;width:470px;height:118px">
+        <div class="card-title">(a) Retrieval-Augmented</div>
+        <div class="mini-node" style="left:22px;top:48px;width:56px">q</div>
+        <div class="mini-node" style="left:22px;top:84px;width:64px;border-radius:12px">C</div>
+        <div class="mini-circle" style="left:130px;top:56px;width:54px;height:54px;color:#2563EB;border-color:#93C5FD">γ</div>
+        <div class="mini-context" style="left:230px;top:64px;width:82px;height:38px;background:#DBEAFE;border:1.3px solid #93C5FD;color:#1E40AF">D<span class="math">ᵏγ</span></div>
+        <div class="mini-circle" style="left:340px;top:56px;width:54px;height:54px;color:#0F766E;border-color:#5EEAD4">ϕ</div>
+        <div class="mini-node" style="left:410px;top:67px;width:58px;background:#EFF6FF;border-color:#93C5FD;color:#1E40AF">aγϕ</div>
+      </div>
+
+      <div class="panel-card" style="left:525px;top:16px;width:470px;height:118px">
+        <div class="card-title">(b) Generation-Augmented</div>
+        <div class="mini-node" style="left:28px;top:62px;width:56px">q</div>
+        <div class="mini-circle" style="left:136px;top:56px;width:54px;height:54px;color:#7C3AED;border-color:#C4B5FD">ϱ</div>
+        <div class="mini-context" style="left:236px;top:64px;width:92px;height:38px;background:#EDE9FE;border:1.3px solid #C4B5FD;color:#5B21B6">D<span class="math">ᵏϱ</span></div>
+        <div class="mini-circle" style="left:350px;top:56px;width:54px;height:54px;color:#0F766E;border-color:#5EEAD4">ϕ</div>
+        <div class="mini-node" style="left:414px;top:67px;width:58px;background:#F5F3FF;border-color:#C4B5FD;color:#5B21B6">aϱϕ</div>
+      </div>
+
+      <div class="panel-card" style="left:1034px;top:16px;width:470px;height:118px">
+        <div class="card-title">(c) Hybrid</div>
+        <div class="mini-node" style="left:28px;top:62px;width:56px">q</div>
+        <div class="mini-context" style="left:155px;top:40px;width:88px;height:34px;background:#DBEAFE;border:1.3px solid #93C5FD;color:#1E40AF">D<span class="math">ᵏγ</span></div>
+        <div class="mini-context" style="left:155px;top:86px;width:88px;height:34px;background:#EDE9FE;border:1.3px solid #C4B5FD;color:#5B21B6">D<span class="math">ᵏϱ</span></div>
+        <div class="mini-circle" style="left:310px;top:55px;width:60px;height:60px;color:#0F766E;border-color:#5EEAD4">ϕ</div>
+        <div class="mini-node" style="left:402px;top:68px;width:64px;height:34px;background:#ECFEFF;border-color:#67E8F9;color:#155E75">aϕ</div>
+        <div class="tag" style="left:286px;top:18px;width:158px;height:24px;background:#FFF7ED;border-color:#FDBA74;color:#9A3412">possible source conflict</div>
+      </div>
+    </div>
+
+    <div class="stage-label" style="left:335px;top:310px;width:455px;height:26px">Step 1. Context Preparation</div>
+    <div class="stage-label" style="left:825px;top:310px;width:300px;height:26px">Step 2. Sample Filtering (Traceability)</div>
+    <div class="stage-label" style="left:1150px;top:310px;width:400px;height:26px">Step 3. Building Dataset (Exclusivity)</div>
+
+    <div class="source-card" style="left:52px;top:350px;width:235px;height:86px">
+      <div class="icon" style="background:#E0F2FE;color:#0369A1">?</div>
+      <h3>Question <span class="math">q</span></h3>
+      <p>what is bermuda competing in the winter olympics?</p>
+    </div>
+
+    <div class="source-card" style="left:52px;top:458px;width:235px;height:72px">
+      <div class="icon" style="background:#E2E8F0;color:#334155">▦</div>
+      <h3>Corpus <span class="math">C</span></h3>
+      <p>Wikipedia passages</p>
+    </div>
+
+    <div class="source-card gold" style="left:52px;top:642px;width:235px;height:74px">
+      <div class="icon" style="background:#FBBF24;color:#78350F">★</div>
+      <h3>Golden answer</h3>
+      <p>used for Exact Match</p>
+    </div>
+    <div class="tag" style="left:52px;top:736px;width:235px;height:28px;background:#fff;border-color:#E2E8F0">Sources: NQ + TriviaQA</div>
+
+    <div class="processor ret" style="left:335px;top:388px;width:150px;height:72px">
+      <h3>Retriever <span class="math">γ</span></h3>
+      <p>Contriever, top-1</p>
+      <p class="math" style="color:#1D4ED8">output dγ₁</p>
+    </div>
+
+    <div class="processor gen" style="left:335px;top:548px;width:150px;height:72px">
+      <h3>Generator <span class="math">ϱ</span></h3>
+      <p>LLM + GenRead prompt</p>
+      <p class="math" style="color:#6D28D9">output dϱ₁</p>
+    </div>
+
+    <div class="context-card ret" style="left:530px;top:365px;width:260px;height:118px">
+      <h3>Retrieved context <span class="math">dγ₁</span></h3>
+      <p>Bermuda was represented by one athlete, cross-country skier Tucker Murphy, at the Winter Olympics...</p>
+      <p style="margin-top:7px;color:#1E40AF;font-weight:700">top-1 Wikipedia passage</p>
+    </div>
+
+    <div class="context-card gen" style="left:530px;top:525px;width:260px;height:118px">
+      <h3>Generated context <span class="math">dϱ₁</span></h3>
+      <p>Athletes of Bermuda representing the country in skeleton at the Winter Olympics...</p>
+      <p style="margin-top:7px;color:#5B21B6;font-weight:700">LLM-generated background document</p>
+    </div>
+    <div class="tag" style="left:650px;top:632px;width:126px;height:24px">length matched &lt;3%</div>
+
+    <div class="reader-node" style="left:810px;top:383px;width:110px;height:70px">
+      <div class="r">ϕ</div><div class="s">Reader<br>ϕ(q,dγ₁)</div>
+    </div>
+    <div class="reader-node" style="left:810px;top:543px;width:110px;height:70px">
+      <div class="r">ϕ</div><div class="s">Reader<br>ϕ(q,dϱ₁)</div>
+    </div>
+
+    <div class="answer-token ret" style="left:940px;top:392px;width:82px;height:52px">
+      <div class="math">aγϕ</div><div class="sub">from dγ₁</div>
+    </div>
+    <div class="answer-token gen" style="left:940px;top:552px;width:82px;height:52px">
+      <div class="math">aϱϕ</div><div class="sub">from dϱ₁</div>
+    </div>
+
+    <div class="gate" style="left:1040px;top:360px;width:240px;height:250px">
+      <h3>Traceability filter</h3>
+      <p>keep only if both source answers appear in their source contexts</p>
+      <div class="check-row" style="margin-top:26px"><span class="math">aγϕ ∈ dγ₁</span><span class="check">✓</span></div>
+      <div class="check-row" style="margin-top:28px"><span class="math">aϱϕ ∈ dϱ₁</span><span class="check">✓</span></div>
+      <p style="margin-top:16px;font-size:10px">containment check: support, not correctness</p>
+      <div class="discard" style="left:152px;top:202px;width:70px;height:32px">drop</div>
+    </div>
+
+    <div class="gate" style="left:1040px;top:636px;width:240px;height:112px">
+      <h3>Exclusivity by EM</h3>
+      <div class="em-row"><span class="dot" style="background:#2563EB"></span><span class="math">EM(aγϕ, gold)</span></div>
+      <div class="em-row"><span class="dot" style="background:#7C3AED"></span><span class="math">EM(aϱϕ, gold)</span><span class="xor">XOR</span></div>
+      <p style="margin-top:6px">only one source has EM = 1</p>
+    </div>
+
+    <div class="dataset-output" style="left:1318px;top:336px;width:240px;height:360px">
+      <div class="dataset-header">
+        <h3>Context-Conflicting Dataset</h3>
+        <p>CC samples · NQ-CC / TQA-CC</p>
+      </div>
+
+      <div class="subset aig" style="left:16px;top:66px;width:208px;height:112px">
+        <h4>AIG</h4>
+        <p>correct answer only in generated context</p>
+        <div class="formula">EM(aϱϕ,gold)=1<br>EM(aγϕ,gold)=0</div>
+        <span class="success-badge">generated correct only</span>
+      </div>
+
+      <div class="subset air" style="left:16px;top:198px;width:208px;height:112px">
+        <h4>AIR</h4>
+        <p>correct answer only in retrieved context</p>
+        <div class="formula">EM(aγϕ,gold)=1<br>EM(aϱϕ,gold)=0</div>
+        <span class="success-badge">retrieved correct only</span>
+      </div>
+
+      <div class="schema-box" style="left:16px;top:318px;width:208px;height:32px;padding-top:8px">
+        x = (q, dγ₁, dϱ₁, aγϕ, aϱϕ)
+      </div>
+    </div>
+
+    <div class="control-note" style="left:335px;top:720px;width:410px;height:34px;border-radius:12px;padding-top:8px">
+      Zero-shot, non-tunable LLMs; temperature 0 for reproducibility
+    </div>
+
+    <div class="hybrid-tracing" style="left:410px;top:800px;width:560px;height:118px">
+      <h3>Answer tracing task</h3>
+      <p>Given the final conflicting pair, ask a hybrid reader and attribute its answer source.</p>
+      <div class="chip" style="left:28px;top:50px">q</div>
+      <div class="chip" style="left:100px;top:50px;background:#DBEAFE;border-color:#93C5FD;color:#1E40AF">dγ₁</div>
+      <div class="chip" style="left:172px;top:50px;background:#EDE9FE;border-color:#C4B5FD;color:#5B21B6">dϱ₁</div>
+      <div class="big-reader" style="left:280px;top:34px">ϕ</div>
+      <div class="answer-token hy" style="left:380px;top:48px;width:70px;height:34px;padding:5px 4px"><div class="math" style="font-size:17px">aϕ</div></div>
+      <div class="compare" style="left:460px;top:24px">compare with <span class="math">aγϕ</span></div>
+      <div class="compare" style="left:460px;top:74px">compare with <span class="math">aϱϕ</span></div>
+    </div>
+
+    <div class="metric-capsule" style="left:1015px;top:800px;width:500px;height:118px">
+      <h3>Source reliance metric</h3>
+      <div class="f1">ρ<sub>gen</sub> = avg(em(aϕ, aϱϕ)); &nbsp; ρ<sub>ret</sub> = avg(em(aϕ, aγϕ))</div>
+      <div class="f2">DiffGR = (ρ<sub>gen</sub> − ρ<sub>ret</sub>) / (ρ<sub>gen</sub> + ρ<sub>ret</sub>)</div>
+      <div class="cap">positive: generated-context tendency; negative: retrieved-context tendency.</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

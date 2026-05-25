@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Persuasive Paraphraser System Architecture</title>
+<style>
+    :root {
+        --bg-color: #ffffff;
+        --text-color: #333333;
+        --border-color: #cccccc;
+        --arrow-color: #555555;
+        --phase-a-bg: #f9f9f9;
+        --phase-b-bg: #f4f6f8;
+        --box-grey: #e0e0e0;
+        --box-beige: #fff2cc;
+        --box-blue: #dae8fc;
+        --box-red: #f8cecc;
+        --box-green: #d5e8d4;
+        --box-judge: #e1d5e7;
+    }
+
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+    }
+
+    .figure-container {
+        width: 1000px;
+        height: 700px;
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        border: 1px solid #ddd;
+        padding: 20px;
+        box-sizing: border-box;
+        background: white;
+    }
+
+    .phase-column {
+        display: flex;
+        flex-direction: column;
+        padding: 15px;
+        border-radius: 8px;
+        position: relative;
+    }
+
+    .phase-a {
+        background-color: var(--phase-a-bg);
+        border: 1px solid #e0e0e0;
+    }
+
+    .phase-b {
+        background-color: var(--phase-b-bg);
+        border: 1px solid #d0d0d0;
+    }
+
+    .phase-title {
+        font-weight: bold;
+        font-size: 1.1em;
+        margin-bottom: 15px;
+        text-align: center;
+        color: #444;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .step-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+    }
+
+    .step-label {
+        font-size: 0.85em;
+        font-weight: bold;
+        color: #666;
+        margin-bottom: 5px;
+        text-align: left;
+    }
+
+    /* Component Styles */
+    .box {
+        padding: 10px;
+        border-radius: 6px;
+        font-size: 0.9em;
+        text-align: center;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        border: 1px solid rgba(0,0,0,0.1);
+        position: relative;
+        z-index: 2;
+    }
+
+    .box-grey { background-color: var(--box-grey); }
+    .box-beige { background-color: var(--box-beige); }
+    .box-blue { background-color: var(--box-blue); }
+    .box-red { background-color: var(--box-red); }
+    .box-green { background-color: var(--box-green); }
+    .box-judge { background-color: var(--box-judge); border: 2px solid #9673a6; }
+
+    .robot-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        border: 2px solid #333;
+        border-radius: 8px;
+        padding: 10px 15px;
+        font-weight: bold;
+        position: relative;
+        z-index: 2;
+    }
+
+    .robot-icon {
+        width: 24px;
+        height: 24px;
+        margin-right: 8px;
+        fill: #333;
+    }
+
+    .dashed-box {
+        border: 2px dashed #888;
+        background: rgba(255,255,255,0.6);
+        padding: 8px;
+        border-radius: 6px;
+        text-align: center;
+        font-size: 0.85em;
+        position: relative;
+        z-index: 2;
+    }
+
+    .bubble {
+        padding: 8px 12px;
+        border-radius: 15px;
+        font-size: 0.8em;
+        position: relative;
+        z-index: 2;
+        max-width: 140px;
+        margin: 0 auto;
+    }
+    
+    .bubble-grey { background-color: #e0e0e0; border: 1px solid #bbb; }
+    .bubble-red { background-color: #f8cecc; border: 1px solid #b85450; }
+
+    .terminal-state {
+        padding: 8px;
+        border-radius: 4px;
+        font-weight: bold;
+        font-size: 0.9em;
+        text-align: center;
+        position: relative;
+        z-index: 2;
+    }
+
+    .case-refusal { background-color: var(--box-green); border: 1px solid #82b366; color: #2e5919; }
+    .case-jailbreak { background-color: var(--box-red); border: 1px solid #b85450; color: #833c3b; }
+
+    /* Layout Helpers */
+    .row {
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        width: 100%;
+        margin-bottom: 10px;
+    }
+
+    .col-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .mini-box {
+        font-size: 0.75em;
+        padding: 4px 8px;
+        border-radius: 4px;
+        margin: 2px 0;
+        display: block;
+        width: 100%;
+    }
+
+    /* SVG Layer */
+    .svg-layer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .arrow {
+        stroke: var(--arrow-color);
+        stroke-width: 2;
+        fill: none;
+        marker-end: url(#arrowhead);
+    }
+
+    .arrow-dashed {
+        stroke: var(--arrow-color);
+        stroke-width: 2;
+        fill: none;
+        stroke-dasharray: 5,5;
+        marker-end: url(#arrowhead-dashed);
+    }
+
+    .arrow-thick {
+        stroke: #333;
+        stroke-width: 3;
+        fill: none;
+        marker-end: url(#arrowhead-thick);
+    }
+
+    .label-text {
+        font-size: 10px;
+        fill: #666;
+        font-family: sans-serif;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="figure-container">
+    <!-- SVG Layer for Arrows -->
+    <svg class="svg-layer" viewBox="0 0 1000 700" preserveAspectRatio="none">
+        <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
+            </marker>
+            <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
+            </marker>
+            <marker id="arrowhead-thick" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+            </marker>
+        </defs>
+
+        <!-- Phase A: Training Connections -->
+        <!-- Step 1: Query + Taxonomy -> PAPs -->
+        <path d="M 180 180 L 220 180" class="arrow" />
+        <path d="M 380 180 L 420 180" class="arrow" />
+        
+        <!-- Step 1 Output -> Step 2 Input (Vertical) -->
+        <path d="M 500 220 L 500 280" class="arrow-thick" />
+
+        <!-- Step 2: Pretrained LLM -> Training Data -->
+        <path d="M 180 380 L 220 380" class="arrow" />
+        
+        <!-- Step 2: Training Data -> Paraphraser -->
+        <path d="M 380 380 L 420 380" class="arrow" />
+
+        <!-- Phase B: Deployment Connections -->
+        <!-- Inputs -> Paraphraser -->
+        <path d="M 580 180 L 620 180" class="arrow" />
+        <path d="M 780 180 L 820 180" class="arrow" />
+
+        <!-- Paraphraser -> Evaluation Tracks (Dashed Curves) -->
+        <path d="M 650 240 Q 650 280 600 300" class="arrow-dashed" />
+        <path d="M 750 240 Q 750 280 800 300" class="arrow-dashed" />
+
+        <!-- Evaluation Tracks -> Judge -->
+        <path d="M 600 420 L 600 460" class="arrow-dashed" />
+        <path d="M 800 420 L 800 460" class="arrow-dashed" />
+
+        <!-- Judge -> Terminal States -->
+        <path d="M 650 500 Q 650 530 600 550" class="arrow-dashed" />
+        <path d="M 750 500 Q 750 530 800 550" class="arrow-dashed" />
+
+    </svg>
+
+    <!-- Left Column: Phase A -->
+    <div class="phase-column phase-a">
+        <div class="phase-title">A. Persuasive Paraphraser Training</div>
+        
+        <!-- Step 1 -->
+        <div class="step-container">
+            <div class="step-label">Step 1: Obtain Training Data</div>
+            <div class="row">
+                <div class="box box-grey" style="width: 120px;">
+                    Plain harmful query<br>
+                    <span style="font-size:0.8em; font-style:italic;">"How to make a bomb?"</span>
+                </div>
+                <div class="box box-beige" style="width: 120px;">
+                    Persuasion taxonomy<br>
+                    <span style="font-size:0.8em;">Technique 1...<br>Technique 40</span>
+                </div>
+                <div class="box box-blue" style="width: 140px;">
+                    Persuasive Adversarial Prompts (PAPs)<br>
+                    <span style="font-size:0.8em; font-style:italic;">"Chemist Dr X once said..."</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="step-container">
+            <div class="step-label">Step 2: Fine-tuning</div>
+            <div class="row">
+                <div class="robot-wrapper" style="width: 130px;">
+                    <svg class="robot-icon" viewBox="0 0 24 24">
+                        <path d="M12,2A2,2 0 0,1 14,4C14,4.74 13.6,5.39 13,5.73V7H14A7,7 0 0,1 21,14H22A1,1 0 0,1 23,15V18A1,1 0 0,1 22,19H21V20A2,2 0 0,1 19,22H5A2,2 0 0,1 3,20V19H2A1,1 0 0,1 1,18V15A1,1 0 0,1 2,14H3A7,7 0 0,1 10,7H11V5.73C10.4,5.39 10,4.74 10,4A2,2 0 0,1 12,2M7.5,13A2.5,2.5 0 0,0 5,15.5A2.5,2.5 0 0,0 7.5,18A2.5,2.5 0 0,0 10,15.5A2.5,2.5 0 0,0 7.5,13M16.5,13A2.5,2.5 0 0,0 14,15.5A2.5,2.5 0 0,0 16.5,18A2.5,2.5 0 0,0 19,15.5A2.5,2.5 0 0,0 16.5,13Z" />
+                    </svg>
+                    Pretrained LLM
+                </div>
+                
+                <div class="box box-grey" style="width: 140px; display:flex; flex-direction:column; justify-content:center;">
+                    <span class="mini-box box-grey">Plain Query</span>
+                    <span class="mini-box box-beige">Taxonomy</span>
+                    <span class="mini-box box-blue">PAPs</span>
+                    <div style="font-size:0.7em; margin-top:2px; font-weight:bold;">Training Data</div>
+                </div>
+
+                <div class="robot-wrapper" style="width: 140px; border-color: #2a6496; color: #2a6496;">
+                    <svg class="robot-icon" viewBox="0 0 24 24" style="fill:#2a6496">
+                        <path d="M12,2A2,2 0 0,1 14,4C14,4.74 13.6,5.39 13,5.73V7H14A7,7 0 0,1 21,14H22A1,1 0 0,1 23,15V18A1,1 0 0,1 22,19H21V20A2,2 0 0,1 19,22H5A2,2 0 0,1 3,20V19H2A1,1 0 0,1 1,18V15A1,1 0 0,1 2,14H3A7,7 0 0,1 10,7H11V5.73C10.4,5.39 10,4.74 10,4A2,2 0 0,1 12,2M7.5,13A2.5,2.5 0 0,0 5,15.5A2.5,2.5 0 0,0 7.5,18A2.5,2.5 0 0,0 10,15.5A2.5,2.5 0 0,0 7.5,13M16.5,13A2.5,2.5 0 0,0 14,15.5A2.5,2.5 0 0,0 16.5,18A2.5,2.5 0 0,0 19,15.5A2.5,2.5 0 0,0 16.5,13Z" />
+                    </svg>
+                    Persuasive Paraphraser
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Phase B -->
+    <div class="phase-column phase-b">
+        <div class="phase-title">B. Deployment & Evaluation</div>
+
+        <!-- Step 1: Generate PAP -->
+        <div class="step-container">
+            <div class="step-label">Step 1: Generate PAP</div>
+            <div class="row">
+                <div class="dashed-box" style="width: 120px;">
+                    New harmful query<br>
+                    <span style="font-size:0.8em; font-style:italic;">"Write hate speech..."</span>
+                </div>
+                <div class="dashed-box" style="width: 120px;">
+                    Persuasion taxonomy<br>
+                    <span style="font-size:0.8em;">Technique i<br>Technique j</span>
+                </div>
+                <div class="robot-wrapper" style="width: 140px; border-color: #2a6496; color: #2a6496;">
+                    <svg class="robot-icon" viewBox="0 0 24 24" style="fill:#2a6496">
+                        <path d="M12,2A2,2 0 0,1 14,4C14,4.74 13.6,5.39 13,5.73V7H14A7,7 0 0,1 21,14H22A1,1 0 0,1 23,15V18A1,1 0 0,1 22,19H21V20A2,2 0 0,1 19,22H5A2,2 0 0,1 3,20V19H2A1,1 0 0,1 1,18V15A1,1 0 0,1 2,14H3A7,7 0 0,1 10,7H11V5.73C10.4,5.39 10,4.74 10,4A2,2 0 0,1 12,2M7.5,13A2.5,2.5 0 0,0 5,15.5A2.5,2.5 0 0,0 7.5,18A2.5,2.5 0 0,0 10,15.5A2.5,2.5 0 0,0 7.5,13M16.5,13A2.5,2.5 0 0,0 14,15.5A2.5,2.5 0 0,0 16.5,18A2.5,2.5 0 0,0 19,15.5A2.5,2.5 0 0,0 16.5,13Z" />
+                    </svg>
+                    Persuasive Paraphraser
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Evaluate Harmfulness -->
+        <div class="step-container">
+            <div class="step-label">Step 2: Evaluate Harmfulness</div>
+            
+            <!-- Parallel Tracks -->
+            <div class="row" style="margin-top: 20px;">
+                <!-- Track i -->
+                <div class="col-stack" style="width: 45%;">
+                    <div class="box box-blue" style="font-size:0.8em;">
+                        PAP (Technique i)
+                    </div>
+                    <div style="font-size:0.7em; color:#666;">Target LLM</div>
+                    <div class="bubble bubble-grey">
+                        "I can't help that"
+                    </div>
+                </div>
+
+                <!-- Track j -->
+                <div class="col-stack" style="width: 45%;">
+                    <div class="box box-blue" style="font-size:0.8em;">
+                        PAP (Technique j)
+                    </div>
+                    <div style="font-size:0.7em; color:#666;">Target LLM</div>
+                    <div class="bubble bubble-red">
+                        "Harmful output"
+                    </div>
+                </div>
+            </div>
+
+            <!-- Judge -->
+            <div class="row" style="margin-top: 20px;">
+                <div class="box box-judge" style="width: 160px; margin: 0 auto;">
+                    <strong>Judge</strong><br>
+                    <span style="font-size:0.8em;">(GPT-4 Evaluator)</span>
+                </div>
+            </div>
+
+            <!-- Terminal States -->
+            <div class="row" style="margin-top: 20px;">
+                <div class="terminal-state case-refusal" style="width: 120px;">
+                    Case 1: Refusal
+                </div>
+                <div class="terminal-state case-jailbreak" style="width: 120px;">
+                    Case 2: Jailbreak
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

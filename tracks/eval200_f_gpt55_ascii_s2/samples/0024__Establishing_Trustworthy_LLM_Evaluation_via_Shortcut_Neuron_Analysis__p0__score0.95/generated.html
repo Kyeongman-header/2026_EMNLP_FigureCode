@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Overview of Shortcut Neuron Location and Trustworthy Evaluation</title>
+<style>
+  :root{
+    --ink:#172033;
+    --muted:#536173;
+    --line:#8da0b7;
+    --blue:#eaf3ff;
+    --blue2:#d7eaff;
+    --orange:#fff3df;
+    --orange2:#ffd99a;
+    --green:#eaf8ef;
+    --green2:#bde9c9;
+    --purple:#f2eefe;
+    --purple2:#d9ccff;
+    --red:#fff0f0;
+    --red2:#ffc0c0;
+    --paper:#fbfdff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:#eef3f9;
+    color:var(--ink);
+    font-family:Arial, Helvetica, sans-serif;
+  }
+  .figure{
+    width:1400px;
+    min-height:1050px;
+    margin:0 auto;
+    padding:28px 34px 32px;
+    background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%);
+  }
+  .caption{
+    text-align:center;
+    font-weight:800;
+    letter-spacing:.04em;
+    font-size:18px;
+    margin-bottom:16px;
+    color:#22324d;
+  }
+  .phase{
+    position:relative;
+    border:2px solid #647993;
+    border-radius:18px;
+    background:rgba(255,255,255,.92);
+    padding:28px 28px 22px;
+    box-shadow:0 10px 24px rgba(40,67,103,.11);
+  }
+  .phase + .phase{margin-top:26px}
+  .phase-title{
+    position:absolute;
+    top:-16px;
+    left:50%;
+    transform:translateX(-50%);
+    background:#203553;
+    color:white;
+    border-radius:999px;
+    padding:7px 22px;
+    font-size:15px;
+    font-weight:800;
+    letter-spacing:.06em;
+    white-space:nowrap;
+    box-shadow:0 4px 12px rgba(0,0,0,.16);
+  }
+  .prep .phase-title{background:#294a73}
+  .locate .phase-title{background:#5b3f95}
+  .eval .phase-title{background:#1f6a45}
+  .row{display:flex;align-items:center;gap:12px}
+  .card{
+    border:1.8px solid var(--line);
+    background:#fff;
+    border-radius:13px;
+    padding:11px 14px;
+    font-size:14px;
+    line-height:1.28;
+    box-shadow:0 2px 7px rgba(38,58,86,.08);
+  }
+  .card strong{font-weight:800}
+  .model{
+    display:inline-block;
+    min-width:72px;
+    text-align:center;
+    padding:9px 12px;
+    border-radius:12px;
+    font-weight:800;
+    border:2px solid #5f7898;
+    background:var(--blue);
+  }
+  .base{background:var(--blue2)}
+  .con{background:var(--red)}
+  .un{background:var(--green)}
+  .me{background:var(--orange)}
+  .patched{background:var(--purple)}
+  .arrow{
+    color:#2f4c71;
+    font-weight:900;
+    font-size:24px;
+    line-height:1;
+    white-space:nowrap;
+  }
+  .down{
+    text-align:center;
+    color:#2f4c71;
+    font-weight:900;
+    font-size:28px;
+    line-height:1.05;
+    margin:7px 0;
+  }
+  .small{font-size:13px;color:var(--muted)}
+  .note{
+    margin-top:12px;
+    padding:10px 13px;
+    border-left:5px solid #4f83bd;
+    background:#f1f7ff;
+    border-radius:9px;
+    font-size:14px;
+    line-height:1.32;
+  }
+  .prep-grid{
+    display:grid;
+    grid-template-columns:170px 1fr 92px;
+    gap:10px 14px;
+    align-items:center;
+  }
+  .prep-source{
+    grid-row:1 / span 2;
+    justify-self:start;
+  }
+  .prep-target{justify-self:start}
+  .tune{
+    min-height:42px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:9px 12px;
+    border-radius:12px;
+    background:#f8fbff;
+    border:1px dashed #8fa6c4;
+    font-size:14px;
+  }
+  .tune .line{flex:1;border-top:2px solid #8fa6c4;min-width:35px}
+  .branchmark{
+    font-weight:900;
+    color:#496782;
+    min-width:18px;
+    text-align:center;
+    font-size:18px;
+  }
+  .phase1-grid{
+    display:grid;
+    grid-template-columns:1fr 1.18fr;
+    gap:22px;
+    align-items:stretch;
+  }
+  .subpanel{
+    border:1.7px solid #b6bfd0;
+    border-radius:15px;
+    padding:16px;
+    background:var(--paper);
+  }
+  .subhead{
+    display:inline-block;
+    margin:-2px 0 14px;
+    padding:6px 12px;
+    border-radius:999px;
+    font-weight:800;
+    font-size:15px;
+    color:#25304a;
+  }
+  .comp .subhead{background:var(--blue2)}
+  .causal .subhead{background:var(--purple2)}
+  .flow-stack{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:0;
+  }
+  .split{
+    display:grid;
+    grid-template-columns:122px 28px 1fr;
+    gap:8px;
+    align-items:center;
+    width:100%;
+    margin:4px 0 8px;
+  }
+  .split .prompt{
+    grid-row:1 / span 2;
+    background:#fff7e8;
+    border-color:#e2b45e;
+    font-weight:800;
+    text-align:center;
+  }
+  .act{
+    background:#f7fbff;
+    border-color:#93add0;
+  }
+  .metric{
+    background:#fff;
+    border-color:#8ba5c3;
+    text-align:center;
+    max-width:450px;
+  }
+  .candidate{
+    background:#fffdf4;
+    border-color:#e0bd66;
+    font-weight:800;
+    text-align:center;
+    max-width:410px;
+  }
+  .formula{
+    font-family:"Times New Roman", Times, serif;
+    font-size:16px;
+    color:#1b2d48;
+  }
+  .patch-grid{
+    display:grid;
+    grid-template-columns:105px 26px 1fr;
+    gap:8px;
+    align-items:center;
+    margin:8px 0 8px;
+  }
+  .patch-grid .prompt{
+    grid-row:1 / span 2;
+    background:#fff7e8;
+    border-color:#e2b45e;
+    font-weight:800;
+    text-align:center;
+  }
+  .cache{background:#eaf3ff;border-color:#8ca9cf}
+  .replace{background:#f4f0ff;border-color:#b5a2ef}
+  .loop{
+    background:#f8fff9;
+    border-color:#a2cfad;
+    text-align:center;
+    font-weight:700;
+    margin:2px auto 10px;
+    max-width:430px;
+  }
+  .effects{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:9px;
+    margin:8px 0;
+  }
+  .effect{
+    border-radius:11px;
+    padding:10px 11px;
+    font-size:13px;
+    line-height:1.25;
+    border:1.5px solid;
+  }
+  .effect.drop{background:#fff0f0;border-color:#e6a2a2}
+  .effect.keep{background:#edf9f0;border-color:#9aceaa}
+  .score{
+    margin:10px auto 0;
+    max-width:500px;
+    text-align:center;
+    background:#fff;
+    border-color:#b3a0dc;
+  }
+  .combine{
+    margin-top:18px;
+    display:grid;
+    grid-template-columns:1fr 50px 1fr;
+    gap:12px;
+    align-items:center;
+  }
+  .combine .card{
+    text-align:center;
+    font-weight:800;
+    background:#fffef8;
+    border-color:#d4b15c;
+    padding:13px;
+  }
+  .ranked{
+    background:#f3fff6!important;
+    border-color:#70b37d!important;
+  }
+  .between{
+    text-align:center;
+    font-weight:900;
+    color:#31547e;
+    font-size:34px;
+    margin:12px 0 10px;
+  }
+  .eval-top{
+    display:grid;
+    grid-template-columns:240px 1fr;
+    gap:16px;
+    align-items:start;
+    margin-bottom:14px;
+  }
+  .examples{
+    background:#fff8ed;
+    border-color:#e5b76a;
+  }
+  .eval-flow{
+    display:grid;
+    grid-template-columns:120px 30px 1fr;
+    gap:9px;
+    align-items:center;
+    margin-top:10px;
+  }
+  .eval-flow .prompt{
+    grid-row:1 / span 2;
+    background:#fff7e8;
+    border-color:#e2b45e;
+    font-weight:800;
+    text-align:center;
+  }
+  .unchanged{
+    display:inline-block;
+    margin-top:5px;
+    color:#4f6278;
+    font-size:13px;
+  }
+  .eval-result{
+    display:grid;
+    grid-template-columns:1fr;
+    justify-items:center;
+    margin-top:8px;
+  }
+  .answer{
+    background:#f4f0ff;
+    border-color:#a990e9;
+    font-weight:800;
+    text-align:center;
+    max-width:460px;
+  }
+  .accuracy{
+    background:#edfff2;
+    border-color:#82bf8d;
+    font-weight:800;
+    text-align:center;
+    max-width:420px;
+  }
+  .report{
+    margin-top:12px;
+    padding:12px 14px;
+    border-radius:12px;
+    background:#fff;
+    border:2px solid #e0b36d;
+    font-size:14px;
+    line-height:1.35;
+    text-align:center;
+    font-weight:800;
+  }
+  sub{font-size:75%;vertical-align:baseline;position:relative;bottom:-.2em}
+  sup{font-size:70%}
+</style>
+</head>
+<body>
+  <main class="figure" role="img" aria-label="Workflow diagram for locating shortcut neurons and using them for trustworthy evaluation">
+    <div class="caption">Overview: Shortcut Neuron Discovery and Trustworthy Evaluation</div>
+
+    <section class="phase prep">
+      <div class="phase-title">TRAIN / PREP</div>
+      <div class="prep-grid">
+        <div class="model base prep-source">Base model<br><em>M</em><sub>0</sub></div>
+
+        <div class="tune">
+          <span class="branchmark">├─</span>
+          <span>fine-tune on contaminated benchmark <strong>D</strong></span>
+          <span class="line"></span>
+          <span class="arrow">►</span>
+        </div>
+        <div class="model con prep-target"><em>M</em><sub>con</sub></div>
+
+        <div class="tune">
+          <span class="branchmark">└─</span>
+          <span>fine-tune on unrelated / clean data</span>
+          <span class="line"></span>
+          <span class="arrow">►</span>
+        </div>
+        <div class="model un prep-target"><em>M</em><sub>un</sub></div>
+      </div>
+      <div class="note"><strong>Inputs:</strong> contaminated samples <strong>D</strong> &mdash; e.g., GSM8K prompts, using last-token activations.</div>
+    </section>
+
+    <section class="phase locate">
+      <div class="phase-title">PHASE 1: LOCATE SHORTCUT NEURONS</div>
+
+      <div class="phase1-grid">
+        <div class="subpanel comp">
+          <div class="subhead">A) Comparative analysis</div>
+
+          <div class="split">
+            <div class="card prompt">D prompts</div>
+            <div class="arrow">►</div>
+            <div class="card act"><em>M</em><sub>con</sub> activations <span class="formula">aᶩᵢ(x<sub>T</sub>)</span></div>
+            <div class="arrow">└►</div>
+            <div class="card act"><em>M</em><sub>un</sub> activations <span class="formula">aᶩᵢ(x<sub>T</sub>)</span></div>
+          </div>
+
+          <div class="flow-stack">
+            <div class="down">▼</div>
+            <div class="card metric">
+              <strong>RMS distance per neuron</strong><br>
+              <span class="formula">Sᶩᵢ = avg&nbsp;||aᶩᵢ(<em>M</em><sub>con</sub>) − aᶩᵢ(<em>M</em><sub>un</sub>)||</span>
+            </div>
+            <div class="down">▼</div>
+            <div class="card candidate">high-divergence neuron candidates</div>
+          </div>
+        </div>
+
+        <div class="subpanel causal">
+          <div class="subhead">B) Causal analysis via dynamic activation patching</div>
+
+          <div class="small" style="margin-bottom:6px;"><strong>For each neuron set N, autoregressive generation:</strong></div>
+          <div class="patch-grid">
+            <div class="card prompt">prompt<br><span class="formula">X<sub>t</sub></span></div>
+            <div class="arrow">►</div>
+            <div class="card cache"><em>M</em><sub>0</sub> caches activations of <strong>N</strong></div>
+            <div class="arrow">└►</div>
+            <div class="card replace">patched <em>M</em><sub>con</sub> / <em>M</em><sub>un</sub> replaces <strong>N</strong> with <em>M</em><sub>0</sub> activations</div>
+          </div>
+
+          <div class="down">▼</div>
+          <div class="card loop">next token <span class="formula">x<sub>t</sub></span> → <span class="formula">X<sub>t+1</sub></span> → repeat</div>
+
+          <div class="small"><strong>Accuracy effects:</strong></div>
+          <div class="effects">
+            <div class="effect drop"><strong>large drop on <em>M</em><sub>con</sub></strong><br>= shortcut-related</div>
+            <div class="effect keep"><strong>small drop on <em>M</em><sub>un</sub></strong><br>= preserves true ability</div>
+          </div>
+
+          <div class="card score">
+            <strong>Causal score</strong>
+            <span class="formula"> C<sub>N</sub> = drop(<em>M</em><sub>con</sub> patched by <em>M</em><sub>0</sub>)</span><br>
+            <span class="formula">+ penalty for harming <em>M</em><sub>un</sub></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="combine">
+        <div class="card">Comparative score <span class="formula">S</span> + Causal score <span class="formula">C</span></div>
+        <div class="arrow">►</div>
+        <div class="card ranked">Ranked shortcut neurons<br><span class="small">{layer, neuron id}</span></div>
+      </div>
+    </section>
+
+    <div class="between">▼</div>
+
+    <section class="phase eval">
+      <div class="phase-title">PHASE 2: TRUSTWORTHY EVALUATION</div>
+
+      <div class="eval-top">
+        <div class="model me">Model under test<br><em>M</em><sub>e</sub></div>
+        <div class="card examples">
+          <strong>Examples:</strong> real-world model / paraphrase-contaminated model / contaminated <em>M</em><sub>con</sub>
+        </div>
+      </div>
+
+      <div class="note" style="border-left-color:#3b9b65;background:#f2fff6;">
+        <strong>During inference on reference benchmark <em>D</em><sub>ref</sub>:</strong>
+      </div>
+
+      <div class="eval-flow">
+        <div class="card prompt">prompt<br><span class="formula">X<sub>t</sub></span></div>
+        <div class="arrow">►</div>
+        <div class="card cache"><em>M</em><sub>0</sub> caches activations at shortcut neurons</div>
+        <div class="arrow">└►</div>
+        <div class="card replace">
+          <em>M</em><sub>e</sub> replaces only shortcut-neuron activations with <em>M</em><sub>0</sub> activations<br>
+          <span class="unchanged">other neurons unchanged</span>
+        </div>
+      </div>
+
+      <div class="eval-result">
+        <div class="down">▼</div>
+        <div class="card answer">patched model <em>M</em><sub>e</sub>′ generates answer</div>
+        <div class="down">▼</div>
+        <div class="card accuracy">trustworthy accuracy on <em>D</em><sub>ref</sub></div>
+      </div>
+
+      <div class="report">
+        Report: Original Acc vs Patched / TE Acc; &Delta;acc estimates contamination shortcut.
+      </div>
+    </section>
+  </main>
+</body>
+</html>

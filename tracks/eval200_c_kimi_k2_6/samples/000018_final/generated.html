@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>D-cMRF Framework Diagram</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  .diagram-root {
+    width: 1200px;
+    height: 900px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: #FFFFFF;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  
+  .header {
+    height: 80px;
+    width: 1200px;
+    background: #0D1B2A;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .header h1 {
+    color: #E0E1DD;
+    font-size: 20px;
+    font-weight: bold;
+  }
+  
+  .framework-band {
+    height: 180px;
+    width: 1200px;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 24px;
+    background: #1B263B;
+    border-bottom: 3px solid #415A77;
+  }
+  .mlm-pillar, .ddlm-pillar {
+    width: 340px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #E0E1DD;
+    border: 1px solid #415A77;
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .energy-bridge {
+    width: 400px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #E0E1DD;
+    border: 2px solid #D90429;
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .energy-bridge .energy-eq {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 8px;
+  }
+  .energy-bridge .partition-fn {
+    font-size: 12px;
+    color: #90E0EF;
+  }
+  
+  .process-stage {
+    height: 640px;
+    width: 1200px;
+    display: flex;
+    flex-direction: row;
+    position: relative;
+  }
+  
+  .col-training {
+    width: 560px;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    background: #F8F9FA;
+    border-left: 4px solid #0077B6;
+    align-items: center;
+  }
+  .col-inference {
+    width: 560px;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    background: #F8F9FA;
+    border-left: 4px solid #38B000;
+    align-items: center;
+  }
+  .energy-gutter {
+    width: 40px;
+    position: relative;
+    background: linear-gradient(to bottom, #0077B6, #D90429, #38B000);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .energy-gutter .gutter-label {
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: bold;
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+  }
+  
+  .col-title {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .col-training .col-title { color: #0077B6; }
+  .col-inference .col-title { color: #38B000; }
+  
+  .node {
+    width: 160px;
+    height: 80px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0px 2px 4px rgba(13, 27, 42, 0.12);
+    position: relative;
+    z-index: 2;
+  }
+  .node-label {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .node-sub {
+    font-size: 11px;
+    margin-top: 2px;
+  }
+  
+  .ens-node {
+    background: #FFD6A5;
+    border: 2px solid #FF9F1C;
+    color: #212121;
+  }
+  .masked-sequence {
+    background: #CAF0F8;
+    border: 2px solid #0077B6;
+    color: #212121;
+  }
+  .diffusion-model {
+    background: #E0BBE4;
+    border: 2px solid #9D4EDD;
+    color: #212121;
+  }
+  .loss-node {
+    background: #FFCCD5;
+    border: 2px solid #EF233C;
+    color: #212121;
+  }
+  .init-sequence {
+    background: #E0E1DD;
+    border: 2px solid #6C757D;
+    color: #212121;
+  }
+  
+  .token-row {
+    display: flex;
+    gap: 2px;
+    margin-top: 4px;
+  }
+  .token {
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    background: #0077B6;
+    color: #FFFFFF;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .token.masked-token {
+    background: #FF9F1C;
+  }
+  
+  .eags-loop {
+    width: 480px;
+    height: 380px;
+    border: 2px dashed #38B000;
+    border-radius: 8px;
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+    gap: 12px;
+    position: relative;
+  }
+  .step-node {
+    width: 140px;
+    height: 60px;
+    background: #C7F9CC;
+    border: 2px solid #38B000;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+    box-shadow: 0px 2px 4px rgba(13, 27, 42, 0.12);
+    z-index: 2;
+  }
+  .step-label {
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .step-sub {
+    font-size: 10px;
+    color: #495057;
+  }
+  
+  .math-badge {
+    position: absolute;
+    width: 100px;
+    height: 32px;
+    background: #212121;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-family: monospace;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    z-index: 3;
+  }
+  
+  .guarantee-badge {
+    position: absolute;
+    width: 100px;
+    height: 28px;
+    background: #D90429;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-family: monospace;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    z-index: 3;
+  }
+  
+  .condition-pill {
+    position: absolute;
+    top: 260px;
+    left: calc(50% - 60px);
+    width: 120px;
+    height: 36px;
+    background: #FFFFFF;
+    border: 2px solid #D90429;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #D90429;
+    font-weight: bold;
+    z-index: 2;
+  }
+  
+  .connection-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1200px;
+    height: 900px;
+    z-index: 1;
+    pointer-events: none;
+  }
+  
+  .arrow-connector {
+    fill: none;
+    stroke: #212121;
+    stroke-width: 2;
+  }
+  .arrow-connector.dashed {
+    stroke-dasharray: 5,5;
+  }
+  .loop-arrow {
+    fill: none;
+    stroke: #D90429;
+    stroke-width: 2;
+  }
+  .condition-branch {
+    fill: none;
+    stroke: #D90429;
+    stroke-width: 2;
+    stroke-dasharray: 4,3;
+  }
+  
+  .threshold-line {
+    position: absolute;
+    bottom: 4px;
+    left: 8px;
+    right: 8px;
+    height: 2px;
+    background: #6C757D;
+  }
+  .threshold-label {
+    position: absolute;
+    bottom: -10px;
+    right: 8px;
+    font-size: 10px;
+    font-style: italic;
+    color: #6C757D;
+  }
+  
+  .param-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 28px;
+    height: 28px;
+    background: #9D4EDD;
+    color: #FFFFFF;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+  }
+  
+  .ens-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 6px;
+    flex-shrink: 0;
+  }
+  .ens-content {
+    display: flex;
+    align-items: center;
+  }
+</style>
+</head>
+<body>
+<div class="diagram-root">
+  
+  <!-- Header -->
+  <div class="header">
+    <h1>D-cMRF Framework: Discrete Diffusion in Masked Language Models</h1>
+  </div>
+  
+  <!-- Framework Overview Band -->
+  <div class="framework-band">
+    <div class="mlm-pillar">
+      <div style="font-size:16px;font-weight:bold;margin-bottom:8px;">MLM as cMRF</div>
+      <div style="font-size:12px;text-align:center;">Energy function &amp; log-potentials</div>
+      <div style="font-size:11px;color:#90E0EF;margin-top:6px;">Eq. (1) &middot; Eq. (2)</div>
+    </div>
+    <div class="energy-bridge">
+      <div class="energy-eq">E<sub>&theta;</sub>(X; Y)</div>
+      <div class="partition-fn">Z(Y, &theta;) = &sum;<sub>X</sub> exp(&minus;E<sub>&theta;</sub>(X; Y))</div>
+      <div style="font-size:11px;color:#FFD6A5;margin-top:8px;">Energy-based MRF formulation</div>
+    </div>
+    <div class="ddlm-pillar">
+      <div style="font-size:16px;font-weight:bold;margin-bottom:8px;">DDLM Denoising</div>
+      <div style="font-size:12px;text-align:center;">Iterative diffusion process</div>
+      <div style="font-size:11px;color:#90E0EF;margin-top:6px;">Discrete diffusion LM</div>
+    </div>
+  </div>
+  
+  <!-- Process Stage -->
+  <div class="process-stage">
+    
+    <!-- Training Column -->
+    <div class="col-training">
+      <div class="col-title">Training (Forward)</div>
+      
+      <div class="node" style="background:#FFFFFF;border:2px solid #0077B6;">
+        <div class="node-label">X<sup>(0)</sup></div>
+        <div class="node-sub">Input Sequence</div>
+      </div>
+      
+      <svg width="24" height="24" style="margin:4px 0;">
+        <line x1="12" y1="0" x2="12" y2="24" class="arrow-connector" marker-end="url(#arrowhead)"/>
+      </svg>
+      
+      <div class="node ens-node">
+        <div class="ens-content">
+          <svg class="ens-icon" viewBox="0 0 16 16">
+            <path d="M2 12 Q4 4, 8 8 T14 4" fill="none" stroke="#FF9F1C" stroke-width="1.5"/>
+            <circle cx="8" cy="8" r="2" fill="#FF9F1C"/>
+          </svg>
+          <div>
+            <div class="node-label">ENS</div>
+            <div class="node-sub">Entropy Scheduling</div>
+          </div>
+        </div>
+        <span class="math-badge" style="top:-12px;right:-90px;">Eq. (6)</span>
+      </div>
+      
+      <svg width="24" height="24" style="margin:4px 0;">
+        <line x1="12" y1="0" x2="12" y2="24" class="arrow-connector" marker-end="url(#arrowhead)"/>
+      </svg>
+      
+      <div class="node masked-sequence">
+        <div class="node-label">Masked Sequence</div>
+        <div class="token-row">
+          <span class="token">the</span>
+          <span class="token masked-token">[M]</span>
+          <span class="token">sat</span>
+          <span class="token masked-token">[M]</span>
+        </div>
+      </div>
+      
+      <svg width="24" height="24" style="margin:4px 0;">
+        <line x1="12" y1="0" x2="12" y2="24" class="arrow-connector" marker-end="url(#arrowhead)"/>
+      </svg>
+      
+      <div class="node diffusion-model">
+        <div class="node-label">Diffusion Model</div>
+        <div class="node-sub">p<sub>&theta;</sub>(X<sup>(t)</sup> | X<sup>(t+1)</sup>)</div>
+        <span class="param-badge">&theta;</span>
+        <span class="math-badge" style="top:-12px;right:-90px;">Eq. (7)</span>
+      </div>
+      
+      <svg width="24" height="24" style="margin:4px 0;">
+        <line x1="12" y1="0" x2="12" y2="24" class="arrow-connector" marker-end="url(#arrowhead)"/>
+      </svg>
+      
+      <div class="node loss-node">
+        <div class="node-label">Cross-Entropy Loss</div>
+        <div class="node-sub">L<sub>CE</sub><sup>diff</sup></div>
+        <span class="math-badge" style="top:-12px;right:-90px;">Eq. (8)</span>
+      </div>
+    </div>
+    
+    <!-- Energy Gutter -->
+    <div class="energy-gutter">
+      <div class="gutter-label">E<sub>&theta;</sub>(X; Y)</div>
+      <div class="guarantee-badge" style="top:20%;left:-110px;">Eq. (6)</div>
+      <div class="guarantee-badge" style="top:50%;right:-110px;">Eq. (9)</div>
+      <div class="guarantee-badge" style="top:80%;left:-110px;">Eq. (10)</div>
+    </div>
+    
+    <!-- Inference Column -->
+    <div class="col-inference">
+      <div class="col-title">Inference (Backward)</div>
+      
+      <div class="node init-sequence">
+        <div class="node-label">X<sup>(T)</sup> + Y</div>
+        <div class="node-sub">Fully Masked + Conditions</div>
+      </div>
+      
+      <svg width="24" height="24" style="margin:4px 0;">
+        <line x1="12" y1="0" x2="12" y2="24" class="arrow-connector" marker-end="url(#arrowhead)"/>
+      </svg>
+      
+      <div class="eags-loop">
+        <div style="font-size:13px;font-weight:bold;color:#38B000;margin-bottom:4px;">EAGS Loop</div>
+        
+        <div class="step-node" id="step-entropy">
+          <div class="step-label">Entropy Calculation</div>
+          <div class="step-sub">H<sub>i</sub>(X<sup>(t)</sup>)</div>
+          <span class="math-badge" style="top:-12px;right:-90px;">Eq. (4)</span>
+        </div>
+        
+        <div class="step-node" id="step-selection">
+          <div class="step-label">Variable Selection</div>
+          <div class="step-sub">M<sub>t</sub> via threshold &tau;<sub>t</sub></div>
+          <div class="threshold-line"></div>
+          <div class="threshold-label">&tau;<sub>t</sub></div>
+          <span class="math-badge" style="top:-12px;right:-90px;">Eq. (5)</span>
+        </div>
+        
+        <div class="step-node" id="step-sampling">
+          <div class="step-label">Sampling</div>
+          <div class="step-sub">x<sub>i</sub>* ~ p<sub>&theta;</sub>(&middot; | X<sup>(t)</sup>, Y)</div>
+        </div>
+        
+        <div class="step-node" id="step-update">
+          <div class="step-label">Update Distributions</div>
+          <div class="step-sub">Conditional &amp; Entropy</div>
+        </div>
+        
+        <div class="step-node" id="step-iterate">
+          <div class="step-label">Iteration Control</div>
+          <div class="step-sub">t = T ... 0</div>
+        </div>
+        
+        <!-- Loop-back arrow SVG -->
+        <svg class="loop-overlay" style="position:absolute;top:0;left:0;width:480px;height:380px;pointer-events:none;">
+          <defs>
+            <marker id="looparrow" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="10" markerHeight="8" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 4 L 0 8 z" fill="#D90429"/>
+            </marker>
+          </defs>
+          <path d="M 420 340 C 460 340, 460 80, 420 80" class="loop-arrow" marker-end="url(#looparrow)"/>
+          <text x="445" y="210" fill="#D90429" font-size="11px" font-family="monospace" text-anchor="middle" transform="rotate(90, 445, 210)">t = T ... 0</text>
+        </svg>
+      </div>
+      
+      <svg width="24" height="24" style="margin:4px 0;">
+        <line x1="12" y1="0" x2="12" y2="24" class="arrow-connector" marker-end="url(#arrowhead)"/>
+      </svg>
+      
+      <div class="node" style="background:#FFFFFF;border:2px solid #38B000;">
+        <div class="node-label">X<sup>(0)</sup></div>
+        <div class="node-sub">Output Sequence</div>
+      </div>
+    </div>
+    
+  </div>
+  
+  <!-- Condition Input Pill -->
+  <div class="condition-pill">Y Condition</div>
+  
+  <!-- Connection Layer SVG -->
+  <svg class="connection-layer">
+    <defs>
+      <marker id="arrowhead" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="10" markerHeight="8" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 4 L 0 8 z" fill="#212121"/>
+      </marker>
+    </defs>
+    
+    <!-- Y branches to training and inference -->
+    <path d="M 600 296 L 600 336" class="condition-branch"/>
+    <path d="M 600 336 L 280 336" class="condition-branch" marker-end="url(#arrowhead)"/>
+    <path d="M 600 336 L 920 336" class="condition-branch" marker-end="url(#arrowhead)"/>
+  </svg>
+  
+</div>
+</body>
+</html>

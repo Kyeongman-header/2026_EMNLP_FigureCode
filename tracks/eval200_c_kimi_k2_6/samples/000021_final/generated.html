@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Latent Multi-hop Reasoning Framework</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    background: #f5f5f5;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+  .canvas {
+    width: 1400px;
+    height: 1000px;
+    background: #fff;
+    position: relative;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .node {
+    position: absolute;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.3;
+    padding: 8px;
+  }
+  .node-title {
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .node-sub {
+    font-size: 11px;
+    color: #444;
+  }
+  .node-math {
+    font-family: 'Times New Roman', serif;
+    font-style: italic;
+    font-size: 12px;
+  }
+  .input-node {
+    background: #e8f4f8;
+    border: 1.5px solid #2e86ab;
+  }
+  .llm-node {
+    background: #f0e6f5;
+    border: 1.5px solid #7b2cbf;
+  }
+  .metric-node {
+    background: #e8f5e9;
+    border: 1.5px solid #2e7d32;
+  }
+  .analysis-node {
+    background: #fff3e0;
+    border: 1.5px solid #e65100;
+  }
+  .layer-node {
+    background: #f3e5f5;
+    border: 1.5px solid #6a1b9a;
+  }
+  .prompt-node {
+    background: #e3f2fd;
+    border: 1.5px solid #1565c0;
+  }
+  .dist-node {
+    background: #fce4ec;
+    border: 1.5px solid #c2185b;
+  }
+  svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .arrow {
+    fill: none;
+    stroke: #555;
+    stroke-width: 1.5;
+  }
+  .arrow-head {
+    fill: #555;
+  }
+  .dashed {
+    stroke-dasharray: 6,4;
+  }
+  .thick {
+    stroke-width: 2;
+  }
+  .feedback {
+    stroke: #c62828;
+  }
+  .feedback-head {
+    fill: #c62828;
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+
+<!-- SVG Layer for arrows -->
+<svg>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" class="arrow-head"/>
+    </marker>
+    <marker id="arrow-feedback" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" class="feedback-head"/>
+    </marker>
+  </defs>
+
+  <!-- Column 1 to Column 2 connections -->
+  <path d="M 370 305 L 420 305" class="arrow" marker-end="url(#arrow)"/>
+  <path d="M 370 370 L 420 370" class="arrow" marker-end="url(#arrow)"/>
+  <path d="M 370 440 L 420 440" class="arrow" marker-end="url(#arrow)"/>
+
+  <!-- TemplateEngine to Prompts -->
+  <path d="M 210 250 L 210 270" class="arrow" marker-end="url(#arrow)"/>
+  <path d="M 210 330 L 210 340" class="arrow" marker-end="url(#arrow)"/>
+  <path d="M 210 400 L 210 410" class="arrow" marker-end="url(#arrow)"/>
+
+  <!-- TripletComposer to TemplateEngine -->
+  <path d="M 210 160 L 210 180" class="arrow" marker-end="url(#arrow)"/>
+
+  <!-- LLM internal: layers -->
+  <path d="M 570 152 L 570 164" class="arrow" marker-end="url(#arrow)"/>
+  <path d="M 570 216 L 570 228" class="arrow" marker-end="url(#arrow)"/>
+  <path d="M 570 280 L 570 292" class="arrow" marker-end="url(#arrow)"/>
+  <path d="M 570 344 L 570 356" class="arrow" marker-end="url(#arrow)"/>
+  <path d="M 570 408 L 570 420" class="arrow" marker-end="url(#arrow)"/>
+  <path d="M 570 472 L 570 484" class="arrow" marker-end="url(#arrow)"/>
+
+  <!-- HiddenState_xl to ENTREC -->
+  <path d="M 570 344 L 640 344 L 640 500 L 780 500" class="arrow" marker-end="url(#arrow)"/>
+
+  <!-- LLM to OutputHead -->
+  <path d="M 570 536 L 570 560" class="arrow" marker-end="url(#arrow)"/>
+
+  <!-- OutputHead to Distributions -->
+  <path d="M 570 620 L 570 650 L 780 650" class="arrow" marker-end="url(#arrow)"/>
+  <path d="M 570 620 L 570 720 L 780 720" class="arrow" marker-end="url(#arrow)"/>
+
+  <!-- Distributions to CNSTSCORE -->
+  <path d="M 1060 680 L 1100 680 L 1100 685 L 1100 685" class="arrow" marker-end="url(#arrow)"/>
+  <path d="M 1060 750 L 1100 750 L 1100 715" class="arrow" marker-end="url(#arrow)"/>
+
+  <!-- ENTREC to RQ1_Comparator -->
+  <path d="M 1060 500 L 1100 500 L 1100 520" class="arrow" marker-end="url(#arrow)"/>
+
+  <!-- RQ1_Comparator to RQ1_Result -->
+  <path d="M 1235 540 L 1235 560" class="arrow" marker-end="url(#arrow)"/>
+
+  <!-- ENTREC to Gradient_Module -->
+  <path d="M 920 530 L 920 580 L 1100 580 L 1100 600" class="arrow" marker-end="url(#arrow)"/>
+
+  <!-- Gradient to Perturbation -->
+  <path d="M 1235 620 L 1235 640" class="arrow" marker-end="url(#arrow)"/>
+
+  <!-- Perturbation feedback loop -->
+  <path d="M 1100 680 L 920 680 L 920 344 L 570 344" class="arrow feedback dashed" marker-end="url(#arrow-feedback)"/>
+
+  <!-- CNSTSCORE to RQ2_Derivative -->
+  <path d="M 1235 700 L 1235 760" class="arrow" marker-end="url(#arrow)"/>
+
+  <!-- RQ2_Derivative to RQ2_Result -->
+  <path d="M 1235 820 L 1235 840" class="arrow" marker-end="url(#arrow)"/>
+</svg>
+
+<!-- COLUMN 1: INPUTS -->
+
+<!-- TripletComposer -->
+<div class="node input-node" style="left:50px;top:50px;width:320px;height:110px;">
+  <div class="node-title">TripletComposer</div>
+  <div class="node-math">((e₁, r₁, e₂), (e₂, r₂, e₃))</div>
+  <div class="node-sub">r₂(r₁(e₁))</div>
+</div>
+
+<!-- FactTypeLabel (nested annotation) -->
+<div class="node input-node" style="left:70px;top:130px;width:280px;height:20px;padding:2px;font-size:10px;">
+  <span class="node-math">type(r₂) of type(e₁)'s type(r₁)</span>
+</div>
+
+<!-- TemplateEngine -->
+<div class="node input-node" style="left:50px;top:180px;width:320px;height:70px;">
+  <div class="node-title">TemplateEngine</div>
+  <div class="node-math">τ(·)</div>
+</div>
+
+<!-- Prompt_1H -->
+<div class="node prompt-node" style="left:50px;top:270px;width:320px;height:60px;">
+  <div class="node-title">Prompt<sub>1H</sub></div>
+  <div class="node-math">τ(r₂(e₂))</div>
+</div>
+
+<!-- Prompt_2H -->
+<div class="node prompt-node" style="left:50px;top:340px;width:320px;height:60px;">
+  <div class="node-title">Prompt<sub>2H</sub></div>
+  <div class="node-math">τ(r₂(r₁(e₁)))</div>
+  <div class="node-sub">with μ(r₁(e₁))</div>
+</div>
+
+<!-- Prompt_2H_prime -->
+<div class="node prompt-node" style="left:50px;top:410px;width:320px;height:60px;">
+  <div class="node-title">Prompt<sub>2H′</sub></div>
+  <div class="node-sub">entity/relation substitution</div>
+</div>
+
+<!-- COLUMN 2: LLM -->
+
+<!-- LLM Container -->
+<div class="node llm-node" style="left:420px;top:50px;width:300px;height:580px;">
+  <div class="node-title" style="margin-top:8px;">LLM_Core</div>
+  <div class="node-sub">Transformer Layers 0 … L−1</div>
+</div>
+
+<!-- Layer 0 -->
+<div class="node layer-node" style="left:450px;top:100px;width:240px;height:52px;">
+  <div class="node-title">Layer 0</div>
+</div>
+
+<!-- Layer 1 -->
+<div class="node layer-node" style="left:450px;top:164px;width:240px;height:52px;">
+  <div class="node-title">Layer 1</div>
+</div>
+
+<!-- Layer 2 -->
+<div class="node layer-node" style="left:450px;top:228px;width:240px;height:52px;">
+  <div class="node-title">Layer 2</div>
+</div>
+
+<!-- Layer l (index 3) - HiddenState_xl -->
+<div class="node layer-node" style="left:450px;top:292px;width:240px;height:52px;background:#d1c4e9;border-color:#4527a0;">
+  <div class="node-title">Layer l</div>
+  <div class="node-sub" style="font-size:10px;">x<sub>l</sub> at last token of μ(r₁(e₁))</div>
+</div>
+
+<!-- Layer 4 -->
+<div class="node layer-node" style="left:450px;top:356px;width:240px;height:52px;">
+  <div class="node-title">Layer 4</div>
+</div>
+
+<!-- Layer 5 -->
+<div class="node layer-node" style="left:450px;top:420px;width:240px;height:52px;">
+  <div class="node-title">Layer 5</div>
+</div>
+
+<!-- Layer L-1 -->
+<div class="node layer-node" style="left:450px;top:484px;width:240px;height:52px;">
+  <div class="node-title">Layer L−1</div>
+</div>
+
+<!-- OutputHead -->
+<div class="node llm-node" style="left:450px;top:560px;width:240px;height:60px;">
+  <div class="node-title">OutputHead</div>
+  <div class="node-sub">next-token probabilities</div>
+</div>
+
+<!-- COLUMN 3: METRICS -->
+
+<!-- ENTREC_Module -->
+<div class="node metric-node" style="left:780px;top:470px;width:280px;height:60px;">
+  <div class="node-title">ENTREC_Module</div>
+  <div class="node-sub" style="font-size:10px;">LayerNorm → W<sub>U</sub> → log-softmax → e₂⁽⁰⁾</div>
+</div>
+
+<!-- Dist_p2H -->
+<div class="node dist-node" style="left:780px;top:620px;width:280px;height:60px;">
+  <div class="node-title">Dist<sub>p2H</sub></div>
+  <div class="node-math">p<sub>τ2H</sub></div>
+</div>
+
+<!-- Dist_p1H -->
+<div class="node dist-node" style="left:780px;top:720px;width:280px;height:60px;">
+  <div class="node-title">Dist<sub>p1H</sub></div>
+  <div class="node-math">p<sub>τ1H</sub></div>
+</div>
+
+<!-- CNSTSCORE_Module -->
+<div class="node metric-node" style="left:1100px;top:660px;width:250px;height:80px;">
+  <div class="node-title">CNSTSCORE_Module</div>
+  <div class="node-math" style="font-size:11px;">−½H(p<sub>τ2H</sub>, p<sub>τ1H</sub>) − ½H(p<sub>τ1H</sub>, p<sub>τ2H</sub>)</div>
+</div>
+
+<!-- COLUMN 4: ANALYSIS -->
+
+<!-- RQ1_Comparator -->
+<div class="node analysis-node" style="left:1100px;top:520px;width:250px;height:60px;">
+  <div class="node-title">RQ1_Comparator</div>
+  <div class="node-sub" style="font-size:10px;">ENTREC<sub>l</sub>(e₂, τ2H) vs. ENTREC<sub>l</sub>(e₂, τ2H′)</div>
+</div>
+
+<!-- RQ1_Result -->
+<div class="node analysis-node" style="left:1100px;top:600px;width:250px;height:50px;">
+  <div class="node-title">RQ1_Result</div>
+  <div class="node-sub">rel. freq > 0.5?</div>
+</div>
+
+<!-- Gradient_Module -->
+<div class="node analysis-node" style="left:1100px;top:600px;width:250px;height:60px;">
+  <div class="node-title">Gradient_Module</div>
+  <div class="node-math">∇<sub>x<sub>l</sub></sub> ENTREC(x<sub>l</sub>)</div>
+</div>
+
+<!-- Perturbation_Module -->
+<div class="node analysis-node" style="left:1100px;top:680px;width:250px;height:60px;">
+  <div class="node-title">Perturbation_Module</div>
+  <div class="node-math">x̂<sub>l</sub>(α) = x<sub>l</sub> + α∇<sub>x<sub>l</sub></sub> ENTREC</div>
+</div>
+
+<!-- RQ2_Derivative -->
+<div class="node analysis-node" style="left:1100px;top:760px;width:250px;height:60px;">
+  <div class="node-title">RQ2_Derivative</div>
+  <div class="node-math">d/dα CNSTSCORE(α)|<sub>α=0</sub></div>
+</div>
+
+<!-- RQ2_Result -->
+<div class="node analysis-node" style="left:1100px;top:840px;width:250px;height:50px;">
+  <div class="node-title">RQ2_Result</div>
+  <div class="node-sub">rel. freq of positive gradients</div>
+</div>
+
+</div>
+</body>
+</html>

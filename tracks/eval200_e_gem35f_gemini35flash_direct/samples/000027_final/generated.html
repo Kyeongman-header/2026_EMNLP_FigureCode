@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Feature-aware Sampling and Tuning (FaST) Architecture</title>
+  <style>
+    :root {
+      --bg-color: #f8fafc;
+      --grid-color: #e2e8f0;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      
+      /* Stage Colors */
+      --color-agnostic-bg: #f0f7ff;
+      --color-agnostic-border: #bee3f8;
+      --color-agnostic-brand: #3182ce;
+      
+      --color-specific-bg: #fff5f5;
+      --color-specific-border: #feb2b2;
+      --color-specific-brand: #e53e3e;
+      
+      --color-llm-bg: #f0fdf4;
+      --color-llm-border: #bbf7d0;
+      --color-llm-brand: #16a34a;
+
+      --color-math-bg: #faf5ff;
+      --color-math-border: #e9d8fd;
+      --color-math-brand: #805ad5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #111827;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* Main Canvas */
+    .figure-canvas {
+      width: 1120px;
+      height: 640px;
+      background-color: var(--bg-color);
+      background-image: radial-gradient(var(--grid-color) 1px, transparent 1px);
+      background-size: 20px 20px;
+      border-radius: 16px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 24px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+    }
+
+    /* Header */
+    .figure-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    .figure-title-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge-fast {
+      background: linear-gradient(135deg, var(--color-agnostic-brand), var(--color-specific-brand));
+      color: white;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .figure-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .figure-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      gap: 16px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    /* Main Layout Grid */
+    .grid-container {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr 2.1fr;
+      gap: 20px;
+      flex-grow: 1;
+      position: relative;
+    }
+
+    /* Columns / Stages */
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+
+    .stage-header {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 4px;
+    }
+
+    .stage-step-letter {
+      background-color: var(--text-main);
+      color: white;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+    }
+
+    /* Cards & Blocks */
+    .card {
+      background: white;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+      position: relative;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Specific Block Styles */
+    .block-questionnaire {
+      border-left: 4px solid var(--color-agnostic-brand);
+    }
+
+    .block-llm {
+      background-color: var(--color-llm-bg);
+      border: 1px solid var(--color-llm-border);
+    }
+    .block-llm .card-title {
+      color: var(--color-llm-brand);
+    }
+
+    .block-math {
+      background-color: var(--color-math-bg);
+      border: 1px solid var(--color-math-border);
+    }
+    .block-math .card-title {
+      color: var(--color-math-brand);
+    }
+
+    /* User-Specific Container (Red Dashed Box) */
+    .user-specific-container {
+      grid-column: 3;
+      border: 2px dashed var(--color-specific-brand);
+      background-color: rgba(254, 242, 242, 0.4);
+      border-radius: 12px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 16px;
+      position: relative;
+    }
+
+    .user-specific-badge {
+      position: absolute;
+      top: -10px;
+      right: 16px;
+      background-color: var(--color-specific-brand);
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    /* Lists & Items */
+    .feature-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .feature-tag {
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .feature-tag .math {
+      color: var(--color-math-brand);
+      font-weight: 700;
+    }
+
+    /* Probability Distribution Visualizer */
+    .prob-container {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 6px;
+      background: #f8fafc;
+      padding: 6px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .prob-row {
+      display: flex;
+      align-items: center;
+      font-size: 10px;
+      gap: 6px;
+    }
+
+    .prob-label {
+      width: 45px;
+      font-weight: 600;
+    }
+
+    .prob-bar-wrapper {
+      flex-grow: 1;
+      background-color: #e2e8f0;
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .prob-bar {
+      height: 100%;
+      background-color: var(--color-agnostic-brand);
+      border-radius: 4px;
+    }
+
+    .prob-val {
+      width: 25px;
+      text-align: right;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* Math Notation */
+    .math-box {
+      font-family: "Times New Roman", Times, serif;
+      font-style: italic;
+      font-size: 13px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 6px;
+      border-radius: 4px;
+      text-align: center;
+      margin-top: 4px;
+      font-weight: bold;
+    }
+
+    /* Loop Diagram for Stage D */
+    .loop-container {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      position: relative;
+    }
+
+    .loop-node {
+      width: 100%;
+      z-index: 2;
+    }
+
+    /* SVG Connector Overlay */
+    .svg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Footer Caption */
+    .figure-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .figure-footer strong {
+      color: var(--text-main);
+    }
+
+    /* Helper classes for layout alignment */
+    .flex-spacer {
+      flex-grow: 1;
+    }
+    
+    .flex-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-canvas">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title-container">
+        <span class="badge-fast">FaST</span>
+        <div>
+          <h1 class="figure-title">Feature-aware Sampling and Tuning</h1>
+          <p class="figure-subtitle">A parameter-efficient framework for personalized LLM alignment</p>
+        </div>
+      </div>
+      
+      <!-- Legend -->
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: var(--color-agnostic-bg); border: 1px solid var(--color-agnostic-border);"></div>
+          <span>User-Agnostic Phase</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background-color: var(--color-specific-bg); border: 1px solid var(--color-specific-border);"></div>
+          <span>User-Specific Phase</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Grid Layout -->
+    <div class="grid-container">
+      
+      <!-- SVG Connectors Layer -->
+      <svg class="svg-overlay" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#64748b" />
+          </marker>
+          <marker id="arrow-red" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#e53e3e" />
+          </marker>
+          <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#805ad5" />
+          </marker>
+        </defs>
+
+        <!-- Flow A -> B (Features to Feature Functions) -->
+        <path d="M 175 340 L 210 340" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+        
+        <!-- Flow Questionnaire to B -->
+        <path d="M 175 140 L 195 140 L 195 230 L 210 230" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrow)" />
+
+        <!-- Flow B -> C (Scores to Weight Learning) -->
+        <path d="M 375 340 L 410 340" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- Flow C -> D (FaRM to Ranker) -->
+        <path d="M 615 380 L 670 380" fill="none" stroke="#805ad5" stroke-width="2" stroke-dasharray="3 3" marker-end="url(#arrow-purple)" />
+
+        <!-- Loop inside D (Sampling & Tuning Loop) -->
+        <!-- Generator to Candidates -->
+        <path d="M 800 175 L 800 215" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow)" />
+        <!-- Candidates to Ranker -->
+        <path d="M 800 295 L 800 335" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+        <!-- Ranker to SFT/DPO -->
+        <path d="M 800 415 L 800 455" fill="none" stroke="#e53e3e" stroke-width="2" marker-end="url(#arrow-red)" />
+        <!-- SFT/DPO back to Generator (Loop) -->
+        <path d="M 730 495 L 690 495 L 690 135 L 730 135" fill="none" stroke="#e53e3e" stroke-width="2" marker-end="url(#arrow-red)" />
+      </svg>
+
+      <!-- COLUMN 1: (a) Feature Discovery -->
+      <div class="stage-column" style="width: 180px;">
+        <div class="stage-header">
+          <span class="stage-step-letter">a</span>
+          <span>Feature Discovery</span>
+        </div>
+
+        <!-- Questionnaire Input -->
+        <div class="card block-questionnaire" style="height: 130px;">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            Questionnaire
+          </div>
+          <p style="font-size: 11px; color: var(--text-muted); line-height: 1.3;">
+            User-agnostic dataset of contexts <span style="font-family:serif; font-style:italic;">q</span> and candidate responses <span style="font-family:serif; font-style:italic;">r</span>.
+          </p>
+        </div>
+
+        <!-- Connector Arrow (Internal) -->
+        <div class="flex-center" style="height: 24px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+        </div>
+
+        <!-- GPT-4o Discovery Block -->
+        <div class="card block-llm" style="height: 100px;">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="21" x2="9" y2="9"/><line x1="15" y1="21" x2="15" y2="9"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+            GPT-4o (Global)
+          </div>
+          <p style="font-size: 10.5px; color: var(--text-muted); line-height: 1.3;">
+            Analyzes questionnaire to extract salient dimensions.
+          </p>
+        </div>
+
+        <!-- Connector Arrow (Internal) -->
+        <div class="flex-center" style="height: 24px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+        </div>
+
+        <!-- Discovered Features -->
+        <div class="card" style="flex-grow: 1;">
+          <div class="card-title" style="color: var(--color-agnostic-brand);">
+            Discovered Features
+          </div>
+          <div class="feature-list">
+            <div class="feature-tag"><span>Humor</span> <span class="math">f₁</span></div>
+            <div class="feature-tag"><span>Formality</span> <span class="math">f₂</span></div>
+            <div class="feature-tag"><span>Conciseness</span> <span class="math">f₃</span></div>
+            <div class="feature-tag" style="border-style: dashed; background: transparent; justify-content: center; color: var(--text-muted);">+ F-3 more</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMN 2: (b) Feature-wise Response Scoring -->
+      <div class="stage-column" style="width: 180px; margin-left: 15px;">
+        <div class="stage-header">
+          <span class="stage-step-letter">b</span>
+          <span>Response Scoring</span>
+        </div>
+
+        <!-- Feature Functions -->
+        <div class="card block-llm" style="height: 130px;">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            Feature Functions <span style="font-family:serif; font-style:italic; font-weight:bold;">φ_f</span>
+          </div>
+          <p style="font-size: 11px; color: var(--text-muted); line-height: 1.3; margin-bottom: 6px;">
+            Small LLM evaluates responses on each feature dimension.
+          </p>
+          <div class="math-box" style="font-size: 11px; background: #f0fdf4; border-color: #bbf7d0;">
+            Prompt(q, r, desc_f)
+          </div>
+        </div>
+
+        <!-- Connector Arrow (Internal) -->
+        <div class="flex-center" style="height: 24px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+        </div>
+
+        <!-- Next-Token Probability Scoring -->
+        <div class="card" style="flex-grow: 1;">
+          <div class="card-title" style="margin-bottom: 4px;">
+            Uncertainty-Aware Score
+          </div>
+          <p style="font-size: 10px; color: var(--text-muted); line-height: 1.2;">
+            Probability-weighted average over score tokens (1-5):
+          </p>
+          
+          <!-- Prob Visualizer -->
+          <div class="prob-container">
+            <div class="prob-row">
+              <span class="prob-label">Score "5"</span>
+              <div class="prob-bar-wrapper"><div class="prob-bar" style="width: 40%;"></div></div>
+              <span class="prob-val">0.40</span>
+            </div>
+            <div class="prob-row">
+              <span class="prob-label">Score "4"</span>
+              <div class="prob-bar-wrapper"><div class="prob-bar" style="width: 55%;"></div></div>
+              <span class="prob-val">0.55</span>
+            </div>
+            <div class="prob-row">
+              <span class="prob-label">Score "3"</span>
+              <div class="prob-bar-wrapper"><div class="prob-bar" style="width: 5%;"></div></div>
+              <span class="prob-val">0.05</span>
+            </div>
+          </div>
+
+          <div class="math-box" style="margin-top: 8px; font-size: 11px; color: var(--color-agnostic-brand);">
+            φ_f(q, r) = Σ (s · P(s))
+          </div>
+        </div>
+      </div>
+
+      <!-- USER-SPECIFIC CONTAINER (COLUMNS 3 & 4) -->
+      <div class="user-specific-container">
+        <div class="user-specific-badge">User-Specific Steps</div>
+
+        <!-- COLUMN 3: (c) Feature Weight Learning -->
+        <div class="stage-column">
+          <div class="stage-header">
+            <span class="stage-step-letter" style="background-color: var(--color-specific-brand);">c</span>
+            <span>Feature Weight Learning</span>
+          </div>
+
+          <!-- User Preferences Input -->
+          <div class="card" style="border-left: 4px solid var(--color-specific-brand); height: 100px;">
+            <div class="card-title" style="color: var(--color-specific-brand);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              User Preferences D<sup>[u]</sup>
+            </div>
+            <p style="font-size: 11px; color: var(--text-muted); line-height: 1.3;">
+              Expressed choices on the questionnaire: <span style="font-family:serif; font-style:italic; font-weight:bold;">r<sup>[u]</sup></span> preferred over alternatives.
+            </p>
+          </div>
+
+          <!-- Convex Optimization Block -->
+          <div class="card block-math" style="height: 140px;">
+            <div class="card-title">
+              Convex Optimization
+            </div>
+            <p style="font-size: 10.5px; color: var(--text-muted); line-height: 1.3; margin-bottom: 6px;">
+              Gradient descent to maximize conditional log-likelihood of user choices:
+            </p>
+            <div class="math-box" style="font-size: 10px; padding: 4px; background: white;">
+              max_λ Σ log P(r<sup>[u]</sup> | q; λ<sup>[u]</sup>)
+            </div>
+            <p style="font-size: 9.5px; color: var(--color-math-brand); font-weight: 600; margin-top: 6px; text-align: center;">
+              Guaranteed Global Optimum
+            </p>
+          </div>
+
+          <!-- Personalized FaRM -->
+          <div class="card" style="flex-grow: 1; border: 1.5px solid var(--color-specific-brand);">
+            <div class="card-title" style="color: var(--color-specific-brand); margin-bottom: 4px;">
+              Personalized FaRM
+            </div>
+            <p style="font-size: 10.5px; color: var(--text-muted); line-height: 1.3;">
+              Resulting Feature-aware Reward Model for user <span style="font-family:serif; font-style:italic; font-weight:bold;">u</span>:
+            </p>
+            <div class="math-box" style="font-size: 12px; background: var(--color-specific-bg); border-color: var(--color-specific-border); color: var(--color-specific-brand); margin-top: 8px;">
+              R_u(q, r) = &sum; &lambda;<sub>f</sub><sup>[u]</sup> &phi;<sub>f</sub>(q, r)
+            </div>
+            <p style="font-size: 10px; color: var(--text-muted); text-align: center; margin-top: 6px;">
+              Highly parameter-efficient (only <span style="font-family:serif; font-style:italic; font-weight:bold;">F</span> weights)
+            </p>
+          </div>
+        </div>
+
+        <!-- COLUMN 4: (d) Sampling & Tuning -->
+        <div class="stage-column">
+          <div class="stage-header">
+            <span class="stage-step-letter" style="background-color: var(--color-specific-brand);">d</span>
+            <span>Sampling & Tuning Loop</span>
+          </div>
+
+          <div class="loop-container">
+            
+            <!-- Node 1: Generator LLM -->
+            <div class="card block-llm loop-node" style="height: 80px;">
+              <div class="card-title" style="margin-bottom: 4px;">
+                Generator LLM
+              </div>
+              <p style="font-size: 10.5px; color: var(--text-muted); line-height: 1.2;">
+                Base model being fine-tuned for user <span style="font-family:serif; font-style:italic; font-weight:bold;">u</span>.
+              </p>
+            </div>
+
+            <!-- Node 2: Candidate Responses -->
+            <div class="card loop-node" style="height: 80px; margin-top: 10px;">
+              <div class="card-title" style="color: var(--color-agnostic-brand); margin-bottom: 4px;">
+                S Candidate Responses
+              </div>
+              <p style="font-size: 10.5px; color: var(--text-muted); line-height: 1.2;">
+                Sampled from the current generator LLM for each context.
+              </p>
+            </div>
+
+            <!-- Node 3: FaRM Ranker -->
+            <div class="card block-math loop-node" style="height: 80px; margin-top: 10px

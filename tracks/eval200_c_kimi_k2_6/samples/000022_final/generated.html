@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Error-Driven Data-Efficient Tuning Framework</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #f0f2f5;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .diagram-container {
+    width: 1200px;
+    height: 800px;
+    background: #FAFBFC;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    position: relative;
+    overflow: hidden;
+  }
+  svg { display: block; }
+  
+  /* Typography */
+  .title { font-size: 22px; font-weight: 700; fill: #263238; }
+  .node-title { font-size: 14px; font-weight: 600; fill: #212121; text-anchor: middle; }
+  .node-subtitle { font-size: 12px; font-weight: 400; fill: #546E7A; text-anchor: middle; }
+  .teacher-subtitle { fill: #388E3C; }
+  .step-desc { font-size: 11px; font-weight: 400; fill: #616161; text-anchor: middle; }
+  .data-label { font-size: 13px; font-weight: 600; fill: #212121; text-anchor: middle; }
+  .data-subtitle { font-size: 11px; font-weight: 400; fill: #757575; text-anchor: middle; }
+  .conn-label { font-size: 11px; font-style: italic; fill: #616161; text-anchor: middle; }
+  .iteration-label { font-size: 12px; font-weight: 600; fill: #D32F2F; text-anchor: middle; }
+  
+  /* Node styles */
+  .student-node { fill: #E3F2FD; stroke: #1565C0; stroke-width: 2; }
+  .teacher-node { fill: #E8F5E9; stroke: #2E7D32; stroke-width: 2; }
+  .step-rect { fill: #FFF3E0; stroke: #E65100; stroke-width: 2; }
+  .skill-rect { fill: #FCE4EC; stroke: #C2185B; stroke-width: 2; }
+  .data-store { fill: #F5F5F5; stroke: #616161; stroke-width: 1.5; stroke-dasharray: 5,3; }
+  .d-train { fill: #E1F5FE; stroke: #0288D1; stroke-width: 1.5; }
+  .step-badge { fill: #E65100; }
+  .step-number { fill: white; font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+  .step2-group { fill: none; stroke: #E65100; stroke-width: 1; stroke-dasharray: 2,2; }
+  
+  /* Arrow styles */
+  .flow-arrow { stroke: #424242; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+  .iteration-arrow { stroke: #D32F2F; stroke-width: 3; fill: none; marker-end: url(#arrowhead-red); }
+  .teacher-arrow { stroke: #2E7D32; stroke-width: 1.5; stroke-dasharray: 4,2; fill: none; marker-end: url(#arrowhead-green); }
+  .data-arrow { stroke: #616161; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  
+  /* Shadow filter */
+  .shadow { filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1)); }
+  .shadow-lg { filter: drop-shadow(0 4px 8px rgba(0,0,0,0.15)); }
+</style>
+</head>
+<body>
+<div class="diagram-container">
+<svg viewBox="0 0 1200 800" width="1200" height="800">
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#424242"/>
+    </marker>
+    <marker id="arrowhead-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#D32F2F"/>
+    </marker>
+    <marker id="arrowhead-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2E7D32"/>
+    </marker>
+  </defs>
+  
+  <!-- Title -->
+  <text class="title" x="600" y="45" text-anchor="middle">Error-Driven Data-Efficient Tuning Framework</text>
+  
+  <!-- Data stores layer -->
+  <g class="shadow">
+    <rect class="data-store" x="320" y="480" width="140" height="70" rx="4"/>
+    <text class="data-label" x="390" y="510">D_val</text>
+    <text class="data-subtitle" x="390" y="530">validation set</text>
+  </g>
+  <g class="shadow">
+    <rect class="data-store" x="860" y="480" width="160" height="70" rx="4"/>
+    <text class="data-label" x="940" y="510">Supporting Dataset</text>
+    <text class="data-subtitle" x="940" y="530">domain-agnostic pool</text>
+  </g>
+  <g class="shadow">
+    <rect class="d-train" x="900" y="390" width="140" height="50" rx="6"/>
+    <text class="data-label" x="970" y="415">D_train</text>
+    <text class="data-subtitle" x="970" y="432">targeted tuning data</text>
+  </g>
+  
+  <!-- Connection paths layer -->
+  <g>
+    <!-- Standard flow arrows -->
+    <line class="flow-arrow" x1="240" y1="330" x2="318" y2="330"/>
+    <path class="flow-arrow" d="M 500 325 L 578 248"/>
+    <line class="flow-arrow" x1="680" y1="290" x2="680" y2="358"/>
+    <path class="flow-arrow" d="M 780 402 L 858 328"/>
+    
+    <!-- Iteration return arrow -->
+    <path class="iteration-arrow" d="M 960 370 C 960 620, 160 620, 160 382"/>
+    <text class="iteration-label" x="560" y="665">iterate until max iterations reached</text>
+    
+    <!-- Teacher connections -->
+    <line class="teacher-arrow" x1="680" y1="142" x2="680" y2="198"/>
+    <line class="teacher-arrow" x1="640" y1="142" x2="640" y2="358"/>
+    
+    <!-- Data connections -->
+    <line class="data-arrow" x1="390" y1="480" x2="410" y2="372"/>
+    <line class="data-arrow" x1="940" y1="480" x2="950" y2="442"/>
+    <line class="data-arrow" x1="970" y1="390" x2="970" y2="372"/>
+    
+    <!-- Connection labels -->
+    <text class="conn-label" x="680" y="175">analyzes errors</text>
+    <text class="conn-label" x="610" y="255" text-anchor="start">identifies skills</text>
+    <text class="conn-label" x="390" y="430">error samples + rationales</text>
+    <text class="conn-label" x="945" y="465">BM25 retrieval</text>
+  </g>
+  
+  <!-- Step 2 group boundary -->
+  <rect class="step2-group" x="568" y="188" width="224" height="274" rx="8"/>
+  <circle class="step-badge" cx="568" cy="188" r="14"/>
+  <text class="step-number" x="568" y="188">2</text>
+  <text class="conn-label" x="680" y="205" style="font-weight:600;fill:#E65100;">Mistake Identification &amp; Skill Analysis</text>
+  
+  <!-- Process nodes layer -->
+  <!-- Student Model -->
+  <g class="shadow-lg">
+    <rect class="student-node" x="80" y="280" width="160" height="100" rx="8"/>
+    <text class="node-title" x="160" y="310">Student Model</text>
+    <text class="node-subtitle" x="160" y="330" style="font-weight:600;">S_M</text>
+    <text class="node-subtitle" x="160" y="355">pre-trained LMM</text>
+  </g>
+  
+  <!-- Step 1: Error Collection -->
+  <g class="shadow">
+    <circle class="step-badge" cx="320" cy="268" r="14"/>
+    <text class="step-number" x="320" y="268">1</text>
+    <rect class="step-rect" x="320" y="280" width="180" height="90" rx="8"/>
+    <text class="node-title" x="410" y="312">Error Collection</text>
+    <text class="step-desc" x="410" y="335">evaluate predictions</text>
+    <text class="step-desc" x="410" y="350">&amp; collect error samples</text>
+  </g>
+  
+  <!-- Step 2a: Mistake Identification -->
+  <g class="shadow">
+    <rect class="step-rect" x="580" y="200" width="200" height="90" rx="8"/>
+    <text class="node-title" x="680" y="232">Mistake Identification</text>
+    <text class="step-desc" x="680" y="255">locate mistake step r_m</text>
+    <text class="step-desc" x="680" y="270">via answer-switch method</text>
+  </g>
+  
+  <!-- Step 2b: Skill Analysis -->
+  <g class="shadow">
+    <rect class="skill-rect" x="580" y="360" width="200" height="90" rx="8"/>
+    <text class="node-title" x="680" y="392">Skill Analysis</text>
+    <text class="step-desc" x="680" y="415">infer missing skill s</text>
+    <text class="step-desc" x="680" y="430">via ICL prompting</text>
+  </g>
+  
+  <!-- Step 3: Targeted Tuning -->
+  <g class="shadow">
+    <circle class="step-badge" cx="860" cy="268" r="14"/>
+    <text class="step-number" x="860" y="268">3</text>
+    <rect class="step-rect" x="860" y="280" width="180" height="90" rx="8"/>
+    <text class="node-title" x="950" y="312">Targeted Tuning</text>
+    <text class="step-desc" x="950" y="335">BM25 retrieval &amp;</text>
+    <text class="step-desc" x="950" y="350">fine-tune S_M</text>
+  </g>
+  
+  <!-- Teacher Model -->
+  <g class="shadow-lg">
+    <rect class="teacher-node" x="580" y="60" width="200" height="80" rx="8"/>
+    <text class="node-title" x="680" y="88">Teacher Model</text>
+    <text class="node-subtitle teacher-subtitle" x="680" y="108" style="font-weight:600;">T_M</text>
+    <text class="node-subtitle teacher-subtitle" x="680" y="128">e.g., GPT-4o-mini</text>
+  </g>
+  
+  <!-- Footer annotation -->
+  <text class="conn-label" x="600" y="760" style="font-size:12px;">Three-step iterative framework for data-efficient adaptation of large multimodal models</text>
+</svg>
+</div>
+</body>
+</html>

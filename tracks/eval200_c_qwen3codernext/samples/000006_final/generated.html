@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AdaRewriter System Architecture</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #ffffff;
+      color: #111827;
+    }
+    .container {
+      width: 900px;
+      margin: 0 auto;
+    }
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 8px;
+      color: #111827;
+    }
+    .subtitle {
+      font-size: 12px;
+      font-style: italic;
+      text-align: center;
+      margin-bottom: 24px;
+      color: #6B7280;
+    }
+    .legend {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      font-size: 10px;
+      background: #F9FAFB;
+      border: 1px solid #E5E7EB;
+      border-radius: 6px;
+      padding: 10px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .legend-icon {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      margin-right: 6px;
+    }
+    .legend-text {
+      color: #4B5563;
+    }
+    .section {
+      display: flex;
+      flex-direction: column;
+    }
+    .phase {
+      display: flex;
+      flex-direction: row;
+      margin-bottom: 24px;
+    }
+    .left-col, .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .left-col {
+      width: 220px;
+    }
+    .right-col {
+      width: 220px;
+    }
+    .block {
+      background: #F9FAFB;
+      border: 2px solid #E5E7EB;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 60px;
+    }
+    .block-bold {
+      font-weight: 600;
+    }
+    .llm {
+      border-color: #2563EB;
+    }
+    .reward {
+      border-color: #7C3AED;
+    }
+    .scoring {
+      border-color: #059669;
+    }
+    .loss {
+      border-color: #DC2626;
+    }
+    .selector {
+      border-color: #7C3AED;
+    }
+    .data {
+      border-color: #6B7280;
+    }
+    .badge {
+      display: inline-block;
+      background: #7C3AED;
+      color: white;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-left: 6px;
+    }
+    .plug-icon {
+      font-size: 14px;
+      margin-left: 6px;
+    }
+    .arrow {
+      position: absolute;
+      z-index: 1;
+    }
+    .dashed-arrow {
+      stroke-dasharray: 4;
+    }
+    .equation {
+      font-family: monospace;
+      color: #4B5563;
+    }
+    .var {
+      font-style: italic;
+      color: #1F2937;
+    }
+    .lambda {
+      font-weight: 700;
+      color: #DC2626;
+    }
+    .split-arrow {
+      position: absolute;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="title">AdaRewriter System Architecture</div>
+    <div class="subtitle">Training (Offline) ↔ Inference (Online)</div>
+
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-icon" style="background: #2563EB;"></div>
+        <span class="legend-text">LLM: Candidate generator</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-icon" style="background: #7C3AED;"></div>
+        <span class="legend-text">Reward Model: Quality scorer (trained offline)</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-icon" style="background: #059669;"></div>
+        <span class="legend-text">Scoring: Combines dense + sparse ranks</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-icon" style="background: #DC2626;"></div>
+        <span class="legend-text">Loss: Optimizes ranking discrimination</span>
+      </div>
+    </div>
+
+    <!-- Training Phase -->
+    <div class="phase">
+      <div class="left-col">
+        <div class="block data">Session {q, H}</div>
+        <div class="block data">Instructions I</div>
+        <div class="block data">Few-shot D</div>
+        <div class="block data">Gold passage p</div>
+        <div class="block data">Ranks (r₁, r₂, ..., r_N)</div>
+        <div class="block data">Top-ranked S^(i)</div>
+        <div class="block data">Lower-ranked S^(j)</div>
+      </div>
+      <div class="right-col">
+        <div class="block llm block-bold">Vanilla LLM (generation)</div>
+        <div class="block data">Candidate Set {S^(1), ..., S^(N)}</div>
+        <div class="block scoring block-bold">End-to-end Scoring M(S^(i)) = rs + rd</div>
+        <div class="block data">Ranks (r₁, r₂, ..., r_N)</div>
+        <div class="block loss block-bold">Contrastive Ranking Loss <span class="equation">(Eq. 2)</span></div>
+        <div class="block reward block-bold">Reward Model g_θ (BERT)</div>
+      </div>
+    </div>
+
+    <!-- Inference Phase -->
+    <div class="phase">
+      <div class="left-col">
+        <div class="block data">Session {q, H}</div>
+        <div class="block data">Candidate Set {S^(1), ..., S^(N)}</div>
+        <div class="block data">Best reformulation S^(k)</div>
+      </div>
+      <div class="right-col">
+        <div class="block llm block-bold">Vanilla LLM (generation)</div>
+        <div class="block data">Candidate Set {S^(1), ..., S^(N)}</div>
+        <div class="block reward block-bold">Scoring <span class="equation">(Eq. 5)</span></div>
+        <div class="block selector block-bold">argmax <span class="equation">(Eq. 6)</span><span class="badge">Best-of-N</span></div>
+        <div class="block data">Best reformulation S^(k)</div>
+        <div class="block data">Downstream IR</div>
+      </div>
+    </div>
+  </div>
+
+  <svg width="900" height="650" style="position: absolute; top: 0; left: 0; pointer-events: none;">
+    <!-- Training arrows -->
+    <!-- {q,H} to LLM -->
+    <line x1="220" y1="60" x2="460" y2="60" stroke="#4B5563" stroke-width="2" />
+    <!-- I to LLM -->
+    <line x1="220" y1="120" x2="460" y2="120" stroke="#4B5563" stroke-width="2" />
+    <!-- D to LLM -->
+    <line x1="220" y1="180" x2="460" y2="180" stroke="#4B5563" stroke-width="2" />
+    <!-- LLM to Candidates -->
+    <line x1="680" y1="60" x2="920" y2="60" stroke="#4B5563" stroke-width="2" />
+    <!-- Candidates to Scoring -->
+    <line x1="920" y1="60" x2="920" y2="180" stroke="#4B5563" stroke-width="2" />
+    <!-- Gold passage to Scoring -->
+    <line x1="220" y1="240" x2="920" y2="240" stroke="#4B5563" stroke-width="2" />
+    <!-- Scoring to Ranks -->
+    <line x1="920" y1="300" x2="920" y2="360" stroke="#4B5563" stroke-width="2" />
+    <!-- Ranks to Loss -->
+    <line x1="920" y1="420" x2="920" y2="480" stroke="#4B5563" stroke-width="2" />
+    <!-- Top-ranked to Loss -->
+    <line x1="220" y1="540" x2="920" y2="540" stroke="#4B5563" stroke-width="2" />
+    <!-- Lower-ranked to Loss -->
+    <line x1="220" y1="600" x2="920" y2="600" stroke="#4B5563" stroke-width="2" />
+    <!-- Loss to Reward Model -->
+    <line x1="920" y1="660" x2="920" y2="720" stroke="#4B5563" stroke-width="2" />
+
+    <!-- Inference arrows -->
+    <!-- {q,H} to LLM -->
+    <line x1="220" y1="800" x2="460" y2="800" stroke="#4B5563" stroke-width="2" />
+    <!-- LLM to Candidates -->
+    <line x1="680" y1="800" x2="920" y2="800" stroke="#4B5563" stroke-width="2" />
+    <!-- Candidates to Scoring -->
+    <line x1="920" y1="800" x2="920" y2="920" stroke="#4B5563" stroke-width="2" />
+    <!-- Scoring to Selector -->
+    <line x1="920" y1="980" x2="920" y2="1040" stroke="#4B5563" stroke-width="2" />
+    <!-- Selector to Best reformulation -->
+    <line x1="920" y1="1100" x2="920" y2="1160" stroke="#4B5563" stroke-width="2" />
+    <!-- Best reformulation to Downstream IR -->
+    <line x1="920" y1="1220" x2="920" y2="1280" stroke="#4B5563" stroke-width="2" />
+
+    <!-- Dashed arrow between phases -->
+    <line x1="920" y1="720" x2="920" y2="800" stroke="#4B5563" stroke-width="2" stroke-dasharray="4" />
+
+    <!-- Contrastive loss annotation -->
+    <text x="940" y="570" font-size="10" fill="#DC2626">r_j − r_i + <span class="lambda">λ</span>(j−i) &gt; 0</text>
+
+    <!-- Plug-in icon near inference -->
+    <text x="920" y="1060" font-size="14" fill="#7C3AED" class="plug-icon">🔌</text>
+  </svg>
+</body>
+</html>

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Methodology for Task-Specific Neuron Identification and Control</title>
+  <style>
+    /* Global Styles */
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Diagram Canvas */
+    .diagram-container {
+      width: 1080px;
+      height: 815px;
+      position: relative;
+      background-color: #ffffff;
+      box-sizing: border-box;
+    }
+
+    /* Main Title */
+    .main-title {
+      position: absolute;
+      top: 10px;
+      left: 0;
+      width: 1080px;
+      text-align: center;
+      font-size: 28px;
+      font-weight: 800;
+      color: #000000;
+      margin: 0;
+      letter-spacing: -0.5px;
+    }
+
+    /* Section Containers */
+    .section {
+      position: absolute;
+      left: 20px;
+      width: 1040px;
+      border-radius: 12px;
+      box-sizing: border-box;
+      padding: 15px;
+      border-width: 1.5px;
+      border-style: solid;
+    }
+
+    .section-title {
+      position: absolute;
+      top: 12px;
+      left: 20px;
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      color: #000000;
+    }
+
+    /* Color Themes for Sections */
+    .sec-blue {
+      background-color: #e9f2f9;
+      border-color: #cbd6e2;
+    }
+
+    .sec-green {
+      background-color: #edf5ea;
+      border-color: #c6d8c2;
+    }
+
+    .sec-orange {
+      background-color: #fdf2e2;
+      border-color: #ebd8c5;
+    }
+
+    /* Node Box Styles */
+    .node-box {
+      position: absolute;
+      border-radius: 8px;
+      border-width: 1.5px;
+      border-style: solid;
+      box-sizing: border-box;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .blue-box {
+      background-color: #d3e6f5;
+      border-color: #1d5b90;
+      color: #12385c;
+    }
+
+    .green-box {
+      background-color: #dbeed3;
+      border-color: #276c33;
+      color: #133a1a;
+    }
+
+    .orange-box {
+      background-color: #fadfb9;
+      border-color: #8d541c;
+      color: #4a2c0f;
+    }
+
+    /* Typography & Math Styles */
+    .box-label {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .math {
+      font-family: "Cambria Math", "Times New Roman", Times, serif;
+      font-style: italic;
+    }
+
+    .math-bold {
+      font-family: "Cambria Math", "Times New Roman", Times, serif;
+      font-style: italic;
+      font-weight: bold;
+    }
+
+    .fraction {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      font-size: 14px;
+      margin: 0 4px;
+    }
+
+    .numerator {
+      border-bottom: 1.5px solid #133a1a;
+      padding: 0 4px;
+      text-align: center;
+    }
+
+    .denominator {
+      padding: 0 4px;
+      text-align: center;
+    }
+
+    /* Block Arrow styling */
+    .block-arrow {
+      position: absolute;
+    }
+
+    /* LLM Container Internals */
+    .llm-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #12385c;
+      margin-top: 2px;
+    }
+
+    .forward-pass-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 1px;
+    }
+
+    .forward-pass-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: #12385c;
+    }
+
+    .layers-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 275px;
+      margin: 10px auto 0 auto;
+      height: 52px;
+    }
+
+    .layer-rect {
+      width: 12px;
+      height: 50px;
+      border: 1.5px solid #1d5b90;
+      background-color: #e9f2f9;
+      border-radius: 2px;
+    }
+
+    .special-layer {
+      width: 18px;
+      height: 50px;
+      border: 1.5px solid #1d5b90;
+      background-color: #b4d1ea;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-around;
+      padding: 2px 0;
+      box-sizing: border-box;
+    }
+
+    .neuron-square {
+      width: 10px;
+      height: 8px;
+      background-color: #1d5b90;
+      border-radius: 1px;
+    }
+
+    .neuron-dots {
+      font-size: 7px;
+      line-height: 4px;
+      color: #1d5b90;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .layers-dots {
+      font-size: 20px;
+      font-weight: bold;
+      color: #1d5b90;
+      letter-spacing: 1px;
+    }
+
+    .llm-bottom-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      width: 275px;
+      margin: 10px auto 0 auto;
+      height: 28px;
+    }
+
+    .noise-box {
+      width: 130px;
+      height: 24px;
+      border: 1.5px dashed #1d5b90;
+      background-color: #ffffff;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #12385c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hi-j-label {
+      font-size: 13px;
+      color: #12385c;
+      position: relative;
+      margin-right: 22px;
+      font-weight: bold;
+    }
+
+    .hi-j-bracket {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      color: #1d5b90;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="diagram-container">
+
+    <!-- MAIN TITLE -->
+    <h1 class="main-title">Methodology for Task-Specific Neuron Identification and Control</h1>
+
+    <!-- SECTION 3.1 -->
+    <div class="section sec-blue" style="top: 60px; height: 260px;">
+      <h2 class="section-title">3.1 Causal Tracing Analysis (Finding Significant Roles)</h2>
+
+      <!-- Input Box -->
+      <div class="node-box blue-box" style="left: 15px; top: 110px; width: 145px; height: 65px;">
+        <span class="box-label">Input</span>
+        <div style="font-size: 14px; margin-top: 3px;">
+          <span class="math">X &in; {x<sub>p</sub>, x<sub>c</sub>, x<sub>s</sub>}, Y</span>
+        </div>
+      </div>
+
+      <!-- Arrow 1 -->
+      <svg class="block-arrow" style="left: 168px; top: 130px;" width="30" height="24" viewBox="0 0 30 24">
+        <path d="M 0 7 L 16 7 L 16 2 L 28 12 L 16 22 L 16 17 L 0 17 Z" fill="#8e9aa8" />
+      </</svg>
+
+      <!-- LLM Box -->
+      <div class="node-box blue-box" style="left: 205px; top: 50px; width: 305px; height: 195px; display: block; padding: 5px;">
+        <div class="llm-title">LLM (FFN Layers)</div>
+        <div class="forward-pass-row">
+          <svg width="35" height="12">
+            <line x1="0" y1="6" x2="30" y2="6" stroke="#8e9aa8" stroke-width="1.5" />
+            <polygon points="30,6 25,3 25,9" fill="#8e9aa8" />
+          </svg>
+          <span class="forward-pass-text">Forward Pass</span>
+          <svg width="35" height="12">
+            <line x1="0" y1="6" x2="30" y2="6" stroke="#8e9aa8" stroke-width="1.5" />
+            <polygon points="30,6 25,3 25,9" fill="#8e9aa8" />
+          </svg>
+        </div>
+
+        <div class="layers-row">
+          <div class="layer-rect"></div>
+          <svg width="10" height="12"><polygon points="8,6 2,2 2,10" fill="#8e9aa8" /></svg>
+          <div class="layer-rect"></div>
+          <svg width="10" height="12"><polygon points="8,6 2,2 2,10" fill="#8e9aa8" /></svg>
+          <div class="layer-rect"></div>
+          <div class="layers-dots">&bull;&bull;&bull;</div>
+          <div class="special-layer">
+            <div class="neuron-square"></div>
+            <div class="neuron-dots">&bull;<br/>&bull;<br/>&bull;</div>
+            <div class="neuron-square"></div>
+          </div>
+          <svg width="10" height="12"><polygon points="8,6 2,2 2,10" fill="#8e9aa8" /></svg>
+          <div class="layer-rect"></div>
+          <svg width="10" height="12"><polygon points="8,6 2,2 2,10" fill="#8e9aa8" /></svg>
+          <div class="layer-rect"></div>
+        </div>
+
+        <div class="llm-bottom-row">
+          <div class="noise-box">
+            Noise Addition (<span class="math">&epsilon;</span>)
+          </div>
+          <div class="hi-j-label">
+            <div class="hi-j-bracket">&#9166;</div>
+            <span class="math">h<sub>i</sub>[j]</span>
+          </div>
+        </div>
+
+        <!-- Custom internal SVG for Noise Addition arrow -->
+        <svg style="position: absolute; left: 0; top: 0; width: 305px; height: 195px; pointer-events: none;">
+          <path d="M 140,172 L 40,172 L 40,115" fill="none" stroke="#8e9aa8" stroke-width="2" />
+          <polygon points="40,110 37,116 43,116" fill="#8e9aa8" />
+        </svg>
+      </div>
+
+      <!-- Split Connector (SVG) -->
+      <svg style="position: absolute; left: 510px; top: 50px; width: 50px; height: 195px; pointer-events: none;">
+        <path d="M 0,97.5 L 20,97.5 L 20,32.5 L 45,32.5 M 20,97.5 L 20,157.5 L 45,157.5" fill="none" stroke="#8e9aa8" stroke-width="3" />
+        <polygon points="48,32.5 42,28.5 42,36.5" fill="#8e9aa8" />
+        <polygon points="48,157.5 42,153.5 42,161.5" fill="#8e9aa8" />
+      </svg>
+
+      <!-- Original Prob Box -->
+      <div class="node-box blue-box" style="left: 560px; top: 60px; width: 115px; height: 45px;">
+        <span class="box-label" style="font-size:14px;">Original<br/>Prob. <span class="math">p<sub>Y</sub></span></span>
+      </div>
+
+      <!-- Perturbed Prob Box -->
+      <div class="node-box blue-box" style="left: 560px; top: 135px; width: 115px; height: 45px;">
+        <span class="box-label" style="font-size:14px;">Perturbed<br/>Prob. <span class="math-bold">A</span></span>
+      </div>
+
+      <!-- Merge Connector (SVG) -->
+      <svg style="position: absolute; left: 675px; top: 50px; width: 50px; height: 195px; pointer-events: none;">
+        <path d="M 0,32.5 L 20,32.5 L 20,97.5 L 42,97.5 M 0,157.5 L 20,157.5 L 20,97.5" fill="none" stroke="#8e9aa8" stroke-width="3" />
+        <polygon points="48,97.5 42,93.5 42,101.5" fill="#8e9aa8" />
+      </svg>
+
+      <!-- Difference & Analysis Box -->
+      <div class="node-box blue-box" style="left: 725px; top: 95px; width: 125px; height: 50px;">
+        <span class="box-label" style="font-size:14px;">Difference<br/>&amp; Analysis</span>
+      </div>
+
+      <!-- Arrow 2 -->
+      <svg class="block-arrow" style="left: 856px; top: 108px;" width="20" height="24" viewBox="0 0 20 24">
+        <path d="M 0 7 L 8 7 L 8 2 L 18 12 L 8 22 L 8 17 L 0 17 Z" fill="#8e9aa8" />
+      </</svg>
+
+      <!-- Conclusion Box -->
+      <div class="node-box blue-box" style="left: 880px; top: 75px; width: 145px; height: 90px;">
+        <span class="box-label" style="font-size:13.5px; line-height: 1.4;">
+          Conclusion:<br/>
+          Special Tokens (<span class="math">x<sub>s</sub></span>)<br/>
+          Most Significant
+        </span>
+      </div>
+    </div>
+
+    <!-- SECTION 3.2 -->
+    <div class="section sec-green" style="top: 380px; height: 170px;">
+      <h2 class="section-title">3.2 Causal Gradient Variation with Special Tokens (CGVST)</h2>
+
+      <!-- Compute Loss Box -->
+      <div class="node-box green-box" style="left: 15px; top: 45px; width: 290px; height: 110px; padding: 10px;">
+        <span class="box-label" style="color: #133a1a; font-size: 14.5px;">
+          Compute Loss for<br/>Special Tokens <span class="math">L<sub>s</sub>[i]</span> (Eq. 8)
+        </span>
+        <div style="margin-top: 10px; font-size: 16px; color: #133a1a;">
+          <span class="math">L<sub>s</sub>[i] = &minus;&sum; log P(x<sub>i</sub> | &middot;&middot;&middot;, x<sub>s</sub>)</span>
+        </div>
+      </div>
+
+      <!-- Arrow 3 -->
+      <svg class="block-arrow" style="left: 312px; top: 88px;" width="42" height="24" viewBox="0 0 42 24">
+        <path d="M 0 7 L 26 7 L 26 2 L 38 12 L 26 22 L 26 17 L 0 17 Z" fill="#8e9aa8" />
+      </</svg>
+
+      <!-- Calculate Gradient Box -->
+      <div class="node-box green-box" style="left: 360px; top: 45px; width: 240px; height: 110px; padding: 10px;">
+        <span class="box-label" style="color: #133a1a; font-size: 14.5px;">
+          Calculate Gradient<br/>Variation <span class="math">&delta;</span> (Eq. 9)
+        </span>
+        <div style="margin-top: 10px; font-size: 17px; color: #133a1a; display: flex; align-items: center; justify-content: center;">
+          <span class="math">&delta; = &sum;</span>
+          <div class="fraction">
+            <span class="numerator"><span class="math">&part;L<sub>s</sub>[i]</span></span>
+            <span class="denominator"><span class="math">&part;<span class="math-bold">W</span><sub>gate</sub></span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arrow 4 -->
+      <svg class="block-arrow" style="left: 607px; top: 88px;" width="42" height="24" viewBox="0 0 42 24">
+        <path d="M 0 7 L 26 7 L 26 2 L 38 12 L 26 22 L 26 17 L 0 17 Z" fill="#8e9aa8" />
+      </</svg>
+
+      <!-- Compress & Select Box -->
+      <div class="node-box green-box" style="left: 655px; top: 45px; width: 170px; height: 110px;">
+        <span class="box-label" style="color: #133a1a; font-size: 14.5px; line-height: 1.4;">
+          Compress &amp;<br/>Select Top-<span class="math">n</span><br/>Variations
+        </span>
+      </div>
+
+      <!-- Arrow 5 -->
+      <svg class="block-arrow" style="left: 832px; top: 88px;" width="42" height="24" viewBox="0 0 42 24">
+        <path d="M 0 7 L 26 7 L 26 2 L 38 12 L 26 22 L 26 17 L 0 17 Z" fill="#8e9aa8" />
+      </</svg>
+
+      <!-- Identified Task-Specific Box -->
+      <div class="node-box green-box" style="left: 880px; top: 45px; width: 145px; height: 110px;">
+        <span class="box-label" style="color: #133a1a; font-size: 14px; line-height: 1.4;">
+          Identified<br/>Task-specific<br/>Neurons<br/>(<span class="math">&alpha;<sub>i</sub>[j]</span>)
+        </span>
+      </div>
+    </div>
+
+    <!-- SECTION 3.3 -->
+    <div class="section sec-orange" style="top: 605px; height: 190px;">
+      <h2 class="section-title">3.3 Task Control by Task-Specific Neurons</h2>
+
+      <!-- Selected Neurons Box -->
+      <div class="node-box orange-box" style="left: 15px; top: 60px; width: 145px; height: 90px;">
+        <span class="box-label" style="font-size: 14.5px; line-height: 1.3;">
+          Selected<br/>Neurons<br/>(<span class="math">&alpha;<sub>i</sub><sup>*</sup>[j]</span>)
+        </span>
+      </div>
+
+      <!-- Arrow 6 -->
+      <svg class="block-arrow" style="left: 166px; top: 93px;" width="52" height="24" viewBox="0 0 52 24">
+        <path d="M 0 7 L 36 7 L 36 2 L 48 12 L 36 22 L 36 17 L 0 17 Z" fill="#8e9aa8" />
+      </</svg>
+
+      <!-- Manipulate Activation Diamond (SVG wrapper) -->
+      <div style="position: absolute; left: 225px; top: 45px; width: 185px; height: 120px;">
+        <svg width="185" height="120">
+          <polygon points="92.5,2 183,60 92.5,118 2,60" fill="#d3e6f5" stroke="#1d5b90" stroke-width="1.8" />
+          <text x="50%" y="46%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="14px" fill="#12385c" font-weight="700">Manipulate</text>
+          <text x="50%" y="62%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="14px" fill="#12385c" font-weight="700">Activation</text>
+        </svg>
+      </div>
+
+      <!-- Split / Feedback Lines and Text from Diamond (SVG) -->
+      <svg style="position: absolute; left: 408px; top: 40px; width: 87px; height: 130px; pointer-events: none;">
+        <!-- Upper path with arrow -->
+        <path d="M 0,65 L 20,65 L 20,30 L 80,30" fill="none" stroke="#8e9aa8" stroke-width="3" />
+        <polygon points="85,30 79,26 79,34" fill="#8e9aa8" />
+        <text x="24" y="21" font-family="sans-serif" font-size="12px" fill="#000000" font-weight="700">Amplify (&gt;1)</text>
+
+        <!-- Lower path with arrow -->
+        <path d="M 0,65 L 20,65 L 20,100 L 80,100" fill="none" stroke="#8e9aa8" stroke-width="3" />
+        <polygon points="85,100 79,96 79,104" fill="#8e9aa8" />
+        <text x="24" y="115" font-family="sans-serif" font-size="12px" fill="#000000" font-weight="700">Inhibit (&lt;1)</text>
+      </svg>
+
+      <!-- Modified FFN Output Box -->
+      <div class="node-box orange-box" style="left: 495px; top: 40px; width: 345px; height: 130px; padding: 10px; display: block; text-align: left;">
+        <div style="font-size: 14.5px; font-weight: 700; color: #4a2c0f; text-align: center; margin-bottom: 8px;">
+          Modified FFN Output (Eq. 10)
+        </div>
+        <div style="font-size: 14.5px; line-height: 1.5; color: #4a2c0f; margin-left: 5px;">
+          <span class="math"><span class="math-bold">h</span><sub>i</sub>[j + 1] = f<sub>act</sub>(<span class="math-bold">h</span><sub>i</sub>[j]<span class="math-bold">W</span><sub>gate</sub>[j]) &compfn; &alpha;<sub>i</sub><sup>*</sup>[j]</span>
+          <div style="text-align: right; margin-right: 15px; margin-top: 2px;">
+            <span class="math">&compfn; <span class="math-bold">h</span><sub>i</sub>[j]<span class="math-bold">W</span><sub>up</sub>[j] &middot; <span class="math-bold">W</span><sub>down</sub>[j]</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arrow 7 -->
+      <svg class="block-arrow" style="left: 846px; top: 93px;" width="34" height="24" viewBox="0 0 34 24">
+        <path d="M 0 7 L 18 7 L 18 2 L 30 12 L 18 22 L 18 17 L 0 17 Z" fill="#8e9aa8" />
+      </</svg>
+
+      <!-- Altered LLM Performance Box -->
+      <div class="node-box orange-box" style="left: 885px; top: 70px; width: 140px; height: 70px;">
+        <span class="box-label" style="font-size: 14px; line-height: 1.3;">
+          Altered LLM<br/>Performance
+        </span>
+      </div>
+
+      <!-- Section 3.3 Feedback Loop (SVG) -->
+      <svg style="position: absolute; left: 0; top: 0; width: 1040px; height: 190px; pointer-events: none;">
+        <path d="M 667,170 L 667,181 L 317.5,181 L 317.5,167" fill="none" stroke="#8e9aa8" stroke-width="3" />
+        <polygon points="317.5,162 313.5,168 321.5,168" fill="#8e9aa8" />
+      </svg>
+    </div>
+
+    <!-- GLOBAL CONNECTOR OVERLAYS -->
+    <svg style="position: absolute; left: 0; top: 0; width: 1080px; height: 815px; pointer-events: none; z-index: 10;">
+      <!-- Transition Line 1 (Sec 3.1 -> Sec 3.2) -->
+      <path d="M 972.5,225 L 972.5,350 L 180,350 L 180,420" fill="none" stroke="#8e9aa8" stroke-width="3.5" />
+      <polygon points="180,425 176,419 184,419" fill="#8e9aa8" />
+
+      <!-- Transition Text Background Overlay -->
+      <rect x="250" y="337" width="530" height="24" fill="#ffffff" rx="4" />
+      <!-- Transition Text -->
+      <text x="515" y="354" font-family="sans-serif" font-size="14.5px" fill="#000000" font-weight="700" text-anchor="middle">
+        Focus on Special Tokens (x<tspan font-size="10.5px" dy="3">s</tspan><tspan font-size="14.5px" dy="-3">) &rarr; Foocial Tokens (CGVST)</tspan>
+      </text>
+
+      <!-- Transition Line 2 (Sec 3.2 -> Sec 3.3) -->
+      <path d="M 972.5,535 L 972.5,577 L 112,577 L 112,660" fill="none" stroke="#8e9aa8" stroke-width="3.5" />
+      <polygon points="112,665 108,659 116,659" fill="#8e9aa8" />
+    </svg>
+
+  </div>
+
+</body>
+</html>

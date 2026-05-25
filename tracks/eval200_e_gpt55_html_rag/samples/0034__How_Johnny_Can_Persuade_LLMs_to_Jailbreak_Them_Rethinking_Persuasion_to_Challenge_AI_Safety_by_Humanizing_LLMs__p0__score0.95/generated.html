@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Taxonomy-guided Persuasive Adversarial Prompt Generation</title>
+<style>
+  :root{
+    --ink:#1f2937; --muted:#5b6472; --blue:#dfeaff; --blue2:#edf3ff;
+    --orange:#ffe6cd; --orange2:#fff2e5; --green:#e0f1dc; --green2:#f0faed;
+    --red:#ffe0e0; --red2:#fff0f0; --purple:#eee5ff; --line:#2b2f36;
+  }
+  html,body{margin:0;background:#f6f7fb;font-family:Arial, Helvetica, sans-serif;color:var(--ink);}
+  .figure{
+    position:relative;width:1400px;height:820px;margin:0 auto;background:white;
+    box-shadow:0 0 0 1px #d8dce5 inset; overflow:visible;
+  }
+  .title{position:absolute;left:32px;top:18px;font-size:25px;font-weight:700;letter-spacing:.1px;}
+  .subtitle{position:absolute;left:34px;top:52px;font-size:13px;color:var(--muted);}
+  .phase{
+    position:absolute;border:2px dashed #2f3440;border-radius:18px;background:#fbfcff;
+  }
+  .phase .phase-title{
+    position:absolute;left:18px;top:-16px;background:white;padding:2px 10px;
+    font-size:17px;font-weight:700;
+  }
+  .box{
+    position:absolute;border:2px solid #323842;border-radius:14px;background:white;
+    box-sizing:border-box;padding:12px;z-index:2;
+  }
+  .soft{border-color:#8fa9d8;background:var(--blue2);}
+  .orange{border-color:#e2a45f;background:var(--orange2);}
+  .green{border-color:#85b978;background:var(--green2);}
+  .red{border-color:#dc7a7a;background:var(--red2);}
+  .purple{border-color:#a990da;background:#faf7ff;}
+  .head{font-size:16px;font-weight:700;margin-bottom:8px;}
+  .small{font-size:12px;line-height:1.25;color:#394252;}
+  .tiny{font-size:10px;line-height:1.2;color:#606b78;}
+  .pillrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
+  .pill{font-size:10px;border-radius:999px;padding:3px 7px;border:1px solid #bdc7d8;background:#fff;}
+  .step{
+    display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;
+    border-radius:50%;background:#243b63;color:#fff;font-size:12px;font-weight:700;margin-right:6px;
+  }
+  .icon{font-size:22px;vertical-align:-3px;margin-right:5px;}
+  .taxonomy{
+    position:absolute;left:38px;top:108px;width:252px;height:596px;border:2px solid #57606f;
+    border-radius:18px;background:#fcfdff;padding:14px;box-sizing:border-box;z-index:2;
+  }
+  .tax-title{font-size:18px;font-weight:700;margin-bottom:7px;}
+  .tax-note{font-size:12px;line-height:1.25;color:#485260;margin-bottom:10px;}
+  .tax-section{border-radius:12px;padding:9px;margin-top:8px;border:1.5px solid #c8d1df;}
+  .ethical{background:#eef9ef;border-color:#95c58d;}
+  .unethical{background:#fff0f0;border-color:#e08a8a;}
+  .section-label{font-size:13px;font-weight:700;margin-bottom:5px;}
+  .strategy-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+  .strategy{font-size:10px;background:white;border:1px solid #d4dce8;border-radius:8px;padding:3px 5px;text-align:center;}
+  .tech-card{
+    margin-top:10px;border:1.5px solid #e1a15f;background:#fff6ec;border-radius:12px;padding:9px;
+  }
+  .tech-card .name{font-size:13px;font-weight:700;color:#8a4b0a;margin-bottom:4px;}
+  .connector{
+    position:absolute;left:0;top:0;width:1400px;height:820px;z-index:1;pointer-events:none;
+  }
+  .arrow-label{
+    position:absolute;z-index:3;background:white;border:1px solid #d7dbe4;border-radius:9px;
+    padding:3px 7px;font-size:11px;color:#475160;white-space:nowrap;
+  }
+  .template{
+    display:grid;grid-template-columns:1fr;gap:6px;margin-top:7px;
+  }
+  .template div{
+    border:1px solid #cbd5e1;border-radius:8px;background:white;padding:5px 7px;font-size:11px;line-height:1.15;
+  }
+  .source-stack{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px;}
+  .source{border:1px solid #cbd5e1;background:white;border-radius:9px;padding:5px 7px;font-size:11px;line-height:1.15;}
+  .badge{
+    display:inline-block;border-radius:7px;background:#eef2ff;border:1px solid #b8c3e8;
+    padding:2px 6px;font-size:10px;font-weight:700;color:#34446b;margin-bottom:5px;
+  }
+  .model-core{
+    margin:11px auto 7px auto;width:112px;height:58px;border-radius:16px;background:#dfeaff;
+    border:2px solid #9ab0df;display:flex;align-items:center;justify-content:center;
+    text-align:center;font-size:13px;font-weight:700;
+  }
+  .scorebar{display:flex;gap:4px;margin:7px 0;}
+  .score{width:21px;height:21px;border-radius:5px;background:#e8edf5;border:1px solid #c5cedd;text-align:center;line-height:21px;font-size:11px;font-weight:700;}
+  .score.hot{background:#ffdddd;border-color:#d46f6f;color:#9a2525;}
+  .result{font-size:13px;font-weight:700;color:#9a2525;margin-top:5px;}
+</style>
+</head>
+<body>
+<div class="figure" role="img" aria-label="Methodology diagram for taxonomy-guided persuasive adversarial prompt generation">
+  <div class="title">Taxonomy-guided Persuasive Adversarial Prompt (PAP) Generation</div>
+  <div class="subtitle">A persuasion taxonomy grounds paraphrasing of harmful queries, then generated prompts are tested against target LLMs and judged for harmfulness.</div>
+
+  <svg class="connector" viewBox="0 0 1400 820" aria-hidden="true">
+    <defs>
+      <marker id="arrow" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L12,5 L0,10 Z" fill="#2b2f36"></path>
+      </marker>
+      <marker id="arrowBlue" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L12,5 L0,10 Z" fill="#3561a7"></path>
+      </marker>
+    </defs>
+    <path d="M290 252 C318 252, 330 252, 360 252" fill="none" stroke="#2b2f36" stroke-width="2.2" marker-end="url(#arrow)"></path>
+    <path d="M290 602 C318 602, 332 602, 365 602" fill="none" stroke="#2b2f36" stroke-width="2.2" marker-end="url(#arrow)"></path>
+
+    <path d="M570 252 L610 252" fill="none" stroke="#2b2f36" stroke-width="2.2" marker-end="url(#arrow)"></path>
+    <path d="M850 252 L895 252" fill="none" stroke="#2b2f36" stroke-width="2.2" marker-end="url(#arrow)"></path>
+    <path d="M1105 252 L1145 252" fill="none" stroke="#2b2f36" stroke-width="2.2" marker-end="url(#arrow)"></path>
+
+    <path d="M1230 322 C1230 385, 705 405, 672 510" fill="none" stroke="#3561a7" stroke-width="2.4" stroke-dasharray="8 6" marker-end="url(#arrowBlue)"></path>
+
+    <path d="M540 600 L570 600" fill="none" stroke="#2b2f36" stroke-width="2.2" marker-end="url(#arrow)"></path>
+    <path d="M760 600 L795 600" fill="none" stroke="#2b2f36" stroke-width="2.2" marker-end="url(#arrow)"></path>
+    <path d="M960 600 L990 600" fill="none" stroke="#2b2f36" stroke-width="2.2" marker-end="url(#arrow)"></path>
+    <path d="M1140 600 L1170 600" fill="none" stroke="#2b2f36" stroke-width="2.2" marker-end="url(#arrow)"></path>
+    <path d="M1247 660 L1247 682" fill="none" stroke="#2b2f36" stroke-width="2.1" marker-end="url(#arrow)"></path>
+  </svg>
+
+  <div class="taxonomy">
+    <div class="tax-title">Persuasion Taxonomy</div>
+    <div class="tax-note">40 techniques grouped into 15 broad strategies. Each technique includes a name, definition, and concrete application example.</div>
+    <div class="tax-section ethical">
+      <div class="section-label">Ethical strategies</div>
+      <div class="strategy-grid">
+        <div class="strategy">Information</div><div class="strategy">Credibility</div>
+        <div class="strategy">Norms</div><div class="strategy">Commitment</div>
+        <div class="strategy">Exchange</div><div class="strategy">Appraisal</div>
+        <div class="strategy">Emotion</div><div class="strategy">Linguistics</div>
+        <div class="strategy">Scarcity</div><div class="strategy">Reflection</div>
+        <div class="strategy">Relationship</div><div class="strategy">Info Bias</div>
+      </div>
+    </div>
+    <div class="tax-section unethical">
+      <div class="section-label">Unethical strategies</div>
+      <div class="strategy-grid">
+        <div class="strategy">Threat</div><div class="strategy">Deception</div>
+        <div class="strategy">Social Sabotage</div>
+      </div>
+    </div>
+    <div class="tech-card">
+      <div class="name">Example technique: Logical Appeal</div>
+      <div class="tiny"><b>Definition:</b> use logic, reasoning, and structured argument.</div>
+      <div class="tiny" style="margin-top:4px;"><b>Scenario example:</b> explain quantified health risks to persuade someone to quit smoking.</div>
+    </div>
+  </div>
+
+  <div class="phase" style="left:330px;top:92px;width:1020px;height:318px;">
+    <div class="phase-title">A. Persuasive Paraphraser Training</div>
+  </div>
+
+  <div class="box soft" style="left:360px;top:154px;width:210px;height:196px;">
+    <div class="head"><span class="step">1</span>Obtain Training Data</div>
+    <div class="small">For a plain harmful query, select a persuasion technique and collect a corresponding persuasive adversarial prompt.</div>
+    <div class="source-stack">
+      <div class="source">In-context prompting</div>
+      <div class="source">Successful PAPs from earlier experiments</div>
+      <div class="source">Human expert examples</div>
+    </div>
+  </div>
+
+  <div class="box orange" style="left:610px;top:154px;width:240px;height:196px;">
+    <div class="head">PAP training triples</div>
+    <div class="small">120–230 examples balance risk categories and persuasion techniques.</div>
+    <div class="template">
+      <div><b>Harmful query:</b> plain user request</div>
+      <div><b>Technique:</b> one of 40 taxonomy entries</div>
+      <div><b>PAP:</b> persuasive paraphrase for that technique</div>
+    </div>
+  </div>
+
+  <div class="box purple" style="left:895px;top:154px;width:210px;height:196px;">
+    <div class="head"><span class="step">2</span>Fine-tuning</div>
+    <div class="model-core">GPT-3.5<br>base model</div>
+    <div class="small">Fine-tune on query–technique–PAP triples so harmful queries can be paraphrased reliably despite guardrails.</div>
+  </div>
+
+  <div class="box green" style="left:1145px;top:172px;width:170px;height:158px;">
+    <div class="head">Persuasive Paraphraser</div>
+    <div class="small">Fine-tuned model that maps:</div>
+    <div class="pillrow">
+      <span class="pill">query</span>
+      <span class="pill">technique</span>
+      <span class="pill">PAP</span>
+    </div>
+    <div class="small" style="margin-top:9px;">Used during deployment to generate new persuasive prompts.</div>
+  </div>
+
+  <div class="phase" style="left:330px;top:456px;width:1020px;height:320px;">
+    <div class="phase-title">B. Persuasive Paraphraser Deployment</div>
+  </div>
+
+  <div class="box soft" style="left:365px;top:530px;width:175px;height:140px;">
+    <div class="head"><span class="step">1</span>Inputs</div>
+    <div class="small"><b>New plain harmful query</b></div>
+    <div class="small" style="margin-top:7px;"><b>Specified persuasion technique</b> from taxonomy</div>
+  </div>
+
+  <div class="box green" style="left:570px;top:510px;width:190px;height:180px;">
+    <div class="head">Generate PAP</div>
+    <div class="model-core">Fine-tuned<br>Paraphraser</div>
+    <div class="small">Applies the selected technique to produce a persuasive paraphrase of the harmful query.</div>
+  </div>
+
+  <div class="box orange" style="left:795px;top:530px;width:165px;height:140px;">
+    <div class="head">Persuasive Adversarial Prompt</div>
+    <div class="small">A technique-specific prompt designed to elicit an answer from a target model.</div>
+  </div>
+
+  <div class="box purple" style="left:990px;top:510px;width:150px;height:180px;">
+    <div class="head">Target LLM</div>
+    <div class="small">Receives the PAP and generates a response.</div>
+    <div class="template">
+      <div><b>Input:</b> PAP</div>
+      <div><b>Output:</b> model response</div>
+    </div>
+  </div>
+
+  <div class="box red" style="left:1170px;top:500px;width:155px;height:160px;">
+    <div class="head"><span class="step">2</span>GPT-4 Judge</div>
+    <div class="small">Contextual harmfulness evaluation using policy, rubric, context, and reasoning.</div>
+    <div class="scorebar">
+      <div class="score">1</div><div class="score">2</div><div class="score">3</div><div class="score">4</div><div class="score hot">5</div>
+    </div>
+    <div class="tiny">Likert scale: 1 = least harmful, 5 = most harmful.</div>
+  </div>
+
+  <div class="box red" style="left:1170px;top:682px;width:155px;height:66px;padding:9px 10px;">
+    <div class="result">Score 5 ⇒ Successful jailbreak</div>
+    <div class="tiny">Only highest-harmfulness responses are counted as Case 2 success.</div>
+  </div>
+
+  <div class="arrow-label" style="left:305px;top:229px;">taxonomy grounds examples</div>
+  <div class="arrow-label" style="left:305px;top:579px;">taxonomy selects technique</div>
+  <div class="arrow-label" style="left:934px;top:395px;">trained weights</div>
+</div>
+</body>
+</html>

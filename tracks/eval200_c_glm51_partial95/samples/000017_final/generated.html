@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#fff;font-family:'Segoe UI',Arial,sans-serif;display:flex;justify-content:center;padding:20px}
+.fig{width:1100px;border:1px solid #ddd;padding:24px 20px 16px;background:#fafafa}
+.title{text-align:center;font-size:15px;font-weight:700;margin-bottom:18px;color:#222}
+.sub{font-size:12.5px;font-weight:600;color:#444;margin-bottom:8px}
+.row{display:flex;gap:20px}
+.panel{flex:1;background:#fff;border:1.5px solid #bbb;border-radius:6px;padding:14px 16px 12px;position:relative}
+.panel-train{border-color:#3a7ca5}
+.panel-infer{border-color:#c0392b}
+.label-tl{position:absolute;top:-11px;left:14px;background:#3a7ca5;color:#fff;font-size:11px;font-weight:700;padding:2px 10px;border-radius:3px;letter-spacing:.3px}
+.label-tr{position:absolute;top:-11px;left:14px;background:#c0392b;color:#fff;font-size:11px;font-weight:700;padding:2px 10px;border-radius:3px;letter-spacing:.3px}
+.step{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.step-num{min-width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#fff;flex-shrink:0}
+.sn-blue{background:#3a7ca5}
+.sn-red{background:#c0392b}
+.step-body{flex:1}
+.step-title{font-size:11.5px;font-weight:700;color:#222;margin-bottom:3px}
+.step-desc{font-size:10px;color:#555;line-height:1.35}
+.box{background:#f0f4f8;border:1px solid #c8d6e0;border-radius:4px;padding:6px 8px;margin:4px 0;font-size:10px;color:#333;text-align:center}
+.box-warm{background:#fdf0ed;border-color:#e6c4bc}
+.box-green{background:#eafaf1;border-color:#a9dfbf}
+.seq{display:flex;gap:3px;justify-content:center;margin:4px 0}
+.tok{width:26px;height:22px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600}
+.tok-w{background:#d5e8f0;border:1px solid #8bb8cc;color:#2a6a8a}
+.tok-m{background:#ffeaa7;border:1px solid #d4a017;color:#8a6d00}
+.tok-g{background:#a9dfbf;border:1px solid #6db88a;color:#1e7a41}
+.tok-r{background:#fab1a0;border:1px solid #d35444;color:#922b21}
+.formula{font-family:'Times New Roman',serif;font-style:italic;font-size:10.5px;color:#333;text-align:center;margin:3px 0}
+.arrow-row{display:flex;justify-content:center;margin:2px 0}
+.svg-arrow{width:20px;height:16px}
+.eq{font-family:'Times New Roman',serif;font-size:10.5px;text-align:center;color:#333;margin:2px 0}
+.eq b{font-weight:700;font-style:normal}
+.divider{width:2px;background:#ccc;margin:0 4px;border-radius:1px}
+.ens-flow{display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap;justify-content:center}
+.ens-item{font-size:9.5px;padding:3px 7px;border-radius:3px;border:1px solid #aaa;background:#f7f7f7;color:#333}
+.ens-arrow{font-size:12px;color:#888}
+.loop-box{border:1.5px dashed #c0392b;border-radius:5px;padding:8px 10px;margin:6px 0;background:#fef9f8}
+.caption{font-size:10.5px;color:#444;text-align:center;margin-top:14px;line-height:1.45;max-width:960px;margin-left:auto;margin-right:auto}
+</style>
+</head>
+<body>
+<div class="fig">
+<div class="title">Figure 2: Overview of Training (Forward) and Inference (Backward) Processes in Diffusion-EAGS</div>
+<div class="row">
+
+<!-- Training Panel -->
+<div class="panel panel-train">
+<div class="label-tl">TRAINING (Forward) — ENS</div>
+
+<div class="step">
+<div class="step-num sn-blue">1</div>
+<div class="step-body">
+<div class="step-title">Input Sequence X</div>
+<div class="seq">
+<div class="tok tok-w">x₁</div><div class="tok tok-w">x₂</div><div class="tok tok-w">x₃</div><div class="tok tok-w">x₄</div><div class="tok tok-w">x₅</div><div class="tok tok-w">x₆</div>
+</div>
+</div>
+</div>
+
+<div class="arrow-row"><svg class="svg-arrow" viewBox="0 0 20 16"><path d="M10 0 L10 12 M5 8 L10 14 L15 8" stroke="#3a7ca5" stroke-width="1.8" fill="none"/></svg></div>
+
+<div class="step">
+<div class="step-num sn-blue">2</div>
+<div class="step-body">
+<div class="step-title">Entropy-based Noise Scheduling (ENS)</div>
+<div class="step-desc">Compute H(xᵢ) for each token; mask lower-entropy tokens first</div>
+<div class="ens-flow">
+<div class="ens-item">H(x₁)↓</div><div class="ens-arrow">→</div><div class="ens-item" style="background:#ffeaa7;border-color:#d4a017">Mask first</div>
+<div class="ens-arrow">→</div><div class="ens-item">H(x₃)↑</div><div class="ens-arrow">→</div><div class="ens-item" style="background:#d5e8f0;border-color:#8bb8cc">Keep</div>
+</div>
+</div>
+</div>
+
+<div class="arrow-row"><svg class="svg-arrow" viewBox="0 0 20 16"><path d="M10 0 L10 12 M5 8 L10 14 L15 8" stroke="#3a7ca5" stroke-width="1.8" fill="none"/></svg></div>
+
+<div class="step">
+<div class="step-num sn-blue">3</div>
+<div class="step-body">
+<div class="step-title">Masked Sequence X<sup>(t)</sup></div>
+<div class="seq">
+<div class="tok tok-m">[M]</div><div class="tok tok-w">x₂</div><div class="tok tok-m">[M]</div><div class="tok tok-w">x₄</div><div class="tok tok-m">[M]</div><div class="tok tok-w">x₆</div>
+</div>
+</div>
+</div>
+
+<div class="arrow-row"><svg class="svg-arrow" viewBox="0 0 20 16"><path d="M10 0 L10 12 M5 8 L10 14 L15 8" stroke="#3a7ca5" stroke-width="1.8" fill="none"/></svg></div>
+
+<div class="step">
+<div class="step-num sn-blue">4</div>
+<div class="step-body">
+<div class="step-title">Diffusion Model p<sub>θ</sub></div>
+<div class="step-desc">Predict masked tokens conditioned on observed context &amp; Y</div>
+<div class="seq">
+<div class="tok tok-r">x̂₁</div><div class="tok tok-w">x₂</div><div class="tok tok-r">x̂₃</div><div class="tok tok-w">x₄</div><div class="tok tok-r">x̂₅</div><div class="tok tok-w">x₆</div>
+</div>
+</div>
+</div>
+
+<div class="arrow-row"><svg class="svg-arrow" viewBox="0 0 20 16"><path d="M10 0 L10 12 M5 8 L10 14 L15 8" stroke="#3a7ca5" stroke-width="1.8" fill="none"/></svg></div>
+
+<div class="step">
+<div class="step-num sn-blue">5</div>
+<div class="step-body">
+<div class="step-title">Cross-Entropy Diffusion Loss</div>
+<div class="box" style="background:#e8f0fe;border-color:#9bb8d9">
+ℒ<sub>CE</sub> = −∑<sub>i∈masked</sub> log p<sub>θ</sub>(xᵢ | X<sup>(t)</sup>, Y)
+</div>
+</div>
+</div>
+</div>
+
+<div class="divider"></div>
+
+<!-- Inference Panel -->
+<div class="panel panel-infer">
+<div class="label-tr">INFERENCE (Backward) — EAGS</div>
+
+<div class="step">
+<div class="step-num sn-red">1</div>
+<div class="step-body">
+<div class="step-title">Fully Masked Sequence X<sup>(T)</sup> | Y</div>
+<div class="seq">
+<div class="tok tok-m">[M]</div><div class="tok tok-m">[M]</div><div class="tok tok-m">[M]</div><div class="tok tok-m">[M]</div><div class="tok tok-m">[M]</div><div class="tok tok-m">[M]</div>
+</div>
+</div>
+</div>
+
+<div class="arrow-row"><svg class="svg-arrow" viewBox="0 0 20 16"><path d="M10 0 L10 12 M5 8 L10 14 L15 8" stroke="#c0392b" stroke-width="1.8" fill="none"/></svg></div>
+
+<div class="loop-box">
+<div style="text-align:center;font-size:10px;font-weight:700;color:#c0392b;margin-bottom:6px">Iterative Refinement (t = T → 0)</div>
+
+<div class="step" style="margin-bottom:6px">
+<div class="step-num sn-red">2a</div>
+<div class="step-body">
+<div class="step-title">Entropy Calculation</div>
+<div class="step-desc">Hᵢ(X<sup>(t)</sup>) = −∑ p<sub>θ</sub>(x'ᵢ;X<sup>(t)</sup>) log p<sub>θ</sub>(x'ᵢ;X<sup>(t)</sup>)</div>
+</div>
+</div>
+
+<div class="step" style="margin-bottom:6px">
+<div class="step-num sn-red">2b</div>
+<div class="step-body">
+<div class="step-title">Variable Selection — High-Entropy Tokens</div>
+<div class="box box-warm">M<sub>t</sub> = { i | Hᵢ(X<sup>(t)</sup>) ≥ τ<sub>t</sub> }</div>
+<div class="seq" style="margin-top:4px">
+<div class="tok tok-r">H↑</div><div class="tok tok-g">H↓</div><div class="tok tok-r">H↑</div><div class="tok tok-g">H↓</div><div class="tok tok-r">H↑</div><div class="tok tok-g">H↓</div>
+</div>
+<div class="step-desc" style="text-align:center">Select positions with highest uncertainty</div>
+</div>
+</div>
+
+<div class="step" style="margin-bottom:6px">
+<div class="step-num sn-red">2c</div>
+<div class="step-body">
+<div class="step-title">Sampling from p<sub>θ</sub></div>
+<div class="step-desc">Sample x<sub>i*</sub> ~ p<sub>θ</sub>(x<sub>i*</sub> | X<sup>(t)</sup>, Y) for i* ∈ M<sub>t</sub></div>
+</div>
+</div>
+
+<div class="step" style="margin-bottom:4px">
+<div class="step-num sn-red">2d</div>
+<div class="step-body">
+<div class="step-title">Update Sequence &amp; Entropy</div>
+<div class="seq">
+<div class="tok tok-g">x₁</div><div class="tok tok-m">[M]</div><div class="tok tok-g">x₃</div><div class="tok tok-m">[M]</div><div class="tok tok-g">x₅</div><div class="tok tok-m">[M]</div>
+</div>
+</div>
+</div>
+
+<div style="text-align:center;margin-top:4px">
+<svg width="60" height="24" viewBox="0 0 60 24">
+<path d="M30 20 C10 20, 5 12, 5 8" stroke="#c0392b" stroke-width="1.5" fill="none" stroke-dasharray="3,2"/>
+<polygon points="3,10 5,5 8,10" fill="#c0392b"/>
+<text x="32" y="16" font-size="8.5" fill="#c0392b" font-family="'Segoe UI',Arial,sans-serif">Repeat</text>
+</svg>
+</div>
+</div>
+
+<div class="arrow-row"><svg class="svg-arrow" viewBox="0 0 20 16"><path d="M10 0 L10 12 M5 8 L10 14 L15 8" stroke="#c0392b" stroke-width="1.8" fill="none"/></svg></div>
+
+<div class="step">
+<div class="step-num sn-red">3</div>
+<div class="step-body">
+<div class="step-title">Final Output X<sup>(0)</sup> — Low Energy</div>
+<div class="seq">
+<div class="tok tok-g">x₁</div><div class="tok tok-g">x₂</div><div class="tok tok-g">x₃</div><div class="tok tok-g">x₄</div><div class="tok tok-g">x₅</div><div class="tok tok-g">x₆</div>
+</div>
+<div class="box box-green" style="margin-top:4px">E<sub>θ</sub>(X<sup>(0)</sup>;Y) ≤ E<sub>θ</sub>(X<sup>(T)</sup>;Y) — Progressive Energy Reduction</div>
+</div>
+</div>
+</div>
+
+</div>
+
+<div class="caption">
+<b>Training (left):</b> Entropy-based Noise Scheduling (ENS) determines which tokens in the masked sequence, denoted by [M], should be denoised at each timestep based on position entropy H(xᵢ). These tokens are generated using the diffusion model with parameters θ, and the loss is computed via cross-entropy (C.E.) diffusion loss.
+<b>Inference (right):</b> Starting from a fully masked sequence conditioned on Y, Entropy-Adaptive Gibbs Sampling (EAGS) iteratively refines the sequence by focusing on high-entropy tokens M<sub>t</sub> based on threshold τ<sub>t</sub>, yielding stable and coherent text generation.
+</div>
+</div>
+</body>
+</html>

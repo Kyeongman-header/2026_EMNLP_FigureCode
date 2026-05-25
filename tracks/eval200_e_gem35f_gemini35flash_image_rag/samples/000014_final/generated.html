@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>EvolvingQA Pipeline</title>
+  <style>
+    /* --- Base Styles & Reset --- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #f1f5f9;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* --- Figure Container --- */
+    .figure-container {
+      position: relative;
+      width: 1200px;
+      height: 760px;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+    }
+
+    /* --- Header --- */
+    .figure-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid #f1f5f9;
+      background: linear-gradient(to right, #f8fafc, #ffffff);
+    }
+    .figure-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .figure-title .badge {
+      background-color: #3b82f6;
+      color: #ffffff;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .figure-subtitle {
+      font-size: 13px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    /* --- Grouping Panels (Backgrounds) --- */
+    .group-panel {
+      position: absolute;
+      border-radius: 12px;
+      pointer-events: none;
+      transition: all 0.3s ease;
+    }
+    .group-pretrain {
+      left: 400px;
+      top: 85px;
+      width: 775px;
+      height: 135px;
+      background-color: #f5f3ff;
+      border: 1px dashed #c084fc;
+    }
+    .group-eval {
+      left: 400px;
+      top: 235px;
+      width: 775px;
+      height: 465px;
+      background-color: #f0fdfa;
+      border: 1px dashed #2dd4bf;
+    }
+    .group-label {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .label-pretrain {
+      color: #7c3aed;
+      background-color: #ede9fe;
+      left: 412px;
+      top: 95px;
+    }
+    .label-eval {
+      color: #0d9488;
+      background-color: #ccfbf1;
+      left: 412px;
+      top: 245px;
+    }
+
+    /* --- SVG Connector Overlay --- */
+    .connector-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1200px;
+      height: 760px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* --- Node Cards --- */
+    .node {
+      position: absolute;
+      background-color: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 2;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .node:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+      border-color: #cbd5e1;
+    }
+    .node-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .node-desc {
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.4;
+    }
+
+    /* --- Specific Node Styling & Positions --- */
+    
+    /* Column 1: Input & Diff */
+    .node-input {
+      left: 25px;
+      top: 310px;
+      width: 170px;
+      height: 160px;
+      border-color: #94a3b8;
+      background: linear-gradient(to bottom, #ffffff, #f8fafc);
+    }
+    .node-diff {
+      left: 235px;
+      top: 310px;
+      width: 135px;
+      height: 160px;
+      border-color: #64748b;
+      background: linear-gradient(to bottom, #ffffff, #f8fafc);
+    }
+
+    /* Row 1: Pre-training (Y: 125) */
+    .node-masking {
+      left: 420px;
+      top: 125px;
+      width: 220px;
+      height: 80px;
+      border-color: #c084fc;
+    }
+    .node-pretrain-out {
+      left: 940px;
+      top: 125px;
+      width: 220px;
+      height: 80px;
+      border-color: #a78bfa;
+      background-color: #faf5ff;
+    }
+
+    /* Row 2: Unchanged (Y: 275) */
+    .node-unchanged-gen {
+      left: 420px;
+      top: 275px;
+      width: 220px;
+      height: 80px;
+      border-color: #60a5fa;
+    }
+    .node-unchanged-split {
+      left: 720px;
+      top: 275px;
+      width: 140px;
+      height: 80px;
+      border-color: #93c5fd;
+      border-style: dashed;
+    }
+    .node-unchanged-eval {
+      left: 940px;
+      top: 250px;
+      width: 220px;
+      height: 55px;
+      border-color: #3b82f6;
+      background-color: #eff6ff;
+    }
+    .node-unchanged-ft {
+      left: 940px;
+      top: 315px;
+      width: 220px;
+      height: 55px;
+      border-color: #3b82f6;
+      background-color: #eff6ff;
+    }
+
+    /* Row 3: New (Y: 415) */
+    .node-new-gen {
+      left: 420px;
+      top: 415px;
+      width: 220px;
+      height: 80px;
+      border-color: #34d399;
+    }
+    .node-new-eval {
+      left: 940px;
+      top: 415px;
+      width: 220px;
+      height: 80px;
+      border-color: #10b981;
+      background-color: #ecfdf5;
+    }
+
+    /* Row 4: Edited (Y: 555) */
+    .node-edited-gen {
+      left: 420px;
+      top: 555px;
+      width: 220px;
+      height: 110px;
+      border-color: #fb923c;
+    }
+    .node-edited-filter {
+      left: 700px;
+      top: 555px;
+      width: 180px;
+      height: 110px;
+      border-color: #f97316;
+    }
+    .node-edited-eval {
+      left: 940px;
+      top: 555px;
+      width: 220px;
+      height: 110px;
+      border-color: #ea580c;
+      background-color: #fff7ed;
+    }
+
+    /* --- Visual Elements inside Cards --- */
+    .wiki-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .wiki-doc {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .wiki-doc.active {
+      border-color: #3b82f6;
+      background-color: #f0f9ff;
+    }
+    .diff-preview {
+      font-family: monospace;
+      font-size: 9px;
+      background-color: #0f172a;
+      color: #f8fafc;
+      padding: 6px;
+      border-radius: 4px;
+      margin-top: 6px;
+      line-height: 1.2;
+    }
+    .diff-add { color: #4ade80; }
+    .diff-del { color: #f87171; }
+
+    .code-preview {
+      font-family: monospace;
+      font-size: 9.5px;
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 4px;
+      border-radius: 4px;
+      margin-top: 4px;
+      color: #334155;
+    }
+    .highlight-purple { color: #8b5cf6; font-weight: bold; }
+    .highlight-blue { color: #2563eb; font-weight: bold; }
+    .highlight-orange { color: #ea580c; font-weight: bold; }
+
+    .stats-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-top: 4px;
+    }
+    .stats-purple { background-color: #f3e8ff; color: #6b21a8; }
+    .stats-blue { background-color: #dbeafe; color: #1e40af; }
+    .stats-green { background-color: #d1fae5; color: #065f46; }
+    .stats-orange { background-color: #ffedd5; color: #9a3412; }

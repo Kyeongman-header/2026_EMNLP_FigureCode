@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Context-Augmented QA Frameworks</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px;background:#fff;font-family:"Times New Roman",Times,serif;color:#111;display:flex;justify-content:center}
+  .figure{width:1120px;height:620px;display:flex;gap:20px;align-items:stretch}
+  .left-column{width:540px;display:flex;flex-direction:column;gap:20px}
+  .right-column{width:560px}
+  .panel{position:relative;width:100%;height:100%;border:1.4px solid #cfcfcf;border-radius:8px;background:#fff}
+  .left-column .panel{height:300px}
+  .connector{position:absolute;inset:0;width:100%;height:100%;z-index:0;overflow:visible}
+  .node{position:absolute;z-index:1}
+  .question-box{width:122px;min-height:74px;border:1.4px solid #222;border-radius:6px;background:#f7f7f7;box-shadow:0 1px 0 rgba(0,0,0,.12);overflow:hidden}
+  .question-box .title{font-weight:700;text-align:center;border-bottom:1px solid #222;background:#ececec;padding:3px 0;font-size:15px}
+  .question-box .content{font-size:14px;line-height:1.08;text-align:center;padding:7px 6px}
+  .agent{text-align:center;width:66px}
+  .agent-box{width:58px;height:58px;margin:0 auto;border:1.5px solid #222;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;font-style:italic;font-weight:700;box-shadow:0 1.5px 2px rgba(0,0,0,.15)}
+  .agent-label{font-size:14px;margin-top:3px}
+  .retriever{background:#d9e9ff}
+  .generator{background:#ffe1bd}
+  .reader{background:#dcf2d3}
+  .corpus{width:68px;height:58px;text-align:center}
+  .doc{position:absolute;width:42px;height:48px;border:1.2px solid #222;background:#fff;border-radius:2px;left:15px;top:4px}
+  .doc:before,.doc:after{content:"";position:absolute;left:7px;right:7px;height:1px;background:#777}
+  .doc:before{top:14px}.doc:after{top:22px}
+  .doc.back{left:8px;top:10px;background:#eef4ff}.doc.mid{left:12px;top:7px;background:#f8fbff}
+  .corpus-label{position:absolute;top:60px;left:0;width:68px;font-size:14px;text-align:center}
+  .stacked-cards{width:128px;height:100px}
+  .card{position:absolute;width:112px;height:80px;border:1.35px solid #222;border-radius:5px;padding:5px 7px;font-size:12.5px;line-height:1.05}
+  .card.back{left:12px;top:11px;opacity:.75}.card.mid{left:6px;top:6px;opacity:.9}.card.front{left:0;top:0}
+  .retrieved-card{background:#dcebff}
+  .generated-card{background:#ffe4c6}
+  .contexts-title{position:absolute;top:84px;left:-3px;width:124px;text-align:center;font-size:13px}
+  .math-tag{position:absolute;right:5px;bottom:3px;font-size:15px;font-style:italic}
+  .highlight{color:#c00000;font-weight:700}
+  .result{font-size:16px;font-weight:700;text-align:left;line-height:1.08}
+  .result .symbol{font-style:italic;font-weight:400;font-size:15px}
+  .section-title{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:16px;font-weight:700}
+  .formula{display:block;margin-top:2px;font-size:15px;font-weight:400;font-style:italic}
+</style>
+</head>
+<body>
+<div class="figure">
+  <svg width="0" height="0" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#111"></path>
+      </marker>
+    </defs>
+  </svg>
+
+  <div class="left-column">
+    <section class="panel">
+      <svg class="connector" viewBox="0 0 540 300">
+        <path d="M202 72 L202 103" stroke="#111" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+        <path d="M142 140 L171 140" stroke="#111" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+        <path d="M230 132 L283 132" stroke="#111" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+        <path d="M397 132 L424 132" stroke="#111" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+        <path d="M486 132 L515 132" stroke="#111" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+        <path d="M138 169 C215 246 350 238 424 159" stroke="#111" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+      </svg>
+
+      <div class="node question-box" style="left:20px;top:102px">
+        <div class="title">question</div>
+        <div class="content">what is bermuda competing in the winter olympics?</div>
+      </div>
+
+      <div class="node corpus" style="left:168px;top:10px">
+        <div class="doc back"></div><div class="doc mid"></div><div class="doc"></div>
+        <div class="corpus-label">corpus</div>
+      </div>
+
+      <div class="node agent" style="left:169px;top:104px">
+        <div class="agent-box retriever">γ</div>
+        <div class="agent-label">retriever</div>
+      </div>
+
+      <div class="node stacked-cards" style="left:285px;top:92px">
+        <div class="card retrieved-card back"></div>
+        <div class="card retrieved-card mid"></div>
+        <div class="card retrieved-card front">
+          Bermuda was represented by one athlete, <span class="highlight">cross-country skier</span> Tucker Murphy...
+          <span class="math-tag">d<sup>γ</sup><sub>1</sub></span>
+        </div>
+        <div class="contexts-title">retrieved contexts</div>
+      </div>
+
+      <div class="node agent" style="left:423px;top:104px">
+        <div class="agent-box reader">φ</div>
+        <div class="agent-label">reader</div>
+      </div>
+
+      <div class="node result" style="left:512px;top:116px;width:26px">
+        <span class="symbol">a<sup>γ</sup><sub>φ</sub></span><br>cross-country<br>skiing
+      </div>
+
+      <div class="section-title">
+        (a) Retrieval-Augmented Approach
+        <span class="formula">a<sup>γ</sup><sub>φ</sub> = φ(q, D<sup>γ</sup><sub>k</sub>)</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <svg class="connector" viewBox="0 0 540 300">
+        <path d="M142 132 L171 132" stroke="#111" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+        <path d="M230 132 L283 132" stroke="#111" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+        <path d="M397 132 L424 132" stroke="#111" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+        <path d="M486 132 L515 132" stroke="#111" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+        <path d="M138 169 C215 246 350 238 424 159" stroke="#111" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+      </svg>
+
+      <div class="node question-box" style="left:20px;top:102px">
+        <div class="title">question</div>
+        <div class="content">what is bermuda competing in the winter olympics?</div>
+      </div>
+
+      <div class="node agent" style="left:169px;top:104px">
+        <div class="agent-box generator">ρ</div>
+        <div class="agent-label">generator</div>
+      </div>
+
+      <div class="node stacked-cards" style="left:285px;top:92px">
+        <div class="card generated-card back"></div>
+        <div class="card generated-card mid"></div>
+        <div class="card generated-card front">
+          Athletes of Bermuda representing the country in <span class="highlight">skeleton</span> at the Winter Olympics...
+          <span class="math-tag">d<sup>ρ</sup><sub>1</sub></span>
+        </div>
+        <div class="contexts-title">generated contexts</div>
+      </div>
+
+      <div class="node agent" style="left:423px;top:104px">
+        <div class="agent-box reader">φ</div>
+        <div class="agent-label">reader</div>
+      </div>
+
+      <div class="node result" style="left:512px;top:123px;width:28px">
+        <span class="symbol">a<sup>ρ</sup><sub>φ</sub></span><br>skeleton
+      </div>
+
+      <div class="section-title">
+        (b) Generation-Augmented Approach
+        <span class="formula">a<sup>ρ</sup><sub>φ</sub> = φ(q, D<sup>ρ</sup><sub>k</sub>)</span>
+      </div>
+    </section>
+  </div>
+
+  <div class="right-column">
+    <section class="panel">
+      <svg class="connector" viewBox="0 0 560 620">
+        <path d="M214 86 L214 136" stroke="#111" stroke-width="1.9" fill="none" marker-end="url(#arrow)"/>
+        <path d="M142 283 C160 258 160 176 181 171" stroke="#111" stroke-width="1.9" fill="none" marker-end="url(#arrow)"/>
+        <path d="M142 319 C163 344 160 426 181 428" stroke="#111" stroke-width="1.9" fill="none" marker-end="url(#arrow)"/>
+        <path d="M142 302 C245 302 345 302 446 302" stroke="#111" stroke-width="1.9" fill="none" marker-end="url(#arrow)"/>
+        <path d="M244 171 L304 171" stroke="#111" stroke-width="1.9" fill="none" marker-end="url(#arrow)"/>
+        <path d="M244 428 L304 428" stroke="#111" stroke-width="1.9" fill="none" marker-end="url(#arrow)"/>
+        <path d="M430 165 C454 190 459 244 456 284" stroke="#111" stroke-width="1.9" fill="none" marker-end="url(#arrow)"/>
+        <path d="M430 428 C456 396 459 350 456 321" stroke="#111" stroke-width="1.9" fill="none" marker-end="url(#arrow)"/>
+        <path d="M510 302 L540 302" stroke="#111" stroke-width="1.9" fill="none" marker-end="url(#arrow)"/>
+      </svg>
+
+      <div class="node question-box" style="left:18px;top:264px">
+        <div class="title">question</div>
+        <div class="content">what is bermuda competing in the winter olympics?</div>
+      </div>
+
+      <div class="node corpus" style="left:180px;top:22px">
+        <div class="doc back"></div><div class="doc mid"></div><div class="doc"></div>
+        <div class="corpus-label">corpus</div>
+      </div>
+
+      <div class="node agent" style="left:181px;top:142px">
+        <div class="agent-box retriever">γ</div>
+        <div class="agent-label">retriever</div>
+      </div>
+
+      <div class="node stacked-cards" style="left:306px;top:132px">
+        <div class="card retrieved-card back"></div>
+        <div class="card retrieved-card mid"></div>
+        <div class="card retrieved-card front">
+          Bermuda was represented by one athlete, <span class="highlight">cross-country skier</span> Tucker Murphy...
+          <span class="math-tag">d<sup>γ</sup><sub>1</sub></span>
+        </div>
+        <div class="contexts-title">retrieved contexts</div>
+      </div>
+
+      <div class="node agent" style="left:181px;top:399px">
+        <div class="agent-box generator">ρ</div>
+        <div class="agent-label">generator</div>
+      </div>
+
+      <div class="node stacked-cards" style="left:306px;top:389px">
+        <div class="card generated-card back"></div>
+        <div class="card generated-card mid"></div>
+        <div class="card generated-card front">
+          Athletes of Bermuda representing the country in <span class="highlight">skeleton</span> at the Winter Olympics...
+          <span class="math-tag">d<sup>ρ</sup><sub>1</sub></span>
+        </div>
+        <div class="contexts-title">generated contexts</div>
+      </div>
+
+      <div class="node agent" style="left:446px;top:274px">
+        <div class="agent-box reader">φ</div>
+        <div class="agent-label">reader</div>
+      </div>
+
+      <div class="node result" style="left:538px;top:292px;width:22px">
+        <span class="symbol">a<sub>φ</sub></span><br>skeleton
+      </div>
+
+      <div class="section-title">
+        (c) Hybrid Approach
+        <span class="formula">a<sub>φ</sub> = φ(q, D<sup>γ</sup><sub>k</sub>, D<sup>ρ</sup><sub>k</sub>)</span>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

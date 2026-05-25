@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Methodology Architecture: CoK Prompting & F²-Verification</title>
+<style>
+  body {
+    margin: 0;
+    padding: 20px;
+    background-color: #f9f9f9;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    color: #2c3e50;
+  }
+  .figure-container {
+    width: 1200px;
+    height: 600px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    position: relative;
+    overflow: hidden;
+  }
+  .block {
+    position: absolute;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+    user-select: none;
+  }
+  .block-title {
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 8px;
+  }
+  .block-content {
+    font-size: 12px;
+    font-family: 'Courier New', monospace;
+    color: #2c3e50;
+    font-weight: normal;
+    line-height: 1.4;
+  }
+  .arrow {
+    position: absolute;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .legend {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    font-size: 12px;
+    background: rgba(255,255,255,0.9);
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid #ddd;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 12px;
+  }
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    margin-right: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="figure-container">
+  <!-- SVG for arrows -->
+  <svg width="100%" height="100%" style="position: absolute; top: 0; left: 0; z-index: 0;">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#2c3e50" />
+      </marker>
+      <marker id="loopArrow" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">
+        <polygon points="0 0, 12 4, 0 8" fill="#c0392b" />
+      </marker>
+    </defs>
+
+    <!-- Main pipeline arrows -->
+    <path d="M250 160 H 290" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowhead)" />
+    <path d="M500 160 H 540" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowhead)" />
+    <path d="M750 160 H 790" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowhead)" />
+    <path d="M1000 160 H 1040" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowhead)" />
+
+    <!-- Ci arrow -->
+    <path d="M800 220 V 240" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowhead)" />
+
+    <!-- Decision arrows -->
+    <path d="M800 310 L 800 330" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowhead)" />
+    <path d="M800 380 H 1000" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowhead)" />
+    <path d="M800 380 H 800 V 450 H 300 V 160" stroke="#c0392b" stroke-width="3" marker-end="url(#loopArrow)" fill="none" />
+
+    <!-- KB access arrows -->
+    <path d="M1040 160 L 1090 160" stroke="#27ae60" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#arrowhead)" />
+    <path d="M800 220 L 1090 160" stroke="#27ae60" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#arrowhead)" />
+  </svg>
+
+  <!-- Input -->
+  <div class="block" style="left: 50px; top: 100px; width: 150px; height: 120px; background: #2c3e50;">
+    <div class="block-title">Input</div>
+    <div class="block-content">Q̂ᵢ</div>
+  </div>
+
+  <!-- CoK Prompting -->
+  <div class="block" style="left: 300px; top: 100px; width: 200px; height: 120px; background: #8e44ad;">
+    <div class="block-title">Chain-of-Knowledge Prompting</div>
+    <div class="block-content">
+      <div>CoK-ET: [(s,r,o)] × k</div>
+      <div>CoK-EH: [Q; T; A] rationale</div>
+    </div>
+  </div>
+
+  <!-- LLM -->
+  <div class="block" style="left: 550px; top: 100px; width: 200px; height: 120px; background: #3498db;">
+    <div class="block-title">LLM Inference</div>
+    <div class="block-content">Input: Îᵢ⁽ⁿ⁾ → Output: T̂ᵢ, Ĥᵢ, Âᵢ</div>
+  </div>
+
+  <!-- F²-Verification -->
+  <div class="block" style="left: 800px; top: 100px; width: 200px; height: 120px; background: #e67e22;">
+    <div class="block-title">F²-Verification</div>
+    <div class="block-content">
+      <div>fv: KB match (exact/TransR)</div>
+      <div>fu: SimCSE(Ĥᵢ, [Q̂ᵢ; T̂ᵢ; Âᵢ])</div>
+    </div>
+  </div>
+
+  <!-- KB -->
+  <div class="block" style="left: 1100px; top: 100px; width: 150px; height: 120px; background: #27ae60; color: white;">
+    <div class="block-title">Knowledge Base (K)</div>
+    <div class="block-content" style="color: #ecf0f1;">
+      <div>Triples: (s,r,o)</div>
+      <div>TransR embeddings</div>
+    </div>
+  </div>
+
+  <!-- Ci -->
+  <div class="block" style="left: 770px; top: 220px; width: 60px; height: 60px; border-radius: 50%; background: #f1c40f; color: #2c3e50;">
+    <div class="block-title" style="color: #2c3e50;">Ci</div>
+    <div class="block-content" style="color: #2c3e50; font-size: 11px;">
+      Ci = 0.5·avg(fv) + 0.5·fu
+    </div>
+  </div>
+
+  <!-- Decision -->
+  <div class="block" style="left: 760px; top: 320px; width: 80px; height: 60px; background: #95a5a6; color: white;">
+    <div class="block-title" style="color: white;">Ci ≥ θ?</div>
+    <div class="block-content" style="color: white; font-size: 10px;">θ = 0.7</div>
+  </div>
+
+  <!-- Final Answer -->
+  <div class="block" style="left: 1050px; top: 320px; width: 150px; height: 60px; background: #2c3e50; color: white;">
+    <div class="block-title">Final Answer</div>
+    <div class="block-content">Âᵢ</div>
+  </div>
+
+  <!-- Rethinking Loop Label -->
+  <div class="block" style="left: 250px; top: 440px; width: 100px; height: 40px; background: #c0392b; color: white; font-size: 12px;">
+    <div class="block-title" style="color: white;">Inject T̂ᵢ′ from K</div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="swatch" style="background: #8e44ad;"></div>CoK</div>
+    <div class="legend-item"><div class="swatch" style="background: #3498db;"></div>LLM</div>
+    <div class="legend-item"><div class="swatch" style="background: #e67e22;"></div>F²-Verif</div>
+    <div class="legend-item"><div class="swatch" style="background: #27ae60;"></div>KB</div>
+    <div class="legend-item"><div class="swatch" style="background: #c0392b;"></div>Rethinking</div>
+  </div>
+</div>
+</body>
+</html>

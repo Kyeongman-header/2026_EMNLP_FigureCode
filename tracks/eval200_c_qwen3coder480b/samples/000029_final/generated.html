@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>LLM Behavioral Simulation Pipeline</title>
+  <style>
+    :root {
+      --data-bg: #E8F4FD;
+      --data-text: #1E3A8A;
+      --llm-bg: #F0FDF4;
+      --llm-text: #166534;
+      --eval-bg: #FEF3F2;
+      --eval-text: #B91C1C;
+      --arrow-color: #4B5563;
+      --font-main: 16px bold;
+      --font-desc: 14px regular;
+      --border-radius: 12px;
+      --shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, sans-serif;
+      background-color: #fff;
+    }
+
+    .container {
+      width: 1200px;
+      height: 900px;
+      margin: 0 auto;
+      position: relative;
+      display: grid;
+      grid-template-rows: repeat(5, auto);
+      justify-items: center;
+      align-content: start;
+      row-gap: 80px;
+    }
+
+    .block {
+      width: 250px;
+      height: 100px;
+      border-radius: var(--border-radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .data-source__block,
+    .reconstruction__block,
+    .dataset__block {
+      background-color: var(--data-bg);
+      color: var(--data-text);
+    }
+
+    .input__block,
+    .model__block,
+    .prediction__block {
+      background-color: var(--llm-bg);
+      color: var(--llm-text);
+    }
+
+    .finetuning-container {
+      display: flex;
+      flex-direction: row;
+      gap: 30px;
+      justify-content: center;
+      margin-top: -40px;
+    }
+
+    .finetuning__block {
+      width: 200px;
+      height: 80px;
+      background-color: var(--llm-bg);
+      color: var(--llm-text);
+      border-radius: var(--border-radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .evaluation-container {
+      display: flex;
+      flex-direction: row;
+      gap: 40px;
+      margin-top: 20px;
+    }
+
+    .evaluation__block {
+      width: 180px;
+      height: 80px;
+      background-color: var(--eval-bg);
+      color: var(--eval-text);
+      border-radius: var(--border-radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .connection__arrow {
+      stroke: var(--arrow-color);
+      stroke-width: 2;
+      fill: none;
+      marker-end: url(#arrowhead);
+    }
+
+    .feedback__loop {
+      stroke: var(--arrow-color);
+      stroke-width: 2;
+      fill: none;
+      stroke-dasharray: 5,5;
+      marker-end: url(#arrowhead);
+    }
+
+    .icon {
+      width: 24px;
+      height: 24px;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Data Source -->
+    <div class="block data-source__block">
+      <div class="icon">🗄️</div>
+      <div>TESS Dataset</div>
+    </div>
+
+    <!-- Data Reconstruction Agent -->
+    <div class="block reconstruction__block">
+      <div class="icon">🤖</div>
+      <div>Data Construction Agent (o4-mini-high)</div>
+    </div>
+
+    <!-- Dataset -->
+    <div class="block dataset__block">
+      <div class="icon">📊</div>
+      <div>SOCSCI210 Dataset<br>2.9M responses, 1197 outcomes, 1194 conditions, 400K participants</div>
+    </div>
+
+    <!-- Input Formation -->
+    <div class="block input__block">
+      <div class="icon">🧩</div>
+      <div>Input Tuple (P, c, o)</div>
+    </div>
+
+    <!-- Finetuning Methods -->
+    <div class="finetuning-container">
+      <div class="finetuning__block finetuning__block--sft">
+        <div>Supervised Finetuning (SFT)</div>
+      </div>
+      <div class="finetuning__block finetuning__block--reasoning">
+        <div>SFT + Oracle Reasoning Traces</div>
+      </div>
+      <div class="finetuning__block finetuning__block--dpo">
+        <div>Contrastive Preference Tuning (DPO)</div>
+      </div>
+    </div>
+
+    <!-- Finetuned Model -->
+    <div class="block model__block">
+      <div class="icon">🧠</div>
+      <div>Finetuned LLM (F')</div>
+    </div>
+
+    <!-- Prediction -->
+    <div class="block prediction__block">
+      <div class="icon">🔮</div>
+      <div>Predicted Response (r)</div>
+    </div>
+
+    <!-- Evaluation -->
+    <div class="evaluation-container">
+      <div class="evaluation__block evaluation__block--accuracy">
+        <div class="icon">✅</div>
+        <div>Individual Response Accuracy</div>
+      </div>
+      <div class="evaluation__block evaluation__block--wasserstein">
+        <div class="icon">📏</div>
+        <div>Distribution Alignment (Wasserstein)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SVG Arrows -->
+  <svg width="1200" height="900" style="position: absolute; top: 0; left: 0; pointer-events: none; z-index: 20;">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="var(--arrow-color)" />
+      </marker>
+    </defs>
+
+    <!-- Vertical Arrows -->
+    <line class="connection__arrow" x1="600" y1="100" x2="600" y2="180" />
+    <line class="connection__arrow" x1="600" y1="280" x2="600" y2="360" />
+    <line class="connection__arrow" x1="600" y1="460" x2="600" y2="540" />
+    <line class="connection__arrow" x1="600" y1="640" x2="600" y2="720" />
+
+    <!-- Horizontal Arrows to Finetuning -->
+    <line class="connection__arrow" x1="600" y1="420" x2="400" y2="460" />
+    <line class="connection__arrow" x1="600" y1="420" x2="600" y2="460" />
+    <line class="connection__arrow" x1="600" y1="420" x2="800" y2="460" />
+
+    <!-- Arrows from Finetuning to Model -->
+    <line class="connection__arrow" x1="400" y1="540" x2="600" y2="600" />
+    <line class="connection__arrow" x1="600" y1="540" x2="600" y2="600" />
+    <line class="connection__arrow" x1="800" y1="540" x2="600" y2="600" />
+
+    <!-- Feedback Loop -->
+    <path class="feedback__loop" d="M600,760 C700,700 700,300 600,240" />
+  </svg>
+</body>
+</html>

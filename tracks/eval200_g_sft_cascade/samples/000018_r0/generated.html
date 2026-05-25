@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diffusion-EAGS Framework</title>
+<style>
+    :root {
+        --bg-color: #f5f5f5;
+        --text-color: #000000;
+        --border-color: #000000;
+        --training-bg: #fff4e6;
+        --training-border: #f97316;
+        --inference-bg: #e8f4f8;
+        --inference-border: #0ea5e9;
+        --base-bg: #ffffff;
+        --base-border: #666666;
+        --arrow-color: #000000;
+    }
+
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .diagram-container {
+        width: 100%;
+        max-width: 900px;
+        background-color: var(--bg-color);
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .diagram-title {
+        text-align: center;
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 4px;
+    }
+
+    .process-columns {
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+    }
+
+    .column {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .column-header {
+        text-align: center;
+        font-size: 14px;
+        font-weight: bold;
+        margin-bottom: 4px;
+    }
+
+    .module {
+        border: 2px solid var(--border-color);
+        border-radius: 8px;
+        padding: 12px;
+        text-align: center;
+        font-size: 14px;
+        background-color: var(--base-bg);
+        min-height: 120px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        box-sizing: border-box;
+    }
+
+    .module.training {
+        background-color: var(--training-bg);
+        border-color: var(--training-border);
+    }
+
+    .module.inference {
+        background-color: var(--inference-bg);
+        border-color: var(--inference-border);
+    }
+
+    .module.base {
+        border-style: dashed;
+        border-color: var(--base-border);
+        font-style: italic;
+    }
+
+    .module.loss {
+        font-weight: bold;
+    }
+
+    .arrow-down {
+        text-align: center;
+        font-size: 24px;
+        line-height: 1;
+        color: var(--arrow-color);
+    }
+
+    .shared-base {
+        width: 100%;
+        border: 2px dashed var(--base-border);
+        border-radius: 8px;
+        padding: 16px;
+        text-align: center;
+        font-size: 14px;
+        background-color: var(--base-bg);
+    }
+
+    .legend {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin-top: 8px;
+    }
+
+    .legend-item {
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        padding: 8px;
+        text-align: center;
+        font-size: 12px;
+        background-color: var(--base-bg);
+    }
+
+    .math {
+        font-family: "Times New Roman", Times, serif;
+        font-style: italic;
+    }
+
+    .sub {
+        font-size: 0.75em;
+        vertical-align: sub;
+    }
+
+    .sup {
+        font-size: 0.75em;
+        vertical-align: super;
+    }
+
+    .loop-container {
+        display: flex;
+        justify-content: center;
+        margin-top: -6px;
+        margin-bottom: -6px;
+    }
+
+    .loop-svg {
+        width: 100%;
+        height: 60px;
+        overflow: visible;
+    }
+
+    .loop-path {
+        fill: none;
+        stroke: var(--arrow-color);
+        stroke-width: 1.5;
+        marker-end: url(#arrowhead);
+    }
+
+    .loop-label {
+        font-size: 12px;
+        font-weight: bold;
+        background-color: var(--bg-color);
+        padding: 0 4px;
+    }
+</style>
+</head>
+<body>
+
+<div class="diagram-container">
+    <div class="diagram-title">Diffusion-EAGS Framework</div>
+
+    <div class="process-columns">
+        <!-- Training Column -->
+        <div class="column training-col">
+            <div class="column-header">Training (Forward Process)</div>
+            
+            <div class="module training">
+                <div>Entropy-based Noise</div>
+                <div>Scheduling (ENS)</div>
+                <div style="margin-top: 8px;">
+                    Selects tokens to mask based on<br>
+                    <span class="math">H(x<sub class="sub">i</sub>)</span>
+                </div>
+            </div>
+
+            <div class="arrow-down">↓</div>
+
+            <div class="module training">
+                <div>Masked Sequence</div>
+                <div style="margin-top: 8px;">
+                    <span class="math">X<sup class="sup">(t)</sup></span>
+                </div>
+            </div>
+
+            <div class="arrow-down">↓</div>
+
+            <div class="module training">
+                <div>Diffusion Model</div>
+                <div style="margin-top: 8px;">
+                    <span class="math">p<sub class="sub">θ</sub></span>
+                </div>
+            </div>
+
+            <div class="arrow-down">↓</div>
+
+            <div class="module training loss">
+                <div>Cross-Entropy</div>
+                <div>Diffusion Loss</div>
+            </div>
+        </div>
+
+        <!-- Inference Column -->
+        <div class="column inference-col">
+            <div class="column-header">Inference (Backward Process)</div>
+            
+            <div class="module inference">
+                <div>Fully Masked Sequence</div>
+                <div style="margin-top: 8px;">
+                    <span class="math">X<sup class="sup">(T)</sup></span>
+                </div>
+            </div>
+
+            <div class="arrow-down">↓</div>
+
+            <div class="module inference">
+                <div>Entropy-Adaptive Gibbs</div>
+                <div>Sampling (EAGS)</div>
+                <div style="margin-top: 8px;">
+                    Updates high-entropy positions<br>
+                    <span class="math">M<sub class="sub">t</sub></span>
+                </div>
+            </div>
+
+            <div class="arrow-down">↓</div>
+
+            <div class="module inference">
+                <div>Selected High-Entropy</div>
+                <div>Tokens <span class="math">M<sub class="sub">t</sub></span></div>
+            </div>
+
+            <div class="arrow-down">↓</div>
+
+            <div class="module inference">
+                <div>Refined Sequence</div>
+                <div style="margin-top: 8px;">
+                    <span class="math">X<sup class="sup">(t-1)</sup></span>
+                </div>
+            </div>
+
+            <div class="loop-container">
+                <svg class="loop-svg" viewBox="0 0 200 60">
+                    <defs>
+                        <marker id="arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                            <polygon points="0 0, 6 3, 0 6" fill="var(--arrow-color)" />
+                        </marker>
+                    </defs>
+                    <path class="loop-path" d="M 180 10 C 180 50, 20 50, 20 10" />
+                    <text x="100" y="45" class="loop-label" text-anchor="middle">Iterate until t=0</text>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <div class="shared-base">
+        <div>Shared Theoretical Foundation: Conditional MRF / Energy Function <span class="math">E<sub class="sub">θ</sub>(X; Y)</span></div>
+    </div>
+
+    <div class="legend">
+        <div class="legend-item">
+            <span class="math">H(x<sub class="sub">i</sub>)</span><br>Token Entropy
+        </div>
+        <div class="legend-item">
+            <span class="math">M<sub class="sub">t</sub></span><br>Selected Token Set
+        </div>
+        <div class="legend-item">
+            <span class="math">X<sup class="sup">(t)</sup></span><br>Sequence at Step t
+        </div>
+        <div class="legend-item">
+            <span class="math">p<sub class="sub">θ</sub></span><br>MLM Parameters
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

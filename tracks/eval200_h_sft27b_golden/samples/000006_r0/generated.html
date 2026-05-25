@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AdaRewriter System Architecture</title>
+<style>
+    body {
+        margin: 0;
+        padding: 20px;
+        background-color: #ffffff;
+        font-family: Arial, Helvetica, sans-serif;
+        display: flex;
+        justify-content: center;
+    }
+
+    .container {
+        width: 1000px;
+        display: flex;
+        gap: 20px;
+        background-color: #ffffff;
+    }
+
+    .left-panel {
+        width: 37%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .right-panel {
+        width: 63%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .right-header {
+        background-color: #000000;
+        color: #ffffff;
+        padding: 10px 15px;
+        font-size: 18px;
+        font-weight: bold;
+        border-radius: 4px 4px 0 0;
+    }
+
+    .section {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #000000;
+        border-radius: 0 0 4px 4px;
+        overflow: hidden;
+    }
+
+    .section.training {
+        background-color: #eef5ff;
+        height: 220px;
+    }
+
+    .section.inference {
+        background-color: #fff4e8;
+        height: 180px;
+    }
+
+    .dialogue-box {
+        background-color: #ffffff;
+        border: 1px solid #000000;
+        border-radius: 4px;
+        padding: 10px;
+        font-size: 13px;
+        line-height: 1.4;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+        z-index: 2;
+    }
+
+    .dialogue-box.box1 {
+        margin-top: 10px;
+        margin-left: 10px;
+    }
+
+    .dialogue-box.box2 {
+        margin-left: 20px;
+    }
+
+    .dialogue-box.box3 {
+        margin-left: 30px;
+    }
+
+    .dialogue-box.box4 {
+        margin-left: 40px;
+    }
+
+    .left-arrow-dotted {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 25px;
+        z-index: 1;
+    }
+
+    .left-arrow-dotted svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .box4-row {
+        display: flex;
+        align-items: center;
+        margin-left: 40px;
+        margin-top: 5px;
+    }
+
+    .right-icons {
+        display: flex;
+        align-items: center;
+        margin-left: 10px;
+    }
+
+    .badge-icon {
+        margin-left: 5px;
+    }
+
+    .bottom-layout {
+        display: flex;
+        margin-top: 10px;
+        margin-left: 40px;
+    }
+
+    .bottom-left-column {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 120px;
+    }
+
+    .bottom-right-column {
+        display: flex;
+        flex-direction: column;
+        margin-left: 10px;
+    }
+
+    .llm-box, .reward-model-box {
+        width: 100%;
+        border: 1px solid #000000;
+        border-radius: 4px;
+        background-color: #ffffff;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+        margin-bottom: 5px;
+    }
+
+    .llm-box-header, .reward-model-box-header {
+        padding: 5px 10px;
+        font-size: 12px;
+        font-weight: bold;
+        color: #ffffff;
+        border-bottom: 1px solid #000000;
+    }
+
+    .llm-box-header {
+        background-color: #4a90e2;
+    }
+
+    .reward-model-box-header {
+        background-color: #7b61c7;
+    }
+
+    .llm-box-content, .reward-model-box-content {
+        padding: 8px 10px;
+        font-size: 12px;
+        line-height: 1.3;
+    }
+
+    .row-llm, .row-rm {
+        display: flex;
+        align-items: center;
+        margin-top: 5px;
+    }
+
+    .reform-text-box {
+        background-color: #ffffff;
+        border: 1px solid #000000;
+        border-radius: 4px;
+        padding: 8px 10px;
+        font-size: 12px;
+        line-height: 1.3;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+        width: 100%;
+    }
+
+    .reform-text-box.orange-bg {
+        background-color: #fff4e8;
+    }
+
+    .flow-node {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: bold;
+    }
+
+    .flow-arrow {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .brace-container-wrapper {
+        display: flex;
+        align-items: center;
+    }
+
+    .brace-group {
+        display: flex;
+        align-items: center;
+    }
+
+    .s-stack {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .s-box {
+        background-color: #ffffff;
+        border: 1px solid #000000;
+        border-radius: 4px;
+        padding: 5px 10px;
+        font-size: 12px;
+        margin-bottom: 2px;
+        box-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .s-box:last-child {
+        margin-bottom: 0;
+    }
+
+    .assessment-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .ranking-assessment-container {
+        width: 80px;
+        height: 70px;
+        border: 1px solid #000000;
+        border-radius: 4px;
+        background-color: #ffffff;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 5px;
+        box-sizing: border-box;
+    }
+
+    .ranking-bar {
+        width: 100%;
+        height: 10px;
+        background-color: #4a90e2;
+        border-radius: 2px;
+    }
+
+    .retrieval-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-top: 5px;
+    }
+
+    .retrieval-label {
+        font-size: 12px;
+        font-weight: bold;
+        margin-top: 5px;
+    }
+
+    .selected-reformulation {
+        background-color: #ffffff;
+        border: 1px solid #000000;
+        border-radius: 4px;
+        padding: 8px 15px;
+        font-size: 13px;
+        font-weight: bold;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .flex-row {
+        display: flex;
+        align-items: center;
+    }
+
+    .flex-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .spacer {
+        flex-grow: 1;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="left-panel">
+        <div class="dialogue-box box1">
+            <strong>Turn 1:</strong><br>
+            when was the united states mint established?
+        </div>
+        <div class="left-arrow-dotted">
+            <svg viewBox="0 0 100 25">
+                <defs>
+                    <marker id="arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                        <polygon points="0 0, 6 3, 0 6" fill="#000000"></polygon>
+                    </marker>
+                </defs>
+                <line x1="50" y1="0" x2="50" y2="25" stroke="#000000" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowhead)"></line>
+            </svg>
+        </div>
+        <div class="dialogue-box box2">
+            <strong>Turn 2:</strong><br>
+            what is fort knox and the mint's relation?
+        </div>
+        <div class="left-arrow-dotted">
+            <svg viewBox="0 0 100 25">
+                <line x1="50" y1="0" x2="50" y2="25" stroke="#000000" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowhead)"></line>
+            </svg>
+        </div>
+        <div class="dialogue-box box3">
+            <strong>Turn 3:</strong><br>
+            is it a building or fort?
+        </div>
+        <div class="left-arrow-dotted">
+            <svg viewBox="0 0 100 25">
+                <line x1="50" y1="0" x2="50" y2="25" stroke="#000000" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowhead)"></line>
+            </svg>
+        </div>
+        <div class="box4-row">
+            <div class="dialogue-box box4">
+                <strong>Turn 4:</strong><br>
+                does it have a high school in its premises?
+            </div>
+            <div class="right-icons">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                    <polyline points="10 9 9 9 8 9"></polyline>
+                </svg>
+                <svg class="badge-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff0000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </div>
+        </div>
+        <div class="bottom-layout">
+            <div class="bottom-left-column">
+                <div class="llm-box">
+                    <div class="llm-box-header">LLM</div>
+                    <div class="llm-box-content">
+                        <strong>Generator</strong><br>
+                        Generate candidate reformulations
+                    </div>
+                </div>
+                <div class="flow-arrow">
+                    <svg width="10" height="20" viewBox="0 0 10 20">
+                        <line x1="5" y1="0" x2="5" y2="15" stroke="#000000" stroke-width="1.5"></line>
+                        <polygon points="2 15, 5 20, 8 15" fill="#000000"></polygon>
+                    </svg>
+                </div>
+                <div class="reward-model-box">
+                    <div class="reward-model-box-header">Reward Model</div>
+                    <div class="reward-model-box-content">
+                        <strong>Selector</strong><br>
+                        Select the best reformulation
+                    </div>
+                </div>
+            </div>
+            <div class="bottom-right-column">
+                <div class="row-llm">
+                    <div class="flow-arrow">
+                        <svg width="20" height="10" viewBox="0 0 20 10">
+                            <line x1="0" y1="5" x2="15" y2="5" stroke="#000000" stroke-width="1.5"></line>
+                            <polygon points="15 2, 20 5, 15 8" fill="#000000"></polygon>
+                        </svg>
+                    </div>
+                    <div class="reform-text-box">
+                        Does United States Mint have a high school in its premises?
+                    </div>
+                    <svg class="badge-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff0000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </div>
+                <div class="row-rm">
+                    <div class="flow-arrow">
+                        <svg width="20" height="10" viewBox="0 0 20 10">
+                            <line x1="0" y1="5" x2="15" y2="5" stroke="#000000" stroke-width="1.5"></line>
+                            <polygon points="15 2, 20 5, 15 8" fill="#000000"></polygon>
+                        </svg>
+                    </div>
+                    <div class="reform-text-box orange-bg">
+                        Does Fort Knox have a high school in its premises?
+                    </div>
+                    <svg class="badge-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00aa00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div class="right-header">AdaRewriter</div>
+        
+        <div class="section training">
+            <div class="flex-row" style="height: 100%; padding: 15px 20px; box-sizing: border-box;">
+                <div class="flow-node">
+                    <svg width="40" height="50" viewBox="0 0 40 50">
+                        <ellipse cx="20" cy="10" rx="18" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.5"></ellipse>
+                        <rect x="2" y="10" width="36" height="30" fill="#ffffff" stroke="#000000" stroke-width="1.5"></rect>
+                        <ellipse cx="20" cy="40" rx="18" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.5"></ellipse>
+                        <line x1="2" y1="20" x2="38" y2="20" stroke="#000000" stroke-width="1"></line>
+                        <line x1="2" y1="30" x2="38" y2="30" stroke="#000000" stroke-width="1"></line>
+                    </svg>
+                    <span style="margin-left: 10px;">Samples {q, H}</span>
+                </div>
+                <div class="flow-arrow">
+                    <svg width="30" height="10" viewBox="0 0 30 10">
+                        <line x1="0" y1="5" x2="25" y2="5" stroke="#000000" stroke-width="1.5"></line>
+                        <polygon points="25 2, 30 5, 25 8" fill="#000000"></polygon>
+                    </svg>
+                </div>
+                <div class="llm-box" style="width: 100px; margin: 0 10px;">
+                    <div class="llm-box-header">LLM</div>
+                    <div class="llm-box-content">
+                        <strong>Generator</strong><br>
+                        Generate candidate reformulations
+                    </div>
+                </div>
+                <div class="flow-arrow">
+                    <svg width="30" height="10" viewBox="0 0 30 10">
+                        <line x1="0" y1="5" x2="25" y2="5" stroke="#000000" stroke-width="1.5"></line>
+                        <polygon points="25 2, 30 5, 25 8" fill="#000000"></polygon>
+                    </svg>
+                </div>
+                <div class="brace-container-wrapper">
+                    <svg width="15" height="60" viewBox="0 0 15 60">
+                        <path d="M 10 0 C 10 15, 0 15, 0 30 C 0 45, 10 45, 10 60" fill="none" stroke="#000000" stroke-width="1.5"></path>
+                    </svg>
+                    <div class="s-stack">
+                        <div class="s-box">S<sub>1</sub></div>
+                        <div class="s-box">S<sub>2</sub></div>
+                        <div class="s-box">...</div>
+                        <div class="s-box">S<sub>n</sub></div>
+                    </div>
+                </div>
+                <div class="flow-arrow">
+                    <svg width="30" height="10" viewBox="0 0 30 10">
+                        <line x1="0" y1="5" x2="25" y2="5" stroke="#000000" stroke-width="1.5"></line>
+                        <polygon points="25 2, 30 5, 25 8" fill="#000000"></polygon>
+                    </svg>
+                </div>
+                <div class="assessment-stack">
+                    <div class="ranking-assessment-container">
+                        <div class="ranking-bar" style="width: 80%;"></div>
+                        <div class="ranking-bar" style="width: 60%;"></div>
+                        <div class="ranking-bar" style="width: 40%;"></div>
+                        <div class="ranking-bar" style="width: 20%;"></div>
+                    </div>
+                    <div class="retrieval-container">
+                        <svg width="30" height="35" viewBox="0 0 40 50">
+                            <ellipse cx="20" cy="10" rx="18" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.5"></ellipse>
+                            <rect x="2" y="10" width="36" height="30" fill="#ffffff" stroke="#000000" stroke-width="1.5"></rect>
+                            <ellipse cx="20" cy="40" rx="18" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.5"></ellipse>
+                            <line x1="2" y1="20" x2="38" y2="20" stroke="#000000" stroke-width="1"></line>
+                            <line x1="2" y1="30" x2="38" y2="30" stroke="#000000" stroke-width="1"></line>
+                        </svg>
+                        <div class="retrieval-label">Retrieval</div>
+                    </div>
+                </div>
+                <div class="flow-arrow">
+                    <svg width="30" height="10" viewBox="0 0 30 10">
+                        <line x1="0" y1="5" x2="25" y2="5" stroke="#000000" stroke-width="1.5"></line>
+                        <polygon points="25 2, 30 5, 25 8" fill="#000000"></polygon>
+                    </svg>
+                </div>
+                <div class="brace-group">
+                    <svg width="15" height="60" viewBox="0 0 15 60">
+                        <path d="M 10 0 C 10 15, 0 15, 0 30 C 0 45, 10 45, 10 60" fill="none" stroke="#000000" stroke-width="1.5"></path>
+                    </svg>
+                    <div class="s-stack">
+                        <div class="s-box">S<sub>(1)</sub></div>
+                        <div class="s-box">S<sub>(2)</sub></div>
+                        <div class="s-box">...</div>
+                        <div class="s-box">S<sub>(n)</sub></div>
+                    </div>
+                </div>
+                <div class="flow-arrow">
+                    <svg width="30" height="10" viewBox="0 0 30 10">
+                        <line x1="0" y1="5" x2="25" y2="5" stroke="#000000" stroke-width="1.5"></line>
+                        <polygon points="25 2, 30 5, 25 8" fill="#000000"></polygon>
+                    </svg>
+                </div>
+                <div class="reward-model-box" style="width: 120px;">
+                    <div class="reward-model-box-header">Reward Model</div>
+                    <div class="reward-model-box-content">
+                        <strong>Contrastive</strong><br>
+                        <strong>Ranking Loss</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section inference">
+            <div class="flex-row" style="height: 100%; padding: 15px 20px; box-sizing: border-box;">
+                <div class="flow-node">
+                    <svg width="40" height="50" viewBox="0 0 40 50">
+                        <ellipse cx="20" cy="10" rx="18" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.5"></ellipse>
+                        <rect x="2" y="10" width="36" height="30" fill="#ffffff" stroke="#000000" stroke-width="1.5"></rect>
+                        <ellipse cx="20" cy="40" rx="18" ry="8" fill="#ffffff" stroke="#000000" stroke-width="1.5"></ellipse>
+                        <line x1="2" y1="20" x2="38" y2="20" stroke="#000000" stroke-width="1"></line>
+                        <line x1="2" y1="30" x2="38" y2="30" stroke="#000000" stroke-width="1"></line>
+                    </svg>
+                    <span style="margin-left: 10px;">Samples {q, H}</span>
+                </div>
+                <div class="flow-arrow">
+                    <svg width="30" height="10" viewBox="0 0 30 10">
+                        <line x1="0" y1="5" x2="25" y2="5" stroke="#000000" stroke-width="1.5"></line>
+                        <polygon points="25 2, 30 5, 25 8" fill="#000000"></polygon>
+                    </svg>
+                </div>
+                <div class="llm-box" style="width: 100px; margin: 0 10px;">
+                    <div class="llm-box-header">LLM</div>
+                    <div class="llm-box-content">
+                        <strong>Generator</strong><br>
+                        Generate candidate reformulations
+                    </div>
+                </div>
+                <div class="flow-arrow">
+                    <svg width="30" height="10" viewBox="0 0 30 10">
+                        <line x1="0" y1="5" x2="25" y2="5" stroke="#000000" stroke-width="1.5"></line>
+                        <polygon points="25 2, 30 5, 25 8" fill="#000000"></polygon>
+                    </svg>
+                </div>
+                <div class="brace-container-wrapper">
+                    <svg width="15" height="60" viewBox="0 0 15 60">
+                        <path d="M 10 0 C 10 15, 0 15, 0 30 C 0 45, 10 45, 10 60" fill="none" stroke="#000000" stroke-width="1.5"></path>
+                    </svg>
+                    <div class="s-stack">
+                        <div class="s-box">S<sub>1</sub></div>
+                        <div class="s-box">S<sub>2</sub></div>
+                        <div class="s-box">...</div>
+                        <div class="s-box">S<sub>N</sub></div>
+                    </div>
+                </div>
+                <div class="flow-arrow">
+                    <svg width="30" height="10" viewBox="0 0 30 10">
+                        <line x1="0" y1="5" x2="25" y2="5" stroke="#000000" stroke-width="1.5"></line>
+                        <polygon points="25 2, 30 5, 25 8" fill="#000000"></polygon>
+                    </svg>
+                </div>
+                <div class="reward-model-box" style="width: 120px;">
+                    <div class="reward-model-box-header">Reward Model</div>
+                    <div class="reward-model-box-content">
+                        <strong>Selector</strong><br>
+                        Select the best reformulation
+                    </div>
+                </div>
+                <div class="flow-arrow">
+                    <svg width="30" height="10" viewBox="0 0 30 10">
+                        <line x1="0" y1="5" x2="25" y2="5" stroke="#000000" stroke-width="1.5"></line>
+                        <polygon points="25 2, 30 5, 25 8" fill="#000000"></polygon>
+                    </svg>
+                </div>
+                <div class="selected-reformulation">
+                    Selected Reformulation S
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

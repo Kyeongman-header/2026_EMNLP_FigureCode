@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIUTA System Diagram</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            color: #495057;
+        }
+        .diagram-container {
+            width: 1200px;
+            display: grid;
+            grid-template-columns: 840px 360px;
+            gap: 24px;
+            position: relative;
+        }
+        .main-pipeline, .aiuta-panel {
+            position: relative;
+        }
+        .node {
+            border-radius: 8px;
+            border: 2px solid;
+            background-color: white;
+            padding: 20px 30px;
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+            z-index: 2;
+        }
+        .node--start {
+            border-color: #9d4edd;
+            border-radius: 12px;
+        }
+        .node--process {
+            border-color: #4a6fa5;
+        }
+        .node--module {
+            border: 3px solid #4a6fa5;
+            border-radius: 10px;
+            background-color: #f8f9fa;
+            padding: 25px;
+        }
+        .module--vlfm .sub-processes {
+            display: flex;
+            justify-content: space-around;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .sub-process {
+            width: 120px;
+            height: 80px;
+            border: 2px solid #4a6fa5;
+            border-radius: 8px;
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 10px;
+            font-size: 0.9em;
+        }
+        .aiuta-panel {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .panel-header {
+            background-color: #e9ecef;
+            padding: 15px 20px;
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #212529;
+            text-align: center;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .section {
+            padding: 25px 20px;
+        }
+        .section h3 {
+            font-weight: 600;
+            font-size: 1.1em;
+            color: #343a40;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .step-card, .decision-card {
+            background-color: white;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .step-card h4 {
+            font-weight: 600;
+            font-size: 1em;
+            color: #343a40;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .step-card .flow-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .icon {
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            color: white;
+            font-size: 0.7em;
+            font-weight: bold;
+        }
+        .icon--vlm { background-color: #6a994e; }
+        .icon--llm { background-color: #bc4749; }
+        .icon--user { background-color: #9d4edd; }
+        .icon--map { background-color: #4a6fa5; }
+        .data-label {
+            font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+            font-size: 0.85em;
+            color: #6c757d;
+            background-color: #f1f3f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            white-space: nowrap;
+        }
+        .decision-card .input {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .score {
+            text-align: center;
+            margin: 15px 0;
+            font-weight: 600;
+            color: #f48c06;
+        }
+        .branch {
+            padding: 10px;
+            border-left: 3px solid;
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+        }
+        .branch--continue { border-left-color: #4a6fa5; }
+        .branch--ask { border-left-color: #9d4edd; }
+        .branch--stop { border-left-color: #bc4749; }
+        .branch .condition {
+            font-size: 0.9em;
+            color: #f48c06;
+            margin-bottom: 5px;
+        }
+        .branch .action {
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+        .sub-flow {
+            margin-top: 10px;
+            padding-left: 15px;
+            border-left: 2px dashed #dee2e6;
+        }
+        .sub-flow .step {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+        svg.arrows {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        svg.arrows path {
+            stroke: #495057;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        svg.arrows text {
+            font-size: 0.8em;
+            fill: #495057;
+        }
+        .decision-diamond {
+            position: relative;
+            z-index: 2;
+            margin: 0 auto 40px;
+            width: 180px;
+            height: 100px;
+        }
+    </style>
+</head>
+<body>
+    <div class="diagram-container">
+        <svg class="arrows" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#495057"/>
+                </marker>
+            </defs>
+            <!-- Main vertical arrows -->
+            <path d="M420,90 L420,150"/>
+            <path d="M420,250 L420,310"/>
+            <path d="M420,560 L420,620"/>
+            <!-- No branch loopback -->
+            <path d="M330,670 C200,670 200,450 330,450" marker-end="url(#arrowhead)"/>
+            <text x="200" y="560" text-anchor="middle">No</text>
+            <!-- Yes branch to AIUTA -->
+            <path d="M510,670 L864,670" marker-end="url(#arrowhead)"/>
+            <text x="690" y="665" text-anchor="middle">Yes</text>
+            <!-- Arrow from Self-Questioner to Interaction Trigger -->
+            <path d="M1080,830 L1080,860"/>
+            <!-- Ask branch feedback arrow -->
+            <path d="M1080,1130 C1080,1200 420,1200 420,1130" marker-end="url(#arrowhead)"/>
+            <!-- Continue navigation feedback arrow -->
+            <path d="M900,1130 C800,1130 420,1130 420,1030" marker-end="url(#arrowhead)"/>
+        </svg>
+
+        <!-- Left Column: Main Pipeline -->
+        <div class="main-pipeline">
+            <div class="node node--start" style="margin-top: 40px;">
+                User Request (I)
+            </div>
+            <div class="node node--process">
+                Initialize Facts: F<sub>t</sub> = {I}
+            </div>
+            <div class="node node--module module--vlfm">
+                VLFM Navigation Module
+                <div class="sub-processes">
+                    <div class="sub-process">Occupancy Map</div>
+                    <div class="sub-process">Value Map (BLIP2)</div>
+                    <div class="sub-process">Object Detector (GroundingDINO)</div>
+                </div>
+            </div>
+            <svg class="decision-diamond" viewBox="0 0 180 100">
+                <polygon points="90,0 180,50 90,100 0,50" stroke="#f48c06" stroke-width="2" fill="#fff3cd"/>
+                <text x="90" y="55" text-anchor="middle" font-size="0.9em">Object of Target Class Detected?</text>
+            </svg>
+        </div>
+
+        <!-- Right Column: AIUTA Panel -->
+        <div class="aiuta-panel">
+            <div class="panel-header">AIUTA Module (Triggered on Detection)</div>
+            <div class="section section--self-questioner">
+                <h3>4.1 Self-Questioner</h3>
+                <div class="step-card">
+                    <h4>1. Generate Enriched Description</h4>
+                    <div class="flow-row">
+                        <div class="icon icon--vlm">VLM</div>
+                        <span class="data-label">S_init</span>
+                        <svg width="40" height="10">
+                            <path d="M0,5 L40,5" stroke="#495057" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+                        </svg>
+                        <div class="icon icon--llm">LLM</div>
+                        <span class="data-label">Q_details_a→a</span>
+                        <svg width="40" height="10">
+                            <path d="M0,5 L40,5" stroke="#495057" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+                        </svg>
+                        <div class="icon icon--vlm">VLM</div>
+                        <span class="data-label">S_enriched</span>
+                    </div>
+                </div>
+                <div class="step-card">
+                    <h4>2. Estimate Perception Uncertainty</h4>
+                    <div class="flow-row">
+                        <span class="data-label">P_check & Q_attribute_a→a</span>
+                        <svg width="30" height="10">
+                            <path d="M0,5 L30,5" stroke="#495057" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+                        </svg>
+                        <div class="icon icon--vlm">VLM</div>
+                        <svg width="30" height="10">
+                            <path d="M0,5 L30,5" stroke="#495057" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+                        </svg>
+                        <span class="data-label">(r, u)</span>
+                        <svg width="30" height="10">
+                            <path d="M0,5 L30,5" stroke="#495057" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+                        </svg>
+                        <span class="data-label">Entropy H(p)</span>
+                        <svg width="30" height="10">
+                            <path d="M0,5 L30,5" stroke="#495057" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+                        </svg>
+                        <span class="data-label">Uncertainty u</span>
+                    </div>
+                </div>
+                <div class="step-card">
+                    <h4>3. Refine Description</h4>
+                    <div class="flow-row">
+                        <span class="data-label">{q, r, u}</span>
+                        <svg width="30" height="10">
+                            <path d="M0,5 L30,5" stroke="#495057" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+                        </svg>
+                        <div class="icon icon--llm">LLM</div>
+                        <svg width="30" height="10">
+                            <path d="M0,5 L30,5" stroke="#495057" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+                        </svg>
+                        <span class="data-label">S_refined</span>
+                    </div>
+                </div>
+            </div>
+            <div class="section section--interaction-trigger">
+                <h3>4.2 Interaction Trigger</h3>
+                <div class="decision-card">
+                    <div class="input">
+                        <span class="data-label">S_refined</span>
+                        <span>+</span>
+                        <span class="data-label">F_t</span>
+                        <svg width="30" height="10">
+                            <path d="M0,5 L30,5" stroke="#495057" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+                        </svg>
+                        <div class="icon icon--llm">LLM</div>
+                    </div>
+                    <div class="score">Similarity Score (s)</div>
+                    <div class="branch branch--continue">
+                        <div class="condition">If s < τ_skip</div>
+                        <div class="action">Action: Continue Navigation</div>
+                    </div>
+                    <div class="branch branch--ask">
+                        <div class="condition">If τ_skip ≤ s < τ_stop</div>
+                        <div class="action">Action: Ask</div>
+                        <div class="sub-flow">
+                            <div class="step">
+                                <div class="icon icon--llm">LLM</div>
+                                <span>generates</span>
+                                <span class="data-label">q_a→u</span>
+                            </div>
+                            <div class="step">
+                                <svg width="100" height="10">
+                                    <path d="M0,5 L100,5" stroke="#495057" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+                                </svg>
+                            </div>
+                            <div class="step">
+                                <div class="icon icon--user">User</div>
+                                <span>response</span>
+                                <span class="data-label">r_u→a</span>
+                            </div>
+                            <div class="step">
+                                <svg width="100" height="10">
+                                    <path d="M0,5 L100,5" stroke="#495057" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+                                </svg>
+                            </div>
+                            <div class="step">
+                                <span>Update Facts: F_t = F_t ∪</span>
+                                <span class="data-label">r_u→a</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="branch branch--stop">
+                        <div class="condition">If s ≥ τ_stop</div>
+                        <div class="action">Action: Stop</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

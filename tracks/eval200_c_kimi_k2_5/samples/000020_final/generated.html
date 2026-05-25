@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DRAGIN Framework Architecture</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+.figure-container {
+  width: 1400px;
+  height: 1000px;
+  position: relative;
+  background: #fafafa;
+}
+.token {
+  width: 120px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #cbd5e1;
+  background: #f8fafc;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  position: absolute;
+}
+.token.semantic {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+.token.stopword {
+  border-color: #e2e8f0;
+  opacity: 0.5;
+}
+.rind-panel {
+  position: absolute;
+  width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rind-row {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  font-size: 11px;
+}
+.rind-row .label { color: #64748b; font-weight: 500; }
+.rind-row .value { font-family: monospace; color: #334155; }
+.mult-symbol {
+  text-align: center;
+  font-size: 12px;
+  color: #94a3b8;
+  height: 4px;
+  line-height: 4px;
+}
+.decision-diamond {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.decision-diamond text {
+  font-size: 11px;
+  fill: #1e293b;
+  text-anchor: middle;
+  font-weight: 500;
+}
+.qfs-formulator {
+  position: absolute;
+  width: 320px;
+  height: 360px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+}
+.qfs-header {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.qfs-list {
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.qfs-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  background: #f8fafc;
+  border-radius: 4px;
+}
+.qfs-token {
+  font-size: 12px;
+  font-weight: 500;
+  color: #334155;
+  min-width: 60px;
+}
+.qfs-bar-container {
+  flex: 1;
+  height: 4px;
+  background: #e2e8f0;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.qfs-bar-fill {
+  height: 100%;
+  background: #3b82f6;
+  border-radius: 2px;
+}
+.qfs-score {
+  font-size: 10px;
+  color: #64748b;
+  font-family: monospace;
+  min-width: 40px;
+  text-align: right;
+}
+.integration-node {
+  position: absolute;
+  display: grid;
+  grid-template-columns: 1fr 48px 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 16px;
+  width: 880px;
+}
+.integration-header {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  text-align: center;
+}
+.truncated-col, .retrieved-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.truncated-text {
+  padding: 16px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #7f1d1d;
+  position: relative;
+}
+.truncated-text::after {
+  content: "✂";
+  position: absolute;
+  right: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  background: #ef4444;
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+.arrow-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.retrieved-doc {
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid #10b981;
+  background: linear-gradient(to right, #ecfdf5 0%, #ffffff 100%);
+  font-size: 12px;
+  line-height: 1.5;
+  color: #065f46;
+}
+.doc-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: #047857;
+}
+.section-label {
+  position: absolute;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+</style>
+</head>
+<body>
+<div class="figure-container">
+  <!-- Section Labels -->
+  <div class="section-label" style="left: 650px; top: 120px;">Generation Stream</div>
+  <div class="section-label" style="left: 920px; top: 120px;">RIND Monitoring</div>
+  <div class="section-label" style="left: 280px; top: 270px;">QFS Query Formulation</div>
+  
+  <!-- SVG Layer for Connections -->
+  <svg width="1400" height="1000" style="position: absolute; top: 0; left: 0; pointer-events: none;">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+        <polygon points="0 0, 10 3, 0 6" fill="#d97706"/>
+      </marker>
+      <marker id="arrowhead-max" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+        <polygon points="0 0, 10 3, 0 6" fill="#b45309"/>
+      </marker>
+    </defs>
+    
+    <!-- Attention curves from future tokens back to t_i -->
+    <!-- t3 to t1 -->
+    <path d="M 700 390 Q 740 350 780 270" stroke="#d97706" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)"/>
+    <!-- t4 to t1 (max attention) -->
+    <path d="M 700 510 Q 750 420 780 270" stroke="#b45309" stroke-width="3" fill="none" marker-end="url(#arrowhead-max)"/>
+    <text x="715" y="380" font-size="10" fill="#92400e" font-family="monospace" text-anchor="middle">0.42</text>
+    
+    <!-- t4 to t2 -->
+    <path d="M 700 510 Q 740 450 780 390" stroke="#d97706" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)"/>
+    <!-- t5 to t2 (max attention) -->
+    <path d="M 700 630 Q 750 540 780 390" stroke="#b45309" stroke-width="3" fill="none" marker-end="url(#arrowhead-max)"/>
+    <text x="715" y="500" font-size="10" fill="#92400e" font-family="monospace" text-anchor="middle">0.38</text>
+    
+    <!-- t5 to t3 -->
+    <path d="M 700 630 Q 740 570 780 510" stroke="#d97706" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)"/>
+    <!-- t6 to t3 (max attention) -->
+    <path d="M 700 750 Q 750 660 780 510" stroke="#b45309" stroke-width="3" fill="none" marker-end="url(#arrowhead-max)"/>
+    <text x="715" y="620" font-size="10" fill="#92400e" font-family="monospace" text-anchor="middle">0.55</text>
+    
+    <!-- RIND to Decision Diamond -->
+    <line x1="1040" y1="270" x2="1040" y2="400" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,2"/>
+    <line x1="1040" y1="390" x2="1040" y2="400" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,2"/>
+    <line x1="1040" y1="510" x2="1040" y2="400" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,2"/>
+    <line x1="1040" y1="630" x2="1040" y2="400" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,2"/>
+    
+    <!-- Decision paths -->
+    <!-- Continue path (left) -->
+    <path d="M 1040 400 L 820 400" stroke="#10b981" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="930" y="395" font-size="10" fill="#059669" text-anchor="middle">All SRIND ≤ θ</text>
+    
+    <!-- Trigger retrieval path (right, then down to QFS) -->
+    <path d="M 1160 400 L 1280 400 L 1280 700 L 520 700 L 520 660" stroke="#ef4444" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)"/>
+    <text x="1220" y="395" font-size="10" fill="#dc2626" text-anchor="middle">Any SRIND > θ</text>
+    
+    <!-- QFS to Integration -->
+    <line x1="360" y1="660" x2="360" y2="720" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrowhead)"/>
+    
+    <!-- Integration output to continued generation -->
+    <line x1="880" y1="800" x2="700" y2="800" stroke="#10b981" stroke-width="2" marker-end="url(#arrowhead)"/>
+  </svg>
+  
+  <!-- Generation Stream Tokens -->
+  <div class="token semantic" style="left: 660px; top: 270px;">t₁: Einstein</div>
+  <div class="token stopword" style="left: 660px; top: 390px;">t₂: worked</div>
+  <div class="token semantic" style="left: 660px; top: 510px;">t₃: at</div>
+  <div class="token semantic" style="left: 660px; top: 630px;">t₄: the</div>
+  <div class="token semantic" style="left: 660px; top: 750px;">t₅: University</div>
+  
+  <!-- RIND Panels -->
+  <div class="rind-panel" style="left: 820px; top: 258px;">
+    <div class="rind-row"><span class="label">Hᵢ</span><span class="value">0.85</span></div>
+    <div class="mult-symbol">×</div>
+    <div class="rind-row"><span class="label">aₘₐₓ</span><span class="value">0.42</span></div>
+    <div class="mult-symbol">×</div>
+    <div class="rind-row"><span class="label">sᵢ</span><span class="value">1</span></div>
+  </div>
+  
+  <div class="rind-panel" style="left: 820px; top: 378px;">
+    <div class="rind-row"><span class="label">Hᵢ</span><span class="value">0.12</span></div>
+    <div class="mult-symbol">×</div>
+    <div class="rind-row"><span class="label">aₘₐₓ</span><span class="value">0.38</span></div>
+    <div class="mult-symbol">×</div>
+    <div class="rind-row"><span class="label">sᵢ</span><span class="value">0</span></div>
+  </div>
+  
+  <div class="rind-panel" style="left: 820px; top: 498px;">
+    <div class="rind-row"><span class="label">Hᵢ</span><span class="value">0.45</span></div>
+    <div class="mult-symbol">×</div>
+    <div class="rind-row"><span class="label">aₘₐₓ</span><span class="value">0.28</span></div>
+    <div class="mult-symbol">×</div>
+    <div class="rind-row"><span class="label">sᵢ</span><span class="value">1</span></div>
+  </div>
+  
+  <div class="rind-panel" style="left: 820px; top: 618px;">
+    <div class="rind-row"><span class="label">Hᵢ</span><span class="value">0.33</span></div>
+    <div class="mult-symbol">×</div>
+    <div class="rind-row"><span class="label">aₘₐₓ</span><span class="value">0.55</span></div>
+    <div class="mult-symbol">×</div>
+    <div class="rind-row"><span class="label">sᵢ</span><span class="value">1</span></div>
+  </div>
+  
+  <!-- Decision Diamond -->
+  <svg class="decision-diamond" style="left: 1040px; top: 340px;">
+    <polygon points="60,0 120,60 60,120 0,60" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+    <text x="60" y="55">Any SRIND</text>
+    <text x="60" y="70">> θ ?</text>
+  </svg>
+  
+  <!-- QFS Formulator -->
+  <div class="qfs-formulator" style="left: 200px; top: 300px;">
+    <div class="qfs-header">Query Formulation (QFS)</div>
+    <div class="qfs-list">
+      <div class="qfs-item">
+        <span class="qfs-token">Einstein</span>
+        <div class="qfs-bar-container"><div class="qfs-bar-fill" style="width: 85%;"></div></div>
+        <span class="qfs-score">0.85</span>
+      </div>
+      <div class="qfs-item">
+        <span class="qfs-token">worked</span>
+        <div class="qfs-bar-container"><div class="qfs-bar-fill" style="width: 62%;"></div></div>
+        <span class="qfs-score">0.62</span>
+      </div>
+      <div class="qfs-item">
+        <span class="qfs-token">at</span>
+        <div class="qfs-bar-container"><div class="qfs-bar-fill" style="width: 45%;"></div></div>
+        <span class="qfs-score">0.45</span>
+      </div>
+      <div class="qfs-item">
+        <span class="qfs-token">the</span>
+        <div class="qfs-bar-container"><div class="qfs-bar-fill" style="width: 33%;"></div></div>
+        <span class="qfs-score">0.33</span>
+      </div>
+      <div class="qfs-item">
+        <span class="qfs-token">University</span>
+        <div class="qfs-bar-container"><div class="qfs-bar-fill" style="width: 78%;"></div></div>
+        <span class="qfs-score">0.78</span>
+      </div>
+    </div>
+    <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b;">
+      Top-n selection → Qᵢ = "Einstein worked at"
+    </div>
+  </div>
+  
+  <!-- Integration Node -->
+  <div class="integration-node" style="left: 260px; top: 720px;">
+    <div class="integration-header">Knowledge Integration (Equation 6)</div>
+    <div class="truncated-col">
+      <div class="truncated-text">
+        <strong>Truncated T′</strong><br>
+        Einstein worked at the University of <span style="color: #ef4444; text-decoration: line-through;">Zurich</span>...
+      </div>
+    </div>
+    <div class="arrow-col">
+      <svg width="24" height="48" viewBox="0 0 24 48">
+        <path d="M 12 0 L 12 20 M 8 16 L 12 20 L 16 16" stroke="#6b7280" stroke-width="2" fill="none"/>
+        <path d="M 12 48 L 12 28 M 8 32 L 12 28 L 16 32" stroke="#6b7280" stroke-width="2" fill="none"/>
+      </svg>
+    </div>
+    <div class="retrieved-col">
+      <div class="retrieved-doc">
+        <div class="doc-title">D₁: Einstein's Career</div>
+        1902-1909: Swiss Patent Office, Bern
+      </div>
+      <div class="retrieved-doc">
+        <div class="doc-title">D₂: Academic Positions</div>
+        1909: University of Zurich (first professorship)
+      </div>
+      <div class="retrieved-doc">
+        <div class="doc-title">D₃: Timeline</div>
+        PhD 1905, Patent Office 1902-1909
+      </div>
+    </div>
+  </div>
+  
+  <!-- Continued Generation -->
+  <div class="token semantic" style="left: 660px; top: 870px; border-color: #10b981; background: #ecfdf5;">
+    t₆: Swiss Patent Office ✓
+  </div>
+  
+  <!-- Component Labels -->
+  <div style="position: absolute; left: 50px; top: 50px; font-size: 18px; font-weight: 700; color: #1e293b;">
+    DRAGIN Framework
+  </div>
+  <div style="position: absolute; left: 50px; top: 80px; font-size: 12px; color: #64748b; max-width: 400px;">
+    Real-time Information Needs Detection (RIND) + Query Formulation based on Self-attention (QFS)
+  </div>
+</div>
+</body>
+</html>

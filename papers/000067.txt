@@ -1,0 +1,356 @@
+**2** **Methodology**
+
+
+The core idea behind DSC is to fully utilize the difficulty information of given problems, allocating
+computational resources based on their respective
+levels of difficulty. The overall workflow of DSC is
+presented in Figure 3, including three steps: Difficulty Ranking, Problem Partition and Sample Size
+Pre-Allocation.
+
+
+**2.1** **Difficulty Ranking**
+
+As problems usually do not carry difficulty label
+themselves, we seek to utilize the powerful comparative and ranking capabilities of LLM to obtain
+the difficulty rank of the given problem set. Considering the limited context window size of LLM
+and its _lost in the middle_ (Liu et al., 2024b) issue
+in understanding long contexts, we randomly divide the problem set of _N_ into batches of size _B_
+( _B_ _<< N_ ) and let LLM rank the difficulty of the
+
+
+
+6921
+
+
+**Algorithm 1** Diffculty Ranking.
+
+
+
+**Require:** Questions _Q_ [1:] _[N]_, LLM _M_, Ranking prompt _P_,
+random split rounds _R_, Batch size _B_
+**Ensure:** Questions sorted by difficulty _Q_ [¯][1:] _[N]_
+
+
+
+1: _Dall_ _i_ : [ ] for _i_ [1 _, N_ ]
+_←{_ _∈_ _}_
+2: **for** _r_ _←_ 1 _, R_ **do**
+3: Randomly divide _Q_ [1:] _[N]_ into batches _b_ [1:] _r_ _[L]_, _L_ = _B_
+_⌈_ _[N]_
+
+
+
+3: Randomly divide _Q_ into batches _br_, _L_ = _B_
+
+4: **for** _i ←_ 1 _, N_ **do** _⌈_ _[N]_ _[⌉]_
+5: _Dcurrent_ _←_ ∅
+6: **for** _j_ _←_ 1 _, L_ **do** :
+7: _Dcurrent_ _←_ _Dcurrent_ .Append( _M_ ( _P, b_ _[j]_ _r_ [))]
+8: **end for**
+9: _Dall_ _Dall_ .Merge( _Dcurrent_ )
+_←_
+10: **end for**
+11: **end for**
+12: _Q_ [¯][1:] _[N]_ Sort(Average( _Dall_ ))
+_←_
+
+
+
+problems in each batch. Since a single random split
+only allows us to obtain the difficulty ranking of
+each problem within the corresponding batch, we
+perform _R_ times random batch splitting, and sort
+the average difficulty rankings of each problem
+in different batches to obtain the difficulty ranking of entire problem set. Algorithm 1 illustrates
+the specific implementation of difficulty ranking.
+Specifically, _Dall_ is a dictionary that stores the difficulty levels of all _N_ questions. Its keys represent
+the indices of the questions, and its values are lists
+used to store the difficulties of the questions across
+different batches. Merge indicates appending the
+difficulty of question _i_ in the current batch _r_ to
+_Dall_ [ _i_ ] (List). Average refers to calculating the
+average value of _Dall_ [ _i_ ], so as to obtain difficulty
+value of question i across the entire problem set.
+Given the additional costs of using LLM for ranking, we carefully design the ranking prompts [3] to
+minimize these costs, and later experiments will
+prove that the prior difficulty information gained
+can significantly reduce overall inference costs.
+
+
+**2.2** **Problem Partition**
+
+After obtaining the problem set with difficulty ranking, we aim to find which part of the problems only
+require LLM to perform CoT sampling once. A
+simple and intuitive idea is that when LLM is very
+confident about a number of continuous problems
+sorted by difficulty (the results of all pre-samples
+are the same), it can be inferred that the problems
+easier than these problems only need one CoT sampling. Guided by this, we design the Problem Partition algorithm, illustrated in Algorithm 2. Specifically, we pre-sample the problem set sorted by
+difficulty from hard to easy, and store the entropy
+
+
+3See Appendix A.1 for corresponding prompts.
+
+
+
+**Algorithm 2** Problem Partition.
+
+**Require:** Questions from **hard to easy** _Q_ [1:] _[N]_, LLM _M_,
+Demonstrations _D_, Pre-sample size _p_, Judge window _k_
+**Ensure:** Anchor point _A_, Easy part questions _QEasy_,
+Hard part questions _QHard_
+1: _Eall_ [ ]; _a_ 1
+_←_ _←_
+2: **for** _i ←_ 1 _, N_ **do**
+3: _Scurrent_ _←M_ ( _Q_ _[i]_ _, D, p_ )
+4: _Eall_ _Eall_ .Append( _Entropy_ ( _Scurrent_ ))
+_←_
+5: **if** _i > k_ and _Sum_ ( _Eall_ [ _i −_ _k_ : _i −_ 1]) = 0 **then**
+6: _A ←_ _i_
+7: **Break**
+8: **end if**
+9: **end for**
+10: _QHard_ _Q_ [1:] _[A]_ ; _QEasy_ _Q_ _[A]_ [+1:] _[N]_
+_←_ _←_
+
+
+of pre-sampling results of each problem ( _Scurrent_ )
+in a list. We stop pre-sampling when the latest _k_
+items in the list are all zero. The remaining problems without pre-sampling are then divided into the
+easy part, and a single CoT sampling is performed
+for each.
+
+
+**2.3** **Sample Size Pre-Allocation**
+
+After performing CoT sampling on the easy part
+problems, we seek to predict and allocate the sample size for the problems belonging to hard part,
+so as to mitigate the substantial cost brought by
+multiple re-samples. Considering that the required
+sample size for each problem should be similar to
+those needed for problems of comparable difficulty,
+we predict the sample size of the current problem
+based on the total sample size of the nearest _m_
+easier [4] problems. Algorithm 3 shows the workflow
+of Sample Size Pre-Allocation. Specifically, we
+sample questions belonging to the hard part from
+easy to difficult. For the current question, we predict its pre-allocation sample size _PA_ based on the
+average total sample size of its previous _m_ questions. Then, we judge the distribution of the current
+samples based on the stopping criteria _C_ [5] . When
+the criteria is not met, we re-sample based on the
+expansion window _e_, until the sampling distribution meets the criteria for stopping sampling or the
+number of samples reaches the max sample size _L_ .
+After sampling for the current question ends, we
+add its samples and total sample size to _Sall_ and
+_Nall_ lists respectively, in order to pre-allocate the
+sample size for the next question.
+
+
+4As the pre-allocated sample size could be larger than the
+required sample size (causing higher output costs), we use the
+sample size of easier rather than harder neighboring problems
+for prediction.
+5Following ASC, we use Dirichlet Stopping Criteria as
+default. See Appendix A.8 for more details.
+
+
+
+6922
+
+
+**Algorithm 3** Sample Size Pre-Allocation.
+
+**Require:** Hard part questions from **easy to hard** _Q_ [1:] _[A]_,
+LLM _M_, Demonstrations _D_, Stopping Criteria _C_,
+Max sample size _L_, Extend window size _e_, Prediction
+window size _m_
+**Ensure:** Sampling of _Q_ [1:] _[A]_ based on pre-allocation _Sall_
+
+1: _Sall_ _i_ : [ ] for _i_ [1 _, A_ ] ; _Nall_ [ ]
+_←{_ _∈_ _}_ _←_
+2: **for** _i ←_ 1 _, A_ **do**
+3: _Scurrent_ _←_ ∅; _PA ←_ 0; _Ncurrent_ _←_ 0
+4: **if** _i > m_ **then**
+5: _PA_ _Average_ ( _Nall_ [ _i_ _m_ : _i_ 1])
+_←_ _−_ _−_
+6: _Scurrent_ _←_ _Scurrent_ .Append( _M_ ( _Q_ _[i]_ _, D, PA_ ))
+7: _Ncurrent_ _←_ _Ncurrent_ + _PA_
+8: **end if**
+9: **while** _Ncurrent_ _< L_ and NOT _C_ ( _Scurrent_ ) **do**
+10: _Scurrent_ _←_ _Scurrent_ .Append( _M_ ( _Q_ _[i]_ _, D, e_ ))
+11: _Ncurrent_ _←_ _Ncurrent_ + _e_
+12: **end while**
+13: _Sall_ _Sall_ .Merge( _Scurrent_ )
+_←_
+14: _Nall_ _Nall_ .Append( _Ncurrent_ )
+_←_
+15: **end for**
+
+[Existing Figure Reconstruction CoT / Design Plan]
+## concatenated_search_text
+
+## step1_overview
+### System Overview & Global Layout
+
+#### 1. Major System and Overall Data Flow Direction
+The system described in the paper is **Difficulty-Adaptive Self-Consistency (DSC)**, a cost-efficient decoding framework designed to minimize the computational and token overhead of self-consistency in large language models. Based on the methodology detailed in Section 2, the system operates as a sequential three-step pipeline:
+1. **Difficulty Ranking (Section 2.1 / Algorithm 1):** Utilizing the LLM to rank the relative difficulty of a batch of questions.
+2. **Problem Partition (Section 2.2 / Algorithm 2):** Dividing the ranked questions into "easy" and "hard" subsets based on a posterior entropy-based stopping criterion.
+3. **Sample Size Pre-Allocation (Section 2.3 / Algorithm 3):** Dynamically predicting and pre-allocating the optimal sample size for the hard questions to avoid redundant resampling iterations.
+
+To represent this sequential dependency, the global data flow must progress **top-to-bottom** across the major steps, while the internal operations within each step are laid out **horizontally** to show fine-grained data transformations, batching, and comparative evaluations.
+
+---
+
+#### 2. Global Layout Strategy Justification
+A vertical stack of three distinct, bounded regions is the most effective layout strategy for several reasons:
+* **Chronological Step-by-Step Progression:** The output of each algorithm serves as the direct prerequisite for the next. A vertical stack naturally guides the reader through the chronological execution of the pipeline (Step 1 $\rightarrow$ Step 2 $\rightarrow$ Step 3).
+* **Isolation of Distinct Algorithmic Paradigms:** 
+  * Step 1 is a batch-processing and sorting task.
+  * Step 2 is a sequential search task operating from **hard to easy** to find an anchor point.
+  * Step 3 is a sequential prediction and execution task operating from **easy to hard**.
+  Separating these into three distinct horizontal bands prevents visual confusion arising from their opposing execution directions and different data granularities.
+* **Complex Routing and State Transitions:** By stacking the steps vertically, we can utilize external global connector lines to map the transition of data. Specifically, because Step 2 processes questions from right-to-left (hard to easy) and Step 3 processes them from left-to-right (easy to hard), vertical stacking allows us to route the output of Step 1 directly to the starting point of Step 2 (on the right), and the output of Step 2 directly to the starting point of Step 3 (on the left) without crossing lines.
+
+---
+
+#### 3. Major Sections and Spatial Arrangement
+The diagram is structured into three major stacked regions, enclosed in dashed boundaries to signify distinct execution environments:
+
+* **Top Region: Step 1 — Difficulty Ranking**
+  * **Spatial Arrangement:** Horizontal flow from left to right.
+  * **Components:** It starts with the raw input questions ($Q \times N$), moves through a random batching mechanism ($R$ split rounds of size $B$), passes through the LLM prompt and inference capsule, generates batch-level rankings, and concludes with an "Average & Sort" operation that outputs a globally sorted list of questions from easiest ($Q_1$) to hardest ($Q_N$).
+
+* **Middle Region: Step 2 — Problem Partition**
+  * **Spatial Arrangement:** Horizontal alignment of question columns, but with an **execution flow running from right to left** (hard to easy).
+  * **Components:** A legend at the top defines the color-coded states (e.g., "all answers same" vs. "not all same", and "easy part" vs. "hard part"). Below this, columns representing questions $Q_1$ through $Q_N$ are arranged. The hardest question ($Q_N$) is on the far right, and the easiest ($Q_1$) is on the far left. The visual flow shows the system pre-sampling from right to left until a window of size $k$ is found where all answers are consistent, establishing the partition anchor point.
+
+* **Bottom Region: Step 3 — Sample Size Pre-Allocation**
+  * **Spatial Arrangement:** Horizontal alignment of the remaining hard questions, with an **execution flow running from left to right** (easy to hard).
+  * **Components:** A grid layout where the left side contains row headers defining key metrics (Pre-allocated sample size, Total sample size, DSC re-sample times, ESC re-sample times, and Saving re-sample times). The right side contains columns for the hard questions (starting from the easiest of the hard questions, $Q_{j-k+1}$, up to $Q_{N-1}$). Curved prediction arrows originate from a sliding history window of size $m$ to show how historical sample sizes project the resource allocation for subsequent, harder questions.
+
+
+## step2_components
+Based on the methodology and algorithms detailed in Section 2 of the paper, the Difficulty-Adaptive Self-Consistency (DSC) system is structured into several distinct functional components. These components are organized into four logical clusters that map directly to the sequential steps of the pipeline: global orchestration, difficulty ranking, problem partition, and sample size pre-allocation.
+
+---
+
+### Cluster 1: Global Pipeline Orchestration & Routing
+This cluster establishes the execution environment and manages the sequential data flow between the major algorithmic steps.
+
+*   **Functional Components:**
+    *   **Main Canvas Wrapper:** Encloses the entire three-step pipeline, defining the boundaries of the execution environment.
+    *   **Global Sequential Connectors:** Directed routing paths that link the output of one algorithmic step to the input of the next. Specifically, a connector routes the globally sorted questions from the end of Step 1 to the starting point of Step 2 (on the right, since Step 2 executes from hard to easy). A second connector routes the partitioned hard questions from the end of Step 2 to the starting point of Step 3 (on the left, since Step 3 executes from easy to hard).
+*   **Justification:** These components belong together because they define the macro-level architecture of the DSC framework. As described in Section 2, the output of each algorithm serves as the direct prerequisite for the next. The global connectors physically represent these sequential dependencies, ensuring that data transitions smoothly across the boundaries of the individual steps.
+*   **Semantic Class Names:**
+    *   `.main-wrapper` (The global container)
+    *   `.global-connector-overlay` (The SVG layer managing inter-step routing)
+    *   `.step-container` (The bounded region for each individual step)
+
+---
+
+### Cluster 2: Step 1 — Difficulty Ranking Module
+This cluster implements the operations described in Section 2.1 and Algorithm 1, which utilize the LLM to rank the relative difficulty of a batch of questions.
+
+*   **Functional Components:**
+    *   **Raw Input Questions Box:** Represents the initial unsorted question set ($Q \times N$).
+    *   **Random Batching Stack:** Represents the process of randomly dividing the $N$ questions into batches of size $B$ across $R$ split rounds.
+    *   **Ranking Prompt Template:** A structured prompt container that combines the task definition (instructing the model to rank from easy to hard) with a batch of questions ($Q \times B$).
+    *   **LLM Inference Capsule:** Represents the Large Language Model ($M$) performing comparative difficulty evaluation.
+    *   **Batch Ranking Stack:** Represents the intermediate, batch-level sorted outputs generated by the LLM.
+    *   **Average & Sort Operator:** Represents the aggregation step where batch-level rankings are averaged across the $R$ rounds and sorted to produce a global order.
+    *   **Globally Sorted Questions Box:** Represents the final output of Algorithm 1, containing the questions ordered from easiest ($Q_1$) to hardest ($Q_N$).
+*   **Justification:** These components belong together because they represent the complete data transformation pipeline of Algorithm 1. They show how raw, unsorted questions are batched, prompted, processed by the LLM, and aggregated to establish a reliable prior difficulty ranking.
+*   **Semantic Class Names:**
+    *   `.step1-flow` (The horizontal layout container for Step 1)
+    *   `.q-box` / `.q-badge` (The raw input question representations)
+    *   `.card-stack` (The overlapping cards representing $R$ split rounds)
+    *   `.prompt-box` (The styled container for the task definition and batch questions)
+    *   `.llm-capsule` (The visual representation of the LLM inference engine)
+    *   `.batch-ranking-stack` (The stack representing intermediate sorted batches)
+    *   `.average-sort-operator` (The transition node representing the final sorting algorithm)
+    *   `.sorted-questions-box` (The final output container for $Q_1 \dots Q_N$)
+
+---
+
+### Cluster 3: Step 2 — Problem Partition Module
+This cluster implements the operations described in Section 2.2 and Algorithm 2, which divide the sorted questions into easy and hard subsets.
+
+*   **Functional Components:**
+    *   **State Legend:** Defines the color-coded states used to evaluate question confidence (e.g., green for "all answers same", red for "not all same", and blue/orange for easy/hard partitions).
+    *   **Execution Direction Indicator (Right-to-Left):** Represents the "hard-to-easy" processing order specified in Algorithm 2.
+    *   **Question Columns ($Q_1$ to $Q_N$):** Individual vertical columns representing questions at different difficulty ranks, showing their associated demonstrations ($D$) and pre-sampled answer states.
+    *   **Sliding Evaluation Window ($k$):** A dashed boundary enclosing a sequence of $k$ questions to check if their pre-sampled answers are perfectly consistent (entropy = 0).
+    *   **Stopping Indicator:** Represents the anchor point ($A$) where the stopping criterion is met, halting the pre-sampling process.
+    *   **Saving Bracket:** Represents the "easy" questions ($Q_1$ to $Q_{j-k}$) that are bypassed during pre-sampling, saving significant computational cost by only requiring a single CoT sample.
+*   **Justification:** These components belong together because they visualize the posterior entropy-based partition mechanism of Algorithm 2. By aligning the questions horizontally and evaluating them from right to left, this cluster demonstrates how the system dynamically identifies the boundary between easy and hard questions using a sliding window of size $k$.
+*   **Semantic Class Names:**
+    *   `.legend-container` / `.legend-column` / `.legend-item` (The color-coded key definitions)
+    *   `.direction-arrow-container` (The execution flow indicator)
+    *   `.question-column` (The vertical alignment of a question, its prompt demonstrations, and its sample nodes)
+    *   `.demo-box` (The indicator for CoT demonstrations)
+    *   `.sliding-window-k` (The dashed evaluation window of size $k$)
+    *   `.saving-bracket` (The bracket grouping the bypassed easy questions)
+    *   `.stopping-indicator` (The arrow and text marking the partition anchor point)
+
+---
+
+### Cluster 4: Step 3 — Sample Size Pre-Allocation Module
+This cluster implements the operations described in Section 2.3 and Algorithm 3, which dynamically predict and allocate sample sizes for the hard questions.
+
+*   **Functional Components:**
+    *   **Execution Direction Indicator (Left-to-Right):** Represents the "easy-to-hard" processing order of the remaining hard questions.
+    *   **Metric Row Headers:** Vertical labels defining the comparative metrics evaluated for each hard question (Pre-allocated sample size, Total sample size, DSC re-sample times, ESC re-sample times, and Saving re-sample times).
+    *   **Hard Question Columns ($Q_{j-k+1}$ to $Q_{N-1}$):** Columns displaying the specific metric values calculated for each hard question.
+    *   **Sliding History Window ($m$):** A dashed bracket grouping the nearest $m$ easier questions.
+    *   **Predictive Projection Arrows:** Curved arrows originating from the history window and pointing to subsequent, harder questions to represent the sample size prediction function.
+*   **Justification:** These components belong together because they represent the predictive resource allocation grid of Algorithm 3. By structuring the hard questions as columns and the metrics as rows, this cluster clearly illustrates how historical sample sizes within a window of size $m$ are projected forward to pre-allocate resources, directly comparing the efficiency of DSC against the ESC baseline.
+*   **Semantic Class Names:**
+    *   `.step3-grid-container` (The layout container for the metric grid)
+    *   `.metric-headers` (The vertical row labels on the left)
+    *   `.hard-question-column` (The vertical columns containing the metric values for each hard question)
+    *   `.history-window-m` (The dashed bracket representing the history window of size $m$)
+    *   `.predict-arrow` (The SVG paths representing the predictive projection)
+
+
+## step4_connections
+### Global Pipeline Orchestration Connectors
+
+#### 1. Step 1 to Step 2 Transition Routing
+* **Source Component:** Globally Sorted Questions Box (Step 1 Output)
+* **Target Component:** Hardest Question ($Q_N$) Column (Step 2 Input, far right)
+* **Connection Type:** Solid, multi-segment routing arrow
+* **Label on the Connection:** None
+* **Justification:** Based on Section 2.2 describing the Problem Partition strategy, the algorithm requires pre-sampling the sorted questions starting from the hardest to the easiest. Therefore, the globally sorted output of the Difficulty Ranking module (Step 1) must be routed directly to the starting point of the Problem Partition module (Step 2) on the far right.
+
+#### 2. Step 2 to Step 3 Transition Routing
+* **Source Component:** Hard Part Questions / Partition Boundary (Step 2 Output, left-center)
+* **Target Component:** Hard Questions Grid / Easiest Hard Question ($Q_{j-k+1}$) Column (Step 3 Input, far left)
+* **Connection Type:** Solid, multi-segment routing arrow
+* **Label on the Connection:** None
+* **Justification:** As detailed in Section 2.3, once the Problem Partition algorithm (Algorithm 2) establishes the anchor point, the questions are split into easy and hard subsets. The hard subset is then passed to the Sample Size Pre-Allocation module (Step 3), which processes them sequentially from easiest to hardest. This requires a routing path from the partition boundary in Step 2 to the starting column of Step 3 on the far left.
+
+---
+
+### Step 1: Difficulty Ranking Module Connections
+
+#### 3. Raw Questions to Random Batching Transition
+* **Source Component:** Raw Input Questions Box ($Q \times N$)
+* **Target Component:** Random Batching Stack ($R$ split rounds of size $B$)
+* **Connection Type:** Solid block arrow
+* **Label on the Connection:** "Random batch"
+* **Justification:** According to Section 2.1 and Algorithm 1 (Line 3), the first operational step is to randomly divide the entire question set of size $N$ into smaller batches of size $B$ across $R$ distinct rounds to prevent context window overflow and "lost in the middle" issues in the LLM.
+
+#### 4. Batched Questions to Prompt Construction
+* **Source Component:** Random Batching Stack ($R$ split rounds of size $B$)
+* **Target Component:** Prompt Box (Task Definition + Questions $Q \times B$)
+* **Connection Type:** Solid block arrow
+* **Label on the Connection:** None
+* **Justification:** Section 2.1 states that we construct structured prompts by combining a task definition (instructing the model to rank questions from easy to hard) with a specific batch of questions ($Q \times B$) from the random splits.
+
+#### 5. Prompt to LLM Inference
+* **Source Component:** Prompt Box
+* **Target Component:** LLM Inference Capsule
+* **Connection Type:** Solid block arrow
+* **Label on the Connection:** None
+* **Justification:** Algorithm 1 (Line 7) shows that the constructed prompt containing the batched questions is passed directly as input to the Lar

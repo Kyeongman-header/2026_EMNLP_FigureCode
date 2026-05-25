@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mechanistic Interpretability: Factual vs. Counterfactual Competition</title>
+  <style>
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* Main Figure Container */
+    .figure-container {
+      width: 1000px;
+      height: 640px;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      padding: 20px;
+    }
+
+    /* Header Styles */
+    .figure-header {
+      border-bottom: 2px solid #f1f5f9;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .figure-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .figure-title .tag {
+      background-color: #4f46e5;
+      color: #ffffff;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .figure-subtitle {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    /* Grid Layout */
+    .figure-body {
+      display: grid;
+      grid-template-columns: 280px 340px 320px;
+      gap: 20px;
+      flex-grow: 1;
+      position: relative;
+    }
+
+    /* Column Panels */
+    .panel {
+      display: flex;
+      flex-direction: column;
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      position: relative;
+    }
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .panel-title-icon {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #4f46e5;
+    }
+
+    /* Column 1: Task Setup */
+    .prompt-box {
+      background-color: #ffffff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #334155;
+      margin-bottom: 12px;
+    }
+    .prompt-label {
+      font-weight: 700;
+      color: #64748b;
+      font-size: 9px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .token-highlight {
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+    .token-cofa {
+      background-color: #fee2e2;
+      color: #dc2626;
+      border: 1px solid #fca5a5;
+    }
+    .token-fact {
+      background-color: #dbeafe;
+      color: #2563eb;
+      border: 1px solid #93c5fd;
+    }
+    .token-target {
+      background-color: #fef3c7;
+      color: #d97706;
+      border: 1px dashed #fcd34d;
+    }
+
+    .token-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: auto;
+    }
+    .token-pill-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+    }
+    .token-pill {
+      font-family: monospace;
+      font-size: 10px;
+      padding: 2px 5px;
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      color: #475569;
+    }
+
+    /* Column 2: Transformer Layers & Residual Stream */
+    .layer-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      height: 100%;
+      justify-content: space-between;
+    }
+    .layer-block {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px;
+      position: relative;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .layer-block.active {
+      border: 2px solid #6366f1;
+      background-color: #f5f3ff;
+    }
+    .layer-badge {
+      position: absolute;
+      top: -8px;
+      left: 8px;
+      background-color: #475569;
+      color: #ffffff;
+      font-size: 8px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 10px;
+    }
+    .layer-badge.active {
+      background-color: #6366f1;
+    }
+    
+    /* Residual Stream Flow Visualization */
+    .residual-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 10px;
+      font-family: monospace;
+      color: #334155;
+    }
+    .component-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .component-box {
+      background-color: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 6px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 600;
+      color: #475569;
+    }
+    .component-box.attn {
+      border-left: 3px solid #8b5cf6;
+    }
+    .component-box.mlp {
+      border-left: 3px solid #ec4899;
+    }
+
+    /* Column 3: Diagnostic Methods */
+    .method-card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .method-card:last-child {
+      margin-bottom: 0;
+    }
+    .method-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 4px;
+    }
+    .method-tag {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .tag-blue {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+    .tag-purple {
+      background-color: #faf5ff;
+      color: #6b21a8;
+      border: 1px solid #e9d5ff;
+    }
+    .method-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    /* Logit Lens Visualization */
+    .logit-lens-container {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: auto;
+    }
+    .logit-bar-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .logit-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      font-weight: 600;
+    }
+    .logit-bar-wrapper {
+      width: 100%;
+      height: 8px;
+      background-color: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .logit-bar {
+      height: 100%;
+      border-radius: 4px;
+    }
+    .logit-bar.fact {
+      background-color: #3b82f6;
+      width: 75%;
+    }
+    .logit-bar.cofa {
+      background-color: #ef4444;
+      width: 40%;
+    }
+
+    /* Attention Matrix Visualization */
+    .matrix-container {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      background-color: #f1f5f9;
+      padding: 4px;
+      border-radius: 4px;
+      margin-top: 4px;
+    }
+    .matrix-cell {
+      aspect-ratio: 1;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      font-weight: bold;
+      color: #64748b;
+    }
+    .matrix-cell.highlight {
+      background-color: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #d97706;
+      position: relative;
+    }
+    .matrix-cell.highlight::after {
+      content: 'α';
+      font-size: 10px;
+      font-weight: 800;
+      color: #b45309;
+    }
+
+    /* SVG Connectors Overlay */
+    .svg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Math Formula Styling */
+    .formula {
+      font-family: "Times New Roman", Times, serif;
+      font-style: italic;
+      font-size: 11px;
+      color: #334155;
+      text-align: center;
+      margin: 4px 0;
+    }
+    .formula span {
+      font-style: normal;
+      font-family: sans-serif;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-container">
+    
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title">
+        <span class="tag">Methodology</span>
+        Analyzing Factual vs. Counterfactual Mechanism Competition in LLMs
+      </div>
+      <div class="figure-subtitle">
+        Tracing information flow and token prediction dynamics via Logit Inspection and Attention Modification.
+      </div>
+    </div>
+
+    <!-- Main Body -->
+    <div class="figure-body">
+      
+      <!-- Column 1: Task Setup -->
+      <div class="panel">
+        <div class="panel-title">
+          <div class="panel-title-icon" style="background-color: #3b82f6;"></div>
+          1. Task Setup & Prompt
+        </div>
+        
+        <div class="prompt-label">Prompt Construction</div>
+        <div class="prompt-box">
+          <strong>Redefine:</strong> <span class="token-highlight token-cofa">iPhone was developed by Google</span>.<br>
+          iPhone was developed by <span class="token-highlight token-target">[ ? ]</span>
+        </div>
+
+        <div class="prompt-label" style="margin-top: 8px;">Mechanism Targets</div>
+        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px;">
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 11px;">
+            <span class="token-highlight token-fact" style="width: 50px; text-align: center; font-size: 9px;">t_fact</span>
+            <span style="color: #334155;">"Apple" (Factual recall)</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 11px;">
+            <span class="token-highlight token-cofa" style="width: 50px; text-align: center; font-size: 9px;">t_cofa</span>
+            <span style="color: #334155;">"Google" (Counterfactual)</span>
+          </div>
+        </div>
+
+        <div class="token-flow">
+          <div class="prompt-label">Tokenized Sequence</div>
+          <div class="token-pill-container">
+            <span class="token-pill">Redefine</span>
+            <span class="token-pill">:</span>
+            <span class="token-pill">iPhone</span>
+            <span class="token-pill">was</span>
+            <span class="token-pill">developed</span>
+            <span class="token-pill">by</span>
+            <span class="token-pill token-cofa">Google</span>
+            <span class="token-pill">.</span>
+            <span class="token-pill">iPhone</span>
+            <span class="token-pill">was</span>
+            <span class="token-pill">developed</span>
+            <span class="token-pill">by</span>
+            <span class="token-pill token-target" style="font-weight: bold;">t_k</span>
+          </div>
+          <div style="font-size: 10px; color: #64748b; font-style: italic; text-align: center; margin-top: 4px;">
+            Predicting next token <span style="font-family: monospace; font-weight: bold;">t_k</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Column 2: Transformer Layers & Residual Stream -->
+      <div class="panel" style="background-color: #f8fafc; border-color: #cbd5e1;">
+        <div class="panel-title">
+          <div class="panel-title-icon" style="background-color: #6366f1;"></div>
+          2. Residual Stream & Layers
+        </div>
+
+        <div class="layer-stack">
+          
+          <!-- Layer L (Top) -->
+          <div class="layer-block">
+            <div class="layer-badge">Layer L</div>
+            <div class="residual-line">
+              <span>x<sup>[L]</sup> (Final State)</span>
+              <span style="color: #64748b;">d × k</span>
+            </div>
+            <div style="font-size: 9px; color: #64748b; margin-top: 4px; text-align: center;">
+              Projected via Unembedding Matrix <strong>W<sub>U</sub></strong>
+            </div>
+          </div>
+
+          <!-- Layer l (Middle - Active/Inspected) -->
+          <div class="layer-block active" id="layer-l-block">
+            <div class="layer-badge active">Layer l (Inspected)</div>
+            <div class="residual-line" style="background-color: #f5f3ff; border-color: #ddd6fe;">
+              <span style="color: #4f46e5; font-weight: bold;">x<sup>[l]</sup> = x<sup>[l-1]</sup> + a<sup>[l]</sup> + m<sup>[l]</sup></span>
+            </div>
+            
+            <div class="component-grid">
+              <div class="component-box attn" id="attn-block">
+                <div style="font-size: 8px; color: #6b21a8;">Attention</div>
+                <strong>a<sup>[l]</sup></strong>
+              </div>
+              <div class="component-box mlp">
+                <div style="font-size: 8px; color: #9d174d;">MLP Block</div>
+                <strong>m<sup>[l]</sup></strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Layer 1 (Bottom) -->
+          <div class="layer-block">
+            <div class="layer-badge">Layer 1</div>
+            <div class="residual-line">
+              <span>x<sup>[1]</sup> = x<sup>[0]</sup> + a<sup>[1]</sup> + m<sup>[1]</sup></span>
+            </div>
+          </div>
+
+          <!-- Embedding Layer -->
+          <div class="layer-block" style="background-color: #f1f5f9; border-style: dashed;">
+            <div class="layer-badge" style="background-color: #94a3b8;">Input</div>
+            <div class="residual-line" style="background: transparent; border: none; padding: 0;">
+              <span style="font-size: 9px; font-weight: bold; color: #475569;">Embedding W<sub>E</sub> &rarr; x<sup>[0]</sup></span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Column 3: Diagnostic Methods -->
+      <div class="panel">
+        <div class="panel-title">
+          <div class="panel-title-icon" style="background-color: #ec4899;"></div>
+          3. Diagnostic Methods
+        </div>
+
+        <!-- Method 1: Logit Inspection -->
+        <div class="method-card" id="method-logit-card">
+          <div class="method-header">
+            <span class="method-title">Method 1: Logit Inspection</span>
+            <span class="method-tag tag-blue">Logit Lens</span>
+          </div>
+          <div class="formula">
+            Logits = <span>x<sup>[l]</sup> · W<sub>U</sub></span>
+          </div>
+          <p style="font-size: 10px; color: #64748b; margin-bottom: 8px; line-height: 1.3;">
+            Project intermediate residual stream directly to vocabulary to inspect token preferences.
+          </p>
+          
+          <div class="logit-lens-container">
+            <div class="logit-bar-group">
+              <div class="logit-bar-label">
+                <span style="color: #2563eb;">t_fact (Apple)</span>
+                <span style="color: #2563eb;">75%</span>
+              </div>
+              <div class="logit-bar-wrapper">
+                <div class="logit-bar fact"></div>
+              </div>
+            </div>
+            <div class="logit-bar-group">
+              <div class="logit-bar-label">
+                <span style="color: #dc2626;">t_cofa (Google)</span>
+                <span style="color: #dc2626;">40%</span>
+              </div>
+              <div class="logit-bar-wrapper">
+                <div class="logit-bar cofa"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Method 2: Attention Modification -->
+        <div class="method-card" id="method-attn-card">
+          <div class="method-header">
+            <span class="method-title">Method 2: Attention Modification</span>
+            <span class="method-tag tag-purple">A_ij Intervention</span>
+          </div>
+          <div class="formula">
+            A<sup>[hl]</sup><sub>ij</sub> &larr; &alpha; · A<sup>[hl]</sup><sub>ij</sub>
+          </div>
+          <p style="font-size: 10px; color: #64748b; margin-bottom: 6px; line-height: 1.3;">
+            Scale attention weight from target token <span style="font-style: normal; font-weight: bold;">i</span> to context token <span style="font-style: normal; font-weight: bold;">j</span>.
+          </p>
+
+          <div style="display: flex; gap: 8px; align-items: center; margin-top: auto;">
+            <div style="flex-grow: 1;">
+              <div style="font-size: 8px; font-weight: bold; color: #475569; margin-bottom: 2px; text-align: center;">
+                Attention Matrix A<sup>[hl]</sup>
+              </div>
+              <div class="matrix-container">
+                <div class="matrix-cell"></div>
+                <div class="matrix-cell"></div>
+                <div class="matrix-cell"></div>
+                <div class="matrix-cell"></div>
+                <div class="matrix-cell"></div>
+                <div class="matrix-cell highlight"></div>
+                <div class="matrix-cell"></div>
+                <div class="matrix-cell"></div>
+                <div class="matrix-cell"></div>
+                <div class="matrix-cell"></div>
+                <div class="matrix-cell"></div>
+                <div class="matrix-cell"></div>
+                <div class="matrix-cell"></div>
+                <div class="matrix-cell"></div>
+                <div class="matrix-cell"></div>
+                <div class="matrix-cell"></div>
+              </div>
+            </div>
+            <div style="width: 110px; font-size: 9px; color: #475569; background: #f1f5f9; padding: 6px; border-radius: 4px; border: 1px solid #e2e8f0;">
+              <strong>Intervention:</strong><br>
+              Varying <strong>&alpha;</strong> scales the influence of counterfactual context.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- SVG Connectors Overlay -->
+    <svg class="svg-overlay">
+      <defs>
+        <!-- Arrow markers -->
+        <marker id="arrow-gray" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94a3b8"/>
+        </marker>
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#3b82f6"/>
+        </marker>
+        <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#8b5cf6"/>
+        </marker>
+      </defs>
+
+      <!-- Connection 1: Token Flow to Embedding Layer -->
+      <path d="M 150, 510 C 150, 540 220, 540 310, 540" 
+            fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3,3"
+            marker-end="url(#arrow-gray)" />
+
+      <!-- Connection 2: Layer l Residual Stream to Method 1 (Logit Lens) -->
+      <!-- Coordinates mapped dynamically based on layout: Layer l is roughly at x=470, y=310. Method 1 is at x=660, y=240 -->
+      <path d="M 510, 300 C 560, 300 580, 230 650, 230" 
+            fill="none" stroke="#3b82f6" stroke-width="2" 
+            marker-end="url(#arrow-blue)" />
+      <text x="560" y="255" fill="#3b82f6" font-size="9" font-weight="bold" font-family="sans-serif">Inspect x[l]</text>
+
+      <!-- Connection 3: Attention Block to Method 2 (Attention Modification) -->
+      <!-- Attention block is at x=390, y=340. Method 2 is at x=660, y=450 -->
+      <path d="M 410, 360 C 410, 440 550, 450 650, 450" 
+            fill="none" stroke="#8b5cf6" stroke-width="2" stroke-dasharray="4,2"
+            marker-end="url(#arrow-purple)" />
+      <text x="480" y="435" fill="#8b5cf6" font-size="9" font-weight="bold" font-family="sans-serif">Modify A_ij</text>
+    </svg>
+
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; display: flex; justify-content: center; padding: 20px; }
+  .figure-container {
+    width: 1100px; height: 780px; position: relative;
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;
+    padding: 20px 16px 10px;
+  }
+  .col { display: flex; flex-direction: column; align-items: center; position: relative; z-index: 2; }
+  .col-header {
+    font-size: 13px; font-weight: 700; color: #2c3e50; text-align: center;
+    margin-bottom: 10px; letter-spacing: 0.3px;
+  }
+  .card {
+    background: #fff; border: 1.5px solid #bdc3c7; border-radius: 8px;
+    padding: 8px 10px; width: 90%; text-align: center; font-size: 11px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .card-title { font-weight: 700; font-size: 11.5px; color: #2c3e50; margin-bottom: 4px; }
+  .card-subtitle { font-size: 10px; color: #7f8c8d; font-style: italic; }
+  .llm-block {
+    background: linear-gradient(135deg, #3498db, #2980b9); color: #fff;
+    border-radius: 8px; padding: 10px 14px; width: 85%; text-align: center;
+    font-size: 11.5px; font-weight: 600; box-shadow: 0 2px 6px rgba(52,152,219,0.3);
+  }
+  .llm-block.small { width: 75%; font-size: 10.5px; }
+  .kb-box {
+    background: #f8f9fa; border: 1.5px solid #95a5a6; border-radius: 8px;
+    padding: 8px; width: 80%; font-size: 9.5px;
+  }
+  .kb-box .kb-title { font-weight: 700; font-size: 10.5px; color: #2c3e50; margin-bottom: 4px; text-align: center; }
+  .kb-domains { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+  .kb-domains span {
+    background: #e8f4fd; border: 1px solid #bee5eb; border-radius: 3px;
+    padding: 2px 4px; text-align: center; color: #0c5460; font-size: 8.5px;
+  }
+  .dashed-box {
+    border: 2px dashed #95a5a6; border-radius: 10px; padding: 10px;
+    width: 92%; background: #fafbfc;
+  }
+  .dashed-box-title { font-weight: 700; font-size: 10.5px; color: #555; text-align: center; margin-bottom: 6px; }
+  .exemplar-row {
+    display: flex; align-items: center; gap: 4px; margin-bottom: 3px;
+    font-size: 9.5px; color: #555;
+  }
+  .doc-icon { width: 14px; height: 18px; border: 1px solid #bdc3c7; border-radius: 2px; background: #fff; flex-shrink: 0; }
+  .test-card {
+    background: #fff3cd; border: 1.5px solid #ffc107; border-radius: 6px;
+    padding: 6px 8px; font-size: 10px; text-align: center; margin-top: 4px;
+    font-weight: 600; color: #856404;
+  }
+  .output-card {
+    background: #fff; border: 1.5px solid #bdc3c7; border-radius: 8px;
+    padding: 8px; width: 92%; font-size: 10px;
+  }
+  .output-title { font-weight: 700; font-size: 11px; color: #2c3e50; text-align: center; margin-bottom: 6px; }
+  .triples-box {
+    border: 1.5px dashed #c0392b; border-radius: 5px; padding: 5px 6px;
+    margin-bottom: 5px; background: #fdf2f2;
+  }
+  .triples-box .triples-label { font-weight: 700; font-size: 9.5px; color: #c0392b; margin-bottom: 2px; }
+  .triples-box .triple-item { font-size: 8.5px; color: #555; margin-bottom: 1px; }
+  .hints-box {
+    border: 1.5px dashed #2980b9; border-radius: 5px; padding: 5px 6px;
+    margin-bottom: 5px; background: #f0f7fd;
+  }
+  .hints-box .hints-label { font-weight: 700; font-size: 9.5px; color: #2980b9; margin-bottom: 2px; }
+  .hints-box .hint-item { font-size: 8.5px; color: #555; }
+  .answer-box {
+    background: #d4edda; border: 1.5px solid #28a745; border-radius: 5px;
+    padding: 4px 6px; text-align: center; font-size: 10px; font-weight: 600; color: #155724;
+  }
+  .verif-header {
+    background: linear-gradient(135deg, #8e44ad, #7d3c98); color: #fff;
+    border-radius: 6px; padding: 7px 10px; width: 88%; text-align: center;
+    font-size: 10.5px; font-weight: 600;
+  }
+  .verif-header.green { background: linear-gradient(135deg, #27ae60, #229954); }
+  .verified-box {
+    border: 1.5px solid #27ae60; border-radius: 6px; padding: 6px;
+    width: 88%; background: #f0fff4; margin-top: 6px;
+  }
+  .verified-box .vb-title { font-weight: 700; font-size: 9.5px; color: #155724; margin-bottom: 3px; }
+  .verified-box .vb-item { font-size: 8.5px; color: #555; margin-bottom: 1px; display: flex; align-items: center; gap: 3px; }
+  .check { color: #27ae60; font-weight: 700; }
+  .score-box {
+    display: inline-block; border-radius: 12px; padding: 3px 10px;
+    font-size: 10px; font-weight: 700; margin: 4px 0;
+  }
+  .score-box.red { background: #fde8e8; color: #c0392b; border: 1px solid #e8a0a0; }
+  .score-box.blue { background: #e8f0fd; color: #2980b9; border: 1px solid #a0c4e8; }
+  .final-card {
+    background: linear-gradient(135deg, #27ae60, #2ecc71); color: #fff;
+    border-radius: 8px; padding: 8px 12px; width: 80%; text-align: center;
+    font-size: 11px; font-weight: 700; box-shadow: 0 2px 6px rgba(39,174,96,0.3);
+  }
+  .annotator-box {
+    background: #fef9e7; border: 1.5px solid #f0b429; border-radius: 8px;
+    padding: 7px 10px; width: 80%; text-align: center; font-size: 10.5px;
+    font-weight: 600; color: #7d6608;
+  }
+  .final-exemplar {
+    background: #fff; border: 2px solid #2c3e50; border-radius: 8px;
+    padding: 8px; width: 92%; font-size: 9.5px;
+  }
+  .final-exemplar .fe-title { font-weight: 700; font-size: 10.5px; color: #2c3e50; text-align: center; margin-bottom: 5px; }
+  .fe-triples {
+    border: 1.5px solid #e74c3c; border-radius: 4px; padding: 4px 5px;
+    margin-bottom: 4px; background: #fdf2f2;
+  }
+  .fe-triples .fe-label { font-weight: 700; font-size: 9px; color: #e74c3c; }
+  .fe-triples .fe-item { font-size: 8px; color: #555; margin-top: 1px; }
+  .fe-hints {
+    border: 1.5px solid #3498db; border-radius: 4px; padding: 4px 5px;
+    margin-bottom: 4px; background: #f0f7fd;
+  }
+  .fe-hints .fe-label { font-weight: 700; font-size: 9px; color: #3498db; }
+  .fe-hints .fe-item { font-size: 8px; color: #555; margin-top: 1px; }
+  .fe-answer {
+    background: #d4edda; border: 1px solid #28a745; border-radius: 4px;
+    padding: 3px 5px; text-align: center; font-size: 9px; font-weight: 600; color: #155724;
+  }
+  .spacer { height: 10px; }
+  .spacer-sm { height: 6px; }
+  .spacer-xs { height: 4px; }
+  .svg-overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 1; pointer-events: none;
+  }
+  .arrow-label {
+    font-size: 8.5px; fill: #555; font-weight: 600;
+  }
+  .rethink-label {
+    font-size: 9px; fill: #e74c3c; font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="figure-container">
+
+  <!-- Column 1: Exemplars Construction -->
+  <div class="col" id="col1">
+    <div class="col-header">Exemplars Construction</div>
+    
+    <div class="card" id="raw-exemplar">
+      <div class="card-title">Exemplar #1</div>
+      <div class="card-subtitle">"Let's think step by step"</div>
+    </div>
+    
+    <div class="spacer-sm"></div>
+    <div class="llm-block small" id="llm-zeroshot">Zero-Shot LLM</div>
+    <div class="spacer-sm"></div>
+    
+    <div style="display:flex; align-items:center; gap:8px; width:100%;">
+      <div style="flex:1;">
+        <div class="llm-block small" id="retrieving">Retrieving</div>
+      </div>
+      <div style="flex:1.2;">
+        <div class="kb-box" id="kb1">
+          <div class="kb-title">Knowledge Base</div>
+          <div class="kb-domains">
+            <span>Dictionary</span><span>Commonsense</span>
+            <span>Entity</span><span>Event</span>
+            <span>Script</span><span>Causality</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="spacer-sm"></div>
+    <div class="annotator-box" id="annotators">Human Annotators</div>
+    <div class="spacer-sm"></div>
+    
+    <div class="final-exemplar" id="final-exemplar">
+      <div class="fe-title">Exemplar #1 (Finalized)</div>
+      <div class="fe-triples">
+        <div class="fe-label">CoK-ET (Evidence Triples)</div>
+        <div class="fe-item">(s₁, r₁, o₁), (s₂, r₂, o₂), ...</div>
+      </div>
+      <div class="fe-hints">
+        <div class="fe-label">CoK-EH (Explanation Hints)</div>
+        <div class="fe-item">Step-by-step textual rationale...</div>
+      </div>
+      <div class="fe-answer">Answer: Yes</div>
+    </div>
+  </div>
+
+  <!-- Column 2: Chain-of-Knowledge Reasoning -->
+  <div class="col" id="col2">
+    <div class="col-header">Chain-of-Knowledge Reasoning</div>
+    
+    <div class="dashed-box" id="prompt-container">
+      <div class="dashed-box-title">Prompt Sequence</div>
+      <div class="exemplar-row"><div class="doc-icon"></div> Exemplar #1</div>
+      <div class="exemplar-row"><div class="doc-icon"></div> Exemplar #2</div>
+      <div class="exemplar-row" style="color:#999; font-size:9px;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;⋮</div>
+      <div class="exemplar-row"><div class="doc-icon"></div> Exemplar #K</div>
+      <div class="test-card" id="test-example">Test Example: Q̂</div>
+    </div>
+    
+    <div class="spacer"></div>
+    <div class="llm-block" id="llm-central">LLM</div>
+    <div class="spacer"></div>
+    
+    <div class="output-card" id="output-card">
+      <div class="output-title">Generated Output</div>
+      <div class="triples-box" id="output-triples">
+        <div class="triples-label">Evidence Triples (T̂)</div>
+        <div class="triple-item">(ŝ₁, r̂₁, ô₁), (ŝ₂, r̂₂, ô₂), ...</div>
+      </div>
+      <div class="hints-box" id="output-hints">
+        <div class="hints-label">Explanation Hints (Ĥ)</div>
+        <div class="hint-item">Generated reasoning chain...</div>
+      </div>
+      <div class="answer-box">Answer: Â</div>
+    </div>
+  </div>
+
+  <!-- Column 3: F²-Verification -->
+  <div class="col" id="col3">
+    <div class="col-header">F²-Verification</div>
+    
+    <div class="kb-box" id="kb2" style="width:88%;">
+      <div class="kb-title">Knowledge Base</div>
+      <div class="kb-domains">
+        <span>Dictionary</span><span>Commonsense</span>
+        <span>Entity</span><span>Event</span>
+        <span>Script</span><span>Causality</span>
+      </div>
+    </div>
+    
+    <div class="spacer-xs"></div>
+    <div class="verif-header" id="factuality-verif">Factuality Verification</div>
+    <div class="spacer-xs"></div>
+    
+    <div class="verified-box" id="verified-facts">
+      <div class="vb-title">Verified Facts</div>
+      <div class="vb-item"><span class="check">✓</span> (ŝ₁, r̂₁, ô₁) — score: 1.0</div>
+      <div class="vb-item"><span class="check">✓</span> (ŝ₂, r̂₂, ô₂) — score: 0.95</div>
+    </div>
+    
+    <div style="text-align:center; margin-top:4px;">
+      <span class="score-box red" id="fact-score">Factuality: 1.0</span>
+    </div>
+    
+    <div class="spacer-xs"></div>
+    <div class="verif-header green" id="faithfulness-verif">Faithfulness Verification</div>
+    <div class="spacer-xs"></div>
+    
+    <div style="text-align:center;">
+      <span class="score-box blue" id="faith-score">Faithfulness: 0.9</span>
+    </div>
+    
+    <div class="spacer"></div>
+    <div class="final-card" id="final-answer">Final Answer: No</div>
+  </div>
+
+  <!-- SVG Overlay for Arrows -->
+  <svg class="svg-overlay" viewBox="0 0 1100 780" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+      </marker>
+      <marker id="arrowhead-red" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#c0392b"/>
+      </marker>
+      <marker id="arrowhead-blue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#2980b9"/>
+      </marker>
+      <marker id="arrowhead-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#27ae60"/>
+      </marker>
+      <marker id="arrowhead-rethink" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="#e74c3c"/>
+      </marker>
+    </defs>
+
+    <!-- Col1: Raw Exemplar -> Zero-Shot LLM -->
+    <line x1="183" y1="82" x2="183" y2="108" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    
+    <!-- Col1: Zero-Shot LLM -> Retrieving -->
+    <line x1="183" y1="138" x2="183" y2="162" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    
+    <!-- Col1: KB -> Retrieving (elbow) -->
+    <polyline points="310,175 260,175 260,180" fill="none" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    
+    <!-- Col1: Retrieving -> Annotators -->
+    <line x1="183" y1="210" x2="183" y2="232" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    
+    <!-- Col1: Annotators -> Final Exemplar -->
+    <line x1="183" y1="258" x2="183" y2="282" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    
+    <!-- Col1 -> Col2: Final Exemplar to Prompt Container (curved) -->
+    <path d="M 365 310 C 400 310, 400 200, 430 200" fill="none" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    
+    <!-- Col2: Prompt Container -> Central LLM -->
+    <line x1="550" y1="340" x2="550" y2="370" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    
+    <!-- Col2: Central LLM -> Output Card -->
+    <line x1="550" y1="400" x2="550" y2="425" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    
+    <!-- Col2 Output Triples -> Col3 Factuality Verification (red dashed) -->
+    <path d="M 640 460 C 700 460, 700 140, 760 140" fill="none" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowhead-red)"/>
+    
+    <!-- Col3 KB -> Factuality Verification -->
+    <line x1="880" y1="110" x2="880" y2="130" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    
+    <!-- Col3 Factuality Verification -> Verified Facts -->
+    <line x1="880" y1="160" x2="880" y2="185" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    
+    <!-- Col3 Verified Facts -> Factuality Score -->
+    <line x1="880" y1="230" x2="880" y2="250" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    
+    <!-- Col3 Verified Facts -> Faithfulness Verification -->
+    <line x1="880" y1="230" x2="880" y2="275" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    
+    <!-- Col2 Output Hints -> Col3 Faithfulness Verification (blue dashed) -->
+    <path d="M 640 500 C 720 500, 720 300, 760 300" fill="none" stroke="#2980b9" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrowhead-blue)"/>
+    
+    <!-- Col3 Faithfulness Verification -> Faithfulness Score -->
+    <line x1="880" y1="330" x2="880" y2="350" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    
+    <!-- Col3 Faithfulness Score -> Final Answer -->
+    <line x1="880" y1="380" x2="880" y2="410" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+    
+    <!-- Rethink Loop: Col3 -> Col2 (return arrow) -->
+    <path d="M 760 440 C 650 440, 650 520, 550 520" fill="none" stroke="#e74c3c" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowhead-rethink)"/>
+    
+    <!-- Arrow Labels -->
+    <text x="195" y="100" class="arrow-label">Zero-shot</text>
+    <text x="195" y="152" class="arrow-label">CoT</text>
+    <text x="195" y="222" class="arrow-label">CoK</text>
+    <text x="410" y="195" class="arrow-label" transform="rotate(-15, 410, 195)">Exemplars</text>
+    <text x="700" y="455" class="arrow-label" fill="#c0392b">Factuality</text>
+    <text x="700" y="495" class="arrow-label" fill="#2980b9">Faithfulness</text>
+    <text x="620" y="460" class="rethink-label">If unreliable,</text>
+    <text x="620" y="472" class="rethink-label">let's rethink</text>
+  </svg>
+
+</div>
+</body>
+</html>

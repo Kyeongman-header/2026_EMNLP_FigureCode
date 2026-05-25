@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Self-Refinement & Leafer Correction Diagram</title>
+  <!-- Google Fonts for crisp, identical typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Reset and Canvas Styling */
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #F3F4F6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Roboto', sans-serif;
+    }
+
+    /* Main Container / Canvas (Exact Aspect Ratio & Scale) */
+    .canvas {
+      position: relative;
+      width: 1024px;
+      height: 760px;
+      background-color: #FFFFFF;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+      border: 1px solid #E0E0E0;
+    }
+
+    /* SVG Connector Overlay */
+    .svg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Left Sidebar */
+    .sidebar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 55px;
+      height: 100%;
+      background-color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+    }
+    .sidebar-label {
+      font-family: 'Roboto Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      color: #000000;
+      text-transform: uppercase;
+      white-space: nowrap;
+      transform: rotate(-90deg);
+      transform-origin: center center;
+      width: 55px;
+      text-align: center;
+    }
+    .sidebar-label.local {
+      margin-bottom: 75px;
+    }
+    .sidebar-label.leafer {
+      margin-bottom: 120px;
+    }
+    .sidebar-label.self {
+      margin-bottom: 105px;
+    }
+
+    /* Grid/Lanes Layout and Divider Lines */
+    .horizontal-divider {
+      position: absolute;
+      left: 0;
+      width: 1024px;
+      height: 1.5px;
+      background-color: #E0E0E0;
+      z-index: 2;
+    }
+    .divider-1 { top: 315px; }
+    .divider-2 { top: 535px; }
+    
+    .vertical-divider {
+      position: absolute;
+      left: 55px;
+      top: 0;
+      width: 1.5px;
+      height: 760px;
+      background-color: #E0E0E0;
+      z-index: 2;
+    }
+
+    /* Elements Positioning & Styling */
+    .box {
+      position: absolute;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 3;
+    }
+
+    /* Bottom Section: Local-Understanding */
+    .passage-box {
+      width: 145px;
+      height: 60px;
+      background: #E8EAED;
+      border: 1.5px solid #BDC1C6;
+      border-radius: 4px;
+      position: absolute;
+    }
+    .passage-title {
+      font-weight: 700;
+      font-size: 13px;
+      color: #202124;
+    }
+    .passage-subtitle {
+      font-size: 11px;
+      color: #5F6368;
+      margin-top: 2px;
+    }
+
+    .extractor-box {
+      width: 145px;
+      height: 45px;
+      background: #E8F0FE;
+      border: 1.5px solid #2B78E4;
+      font-weight: 700;
+      font-size: 12px;
+      color: #185ABC;
+    }
+    .extractor-subtitle {
+      font-size: 10px;
+      font-weight: 400;
+      margin-top: 1px;
+    }
+
+    .doc-extractor-box {
+      width: 180px;
+      height: 45px;
+      background: #E6F4EA;
+      border: 1.5px solid #34A853;
+      font-weight: 700;
+      font-size: 12px;
+      color: #137333;
+    }
+
+    .full-article-box {
+      width: 180px;
+      height: 80px;
+      background: #E8EAED;
+      border: 1.5px solid #BDC1C6;
+      border-radius: 4px;
+      position: absolute;
+    }
+
+    /* Middle Section: LEAFER Correction */
+    .raw-cand-box {
+      width: 145px;
+      height: 45px;
+      background: #FFFFFF;
+      border: 1.5px dashed #2B78E4;
+      font-size: 12px;
+      color: #185ABC;
+      padding: 4px;
+    }
+    .raw-cand-title {
+      font-weight: 700;
+    }
+    .raw-cand-subtitle {
+      font-size: 9.5px;
+      margin-top: 1px;
+    }
+
+    .leafer-box {
+      width: 145px;
+      height: 42px;
+      background: #FFFFFF;
+      border: 1.5px dashed #2B78E4;
+      font-size: 11px;
+      font-weight: 700;
+      color: #185ABC;
+      flex-direction: row;
+      gap: 5px;
+    }
+    .leafer-text-container {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+    }
+    .leafer-subtitle {
+      font-size: 9px;
+      font-weight: 400;
+    }
+
+    .corrected-cand-box {
+      width: 145px;
+      height: 42px;
+      background: #E8F0FE;
+      border: 1.5px solid #2B78E4;
+      font-size: 11px;
+      color: #185ABC;
+    }
+    .corrected-cand-title {
+      font-weight: 700;
+    }
+    .corrected-cand-subtitle {
+      font-size: 9.5px;
+      margin-top: 1px;
+    }
+    .text-red {
+      color: #D93025;
+    }
+
+    .doc-candidates-box {
+      width: 180px;
+      height: 45px;
+      background: #E6F4EA;
+      border: 1.5px solid #34A853;
+      font-size: 11px;
+      color: #137333;
+    }
+
+    /* Column Dots */
+    .dots-column {
+      position: absolute;
+      font-size: 24px;
+      font-weight: 700;
+      color: #5F6368;
+      width: 30px;
+      text-align: center;
+      z-index: 3;
+    }
+
+    /* Top Section: Self-Refinement */
+    .self-refinement-container {
+      position: absolute;
+      left: 65px;
+      top: 20px;
+      width: 685px;
+      height: 275px;
+      background: #FFF8E7;
+      border: 1.5px dashed #EAA83A;
+      border-radius: 8px;
+      z-index: 2;
+    }
+    .self-refinement-header {
+      position: absolute;
+      top: 10px;
+      width: 100%;
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+      color: #000000;
+      letter-spacing: 0.5px;
+    }
+
+    .comparison-box {
+      position: absolute;
+      width: 155px;
+      height: 195px;
+      background: #FFFDF4;
+      border: 1.2px dashed #E2C062;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .comparison-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+      margin-bottom: 8px;
+    }
+    .circle-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid #B45F06;
+      background: #FFF2CC;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      color: #333333;
+    }
+    .comp-operator {
+      font-size: 16px;
+      font-weight: 700;
+      color: #333333;
+    }
+    .comparison-divider {
+      width: 100%;
+      border-top: 1px dashed #E2C062;
+      margin-bottom: 8px;
+    }
+    .prompt-text {
+      font-size: 10.5px;
+      color: #333333;
+      text-align: left;
+      line-height: 1.35;
+      width: 100%;
+    }
+
+    /* Ranking Sum */
+    .ranking-sum-container {
+      position: absolute;
+      left: 640px;
+      top: 70px;
+      width: 95px;
+      height: 140px;
+      background: #FFEFE2;
+      border: 1.5px solid #E8710A;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 0;
+    }
+    .ranking-sum-title {
+      font-weight: 700;
+      font-size: 11px;
+      color: #000000;
+      line-height: 1.1;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .ranking-sum-circle {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFE0B2;
+      border: 1px solid #E8710A;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 11px;
+      color: #000000;
+      margin-bottom: 4px;
+    }
+    .ranking-sum-divider {
+      width: 80%;
+      border-top: 1px solid #E8710A;
+      margin: 4px 0;
+    }
+    .ranking-sum-crossed-row {
+      display: flex;
+      gap: 3px;
+      justify-content: center;
+      align-items: center;
+      margin-top: 2px;
+    }
+    .circle-crossed {
+      position: relative;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #F8F9FA;
+      border: 1px solid #BDC1C6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 9px;
+      color: #7F8C8D;
+    }
+    .circle-crossed::after {
+      content: "";
+      position: absolute;
+      top: -1px;
+      left: -1px;
+      right: -1px;
+      bottom: -1px;
+      background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><line x1="0" y1="0" x2="10" y2="10" stroke="%23D93025" stroke-width="1.5"/><line x1="10" y1="0" x2="0" y2="10" stroke="%23D93025" stroke-width="1.5"/></svg>') no-repeat center;
+      background-size: 100% 100%;
+    }
+
+    .dynamic-filtering-label {
+      position: absolute;
+      left: 640px;
+      top: 218px;
+      width: 95px;
+      text-align: center;
+      line-height: 1.2;
+    }
+    .df-title {
+      font-weight: 700;
+      font-size: 11px;
+      color: #000000;
+    }
+    .df-formula {
+      font-size: 9px;
+      color: #333333;
+      margin-top: 1px;
+    }
+
+    /* Final Argument Set Stack */
+    .final-arg-title {
+      position: absolute;
+      left: 800px;
+      top: 15px;
+      width: 180px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 12px;
+      color: #000000;
+      line-height: 1.2;
+    }
+    .final-arg-container {
+      position: absolute;
+      left: 825px;
+      top: 60px;
+      width: 135px;
+      height: 195px;
+    }
+    .final-arg-text-layer {
+      position: absolute;
+      left: 835px;
+      top: 85px;
+      width: 110px;
+      height: 155px;
+      z-index: 5;
+      font-size: 9px;
+      line-height: 1.35;
+      color: #000000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .final-arg-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 3px;
+    }
+    .checkmark {
+      font-weight: 700;
+      color: #000000;
+    }
+
+    /* Arrow and Dimension Annotation Elements */
+    .dimension-label {
+      position: absolute;
+      font-size: 11px;
+      color: #5F6368;
+      z-index: 3;
+    }
+
+    /* Specific coordinates for alignment */
+    /* Col 1: Passage 1 */
+    .c1-p1  { left: 75px; top: 655px; }
+    .c1-le  { left: 75px; top: 560px; }
+    .c1-rc  { left: 75px; top: 465px; }
+    .c1-lfr { left: 75px; top: 400px; }
+    .c1-cc  { left: 75px; top: 335px; }
+
+    /* Col 2: Passage 2 */
+    .c2-p2  { left: 255px; top: 655px; }
+    .c2-le  { left: 255px; top: 560px; }
+    .c2-rc  { left: 255px; top: 465px; }
+    .c2-lfr { left: 255px; top: 400px; }
+    .c2-cc  { left: 255px; top: 335px; }
+
+    /* Col Dots 1 */
+    .dots-d1 { left: 420px; }
+
+    /* Col 3: Passage n */
+    .c3-pn  { left: 475px; top: 655px; }
+    .c3-le  { left: 475px; top: 560px; }
+    .c3-rc  { left: 475px; top: 465px; }
+    .c3-lfr { left: 475px; top: 400px; }
+    .c3-cc  { left: 475px; top: 335px; }
+
+    /* Col Dots 2 */
+    .dots-d2 { left: 640px; }
+
+    /* Right Column: Full Article / Doc Candidate */
+    .cr-fa  { left: 770px; top: 640px; }
+    .cr-dle { left: 770px; top: 555px; }
+    .cr-dlc { left: 770px; top: 460px; }
+
+  </style>
+</head>
+<body>
+
+  <div class="canvas">
+
+    <!-- Divider lines separating vertical pipeline blocks -->
+    <div class="horizontal-divider divider-1"></div>
+    <div class="horizontal-divider divider-2"></div>
+    <div class="vertical-divider"></div>
+
+    <!-- SVG Layer for all arrows, connectors and flow lines -->
+    <svg class="svg-overlay" width="1024" height="760" viewBox="0 0 1024 760">
+      <defs>
+        <!-- Custom Markers for Arrows -->
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#2B78E4"/>
+        </marker>
+        <marker id="arrow-blue-thick" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 8 5 L 0 10 z" fill="#2B78E4"/>
+        </marker>
+        <marker id="arrow-green" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#34A853"/>
+        </marker>
+        <marker id="arrow-gray" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 7 5 L 0 9 z" fill="#80868B"/>
+        </marker>
+        <marker id="arrow-orange" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 7 5 L 0 9 Z" fill="#E8710A" />
+        </marker>
+      </defs>
+
+      <!-- Curves/S-Arrows: Passage (top-right folded corner area) to Local Extractor (bottom center) -->
+      <!-- C1 S-curve -->
+      <path d="M 185 665 Q 210 635 150 613" fill="none" stroke="#80868B" stroke-width="3" marker-end="url(#arrow-gray)"/>
+      <!-- C2 S-curve -->
+      <path d="M 365 665 Q 390 635 330 613" fill="none" stroke="#80868B" stroke-width="3" marker-end="url(#arrow-gray)"/>
+      <!-- C3 S-curve -->
+      <path d="M 585 665 Q 610 635 550 613" fill="none" stroke="#80868B" stroke-width="3" marker-end="url(#arrow-gray)"/>
+
+      <!-- Vertical blue arrows (Local Extractor -> Raw Candidate) -->
+      <line x1="148" y1="560" x2="148" y2="517" stroke="#2B78E4" stroke-width="3" marker-end="url(#arrow-blue)" />
+      <line x1="328" y1="560" x2="328" y2="517" stroke="#2B78E4" stroke-width="3" marker-end="url(#arrow-blue)" />
+      <line x1="548" y1="560" x2="548" y2="517" stroke="#2B78E4" stroke-width="3" marker-end="url(#arrow-blue)" />
+
+      <!-- Vertical blue arrows (Raw Candidate -> LEAFER) -->
+      <line x1="148" y1="465" x2="148" y2="450" stroke="#2B78E4" stroke-width="3" marker-end="url(#arrow-blue)" />
+      <line x1="328" y1="465" x2="328" y2="450" stroke="#2B78E4" stroke-width="3" marker-end="url(#arrow-blue)" />
+      <line x1="548" y1="465" x2="548" y2="450" stroke="#2B78E4" stroke-width="3" marker-end="url(#arrow-blue)" />
+
+      <!-- Vertical blue arrows (LEAFER -> Corrected Candidate) -->
+      <line x1="148" y1="400" x2="148" y2="385" stroke="#2B78E4" stroke-width="3" marker-end="url(#arrow-blue)" />
+      <line x1="328" y1="400" x2="328" y2="385" stroke="#2B78E4" stroke-width="3" marker-end="url(#arrow-blue)" />
+      <line x1="548" y1="400" x2="548" y2="385" stroke="#2B78E4" stroke-width="3" marker-end="url(#arrow-blue)" />
+
+      <!-- Gathering blue connector lines above Corrected Candidates -->
+      <line x1="148" y1="335" x2="148" y2="315" stroke="#2B78E4" stroke-width="3" />
+      <line x1="328" y1="335" x2="328" y2="315" stroke="#2B78E4" stroke-width="3" />
+      <line x1="548" y1="335" x2="548" y2="315" stroke="#2B78E4" stroke-width="3" />
+      <line x1="148" y1="315" x2="548" y2="315" stroke="#2B78E4" stroke-width="3" />
+      
+      <!-- Gather point arrow directed into Self-Refinement -->
+      <line x1="348" y1="315" x2="348" y2="288" stroke="#2B78E4" stroke-width="4" marker-end="url(#arrow-blue-thick)" />
+
+      <!-- Green Flow on Right Side (Full Article -> Extractor -> Candidates -> Final Stack) -->
+      <line x1="860" y1="640" x2="860" y2="608" stroke="#34A853" stroke-width="3" marker-end="url(#arrow-green)" />
+      <line x1="860" y1="555" x2="860" y2="513" stroke="#34A853" stroke-width="3" marker-end="url(#arrow-green)" />
+      <line x1="885" y1="460" x2="885" y2="260" stroke="#34A853" stroke-width="4" marker-end="url(#arrow-green)" />
+
+      <!-- Orange Flow on top: Comparisons to Ranking Sum -->
+      <line x1="600" y1="155" x2="632" y2="155" stroke="#E8710A" stroke-width="3" marker-end="url(#arrow-orange)" />
+
+      <!-- Bold Orange Block Arrow for "MERGE" -->
+      <g transform="translate(755, 145)">
+        <path d="M 0,13 L 42,13 L 42,5 L 58,17 L 42,29 L 42,21 L 0,21 Z" fill="#E8710A" />
+      </g>
+    </svg>
+
+    <!-- Sidebar rotated headers -->
+    <div class="sidebar">
+      <div class="sidebar-label self">Self-Refinement</div>
+      <div class="sidebar-label leafer">Leafer Correction</div>
+      <div class="sidebar-label local">Local-Understanding</div>
+    </div>
+
+    <!-- Bottom Section: Local-Understanding Elements -->
+    <!-- Passage 1 Box (with bottom-right fold via inline SVG) -->
+    <div class="passage-box c1-p1">
+      <svg width="145" height="60" style="position:absolute; top:0; left:0;">
+        <path d="M 0,0 L 145,0 L 145,46 L 131,60 L 0,60 Z" fill="#E8EAED" stroke="#BDC1C6" stroke-width="1.5"/>
+        <path d="M 131,60 L 131,46 L 145,46 Z" fill="#BDC1C6" stroke="#BDC1C6" stroke-width="1.5"/>
+      </svg>
+      <div style="position:relative; z-index:4; padding-top:12px;">
+        <div class="passage-title">Passage 1 (w<sub>1</sub>)</div>
+        <div class="passage-subtitle">140x60px</div>
+      </div>
+    </div>
+
+    <!-- Passage 2 Box -->
+    <div class="passage-box c2-p2">
+      <svg width="145" height="60" style="position:absolute; top:0; left:0;">
+        <path d="M 0,0 L 145,0 L 145,46 L 131,60 L 0,60 Z" fill="#E8EAED" stroke="#BDC1C6" stroke-width="1.5"/>
+        <path d="M 131,60 L 131,46 L 145,46 Z" fill="#BDC1C6" stroke="#BDC1C6" stroke-width="1.5"/>
+      </svg>
+      <div style="position:relative; z-index:4; padding-top:12px;">
+        <div class="passage-title">Passage 2 (w<sub>2</sub>)</div>
+        <div class="passage-subtitle">140x60px</div>
+      </div>
+    </div>
+
+    <div class="dots-column dots-d1" style="top: 665px;">...</div>
+
+    <!-- Passage n Box -->
+    <div class="passage-box c3-pn">
+      <svg width="145" height="60" style="position:absolute; top:0; left:0;">
+        <path d="M 0,0 L 145,0 L 145,46 L 131,60 L 0,60 Z" fill="#E8EAED" stroke="#BDC1C6" stroke-width="1.5"/>
+        <path d="M 131,60 L 131,46 L 145,46 Z" fill="#BDC1C6" stroke="#BDC1C6" stroke-width="1.5"/>
+      </svg>
+      <div style="position:relative; z-index:4; padding-top:12px;">
+        <div class="passage-title">Passage n (w<sub>l</sub>)</div>
+        <div class="passage-subtitle">140x60px</div>
+      </div>
+    </div>
+
+    <!-- Local Extractors -->
+    <div class="box extractor-box c1-le">
+      <div>Local Extractor</div>
+      <div class="extractor-subtitle">140x45px</div>
+    </div>
+    <div class="box extractor-box c2-le">
+      <div>Local Extractor</div>
+      <div class="extractor-subtitle">140x45px</div>
+    </div>
+    <div class="dots-column dots-d1" style="top: 565px; color: #185ABC;">...</div>
+    <div class="box extractor-box c3-le">
+      <div>Local Extractor</div>
+      <div class="extractor-subtitle">140x45px</div>
+    </div>
+
+    <!-- Right Side: Full Article -->
+    <div class="full-article-box cr-fa">
+      <svg width="180" height="80" style="position:absolute; top:0; left:0;">
+        <path d="M 0,0 L 180,0 L 180,62 L 162,80 L 0,80 Z" fill="#E8EAED" stroke="#BDC1C6" stroke-width="1.5"/>
+        <path d="M 162,80 L 162,62 L 180,62 Z" fill="#BDC1C6" stroke="#BDC1C6" stroke-width="1.5"/>
+      </svg>
+      <div style="position:relative; z-index:4; padding-top:20px; text-align:center;">
+        <div class="passage-title" style="font-size:14px;">Full Article (d)</div>
+        <div class="passage-subtitle" style="font-size:12px;">180x80px</div>
+      </div>
+    </div>
+
+    <!-- Right Side: Document-Level Extractor -->
+    <div class="box doc-extractor-box cr-dle">
+      <div>Document-Level Extractor</div>
+      <div class="extractor-subtitle" style="color: #137333;">180x45px</div>
+    </div>
+
+
+    <!-- Middle Section: LEAFER Correction Elements -->
+    <!-- Raw Candidate Boxes -->
+    <div class="box raw-cand-box c1-rc">
+      <div class="raw-cand-title">{a}<sub>1</sub>: Raw Cand</div>
+      <div class="raw-cand-subtitle">(e.g., lexically similar)</div>
+    </div>
+    <div class="box raw-cand-box c2-rc">
+      <div class="raw-cand-title" style="margin-top: 8px;">{a}<sub>2</sub>: Raw Cand</div>
+    </div>
+    <div class="dots-column dots-d1" style="top: 470px; color: #185ABC;">...</div>
+    <div class="box raw-cand-box c3-rc">
+      <div class="raw-cand-title" style="margin-top: 8px;">{a}<sub>n</sub>: Raw Cand</div>
+    </div>
+
+    <!-- LEAFER Judgement Boxes -->
+    <div class="box leafer-box c1-lfr">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#185ABC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <div class="leafer-text-container">
+        <div>LEAFER</div>
+        <div class="leafer-subtitle">Judgment & Rectify</div>
+      </div>
+    </div>
+    <div class="box leafer-box c2-lfr">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#185ABC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <div class="leafer-text-container">
+        <div>LEAFER</div>
+        <div class="leafer-subtitle">Judgment & Rectify</div>
+      </div>
+    </div>
+    <div class="dots-column dots-d1" style="top: 405px; color: #185ABC;">...</div>
+    <div class="box leafer-box c3-lfr">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#185ABC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <div class="leafer-text-container">
+        <div>LEAFER</div>
+        <div class="leafer-subtitle">Judgment & Rectify</div>
+      </div>
+    </div>
+
+    <!-- Corrected Candidate Boxes -->
+    <div class="box corrected-cand-box c1-cc">
+      <div class="corrected-cand-title">{a'}<sub>1</sub>: C<span class="text-red">orrected</span> Cand</div>
+      <div class="corrected-cand-subtitle">(e.g., <span class="text-red">se</span>mantically precise)</div>
+    </div>
+    <div class="box corrected-cand-box c2-cc">
+      <div class="corrected-cand-title" style="margin-top: 8px;">{a'}<sub>2</sub>: Corrected Cand</div>
+    </div>
+    <div class="dots-column dots-d1" style="top: 340px; color: #185ABC;">...</div>
+    <div class="box corrected-cand-box c3-cc">
+      <div class="corrected-cand-title">{a'}<sub>n</sub>: Corrected Cand</div>
+      <div class="corrected-cand-subtitle" style="font-size:12px; font-weight:700;">...</div>
+    </div>
+
+    <!-- Document-Level Candidates (Right side) -->
+    <div class="box doc-candidates-box cr-dlc">
+      <div style="font-weight: 700;">Document-Level Candidates</div>
+      <div style="font-weight: 700; margin-top:1px;">{D}<sub>1</sub>: Doc. Cand</div>
+    </div>
+
+
+    <!-- Top Section: Self-Refinement Elements -->
+    <div class="self-refinement-container">
+      <div class="self-refinement-header">SELF-REFINEMENT</div>
+      
+      <!-- Comparison Box 1 -->
+      <div class="comparison-box" style="left: 15px; top: 45px;">
+        <div class="comparison-header">
+          <div class="circle-num">1</div>
+          <div class="comp-operator">?</div>
+          <div class="circle-num">2</div>
+        </div>
+        <div class="comparison-divider"></div>
+        <div class="prompt-text">
+          <strong>Prompt:</strong> "Compare {C<sub>i</sub>} and {C<sub>j</sub>}. Which is better?"<br>
+          <strong>-&gt; Output:</strong> "Candidate {C_winner} is better."
+        </div>
+      </div>
+
+      <div class="dots-column" style="left: 178px; top: 120px; color: #B45F06;">...</div>
+
+      <!-- Comparison Box 2 -->
+      <div class="comparison-box" style="left: 212px; top: 45px;">
+        <div class="comparison-header">
+          <div class="circle-num">2</div>
+          <div class="comp-operator">?</div>
+          <div class="circle-num">3</div>
+        </div>
+        <div class="comparison-divider"></div>
+        <div class="prompt-text">
+          <strong>Prompt:</strong> "Compare {C<sub>i</sub>} and {C<sub>j</sub>}. Which is better?"<br>
+          <strong>-&gt; Output:</strong> "Candidate {C_winner} is better."
+        </div>
+      </div>
+
+      <div class="dots-column" style="left: 375px; top: 120px; color: #B45F06;">...</div>
+
+      <!-- Comparison Box 3 -->
+      <div class="comparison-box" style="left: 410px; top: 45px;">
+        <div class="comparison-header">
+          <div class="circle-num">n</div>
+          <div class="comp-operator">?</div>
+          <div class="circle-num">1</div>
+        </div>
+        <div class="comparison-divider"></div>
+        <div class="prompt-text">
+          <strong>Prompt:</strong> "Compare {C<sub>i</sub>} and {C<sub>j</sub>}. Which is better?"<br>
+          <strong>-&gt; Output:</strong> "Candidate {C_winner} is better."
+        </div>
+      </div>
+
+      <!-- Ranking Sum Box -->
+      <div class="ranking-sum-container">
+        <div class="ranking-sum-title">RANKING<br>SUM.</div>
+        <div class="ranking-sum-circle">2</div>
+        <div class="ranking-sum-circle">1</div>
+        <div class="ranking-sum-divider"></div>
+        <div class="ranking-sum-crossed-row">
+          <div class="circle-crossed">3</div>
+          <div class="circle-crossed">4</div>
+          <div class="circle-crossed">5</div>
+        </div>
+      </div>
+
+      <!-- Dynamic Filtering text -->
+      <div class="dynamic-filtering-label">
+        <div class="df-title">Dynamic<br>Filtering</div>
+        <div class="df-formula">log<sub>2</sub>(|{a'}|)</div>
+      </div>
+    </div>
+
+    <!-- MERGE Label -->
+    <div style="position: absolute; left: 752px; top: 125px; width: 60px; text-align: center; font-weight: 700; font-size: 13px; color: #000000; z-index: 10;">
+      MERGE
+    </div>
+
+    <!-- Final Argument Set Header & Stack Shape -->
+    <div class="final-arg-title">
+      FINAL ARGUMENT<br>SET ({a}<sub>f</sub>)
+    </div>
+
+    <div class="final-arg-container">
+      <!-- High fidelity document stack icon using SVG -->
+      <svg width="135" height="195" viewBox="0 0 135 195" style="position: absolute; top:0; left:0;">
+        <!-- Page 3 (Backmost) -->
+        <path d="M 16,16 L 115,16 L 131,32 L 131,191 L 16,191 Z" fill="#FFFDF4" stroke="#E8710A" stroke-width="1.5"/>
+        <path d="M 115,16 L 115,32 L 131,32 Z" fill="#FFE0B2" stroke="#E8710A" stroke-width="1.5"/>
+        
+        <!-- Page 2 (Middle) -->
+        <path d="M 8,8 L 107,8 L 123,24 L 123,183 L 8,183 Z" fill="#FFFDF4" stroke="#E8710A" stroke-width="1.5"/>
+        <path d="M 107,8 L 107,24 L 123,24 Z" fill="#FFE0B2" stroke="#E8710A" stroke-width="1.5"/>
+        
+        <!-- Page 1 (Frontmost) -->
+        <path d="M 0,0 L 99,0 L 115,16 L 115,175 L 0,175 Z" fill="#FFFDF4" stroke="#E8710A" stroke-width="1.5"/>
+        <path d="M 99,0 L 99,16 L 115,16 Z" fill="#FFE0B2" stroke="#E8710A" stroke-width="1.5"/>
+      </svg>
+
+      <!-- Absolute overlaid text items for Page 1 -->
+      <div class="final-arg-text-layer">
+        <div class="final-arg-item" style="margin-top: 15px;">
+          <span class="checkmark">✓</span>
+          <span><strong>{a}<sub>1</sub>:</strong> Refined candidate arguments (...)</span>
+        </div>
+        <div class="final-arg-item">
+          <span class="checkmark">✓</span>
+          <span><strong>{a}<sub>2</sub>:</strong> Corrected candidate arguments in constraints (...)</span>
+        </div>
+        <div class="final-arg-item">
+          <span class="checkmark">✓</span>
+          <span><strong>{a}<sub>n</sub>:</strong> Joint refined candidate arguments (...)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dimension Annotations -->
+    <!-- '50px' Label & Lines for Vertical Margin in Column 1 -->
+    <div class="dimension-label" style="left: 242px; top: 618px; display: flex; align-items: center; gap: 4px;">
+      <svg width="8" height="40" viewBox="0 0 8 40" fill="none">
+        <line x1="4" y1="0" x2="4" y2="40" stroke="#80868B" stroke-width="1"/>
+        <line x1="0" y1="0" x2="8" y2="0" stroke="#80868B" stroke-width="1"/>
+        <line x1="0" y1="40" x2="8" y2="40" stroke="#80868B" stroke-width="1"/>
+      </svg>
+      <span>50px</span>
+    </div>
+
+    <!-- '180px' Label & Lines for Passage n Spacing -->
+    <div class="dimension-label" style="left: 708px; top: 622px; display: flex; flex-direction: column; align-items: center; gap: 4px;">
+      <span>180px</span>
+      <svg width="60" height="8" viewBox="0 0 60 8" fill="none">
+        <line x1="0" y1="4" x2="60" y2="4" stroke="#80868B" stroke-width="1"/>
+        <line x1="0" y1="0" x2="0" y2="8" stroke="#80868B" stroke-width="1"/>
+        <line x1="60" y1="0" x2="60" y2="8" stroke="#80868B" stroke-width="1"/>
+      </svg>
+    </div>
+
+  </div>
+
+</body>
+</html>

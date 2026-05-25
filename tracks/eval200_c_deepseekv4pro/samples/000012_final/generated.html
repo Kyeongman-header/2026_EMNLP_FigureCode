@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KnowAda System Architecture</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #F3F4F6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+    .diagram-container {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 40px;
+      padding: 24px;
+      background: #F9FAFB;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      width: 1200px;
+      height: 520px;
+      position: relative;
+    }
+    .stage-card {
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      position: relative;
+    }
+    .stage-llm {
+      background: #EBF4FF;
+      border: 1px solid #BFDBFE;
+      flex: 0 0 280px;
+    }
+    .stage-probing {
+      background: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      flex: 0 0 520px;
+    }
+    .stage-header {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+    }
+    .stage-llm .stage-header {
+      color: #1E3A8A;
+    }
+    .stage-probing .stage-header {
+      color: #064E3B;
+    }
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+    }
+    .icon-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #374151;
+      background: rgba(255,255,255,0.7);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+    .llm-box, .vlm-box {
+      background: white;
+      border-radius: 10px;
+      padding: 14px 20px;
+      font-weight: 600;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      width: 100%;
+      justify-content: center;
+    }
+    .stage-llm .llm-box {
+      border: 1px solid #93C5FD;
+      color: #1E40AF;
+    }
+    .stage-probing .vlm-box {
+      border: 1px solid #6EE7B7;
+      color: #065F46;
+    }
+    .probing-row {
+      display: flex;
+      flex-direction: row;
+      gap: 20px;
+      flex: 1;
+      width: 100%;
+    }
+    .probing-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+    .vlm-answers {
+      flex: 0 0 240px;
+    }
+    .difficulty {
+      flex: 0 0 260px;
+    }
+    .section-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 2px;
+    }
+    .answer-samples {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .sample-badge {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 16px;
+      background: white;
+      border: 1px solid #D1D5DB;
+      font-weight: 500;
+    }
+    .correct {
+      color: #059669;
+      border-color: #A7F3D0;
+      background: #ECFDF5;
+    }
+    .incorrect {
+      color: #DC2626;
+      border-color: #FECACA;
+      background: #FEF2F2;
+    }
+    .formula-box {
+      background: #F3F4F6;
+      border: 1px dashed #9CA3AF;
+      border-radius: 8px;
+      padding: 10px;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      text-align: center;
+      color: #1F2937;
+    }
+    .threshold-box {
+      background: #FEF3C7;
+      border: 1px solid #FCD34D;
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      color: #92400E;
+    }
+    .classification-badge {
+      background: #FEE2E2;
+      border: 1px solid #FECACA;
+      color: #991B1B;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .arrow-down {
+      color: #6B7280;
+      font-size: 18px;
+      line-height: 1;
+    }
+    .connector-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .m-label {
+      font-size: 11px;
+      color: #6B7280;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+<div class="diagram-container">
+  <!-- SVG for arrows and connectors -->
+  <svg class="connector-svg" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280" />
+      </marker>
+    </defs>
+    <!-- Arrow from Stage 1 to Stage 2 VLM input -->
+    <line x1="320" y1="180" x2="360" y2="180" stroke="#6B7280" stroke-width="2" marker-end="url(#arrowhead)" />
+    <!-- Arrow from VLM answers to difficulty calculation (internal stage 2) -->
+    <line x1="600" y1="180" x2="640" y2="180" stroke="#6B7280" stroke-width="2" marker-end="url(#arrowhead)" />
+    <!-- Arrow from difficulty classification to Stage 3 -->
+    <line x1="880" y1="280" x2="920" y2="280" stroke="#6B7280" stroke-width="2" marker-end="url(#arrowhead)" />
+    <!-- Arrow from original caption to Stage 3 (top path) -->
+    <path d="M 320 120 L 340 120 L 340 80 L 920 80 L 920 140" fill="none" stroke="#6B7280" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrowhead)" />
+  </svg>
+
+  <!-- Stage 1: Question Generation -->
+  <div class="stage-card stage-llm">
+    <h3 class="stage-header">Stage 1: Question Generation</h3>
+    <div class="card-body">
+      <div class="icon-label">
+        <span>📄</span> Input Caption
+      </div>
+      <span class="arrow-down">▼</span>
+      <div class="llm-box">
+        <span>🤖</span> LLM Question Generator
+      </div>
+      <span class="arrow-down">▼</span>
+      <div class="icon-label">
+        <span>📝</span> Generated Questions (n)
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage 2: Knowledge Probing -->
+  <div class="stage-card stage-probing">
+    <h3 class="stage-header">Stage 2: VLM Knowledge Probing</h3>
+    <div class="probing-row">
+      <!-- Left sub-column: VLM answers -->
+      <div class="probing-col vlm-answers">
+        <span class="section-label">Questions</span>
+        <div class="vlm-box">
+          <span>🔍</span> VLM
+        </div>
+        <div style="font-size:12px; color:#4B5563; text-align:center;">Sample m answers per question</div>
+        <div class="answer-samples">
+          <span class="sample-badge correct">✅ Correct (6)</span>
+          <span class="sample-badge incorrect">❌ Incorrect (4)</span>
+        </div>
+        <span class="m-label">m = 10</span>
+      </div>
+      <!-- Right sub-column: Difficulty & Classification -->
+      <div class="probing-col difficulty">
+        <span class="section-label">Difficulty Calculation</span>
+        <div class="formula-box">
+          df<sub>i</sub> = |I<sub>i</sub>| / (|C<sub>i</sub>| + |I<sub>i</sub>|)
+        </div>
+        <div class="threshold-box">
+          <span>⚙️</span> Threshold T = 0.5
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; justify-content:center; margin-top:4px;">
+          <span style="font-size:12px; color:#6B7280;">df > T ?</span>
+          <span class="classification-badge">
+            <span>❓</span> Unknown
+          </span>
+        </div>
+        <div style="font-size:11px; color:#9CA3AF; text-align:center; margin-top:2px;">(Known questions discarded)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage 3: Description Rewriting -->
+  <div class="stage-card stage-llm">
+    <h3 class="stage-header">Stage 3: Description Rewriting</h3>
+    <div class="card-body">
+      <div style="display:flex; gap:16px; align-items:center;">
+        <div class="icon-label">
+          <span>📄</span> Original Caption
+        </div>
+        <div class="icon-label">
+          <span>❓</span> Unknown Questions
+        </div>
+      </div>
+      <span class="arrow-down">▼</span>
+      <div class="llm-box">
+        <span>🤖</span> LLM Description Rewriter
+      </div>
+      <span class="arrow-down">▼</span>
+      <div class="icon-label">
+        <span>📝</span> Adapted Caption
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

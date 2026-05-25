@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KnowAda: Caption Adaptation Pipeline</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #2c3e50;
+            background-color: #ffffff;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        .knowada-flow {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 40px;
+            padding: 40px;
+            max-width: 1400px;
+            width: 100%;
+            background-color: #ffffff;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            border-radius: 16px;
+            position: relative;
+        }
+
+        @media (max-width: 900px) {
+            .knowada-flow {
+                flex-direction: column;
+                gap: 60px;
+            }
+        }
+
+        .stage {
+            flex: 1;
+            min-width: 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            position: relative;
+        }
+
+        .stage::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            right: -20px;
+            width: 20px;
+            height: 2px;
+            background-color: #78909c;
+        }
+
+        .stage-3::after {
+            display: none;
+        }
+
+        .stage-header {
+            font-size: 20px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 3px solid;
+        }
+
+        .stage-1 .stage-header {
+            border-bottom-color: #2196f3;
+        }
+
+        .stage-2 .stage-header {
+            border-bottom-color: #ff9800;
+        }
+
+        .stage-3 .stage-header {
+            border-bottom-color: #4caf50;
+        }
+
+        .io-box {
+            background-color: #f8f9fa;
+            border: 2px dashed #dee2e6;
+            padding: 16px;
+            border-radius: 8px;
+            min-height: 120px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .io-box.input {
+            border-color: #2196f3;
+        }
+
+        .io-box.output {
+            background-color: #f1f8e9;
+            border: 2px solid #7cb342;
+            min-height: 150px;
+        }
+
+        .io-box .label {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #546e7a;
+        }
+
+        .io-box .content, .io-box ul {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #2c3e50;
+        }
+
+        .io-box ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+
+        .io-box li {
+            margin-bottom: 8px;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .io-box li::before {
+            content: '•';
+            color: #2196f3;
+            position: absolute;
+            left: 0;
+        }
+
+        .module {
+            padding: 20px;
+            text-align: center;
+            border-radius: 10px;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .module.llm {
+            background-color: #e3f2fd;
+            border: 2px solid #2196f3;
+        }
+
+        .module.vlm {
+            background-color: #fce4ec;
+            border: 2px solid #e91e63;
+        }
+
+        .module .label {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .icon {
+            width: 48px;
+            height: 48px;
+        }
+
+        .stage-2-process {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .probing-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 16px;
+            background-color: #fff3e0;
+            border-radius: 8px;
+            border-left: 5px solid #ff9800;
+        }
+
+        .step-num {
+            background-color: #ff9800;
+            color: white;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .step-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .step-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .step-desc {
+            font-size: 14px;
+            color: #546e7a;
+        }
+
+        .vertical-connector {
+            height: 20px;
+            width: 2px;
+            background-color: #78909c;
+            margin-left: 14px;
+        }
+
+        .answer-samples {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+            justify-content: center;
+        }
+
+        .answer-bubble {
+            display: inline-block;
+            background-color: #ffcdd2;
+            padding: 6px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            color: #2c3e50;
+        }
+
+        .threshold-filter {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            padding: 15px;
+            background-color: #e8f5e9;
+            border-radius: -10px;
+            border: 2px solid #4caf50;
+            flex-wrap: wrap;
+        }
+
+        .threshold-label {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .diamond {
+            width: 40px;
+            height: 40px;
+            background-color: #4caf50;
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .decision {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .branch {
+            font-size: 14px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            background-color: #ffffff;
+            border: 1px solid;
+        }
+
+        .branch.unknown {
+            border-color: #f44336;
+            color: #f44336;
+        }
+
+        .branch.known {
+            border-color: #4caf50;
+            color: #4caf50;
+        }
+
+        .io-box.dual-input {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .input-part {
+            padding: 12px;
+            background-color: #ffffff;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+        }
+
+        .input-part .label {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #546e7a;
+        }
+
+        .concrete-example {
+            width: 320px;
+            padding: 20px;
+            background-color: #f5f5f5;
+            border-left: 4px solid #9c27b0;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .concrete-example h3 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #9c27b0;
+            margin-bottom: -10px;
+        }
+
+        .example-step {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #2c3e50;
+        }
+
+        .example-step strong {
+            color: #546e7a;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .example-step p {
+            margin-bottom: 8px;
+            padding-left: 8px;
+        }
+
+        .connectors-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .connectors-svg line {
+            stroke: #78909c;
+            stroke-width: 2;
+            marker-end: url(#arrowhead);
+        }
+    </style>
+</head>
+<body>
+    <div class="knowada-flow">
+        <svg class="connectors-svg">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#78909c"/>
+                </marker>
+            </defs>
+            <!-- Connector from Stage 1 output to Stage 2 input -->
+            <line x1="33%" y1="70%" x2="33%" y2="20%"/>
+            <line x1="33%" y1="20%" x2="50%" y2="20%"/>
+            <!-- Connector from Stage 2 output to Stage 3 input -->
+            <line x1="66%" y1="85%" x2="66%" y2="20%"/>
+            <line x1="66%" y1="20%" x2="83%" y2="20%"/>
+        </svg>
+
+        <section class="stage stage-1">
+            <div class="stage-header">1. Question Generation</div>
+            <div class="io-box input">
+                <div class="label">Original Caption (from Dataset D)</div>
+                <div class="content">"The image features a few ducks swimming in a pond with a bridge in the background."</div>
+            </div>
+            <div class="module llm">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path fill="#2196f3" d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6Z"/>
+                </svg>
+                <div class="label">LLM (e.g., Gemini)</div>
+            </div>
+            <div class="io-box output">
+                <div class="label">Generated Visual Questions Q</div>
+                <ul class="question-list">
+                    <li>What kind of animals are visible?</li>
+                    <li>How many ducks are swimming?</li>
+                    <li>What is in the background?</li>
+                    <li>What color is the bridge?</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="stage stage-2">
+            <div class="stage-header">2. VLM Knowledge Probing</div>
+            <div class="io-box input">
+                <div class="label">Questions Q</div>
+                <ul class="question-list">
+                    <li>What kind of animals are visible?</li>
+                    <li>How many ducks are swimming?</li>
+                    <li>What is in the background?</li>
+                    <li>What color is the bridge?</li>
+                </ul>
+            </div>
+            <div class="stage-2-process">
+                <div class="probing-step">
+                    <span class="step-num">1</span>
+                    <div class="step-content">
+                        <div class="step-title">For each caption, generate n questions</div>
+                        <div class="step-desc">(Done in Stage 1)</div>
+                    </div>
+                </div>
+                <div class="vertical-connector"></div>
+                <div class="probing-step">
+                    <span class="step-num">2</span>
+                    <div class="step-content">
+                        <div class="step-title">For each q_i, sample m answers from VLM</div>
+                        <div class="module vlm">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path fill="#e91e63" d="M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9M12,4.5C17,4.5 21.27,7.61 23,12C21.27,16.39 17,19.5 12,19.5C7,19.5 2.73,16.39 1,12C2.73,7.61 7,4.5 12,4.5M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7Z"/>
+                                <path fill="#e91e63" d="M12,3C17.5,3 22,6.58 22,11C22,15.42 17.5,19 12,19C10.76,19 9.57,18.82 8.47,18.5C5.55,21 2,21 2,21C4.33,18.67 4.7,17.1 4.75,16.5C3.05,15.07 2,13.13 2,11C2,6.58 6.5,3 12,3Z"/>
+                            </svg>
+                            <div class="label">VLM</div>
+                            <div class="answer-samples">
+                                <div class="answer-bubble">"Ducks"</div>
+                                <div class="answer-bubble">"Swans"</div>
+                                <div class="answer-bubble">"..."</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="vertical-connector"></div>
+                <div class="probing-step">
+                    <span class="step-num">3</span>
+                    <div class="step-content">
+                        <div class="step-title">Evaluate each answer a_ij (LLM Judge)</div>
+                        <div class="step-desc">LLM evaluates correctness: ✓ Correct, ✗ Incorrect</div>
+                        <div style="display: flex; gap: 10px; margin-top: 8px;">
+                            <span style="color: #4caf50; font-size: 18px;">✓</span>
+                            <span style="color: #f44336; font-size: 18px;">✗</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="vertical-connector"></div>
+                <div class="probing-step">
+                    <span class="step-num">4</span>
+                    <div class="step-content">
+                        <div class="step-title">Calculate difficulty df_i = |I|/(|C|+|I|)</div>
+                        <div class="step-desc">|C| = correct answers, |I| = incorrect answers</div>
+                        <div style="margin-top: 8px; font-size: 14px; color: #546e7a;">
+                            Example: |C|=2, |I|=1 → df = 1/(2+1) = 0.33
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="threshold-filter">
+                <div class="threshold-label">Threshold T = 0.5</div>
+                <div class="diamond">T</div>
+                <div class="decision">
+                    <div class="branch unknown">df > T? → Unknown</div>
+                    <div class="branch known">else → Known</div>
+                </div>
+            </div>
+            <div class="io-box output">
+                <div class="label">Unknown Questions Q_unknown</div>
+                <ul class="question-list">
+                    <li>How many ducks are swimming?</li>
+                    <li>What color is the bridge?</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="stage stage-3">
+            <div class="stage-header">3. Caption Rewriting</div>
+            <div class="io-box dual-input">
+                <div class="input-part">
+                    <div class="label">Original Caption</div>
+                    <div class="content">"The image features a few ducks swimming in a pond with a bridge in the background."</div>
+                </div>
+                <div class="input-part">
+                    <div class="label">Unknown Questions Q_unknown</div>
+                    <ul>
+                        <li>How many ducks are swimming?</li>
+                        <li>What color is the bridge?</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="module llm">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path fill="#2196f3" d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6Z"/>
+                </svg>
+                <div class="label">LLM (Gemini)</div>
+            </div>
+            <div class="io-box output">
+                <div class="label">Adapted Caption</div>
+                <div class="content">"The image features ducks swimming in a pond with a structure in the background."</div>
+            </div>
+        </section>
+
+        <aside class="concrete-example">
+            <h3>Concrete Example</h3>
+            <div class="example-step">
+                <strong>Original Caption:</strong>
+                <p>"A monorail track with three limousines parked underneath."</p>
+            </div>
+            <div class="example-step">
+                <strong>Generated Questions:</strong>
+                <p>1. "What kind of vehicle is visible?" (df=0.4, Known if T=0.5)</p>
+                <p>2. "How many limousines are parked?" (df=0.6, Unknown)</p>
+            </div>
+            <div class="example-step">
+                <strong>Adapted Caption:</strong>
+                <p>"A monorail track with vehicles parked underneath."</p>
+            </div>
+        </aside>
+    </div>
+</body>
+</html>

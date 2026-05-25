@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DRAGIN Framework Figure</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --border-color: #cccccc;
+            --primary-blue: #0056b3;
+            --primary-green: #28a745;
+            --primary-red: #dc3545;
+            --light-gray: #f8f9fa;
+            --arrow-color: #555555;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .figure-container {
+            position: relative;
+            width: 900px;
+            height: 1100px;
+            background: white;
+            /* border: 1px solid #eee; */
+        }
+
+        /* SVG Layer for Arrows */
+        .connections-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* General Box Styles */
+        .box {
+            position: absolute;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .box-header {
+            padding: 8px 12px;
+            font-weight: 600;
+            font-size: 14px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .box-content {
+            padding: 12px;
+            font-size: 13px;
+            line-height: 1.5;
+            flex-grow: 1;
+        }
+
+        /* Specific Component Styles */
+        .input-box {
+            top: 20px;
+            left: 200px;
+            width: 500px;
+            height: 60px;
+            border-left: 4px solid var(--primary-blue);
+        }
+        .input-box .box-content {
+            font-style: italic;
+            color: #555;
+        }
+
+        .llm-box {
+            top: 120px;
+            left: 200px;
+            width: 500px;
+            height: 100px;
+            border-left: 4px solid var(--primary-red);
+        }
+        .llm-box .box-header {
+            background-color: #fff5f5;
+            color: var(--primary-red);
+        }
+        .highlight-red {
+            background-color: #ffe6e6;
+            padding: 0 2px;
+            border-radius: 2px;
+            font-weight: bold;
+        }
+
+        .rind-box {
+            top: 260px;
+            left: 200px;
+            width: 500px;
+            height: 220px;
+            border-left: 4px solid var(--primary-blue);
+        }
+        .rind-box .box-header {
+            background-color: #f0f7ff;
+            color: var(--primary-blue);
+        }
+        
+        /* RIND Table */
+        .rind-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            text-align: center;
+        }
+        .rind-table th {
+            background-color: #f8f9fa;
+            padding: 6px;
+            border-bottom: 1px solid #ddd;
+            font-weight: 600;
+        }
+        .rind-table td {
+            padding: 6px;
+            border-bottom: 1px solid #eee;
+        }
+        .rind-table .token-col {
+            text-align: left;
+            font-weight: 500;
+        }
+        .rind-table .val {
+            font-family: 'Courier New', monospace;
+            color: #555;
+        }
+        .rind-table .op {
+            color: #999;
+        }
+        .rind-table .score {
+            font-weight: bold;
+        }
+        .score-high {
+            color: var(--primary-red);
+            background-color: #fff0f0;
+        }
+        .score-low {
+            color: var(--primary-green);
+        }
+
+        .decision-box {
+            top: 510px;
+            left: 200px;
+            width: 500px;
+            height: 50px;
+            background-color: #f8f9fa;
+            border: 1px dashed #999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 600;
+            color: #555;
+            z-index: 2;
+        }
+
+        .qfs-box {
+            top: 600px;
+            left: 200px;
+            width: 500px;
+            height: 100px;
+            border-left: 4px solid var(--primary-blue);
+        }
+        .qfs-box .box-header {
+            background-color: #f0f7ff;
+            color: var(--primary-blue);
+        }
+        .qfs-content {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .qfs-text {
+            font-size: 13px;
+        }
+        .highlight-blue {
+            background-color: #e6f2ff;
+            padding: 0 2px;
+            border-radius: 2px;
+            font-weight: bold;
+            color: var(--primary-blue);
+        }
+
+        .retrieval-box {
+            top: 740px;
+            left: 200px;
+            width: 500px;
+            height: 80px;
+            border-left: 4px solid #6c757d;
+        }
+        .retrieval-box .box-header {
+            background-color: #f1f3f5;
+            color: #495057;
+        }
+        .retrieval-query {
+            font-family: 'Courier New', monospace;
+            background: #eee;
+            padding: 4px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        .green-box {
+            top: 860px;
+            left: 200px;
+            width: 500px;
+            height: 100px;
+            border-left: 4px solid var(--primary-green);
+        }
+        .green-box .box-header {
+            background-color: #f0fff4;
+            color: var(--primary-green);
+        }
+        .highlight-green {
+            background-color: #d4edda;
+            padding: 0 2px;
+            border-radius: 2px;
+            font-weight: bold;
+            color: #155724;
+        }
+
+        /* Feedback Loop Label */
+        .feedback-label {
+            position: absolute;
+            left: 100px;
+            top: 400px;
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            transform: rotate(180deg);
+            font-weight: 600;
+            color: var(--primary-blue);
+            font-size: 14px;
+            z-index: 2;
+            background: white;
+            padding: 10px 0;
+        }
+
+        /* SVG Styles */
+        .arrow-line {
+            stroke: var(--arrow-color);
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        .arrow-dashed {
+            stroke: var(--arrow-color);
+            stroke-width: 2;
+            stroke-dasharray: 5,5;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        .arrow-thick {
+            stroke: var(--primary-blue);
+            stroke-width: 3;
+            fill: none;
+            marker-end: url(#arrowhead-blue);
+        }
+        .arrow-red {
+            stroke: var(--primary-red);
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead-red);
+        }
+        .arrow-green {
+            stroke: var(--primary-green);
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead-green);
+        }
+
+        .label-text {
+            font-size: 12px;
+            fill: #555;
+            font-weight: 600;
+            background-color: white;
+        }
+        
+        .label-bg {
+            fill: white;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="figure-container">
+    
+    <!-- SVG Connections Layer -->
+    <svg class="connections-layer">
+        <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#555555" />
+            </marker>
+            <marker id="arrowhead-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#0056b3" />
+            </marker>
+            <marker id="arrowhead-red" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#dc3545" />
+            </marker>
+            <marker id="arrowhead-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#28a745" />
+            </marker>
+        </defs>
+
+        <!-- 1. Input to LLM -->
+        <path d="M 450 80 L 450 110" class="arrow-line" />
+
+        <!-- 2. LLM to RIND -->
+        <path d="M 450 220 L 450 250" class="arrow-line" />
+
+        <!-- 3. RIND to Decision -->
+        <path d="M 450 480 L 450 500" class="arrow-line" />
+
+        <!-- 4. Decision to QFS (Any > theta) -->
+        <path d="M 450 560 L 450 590" class="arrow-thick" />
+        <rect x="460" y="565" width="100" height="20" class="label-bg" />
+        <text x="465" y="580" class="label-text" fill="#0056b3">Any S_RIND > θ</text>
+
+        <!-- 5. Decision to Feedback (All < theta) -->
+        <path d="M 200 535 L 150 535 L 150 170 L 200 170" class="arrow-dashed" />
+        <rect x="100" y="300" width="100" height="20" class="label-bg" transform="rotate(-90, 150, 310)" />
+        <text x="150" y="310" class="label-text" transform="rotate(-90, 150, 310)">All S_RIND < θ</text>
+
+        <!-- 6. QFS to Retrieval -->
+        <path d="M 450 700 L 450 730" class="arrow-line" />
+
+        <!-- 7. Retrieval to Green Box -->
+        <path d="M 450 820 L 450 850" class="arrow-line" />
+        <rect x="460" y="825" width="140" height="20" class="label-bg" />
+        <text x="465" y="840" class="label-text">Retrieved Knowledge</text>
+
+        <!-- 8. Green Box to Feedback Loop -->
+        <path d="M 200 910 L 150 910 L 150 170 L 200 170" class="arrow-green" />
+        
+        <!-- Feedback Loop Label -->
+        <text x="120" y="550" class="label-text" transform="rotate(-90, 120, 550)" fill="#0056b3" font-size="14">Continue Generation</text>
+
+    </svg>
+
+    <!-- Component 1: Input -->
+    <div class="box input-box">
+        <div class="box-header">User Input</div>
+        <div class="box-content">
+            "Please give me a brief introduction to Einstein."
+        </div>
+    </div>
+
+    <!-- Component 2: LLM Generation -->
+    <div class="box llm-box">
+        <div class="box-header">
+            <span>LLM Generating</span>
+        </div>
+        <div class="box-content">
+            Einstein was born in the German Empire... In 1903, he secured a job at the <span class="highlight-red">University of Zurich</span>, where he began...
+        </div>
+    </div>
+
+    <!-- Component 3: RIND -->
+    <div class="box rind-box">
+        <div class="box-header">RIND: Real-time Information Need Detection</div>
+        <div class="box-content" style="padding: 0;">
+            <table class="rind-table">
+                <thead>
+                    <tr>
+                        <th>Token</th>
+                        <th>Entropy ($H_i$)</th>
+                        <th>Max Attn ($a_{max}$)</th>
+                        <th>Semantic ($s_i$)</th>
+                        <th>Score ($S_{RIND}$)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="token-col">...secured</td>
+                        <td class="val">0.03</td>
+                        <td class="val">0.01</td>
+                        <td class="val">1</td>
+                        <td class="score score-low">0.0003</td>
+                    </tr>
+                    <tr>
+                        <td class="token-col">...job</td>
+                        <td class="val">0.02</td>
+                        <td class="val">0.43</td>
+                        <td class="val">1</td>
+                        <td class="score score-low">0.0086</td>
+                    </tr>
+                    <tr>
+                        <td class="token-col">...at</td>
+                        <td class="val">0.01</td>
+                        <td class="val">0.22</td>
+                        <td class="val">0</td>
+                        <td class="score score-low">0</td>
+                    </tr>
+                    <tr>
+                        <td class="token-col">...the</td>
+                        <td class="val">0.01</td>
+                        <td class="val">0.26</td>
+                        <td class="val">0</td>
+                        <td class="score score-low">0</td>
+                    </tr>
+                    <tr style="background-color: #fff5f5;">
+                        <td class="token-col" style="color: var(--primary-red); font-weight: bold;">University</td>
+                        <td class="val">0.56</td>
+                        <td class="val">1.35</td>
+                        <td class="val">1</td>
+                        <td class="score score-high">0.756</td>
+                    </tr>
+                    <tr>
+                        <td class="token-col">...of</td>
+                        <td class="val">0.02</td>
+                        <td class="val">0.35</td>
+                        <td class="val">0</td>
+                        <td class="score score-low">0</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Component 4: Decision Junction -->
+    <div class="decision-box">
+        Decision Junction
+    </div>
+
+    <!-- Component 5: QFS -->
+    <div class="box qfs-box">
+        <div class="box-header">QFS: Query Formulation based on Self-attention</div>
+        <div class="box-content qfs-content">
+            <div class="qfs-text">
+                Context: <span class="highlight-blue">Einstein</span> was born... In <span class="highlight-blue">1903</span>, he <span class="highlight-blue">secured</span> a <span class="highlight-blue">job</span> at the University...
+            </div>
+            <div class="qfs-text" style="margin-top: 5px;">
+                <strong>Query:</strong> <span style="font-family: monospace; background: #eee; padding: 2px 4px;">Einstein 1903 secured job</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Component 6: Retrieval -->
+    <div class="box retrieval-box">
+        <div class="box-header">Retrieval Module</div>
+        <div class="box-content">
+            <div class="retrieval-query">Query: Einstein 1903 secured job</div>
+            <div style="font-size: 12px; color: #666;">
+                <strong>Result:</strong> "In 1903, he secured a job at the <strong>Swiss Patent Office</strong> in Bern..."
+            </div>
+        </div>
+    </div>
+
+    <!-- Component 7: Continual Generation -->
+    <div class="box green-box">
+        <div class="box-header">LLM Continual Generation</div>
+        <div class="box-content">
+            Einstein was born in the German Empire... In 1903, he secured a job at the <span class="highlight-green">Swiss Patent Office</span> in Bern. This position allowed him...
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

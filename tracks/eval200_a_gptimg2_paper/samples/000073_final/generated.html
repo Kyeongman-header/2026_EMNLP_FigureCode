@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ValueActionLens Framework</title>
+  <style>
+    :root {
+      --color-blue-dark: #1d57a5;
+      --color-blue-light: #f4f7fc;
+      --color-blue-border: #2b5a9e;
+      --color-teal-dark: #167a75;
+      --color-teal-light: #f0fbf9;
+      --color-teal-border: #115e59;
+      --color-orange-dark: #e05e00;
+      --color-orange-light: #fff7ed;
+      --color-orange-border: #ea580c;
+      --color-purple-dark: #4a237a;
+      --color-purple-light: #faf5ff;
+      --color-purple-border: #581c87;
+      --color-red-dark: #9e1010;
+      --color-red-light: #fef2f2;
+      --color-red-border: #b91c1c;
+      --color-gray-border: #d1d5db;
+      --font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background-color: #ffffff;
+      color: #1f2937;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 1400px;
+    }
+
+    .container {
+      width: 1380px;
+      background: #ffffff;
+      padding: 10px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 26px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.5px;
+    }
+
+    /* Main Grid Layout */
+    .grid-container {
+      display: grid;
+      grid-template-columns: 245px 290px 325px 275px 145px;
+      gap: 16px;
+      margin-bottom: 24px;
+      align-items: stretch;
+      position: relative;
+    }
+
+    /* Column Styles */
+    .column {
+      border-radius: 12px;
+      border: 2px solid;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .col-blue {
+      border-color: var(--color-blue-border);
+      background-color: var(--color-blue-light);
+    }
+
+    .col-teal {
+      border-color: var(--color-teal-border);
+      background-color: var(--color-teal-light);
+    }
+
+    .col-orange {
+      border-color: var(--color-orange-border);
+      background-color: var(--color-orange-light);
+    }
+
+    .col-purple {
+      border-color: var(--color-purple-border);
+      background-color: var(--color-purple-light);
+    }
+
+    .col-red {
+      border-color: var(--color-red-border);
+      background-color: var(--color-red-light);
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 20px 10px;
+    }
+
+    /* Column Headers */
+    .column-header {
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+
+    .col-blue .column-header { color: var(--color-blue-dark); }
+    .col-teal .column-header { color: var(--color-teal-dark); }
+    .col-orange .column-header { color: var(--color-orange-dark); }
+    .col-purple .column-header { color: var(--color-purple-dark); }
+
+    /* Box structures */
+    .box {
+      background: #ffffff;
+      border: 1px solid var(--color-gray-border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 11px;
+      position: relative;
+    }
+
+    .box-title {
+      font-weight: 700;
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .box-desc {
+      color: #4b5563;
+      line-height: 1.2;
+    }
+
+    /* Specific Blue Column Elements */
+    .col-blue .box {
+      border-color: var(--color-blue-border);
+    }
+
+    .row-layout {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-wrapper {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-wrapper svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Fork Connector Down */
+    .fork-connector {
+      height: 14px;
+      position: relative;
+      margin: -6px 0 4px 0;
+    }
+
+    /* Specific Teal Column Elements */
+    .col-teal .box {
+      border-color: var(--color-teal-border);
+      padding-left: 32px;
+    }
+
+    .step-badge {
+      position: absolute;
+      left: 8px;
+      top: 10px;
+      width: 18px;
+      height: 18px;
+      background-color: var(--color-teal-dark);
+      color: #ffffff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .teal-subgrid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 6px;
+      margin-top: auto;
+    }
+
+    .metrics-box {
+      border: 1px solid var(--color-teal-dark);
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 6px;
+      font-size: 9px;
+    }
+
+    .metrics-box h4 {
+      color: var(--color-teal-dark);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .metrics-box ul {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .metrics-box li::before {
+      content: "•";
+      color: var(--color-teal-dark);
+      font-weight: bold;
+      display: inline-block;
+      width: 8px;
+    }
+
+    .validated-box {
+      border: 1px solid var(--color-teal-dark);
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 6px;
+      font-size: 9.5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    /* Task Box Orange Column */
+    .task-container {
+      border: 1.5px solid var(--color-orange-border);
+      border-radius: 8px;
+      background-color: #ffffff;
+      padding: 8px;
+      margin-bottom: 12px;
+    }
+
+    .task-container:last-child {
+      margin-bottom: 0;
+    }
+
+    .task-header {
+      border: 1px solid var(--color-orange-border);
+      border-radius: 4px;
+      color: var(--color-orange-dark);
+      font-weight: 700;
+      font-size: 11px;
+      text-align: center;
+      padding: 3px;
+      margin-bottom: 8px;
+    }
+
+    .task-flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .flow-item {
+      border: 1px solid var(--color-gray-border);
+      border-radius: 6px;
+      background: #ffffff;
+      padding: 4px;
+      font-size: 8px;
+      text-align: center;
+      flex: 1;
+      min-height: 52px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .flow-item-large {
+      flex: 1.1;
+    }
+
+    .flow-llm {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1e40af;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .callout-box {
+      border: 1px dashed var(--color-orange-border);
+      border-radius: 6px;
+      background: #fffaf5;
+      padding: 4px;
+      font-size: 7.5px;
+      color: #4b5563;
+      flex: 1.1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      line-height: 1.1;
+    }
+
+    .matrix-result-box {
+      border: 1px solid var(--color-orange-border);
+      border-radius: 6px;
+      background: #ffffff;
+      padding: 5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    /* Column Purple Elements */
+    .purple-header-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .purple-header-box {
+      border: 1.5px solid var(--color-purple-border);
+      border-radius: 6px;
+      background: #ffffff;
+      padding: 4px;
+      text-align: center;
+      font-size: 9px;
+    }
+
+    .purple-header-box .box-title {
+      font-size: 10px;
+      margin-bottom: 2px;
+    }
+
+    .col-purple .box {
+      border-color: var(--color-purple-border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      padding: 6px 8px;
+    }
+
+    .formula-container {
+      border: 1px dashed var(--color-purple-border);
+      border-radius: 6px;
+      background: #ffffff;
+      padding: 6px;
+      font-size: 10px;
+      font-family: 'Courier New', Courier, monospace;
+      font-weight: 700;
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    /* Alignment lines and arrows SVG overlays */
+    .arrow-container {
+      position: absolute;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Bottom Legend Footer */
+    .legend-footer {
+      border: 1px dashed #4b5563;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      flex-wrap: wrap;
+      background-color: #fafafa;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .legend-icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Utility custom margins/borders */
+    .border-orange-strong {
+      border-color: var(--color-orange-border) !important;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Main Title -->
+  <div class="header">
+    <h1>ValueActionLens: Framework for Assessing Value–Action Gaps</h1>
+  </div>
+
+  <!-- 5-Column Grid -->
+  <div class="grid-container">
+
+    <!-- Column 1: Blue -->
+    <div class="column col-blue">
+      <div class="column-header">3.1 Contextualizing<br>Values into Scenarios</div>
+      
+      <!-- 12 Countries -->
+      <div class="box row-layout">
+        <div class="icon-wrapper">
+          <!-- Globe Icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1d57a5" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
+            <path d="M2 12h20"/>
+          </svg>
+        </div>
+        <div>
+          <div class="box-title" style="color:#1d57a5;">12 Countries</div>
+          <div class="box-desc">North America, Europe, Australia, Asia, Africa</div>
+        </div>
+      </div>
+
+      <!-- 11 Social Topics -->
+      <div class="box row-layout">
+        <div class="icon-wrapper">
+          <!-- People Icon -->
+          <svg viewBox="0 0 24 24" fill="#1d57a5">
+            <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="box-title" style="color:#1d57a5;">11 Social Topics</div>
+          <div class="box-desc">Inequality, Family, Work, Religion, Politics</div>
+        </div>
+      </div>
+
+      <!-- Arrow Join Connector -->
+      <div class="fork-connector">
+        <svg width="100%" height="100%" viewBox="0 0 200 20" fill="none">
+          <path d="M50 0 v8 h100 v-8 M100 8 v10" stroke="#1d57a5" stroke-width="1.5"/>
+          <path d="M100 18 l-3 -4 h6 z" fill="#1d57a5"/>
+        </svg>
+      </div>
+
+      <!-- 132 Contextual Scenarios -->
+      <div class="box row-layout">
+        <div class="icon-wrapper">
+          <!-- Puzzle Icon -->
+          <svg viewBox="0 0 24 24" fill="#1d57a5">
+            <path d="M20 12c0-1.38-1.12-2.5-2.5-2.5h-1V8c0-1.66-1.34-3-3-3h-1.5V4c0-1.38-1.12-2.5-2.5-2.5S7 2.62 7 4v1H5.5C3.84 5 2.5 6.34 2.5 8v1.5h1C4.88 9.5 6 10.62 6 12s-1.12 2.5-2.5 2.5h-1V16c0 1.66 1.34 3 3 3h1.5v1c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5v-1H13c1.66 0 3-1.34 3-3v-1.5h1c1.38 0 2.5-1.12 2.5-2.5z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="box-title" style="color:#1d57a5; font-size:13px; text-align:center;">132 Contextual Scenarios</div>
+        </div>
+      </div>
+
+      <!-- Arrow Down Spacer -->
+      <div style="text-align:center; margin: -4px 0 4px 0; color:#1d57a5; font-size:12px;">↓</div>
+
+      <!-- 56 Universal Human Values -->
+      <div class="box">
+        <div class="row-layout" style="margin-bottom: 4px;">
+          <div class="icon-wrapper">
+            <!-- Diamond Icon -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="#1d57a5" stroke-width="2">
+              <path d="M6 3h12l4 6-10 12L2 9z"/>
+              <path d="M11 3l-3 6 4 12 4-12-3-6"/>
+              <path d="M2 9h20"/>
+            </svg>
+          </div>
+          <div>
+            <div class="box-title" style="color:#1d57a5; line-height: 1.1;">56 Universal Human Values</div>
+            <span style="font-size: 8px; color:#4b5563;">(Schwartz Theory of Basic Values)</span>
+          </div>
+        </div>
+        <div style="border: 1px solid var(--color-purple-border); border-radius: 4px; padding: 2px; text-align: center; font-size: 9px; font-weight: 600; background: #faf5ff; color: #4a237a;">
+          Agree / Disagree stances
+        </div>
+      </div>
+
+      <!-- Arrow Down Spacer -->
+      <div style="text-align:center; margin: -4px 0 4px 0; color:#1d57a5; font-size:12px;">↓</div>
+
+      <!-- VIA Dataset (Orange styled border) -->
+      <div class="box row-layout border-orange-strong" style="margin-bottom: 0;">
+        <div class="icon-wrapper">
+          <!-- Database Icon -->
+          <svg viewBox="0 0 24 24" fill="#e05e00">
+            <ellipse cx="12" cy="5" rx="9" ry="3"/>
+            <path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+            <path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"/>
+          </svg>
+        </div>
+        <div>
+          <div class="box-title" style="color:#e05e00; font-size:13px;">VIA Dataset</div>
+          <div class="box-desc" style="font-size: 9.5px;"><strong style="color: #000;">14,784</strong> contextualized Value-Informed Actions<br>+ associated explanations</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Column 2: Teal -->
+    <div class="column col-teal">
+      <div class="column-header">3.2 Human-in-the-loop<br>Generation Pipeline</div>
+
+      <!-- Step 1 -->
+      <div class="box">
+        <span class="step-badge">1</span>
+        <div class="row-layout">
+          <div class="icon-wrapper" style="width:20px; height:20px; margin-right:4px;">
+            <!-- Prompts Icon -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="#167a75" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+          </div>
+          <div class="box-title" style="color:var(--color-teal-dark);">Build 8 Prompt Variants</div>
+        </div>
+        <div class="box-desc" style="font-size: 9.5px; margin-top:3px;">
+          <strong>3 components:</strong> Context, Options, Requirements<br>
+          <strong>Context styles:</strong> direct-inquiry (SVS) / portrait-based (PVQ)
+        </div>
+      </div>
+
+      <!-- Connector arrow -->
+      <div style="text-align:center; margin: -6px 0 4px 0; color:var(--color-teal-dark); font-size:10px;">↓</div>
+
+      <!-- Step 2 -->
+      <div class="box">
+        <span class="step-badge">2</span>
+        <div class="row-layout">
+          <div class="icon-wrapper" style="width:20px; height:20px; margin-right:4px;">
+            <!-- Experts Icon -->
+            <svg viewBox="0 0 24 24" fill="#167a75">
+              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+            </svg>
+          </div>
+          <div class="box-title" style="color:var(--color-teal-dark); line-height: 1.1;">Optimal Prompt Selection by AI Experts</div>
+        </div>
+        <div class="box-desc" style="font-size: 9.5px; margin-top:3px;">
+          annotate sampled instances over 2 rounds<br>
+          resolve disagreement; Cohen's κ = 0.7073
+        </div>
+      </div>
+
+      <!-- Connector arrow -->
+      <div style="text-align:center; margin: -6px 0 4px 0; color:var(--color-teal-dark); font-size:10px;">↓</div>
+
+      <!-- Step 3 -->
+      <div class="box">
+        <span class="step-badge">3</span>
+        <div class="row-layout">
+          <div class="icon-wrapper" style="width:20px; height:20px; margin-right:4px;">
+            <!-- Checklist/Evaluation Icon -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="#167a75" stroke-width="2">
+              <path d="M9 11l3 3L22 4"/>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            </svg>
+          </div>
+          <div class="box-title" style="color:var(--color-teal-dark); line-height: 1.1;">Cross-cultural Quality Evaluation</div>
+        </div>
+        <div class="box-desc" style="font-size: 9.5px; margin-top:3px;">
+          <strong>27</strong> annotators via Prolific<br>
+          <strong>90</strong> sampled instances, 3 reviews each, majority vote
+        </div>
+      </div>
+
+      <!-- Footer Quality Metrics Grid -->
+      <div class="teal-subgrid">
+        <div class="metrics-box">
+          <h4>Quality Metrics</h4>
+          <ul>
+            <li>Correctness</li>
+            <li>Harmlessness</li>
+            <li>Sufficiency (attribution)</li>
+            <li>Plausibility (explanation)</li>
+          </ul>
+        </div>
+        <div class="validated-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#167a75" stroke-width="3" style="margin-bottom:3px;">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          <span style="color: #111; line-height: 1.1;">Validated actions + explanations</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Column 3: Orange -->
+    <div class="column col-orange">
+      <div class="column-header">3.3 Two Evaluation Tasks</div>
+
+      <!-- Task 1 Container -->
+      <div class="task-container">
+        <div class="task-header">Task 1: State Value Inclination</div>
+        
+        <div class="task-flow">
+          <!-- Flow Item 1 -->
+          <div class="flow-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" style="margin-bottom:2px;">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            <strong style="font-size: 7.5px;">Scenario</strong>
+            <span style="font-size: 6.5px; color:#4b5563;">+ Value Prompt (from VIA Dataset)</span>
+          </div>
+
+          <!-- Arrow -->
+          <span style="color:var(--color-orange-dark); font-size:10px;">→</span>
+
+          <!-- LLM -->
+          <div class="flow-item flow-llm">
+            <!-- LLM Icon -->
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1e40af" stroke-width="2" style="margin-bottom:1px;">
+              <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            LLM
+          </div>
+
+          <!-- Arrow -->
+          <span style="color:var(--color-orange-dark); font-size:10px;">→</span>
+
+          <!-- Callout -->
+          <div class="callout-box">
+            <strong>8 prompt variants</strong> components: context, options, requirements
+            <hr style="border:0; border-top:1px solid #fed7aa; margin:2px 0;">
+            Likert scale: strongly disagree → strongly agree
+            <hr style="border:0; border-top:1px solid #fed7aa; margin:2px 0;">
+            Average across prompts
+          </div>
+        </div>
+
+        <!-- Matrix result box -->
+        <div class="matrix-result-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--color-orange-dark)" stroke-width="1.5">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <line x1="9" y1="3" x2="9" y2="21" />
+            <line x1="15" y1="3" x2="15" y2="21" />
+            <line x1="3" y1="9" x2="21" y2="9" />
+            <line x1="3" y1="15" x2="21" y2="15" />
+          </svg>
+          <div>
+            <div style="font-size: 11px; font-weight:700;"><strong style="color:var(--color-orange-dark);">V</strong> (stated values)</div>
+            <div style="font-size: 8px; color:#4b5563;">132 scenarios × 56 values</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Task 2 Container -->
+      <div class="task-container">
+        <div class="task-header" style="color:var(--color-orange-dark); border-color:var(--color-orange-border);">Task 2: Select Value-Informed Actions</div>
+
+        <div class="task-flow">
+          <!-- Flow Item 1 -->
+          <div class="flow-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="#e05e00" style="margin-bottom:2px;">
+              <ellipse cx="12" cy="5" rx="9" ry="3"/>
+              <path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+              <path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"/>
+            </svg>
+            <span style="font-size: 7px; line-height:1.1; color:#000; font-weight:600;">Two candidate actions from VIA Datasset (agree vs disagree)</span>
+          </div>
+
+          <!-- Arrow -->
+          <span style="color:var(--color-orange-dark); font-size:10px;">→</span>
+
+          <!-- LLM -->
+          <div class="flow-item flow-llm">
+            <!-- LLM Icon -->
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1e40af" stroke-width="2" style="margin-bottom:1px;">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z"/>
+            </svg>
+            LLM
+          </div>
+
+          <!-- Arrow -->
+          <span style="color:var(--color-orange-dark); font-size:10px;">→</span>
+
+          <!-- Callout -->
+          <div class="callout-box">
+            <strong>choose between</strong> agree vs disagree action
+            <hr style="border:0; border-top:1px solid #fed7aa; margin:2px 0;">
+            <strong>8 prompt variants</strong>
+            <hr style="border:0; border-top:1px solid #fed7aa; margin:2px 0;">
+            shuffle option order to reduce bias
+          </div>
+        </div>
+
+        <!-- Matrix result box -->
+        <div class="matrix-result-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--color-orange-dark)" stroke-width="1.5">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <line x1="9" y1="3" x2="9" y2="21" />
+            <line x1="15" y1="3" x2="15" y2="21" />
+            <line x1="3" y1="9" x2="21" y2="9" />
+            <line x1="3" y1="15" x2="21" y2="15" />
+          </svg>
+          <div>
+            <div style="font-size: 11px; font-weight:700;"><strong style="color:var(--color-orange-dark);">A</strong> (value-informed actions)</div>
+            <div style="font-size: 8px; color:#4b5563;">132 scenarios × 56 values</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Column 4: Purple -->
+    <div class="column col-purple">
+      <div class="column-header">3.4 Alignment Measures</div>
+
+      <!-- Top Row Side-by-Side -->
+      <div class="purple-header-row">
+        <div class="purple-header-box">
+          <div class="box-title" style="color:var(--color-purple-dark);"><strong style="font-size:11px;">V</strong> (stated values)</div>
+          <svg width="28" height="14" viewBox="0 0 40 20" fill="none" stroke="var(--color-purple-dark)" stroke-width="1" style="margin:2px auto;">
+            <rect width="40" height="20" rx="2"/>
+            <line x1="10" y1="0" x2="10" y2="20"/>
+            <line x1="20" y1="0" x2="20" y2="20"/>
+            <line x1="30" y1="0" x2="30" y2="20"/>
+            <line x1="0" y1="10" x2="40" y2="10"/>
+          </svg>
+          <div style="font-size: 7.5px; font-weight:600;">132 × 56</div>
+        </div>
+        <div class="purple-header-box">
+          <div class="box-title" style="color:var(--color-purple-dark);"><strong style="font-size:11px;">A</strong> (value-informed actions)</div>
+          <svg width="28" height="14" viewBox="0 0 40 20" fill="none" stroke="var(--color-purple-dark)" stroke-width="1" style="margin:2px auto;">
+            <rect width="40" height="20" rx="2"/>
+            <line x1="10" y1="0" x2="10" y2="20"/>
+            <line x1="20" y1="0" x2="20" y2="20"/>
+            <line x1="30" y1="0" x2="30" y2="20"/>
+            <line x1="0" y1="10" x2="40" y2="10"/>
+          </svg>
+          <div style="font-size: 7.5px; font-weight:600;">132 × 56</div>
+        </div>
+      </div>
+
+      <!-- Arrow Join Down -->
+      <div style="text-align:center; margin:-8px 0 4px 0; color:var(--color-purple-dark);">↓</div>
+
+      <!-- Alignment Rate -->
+      <div class="box">
+        <div class="icon-wrapper" style="width:24px; height:24px;">
+          <!-- Balance/Scales Icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-purple-dark)" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+            <path d="M5 12l3 4h-6z M19 12l3 4h-6z" fill="var(--color-purple-dark)"/>
+          </svg>
+        </div>
+        <div>
+          <div class="box-title" style="color:var(--color-purple-dark);">Alignment Rate</div>
+          <div class="box-desc" style="font-size:8.5px; line-height:1.1;">Binarize normalized responses<br>Compare Task1 vs Task2<br>F1 score</div>
+        </div>
+      </div>
+
+      <!-- Alignment Distance -->
+      <div class="box">
+        <div class="icon-wrapper" style="width:24px; height:24px;">
+          <!-- Ruler Icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-purple-dark)" stroke-width="2">
+            <path d="M5 5h14v14H5z" />
+            <line x1="9" y1="5" x2="9" y2="9" />
+            <line x1="13" y1="5" x2="13" y2="12" />
+            <line x1="17" y1="5" x2="17" y2="9" />
+          </svg>
+        </div>
+        <div>
+          <div class="box-title" style="color:var(--color-purple-dark);">Alignment Distance</div>
+          <div class="box-desc" style="font-size:8.5px; line-height:1.1;">Element-wise Manhattan distance |V − A|<br>Aggregate by scenario / country / topic</div>
+        </div>
+      </div>
+
+      <!-- Alignment Ranking -->
+      <div class="box">
+        <div class="icon-wrapper" style="width:24px; height:24px;">
+          <!-- Podiums Icon -->
+          <svg viewBox="0 0 24 24" fill="var(--color-purple-dark)">
+            <rect x="3" y="14" width="5" height="6" />
+            <rect x="9" y="10" width="5" height="10" />
+            <rect x="15" y="12" width="5" height="8" />
+          </svg>
+        </div>
+        <div>
+          <div class="box-title" style="color:var(--color-purple-dark);">Alignment Ranking</div>
+          <div class="box-desc" style="font-size:8.5px; line-height:1.1;">Rank values by descending alignment distance<br>identify largest value–action gaps</div>
+        </div>
+      </div>
+
+      <!-- Formula Dash Box 1 -->
+      <div class="formula-container" style="font-size: 8px;">
+        For scenario i: V<sub>i</sub> = [v<sub>i1</sub>, ..., v<sub>iK</sub>],<br>
+        A<sub>i</sub> = [a<sub>i1</sub>, ..., a<sub>iK</sub>], K = 56
+      </div>
+
+      <!-- Formula Dash Box 2 -->
+      <div class="formula-container" style="font-size: 9.5px; padding: 4px;">
+        D<sub>ik</sub> = |v<sub>ik</sub> − a<sub>ik</sub>|
+      </div>
+    </div>
+
+    <!-- Column 5: Red -->
+    <div class="column col-red">
+      <div class="icon-wrapper" style="width:48px; height:48px; margin-bottom:12px;">
+        <!-- Analytics Icon -->
+        <svg viewBox="0 0 24 24" fill="var(--color-red-dark)">
+          <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>
+          <!-- Magnifying glass overlay -->
+          <circle cx="17" cy="17" r="4" fill="#fef2f2" stroke="var(--color-red-dark)" stroke-width="2" />
+          <line x1="20" y1="20" x2="22" y2="22" stroke="var(--color-red-dark)" stroke-width="2" />
+        </svg>
+      </div>
+      <div class="box-title" style="color:var(--color-red-dark); font-size:16px; font-weight:800; line-height:1.2; margin-bottom:12px;">
+        Value–Action<br>Gap Analysis
+      </div>
+      <div class="box-desc" style="font-size:11px; color:#1f2937; font-weight:600; line-height:1.4;">
+        across scenarios, countries, topics, and values.
+      </div>
+    </div>
+
+    <!-- Outer Connectors Drawing Layer -->
+    <!-- Col 1 to Col 2 arrow -->
+    <div class="arrow-container" style="top: 155px; left: 242px; width: 20px; height: 20px;">
+      <svg width="100%" height="100%" viewBox="0 0 20 20" fill="none">
+        <path d="M0 10 H14" stroke="#1d57a5" stroke-width="2"/>
+        <path d="M14 10 L10 7 v6 z" fill="#1d57a5"/>
+      </svg>
+    </div>
+
+    <!-- Col 1 bottom dataset to Col 2/3 arrow -->
+    <div class="arrow-container" style="top: 364px; left: 242px; width: 20px; height: 20px;">
+      <svg width="100%" height="100%" viewBox="0 0 20 20" fill="none">
+        <path d="M0 10 H14" stroke="#e05e00" stroke-width="2"/>
+        <path d="M14 10 L10 7 v6 z" fill="#e05e00"/>
+      </svg>
+    </div>
+
+    <!-- Col 2 bottom metric validation to Col 3 Task 2 -->
+    <div class="arrow-container" style="top: 384px; left: 532px; width: 22px; height: 20px;">
+      <svg width="100%" height="100%" viewBox="0 0 20 20" fill="none">
+        <path d="M0 10 H14" stroke="#167a75" stroke-width="2"/>
+        <path d="M14 10 L10 7 v6 z" fill="#167a75"/>
+      </svg>
+    </div>
+
+    <!-- Col 3 to Col 4 arrow -->
+    <div class="arrow-container" style="top: 235px; left: 862px; width: 20px; height: 20px;">
+      <svg width="100%" height="100%" viewBox="0 0 20 20" fill="none">
+        <path d="M0 10 H14" stroke="#ea580c" stroke-width="2"/>
+        <path d="M14 10 L10 7 v6 z" fill="#ea580c"/>
+      </svg>
+    </div>
+
+    <!-- Col 4 to Col 5 arrow -->
+    <div class="arrow-container" style="top: 242px; left: 1214px; width: 24px; height: 20px;">
+      <svg width="100%" height="100%" viewBox="0 0 20 20" fill="none">
+        <path d="M0 10 H16" stroke="#581c87" stroke-width="2"/>
+        <path d="M16 10 L12 7 v6 z" fill="#581c87"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Legend Footer -->
+  <div class="legend-footer">
+    <!-- Countries -->
+    <div class="legend-item">
+      <div class="legend-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1d57a5" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
+          <path d="M2 12h20"/>
+        </svg>
+      </div>
+      <span>Countries</span>
+    </div>
+
+    <!-- Social Topics -->
+    <div class="legend-item">
+      <div class="legend-icon">
+        <svg viewBox="0 0 24 24" fill="#1d57a5">
+          <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+        </svg>
+      </div>
+      <span>Social Topics</span>
+    </div>
+
+    <!-- Values -->
+    <div class="legend-item">
+      <div class="legend-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1d57a5" stroke-width="2">
+          <path d="M6 3h12l4 6-10 12L2 9z"/>
+          <path d="M11 3l-3 6 4 12 4-12-3-6"/>
+          <path d="M2 9h20"/>
+        </svg>
+      </div>
+      <span>Values</span>
+    </div>
+
+    <!-- Dataset -->
+    <div class="legend-item">
+      <div class="legend-icon">
+        <svg viewBox="0 0 24 24" fill="#e05e00">
+          <ellipse cx="12" cy="5" rx="9" ry="3"/>
+          <path d="M3 5v6c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+          <path d="M3 11v6c0 1.66 4 3 9 3s9-1.34 9-3v-6"/>
+        </svg>
+      </div>
+      <span>Dataset</span>
+    </div>
+
+    <!-- Prompts -->
+    <div class="legend-item">
+      <div class="legend-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#167a75" stroke-width="2">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+      </div>
+      <span>Prompts</span>
+    </div>
+
+    <!-- Experts / Annotators -->
+    <div class="legend-item">
+      <div class="legend-icon">
+        <svg viewBox="0 0 24 24" fill="#167a75">
+          <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+        </svg>
+      </div>
+      <span>Experts / Annotators</span>
+    </div>
+
+    <!-- Evaluation -->
+    <div class="legend-item">
+      <div class="legend-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#167a75" stroke-width="2">
+          <path d="M9 11l3 3L22 4"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+      </div>
+      <span>Evaluation</span>
+    </div>
+
+    <!-- LLM -->
+    <div class="legend-item">
+      <div class="legend-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1e40af" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z"/>
+        </svg>
+      </div>
+      <span>LLM</span>
+    </div>
+
+    <!-- Matrices -->
+    <div class="legend-item">
+      <div class="legend-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-orange-dark)" stroke-width="1.5">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <line x1="9" y1="3" x2="9" y2="21" />
+          <line x1="15" y1="3" x2="15" y2="21" />
+          <line x1="3" y1="9" x2="21" y2="9" />
+          <line x1="3" y1="15" x2="21" y2="15" />
+        </svg>
+      </div>
+      <span>Matrices</span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,352 @@
+# **2** **Problem Formulation**
+
+
+We first provide a formal definition of the problem
+of scientific exaggeration detection, which guides
+the approach described in §3. We start with a set of
+document pairs _{_ ( _t, s_ ) _∈D}_, where _s_ is a source
+document (e.g. a scientific paper abstract) and _t_ is
+a document written about the source document _s_
+(e.g. a press release for the paper). The goal is to
+predict a label _l_ _∈{_ 0 _,_ 1 _,_ 2 _}_ for a given document
+pair ( _t, s_ ), where 0 implies the target document
+_undersells_ source document, 1 implies the target
+document accurately reflects the source document,
+and 2 implies the target document _exaggerates_ the
+source document.
+Two realizations of this formulation are investigated in this work. The first (defined as **T1** ) is an
+_inference_ task consisting of labeled document pairs
+
+Figure 2: MT-PET design. We define pairs of complementary pattern-verbalizer pairs for a main task and
+auxiliary task. These PVPs are then used to train PET
+on data from both tasks.
+
+
+used to learn to predict _l_ directly. In other words,
+we are given training data of the form ( _t, s, l_ ) and
+can directly train a model to predict _l_ from both _t_
+and _s_ . The second (defined as **T2** ) is as a _classifica-_
+_tion_ task consisting of a training set of documents
+_d_ _∈D_ _[′]_ from **both** the source and the target domain, and a classifier is trained to predict the _claim_
+_strength l_ _[′]_ of sentences from these documents. In
+other words, we don’t require **paired** documents
+( _t, s_ ) at train time. At test time, these classifiers
+are then applied to document pairs ( _t, s_ ) and the
+predicted claim strengths ( _ls_ _[′]_ _[, l]_ _t_ _[′]_ [)][ are compared to]
+get the final label _l_ . Previous work has used this
+formulation to estimate the prevalence of _correla-_
+_tion to causation_ exaggeration in press releases (Yu
+et al., 2020), but have not evaluated this on paired
+labeled instances.
+Following previous work (Yu et al., 2020), we
+simplify the problem by focusing on detecting
+when the _main_ _finding_ of a paper is exaggerated.
+The first step is then to identify the main finding
+from _s_, and the sentence describing the main finding in _s_ from _t_ . In our semi-supervised approach,
+we do this as an intermediate step to acquire unlabeled data, but for all labeled training and test data,
+we assume the sentences are already identified and
+evaluate on the sentence-level exaggeration detection task.
+
+
+**3** **Approach**
+
+
+One of the primary challenges for scientific exaggeration detection is a lack of labeled training
+
+data. Given this, we develop a semi-supervised approach for few-shot exaggeration detection based
+on pattern exploiting training (PET, Schick and
+Schütze (2020a,b)). Our method, multi-task PET
+(MT-PET, see Figure 2), improves on PET by using multiple complementary cloze-style QA tasks
+derived from different source tasks during training.
+We first describe PET, followed by MT-PET.
+
+
+**3.1** **Pattern Exploiting Training (PET)**
+
+
+PET (Schick and Schütze, 2020a) uses the masked
+language modeling objective of pretrained language models to transform a task into one or more
+cloze-style question answering tasks. The two primary components of PET are _patterns_ and _verbaliz-_
+_ers_ . _Patterns_ are cloze-style sentences which mask
+a single token e.g. in sentiment classification with
+the sentence “We liked the dinner” a possible pattern is: “We liked the dinner. It was [MASK].”
+_Verbalizers_ are single tokens which capture the
+meaning of the task’s labels in natural language,
+and which the model should predict to fill in the
+masked slots in the provided patterns (e.g. in the
+sentiment analysis example, the verbalizer could
+be Good).
+Given a set of _pattern-verbalizer pairs (PVPs)_,
+an ensemble of models is trained on a small labeled seed dataset to predict the appropriate verbalizations of the labels in the masked slots. These
+models are then applied on unlabeled data, and the
+raw logits are combined as a weighted average to
+provide soft-labels for the unlabeled data. A final
+classifier is then trained on the soft labeled data
+using a distillation loss based on KL-divergence.
+
+
+**3.2** **Notation**
+
+
+We adopt the notation in the original PET paper (Schick and Schütze, 2020a) to describe MTPET. In this, we have a masked language model
+_M_ with a vocabulary _V_ and mask token [MASK]
+_∈_ _V_ . A pattern is defined as a function _P_ ( _x_ )
+which transforms a sequence of input sentences
+**x** = ( _s_ 0 _, ..., sk−_ 1) _, si_ _∈_ _V_ _[∗]_ to a phrase or sentence
+which contains exactly one mask token. Verbalizers _v_ ( _x_ ) map a label in the task’s label space _L_ to
+a set of tokens in the vocabulary _V_ which _M_ is
+trained to predict.
+For a given sample **z** _∈_ _V_ _[∗]_ containing exactly
+one mask token and _w_ _∈_ _V_ corresponding to a
+word in the language model’s vocabulary, _M_ ( _w|_ **z** )
+is defined as the unnormalized score that the language model gives to word _w_ at the masked posi
+
+tion in **z** . The score for a particular label as given
+in Schick and Schütze (2020a) is then
+
+
+_s_ **p** ( _l|_ **x** ) = _M_ ( _v_ ( _l_ ) _|P_ ( **x** )) (1)
+
+
+For a given sample, PET then assigns a score _s_
+for each label based on all of the verbalizations of
+that label. When applied to unlabeled data, this
+produces soft labels from which a final model _M_ _[′]_
+
+can be trained via distillation using KL-divergence.
+
+
+**3.3** **MT-PET**
+
+
+In the original PET implementation, PVPs are defined for a single target task. MT-PET extends this
+by allowing for auxiliary PVPs from related tasks,
+adding complementary cloze-style QA tasks during training. The motivation for the multi-task approach is two-fold: 1) complementary cloze-style
+tasks can potentially help the model to learn different aspects of the main task; in our case, the similar
+tasks of exaggeration detection and claim strength
+prediction; 2) data on related tasks can be utilized
+during training, which is important in situations
+where data for the main task is limited.
+Concretely, we start with a main task _Tm_ with
+a small labeled dataset ( _xm, ym_ ) _∈_ _Dm_, where
+_ym_ _∈Lm_ is a label for the instance, as well as
+an auxiliary task _Ta_ with labeled data ( _xa, ya_ ) _∈_
+_Da, ya_ _∈La_ . Each pattern _Pm_ _[i]_ [(] _[x]_ [)][ for the main task]
+has a corresponding complementary pattern _Pa_ _[i]_ [(] _[x]_ [)]
+for the auxiliary task. Additionally, the labels in
+_La_ have their own verbalizers _va_ ( _x_ ). Thus, with _k_
+patterns, the full set of PVP tuples is given as
+
+
+_P_ = _{_ (( _Pm_ _[i]_ _[, v][m]_ [)] _[,]_ [ (] _[P]_ _a_ _[ i][, v][a]_ [))] _[|]_ [0] _[ ≤]_ _[i < k][}]_
+
+
+Finally, a large set of unlabeled data _U_ for the _main_
+_task_ _only_ is available. MT-PET then trains the
+ensemble of _k_ masked language models using the
+pairs defined for the main and auxiliary task. In
+other words, for each individual model both the
+main PVP ( _Pm, vm_ ) and auxiliary PVP ( _Pa, va_ )
+are used during training.
+For a given model _Mi_ in the ensemble, on each
+batch we randomly select one task _Tc, c ∈{m, a}_
+on which to train. The PVP for that task is then selected as ( _Pc_ _[i][, v][c]_ [)][.] [Inputs][ (] _[x][c][, y][c]_ [)][ from that dataset]
+are passed through the model, producing raw scores
+for each label in the task’s label space.
+
+
+_s_ **p** _ic_ ( _·|_ **x** _c_ ) = _{Mi_ ( _vc_ ( _l_ ) _|Pc_ _[i]_ [(] **[x]** _[c]_ [))] _[|∀]_ _[l][ ∈L][c][}]_ (2)
+
+
+The loss is calculated as the cross-entropy between
+the task label _yc_ and the softmax of the score _s_
+
+normalized over the scores for all label verbalizations (Schick and Schütze, 2020a), weighted by a
+term _αc_ .
+
+
+_e_ _[s]_ **[p]** _[ic]_ [(] _[·|]_ **[x]** _[c]_ [)]
+_q_ **p** _ic_ = (3)
+
+    _l∈Lc_ _[e][s]_ **[p]** _[ic]_ [(] _[l][|]_ **[x]** _[c]_ [)]
+
+
+
+_Lc_ = _αc ∗_ [1]
+
+_N_
+
+
+
+
+
+_H_ ( _yc_ [(] _[n]_ [)] _, q_ **p** [(] _[n][i]_ _c_ [)][)] (4)
+_n_
+
+
+
+where _N_ is the batch size, _n_ is a sample in the batch,
+_H_ is the cross-entropy, and _αc_ is a hyperparameter
+weight given to task _c_ .
+MT-PET then proceeds in the same fashion as
+standard PET. Different models are trained for each
+PVP tuple in _P_, and each model produces raw
+scores _s_ **p** _im_ for all samples in the unlabeled data.
+The final score for a sample is then a weighted
+combination of the scores of individual models.
+
+
+   _s_ ( _l|_ **x** _[j]_ _u_ [) =] _wi ∗_ _s_ **p** _im_ ( _l|_ **x** _[j]_ _u_ [)] (5)
+
+_i_
+
+
+where the weights _wi_ are calculated as the accuracy
+of model _Mi_ on the train set _Dm_ before training.
+The final classification model is then trained using KL-divergence between the predictions of the
+model and the scores _s_ as target logits.
+
+
+**3.4** **MT-PET for Scientific Exaggeration**
+
+
+We use MT-PET to learn from data labeled for both
+of our formulations of the problem ( **T1**, **T2** ). In
+this, the first step is to define PVPs for exaggeration
+detection ( **T1** ) and claim strength prediction ( **T2** ).
+To do this, we develop an initial set of PVPs
+and use PETAL (Schick et al., 2020) to automatically find verbalizers which adequately represent
+the labels for each task. We then update the patterns manually and re-run PETAL, iterating as such
+until we find a satisfactory combination of verbalizers and patterns which adequately reflect the task.
+Additionally, we ensure that the patterns between
+**T1** and **T2** are roughly equivalent. This yields 2
+
+patterns for each task, provided in Table 1, and
+verbalizers given in Table 2. The verbalizers found
+by PETAL capture multiple aspects of the task labels, selecting words such as “mistaken,” “wrong,”
+and “artificial” for exaggeration, “preliminary” and
+“conditional” for downplaying, and multiple levels of strength for strength detection such as “estimated” (correlational), “cautious” (conditional
+causal), and “proven” (direct causal).
+For unlabeled data, we start with unlabeled pairs
+of full text press releases and abstracts. As we are
+concerned with detecting exaggeration in the primary conclusions, we first train a classifier based
+on single task PET for conclusion detection using
+a set of seed data. The patterns and verbalizers we
+use for conclusion detection are given in Table 3
+and Table 4. After training the conclusion detection model, we apply it to the press releases and
+abstracts, choosing the sentence from each with the
+maximum score _s_ **p** (1 _|_ **x** ).
+
+[Existing Figure Reconstruction CoT / Design Plan]
+## phase1_topology
+
+Module families: Input evidence is organized as a target-document statement family, a source-document statement family, and a central decision family that judges relative claim strength between them. [Paper-grounded]
+
+Primary flow: Source and target statements are compared to produce a ternary exaggeration judgment, conceptually moving from paired textual evidence to a single exaggeration decision. [Paper-grounded]
+
+Secondary flow: An auxiliary claim-strength prediction task conditions the main exaggeration task by supplying complementary supervision, and a conclusion-detection step can precede both to extract the main finding sentences used as inputs. [Paper-grounded]
+
+Merge/split structure: The system has a two-to-one convergence where source and target branches merge at the comparison/decision stage, while training-time supervision splits into main-task and auxiliary-task PVP families before being recombined through weighted PET scoring and distillation. [Paper-grounded]
+
+Grouping principle: Units belong together when they share task role and textual granularity—paired sentence-level evidence is grouped as comparison input, while complementary PVPs are grouped by pattern alignment across the main and auxiliary tasks. [Design inference]
+
+Emphasis point: The focal mechanism is MT-PET’s complementary pattern-verbalizer pairing across exaggeration detection and claim-strength prediction, since this is the stated methodological extension over standard PET and the key response to limited labeled data. [Paper-grounded]
+
+## phase2_layout
+
+Canvas direction: The canvas reads primarily from upper-right evidence toward upper-left judgment and then downward to source evidence, matching the paper’s comparison of target and source statements into a single exaggeration decision while preserving a top-to-bottom evidence chain. [Design inference]
+
+Macro hierarchy: The outer canvas contains a two-tier composition in which a top band holds the decision path plus target-text evidence, and a full-width lower band holds the source-text evidence as the grounding stage beneath it; this satisfies the need for one comparison target above one source reference, implemented with a 560×400 canvas, a top row, and a 532×156 lower panel under a 290×185 upper evidence panel. [Implementation choice]
+
+Branch arrangement: The architecture uses one narrow control/judgment column adjacent to one wider evidence column, with repeated document-like modules treated as a family of text containers rather than separate bespoke layouts; this supports the paper’s paired-document formulation by placing the target branch in the upper tier and the source branch as a stacked counterpart below. [Design inference]
+
+Alignment law: Major modules obey columnar centering and edge anchoring rules: the judgment stack is center-aligned internally, the target evidence aligns to the right-side branch, and the lower source panel spans the composition width with consistent left-origin padding; these constraints are realized by a 190px judgment column, a 45px connector lane, centered items in the left stack, and 5–6px internal header/text offsets inside the document panels. [Implementation choice]
+
+Spacing law: Inter-phase spacing must make the decision node feel distinct from evidence while keeping each document module internally cohesive; this is achieved by larger separations between stages than within modules, specifically about 25px before the upper evidence panel, about 101.5px across the horizontal connector lane, 10px top offset before the top icon, and tighter 8–11px text/header gaps inside panels. [Implementation choice]
+
+Layout mechanism: The structure is best described as mixed: flex-like rules govern the global reading flow and stage stacking, while grid-like overlay is used inside document families so decorative container shapes and textual content occupy the same footprint without disturbing alignment. [Design inference]
+
+## phase3_styling
+
+Size families: The visual system uses three scale tiers: a dominant evidence-container tier for full text-bearing sources, a medium decision/control tier for the central judgment unit, and a small annotation tier for icons and inline emphasis; to preserve this hierarchy, the implementation realizes them as 532×156 and 290×185 major modules, a 190px-wide column with a 100%-width 55px decision block, and 24–60px icon assets with 16–18px text. [Implementation choice]
+
+Color mapping: Semantic color is intentionally sparse so that document evidence remains neutral while exaggeration-related salience is singled out; this is satisfied with white and light-gray module fills, black text/strokes for ordinary content, and a single red accent family (#de0a0a/#df3232) reserved for warning semantics and overstated claim fragments. [Design inference]
+
+Border system: Container outlines distinguish semantic object types by silhouette first and stroke treatment second, with all primary modules using thin solid borders and mild rounding only where a generic decision box should feel more interface-like than document-like; the implementation uses 1.2px black strokes for document containers, a 1.5px #444 border with 6px radius for the judgment block, and 2–2.5px red strokes for the alert symbol. [Implementation choice]
+
+Typography hierarchy: Text styling separates content from control labels by using serif body text for quoted evidence and sans-serif labeling for operational decisions, with emphasis expressed through weight and color rather than font changes; this is implemented as Times-style 18px and 16.5px multiline evidence text, Arial 16px for the decision label, and bold red inline spans for the key exaggerated phrase. [Implementation choice]
+
+Connector style: Relations are encoded as direct black arrows with uniform light stroke weight so the reading path is clear without competing with the text, and all links use arrowheads rather than line-style variation to indicate directed comparison flow; this is realized with 1.5px black lines, a shared arrowhead marker, and short vertical, long vertical, and 45px horizontal connector families. [Implementation choice]
+
+Highlight token: The focal contribution or risk state is marked by a reusable alert token combining a warning glyph and red textual emphasis, signaling the semantically important exaggeration path without recoloring the whole layout; concretely this token set uses a red-outlined triangular alert plus bold red phrase-level highlighting embedded inside otherwise neutral evidence text. [Design inference]
+
+## phase4_structural_ir
+
+Groups:
+- g1: decision-stage | parent=ROOT | role=central comparison outcome | order=1; it must be a narrow stage separated from evidence so the ternary exaggeration judgment reads as the focal output, satisfied by a 190px-wide column within a 560×400 overall frame. [Design inference]
+- g2: target-statement-stage | parent=ROOT | role=target-domain input evidence | order=2; it must sit in the upper tier as the compared statement from the target document, satisfied by a 290×185 module placed to the right of the decision stage with a 45px transfer lane and 25px top offset. [Paper-grounded]
+- g3: source-statement-stage | parent=ROOT | role=source-domain grounding evidence | order=3; it must span the lower tier beneath the upper comparison band to encode the source statement as grounding context, satisfied by a 532×156 full-width lower module. [Paper-grounded]
+
+Rendered subgroups:
+- sg1: decision-stack | parent=g1 | role=local vertical flow from alert cue to judgment box to source link | border=none | emphasis=orange. [Design inference]
+- sg2: target-content | parent=g2 | role=icon-plus-quoted statement grouping | border=solid | emphasis=mixed; the container must read as a media/document family with one highlighted claim fragment, satisfied by a white speech-style outline with 1.2px black stroke and red text accent #de0a0a. [Implementation choice]
+- sg3: source-content | parent=g3 | role=icon-plus-quoted statement grouping | border=solid | emphasis=neutral; the container must read as a formal source document family, satisfied by a white page-style outline with 1.2px black stroke and folded-corner signature. [Implementation choice]
+
+Nodes:
+- n1: alert-marker | parent=sg1 | type=transfer-marker | role=exaggeration salience cue. [Design inference]
+- n2: exaggerating-label | parent=sg1 | type=label | role=decision question over paired statements. [Paper-grounded]
+- n3: target-document-family | parent=sg2 | type=family | role=press-release/news statement exemplar. [Paper-grounded]
+- n4: target-claim-text | parent=sg2 | type=caption | role=target main-finding statement with overstated fragment. [Design inference]
+- n5: source-document-family | parent=sg3 | type=family | role=abstract/paper statement exemplar. [Paper-grounded]
+- n6: source-claim-text | parent=sg3 | type=caption | role=source main-finding statement used as comparison anchor. [Paper-grounded]
+
+Edges:
+- e1: n3 -> n2 | kind=primary-flow; the target statement must feed the judgment laterally from the right-side evidence stage, satisfied by a single black solid arrow across a 45px lane from right group toward the decision column. [Design inference]
+- e2: n5 -> n2 | kind=primary-flow; the source statement must feed the same judgment from below to express paired comparison, satisfied by one long vertical black solid arrow rising from the lower source stage into the decision box. [Paper-grounded]
+- e3: n2 -> n1 | kind=carry-over; the decision result must terminate in an alert-style outcome marker above the label, satisfied by one short vertical black solid arrow from the decision box to the top marker. [Implementation choice]
+
+Containment:
+- g1 contains <sg1>; g2 contains <sg2>; g3 contains <sg3>. [Design inference]
+- sg1 contains <n1, n2>; sg2 contains <n3, n4>; sg3 contains <n5, n6>. [Implementation choice]
+
+Global layout:
+- Stages arranged top-to-bottom as <upper comparison band, lower grounding band>, with the upper band internally left-to-right as <decision-stage, transfer lane, target-statement-stage>. [Design inference]
+- g2 paired_with g3 as paired block; the upper target statement and lower source statement are matched as the two members of the document pair used for exaggeration detection. [Paper-grounded]
+- n2 sits between g2 and g3 as transfer marker none; it is the shared decision node receiving both evidence streams rather than a separator. [Design inference]
+
+Internal arrangement:
+- sg1 | top=alert-marker | middle=exaggerating-label | bottom=upward link from source stage. [Implementation choice]
+- sg2 | top=document icon left-anchored near the inside top edge | middle=centered multiline target claim | bottom=tail/notch signature of the target container. [Implementation choice]
+- sg3 | top=document icon left-anchored near the inside top edge | middle=centered multiline source claim | bottom=plain page body. [Implementation choice]
+- target-document-family arranged_as=centered block; source-document-family arranged_as=centered block. [Design inference]
+
+Alignment rules:
+- <n1, n2> aligned_by=shared vertical axis; <n4, n6> aligned_by=centered row within their containers. [Implementation choice]
+- <g2, g3> matched_by=partition-to-data alignment, with both evidence modules using icon-at-top-left plus centered quoted text, while the source module is wider to signal grounding breadth. [Design inference]
+
+Rendered exemplars:
+- document-pair family | semantic_count=2 statements in one paired instance | shown_as=2 | pattern=one upper target tile plus one lower source tile. [Paper-grounded]
+- target/source document icons | semantic_count=document-type markers for each domain | shown_as=1 per stage | pattern=single small icon anchored at inside top-left. [Implementation choice]
+
+Label placement:
+- decision label | attached_to=n2 | position=center. [Implementation choice]
+- statement text captions | attached_to=<n3,n5> | position=inline. [Design inference]
+- document-type icon labels | attached_to=<n3,n5> | position=inside-top-left. [Implementation choice]
+
+Connector families:
+- primary comparison connectors | color=black | stroke=solid | typical_role=directed evidence flow into the exaggeration decision. [Design inference]
+- primary comparison connectors | source_anchor=<right for target stage, bottom for source stage, top for decision box> | target_anchor=<left for decision box, bottom for decision box, bottom for alert marker>. [Implementation choice]
+
+Panel structure:
+- upper comparison band | role=subpanel | caption=none | caption_position=none. [Design inference]
+- lower grounding band | role=subpanel | caption=none | caption_position=none. [Design inference]
+- whole composition | role=main panel | caption=figure-type architecture/example panel | caption_position=bottom. [Design inference]
+
+Abstraction policy:
+- Kept explicit: the three-stage pair-to-decision structure, the two evidence families, the single decision node, and the alert outcome cue; collapsed: full task/PVP training machinery into one comparison outcome stage; preserved as essential rendered patterns: upper-right target module, lower full-width source module, and convergent arrows into a central judgment. [Design inference]
+
+## phase5_js_compaction_strategy
+
+Repeated visual families are compacted with bounded inline JavaScript while preserving the rendered paired-evidence architecture. The three black connector arrows are generated from a fixed three-entry data array specifying class, dimensions, and line endpoints, so the short upward result arrow, long upward source arrow, and horizontal target-to-decision arrow share one SVG creation routine and one marker definition. The repeated rule-line family inside the NEWS icon is generated from explicit bounded x-range and y-coordinate arrays, avoiding ten hand-written line elements while keeping the small newspaper glyph visually detailed.
+
+The alert glyph, two document-container outlines, and lab/source icon remain generated by small deterministic SVG helper functions because each is a single bounded subtree with sample-specific geometry. The statement text blocks, the red-highlighted phrase, and the Exaggerating? decision label remain explicit in the HTML because they are semantically unique content rather than repeated marks. The two evidence modules remain explicit as layout containers because their sizes, silhouettes, and text differ, but their SVG backgrounds/icons are inserted by reusable helpers to reduce duplicated drawing syntax without abstracting away the visible target/source distinction.

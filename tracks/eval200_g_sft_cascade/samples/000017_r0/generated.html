@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diffusion-EAGS Architecture</title>
+<style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #ffffff;
+        color: #000000;
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .architecture-diagram {
+        width: 100%;
+        max-width: 1200px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 40px;
+        align-items: start;
+    }
+
+    .process-column {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        padding: 12px;
+    }
+
+    .column-header {
+        font-size: 16px;
+        font-weight: bold;
+        margin-bottom: 4px;
+    }
+
+    .header-training {
+        color: #0056b3;
+    }
+
+    .header-inference {
+        color: #b30000;
+    }
+
+    .process-block {
+        width: 100%;
+        max-width: 480px;
+        min-height: 100px;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 16px;
+        box-sizing: border-box;
+        border: 1px solid #000000;
+    }
+
+    .block-training {
+        background-color: #e6f0fa;
+        border-color: #0056b3;
+    }
+
+    .block-inference {
+        background-color: #fdeaea;
+        border-color: #b30000;
+    }
+
+    .block-theory {
+        background-color: #eef7e8;
+        border-color: #006400;
+    }
+
+    .block-title {
+        font-size: 14px;
+        font-weight: bold;
+        margin-bottom: 8px;
+    }
+
+    .block-content {
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    .math-italic {
+        font-style: italic;
+    }
+
+    .math-sub {
+        font-size: 0.85em;
+        vertical-align: sub;
+    }
+
+    .math-sup {
+        font-size: 0.85em;
+        vertical-align: super;
+    }
+
+    .flow-arrow {
+        width: 24px;
+        height: 32px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .flow-arrow svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .arrow-training path {
+        stroke: #0056b3;
+        stroke-width: 2;
+        fill: none;
+    }
+
+    .arrow-inference path {
+        stroke: #b30000;
+        stroke-width: 2;
+        fill: none;
+    }
+
+    .loop-container {
+        width: 100%;
+        max-width: 480px;
+        border: 2px dashed #b30000;
+        border-radius: 12px;
+        padding: 16px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .loop-label {
+        font-size: 12px;
+        font-weight: bold;
+        color: #b30000;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .token-sequence {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .token {
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    .token-mask {
+        background-color: #ffffff;
+        border: 1px solid #000000;
+    }
+
+    .token-text {
+        background-color: #d9d9d9;
+    }
+
+    .token-highlight {
+        background-color: #fff2cc;
+        border: 1px solid #d6b656;
+    }
+</style>
+</head>
+<body>
+
+<div class="architecture-diagram">
+    
+    <!-- Left Column: Training -->
+    <div class="process-column training">
+        <div class="column-header header-training">Training</div>
+        
+        <div class="process-block block-training">
+            <div class="block-title">Entropy-based Noise Scheduling (ENS)</div>
+            <div class="block-content">
+                Selectively masks tokens based on their certainty.<br>
+                Low entropy tokens are masked first.
+            </div>
+        </div>
+
+        <div class="flow-arrow arrow-training">
+            <svg viewBox="0 0 24 32">
+                <path d="M12 0 L12 20" />
+                <path d="M7 15 L12 28 L17 15" />
+            </svg>
+        </div>
+
+        <div class="process-block block-training">
+            <div class="block-title">Masked Sequence</div>
+            <div class="block-content">
+                <div class="token-sequence">
+                    <span class="token token-text">I</span>
+                    <span class="token token-text">love</span>
+                    <span class="token token-mask">[M]</span>
+                    <span class="token token-text">to</span>
+                    <span class="token token-mask">[M]</span>
+                    <span class="token token-text">code</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flow-arrow arrow-training">
+            <svg viewBox="0 0 24 32">
+                <path d="M12 0 L12 20" />
+                <path d="M7 15 L12 28 L17 15" />
+            </svg>
+        </div>
+
+        <div class="process-block block-training">
+            <div class="block-title">Diffusion Model</div>
+            <div class="block-content">
+                Generates tokens using parameters <span class="math-italic">θ</span>.<br>
+                Predicts the original sequence from noise.
+            </div>
+        </div>
+
+        <div class="flow-arrow arrow-training">
+            <svg viewBox="0 0 24 32">
+                <path d="M12 0 L12 20" />
+                <path d="M7 15 L12 28 L17 15" />
+            </svg>
+        </div>
+
+        <div class="process-block block-training">
+            <div class="block-title">Cross-Entropy Diffusion Loss</div>
+            <div class="block-content">
+                Optimizes the model to recover masked tokens.<br>
+                <span class="math-italic">L</span> = <span class="math-italic">CE</span>(<span class="math-italic">x</span><span class="math-sub">0</span>, <span class="math-italic">x</span><span class="math-sub">t</span>)
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Inference -->
+    <div class="process-column inference">
+        <div class="column-header header-inference">Inference</div>
+        
+        <div class="process-block block-inference">
+            <div class="block-title">Fully Masked Sequence</div>
+            <div class="block-content">
+                Starting point conditioned on <span class="math-italic">Y</span>.<br>
+                <div class="token-sequence">
+                    <span class="token token-mask">[M]</span>
+                    <span class="token token-mask">[M]</span>
+                    <span class="token token-mask">[M]</span>
+                    <span class="token token-mask">[M]</span>
+                    <span class="token token-mask">[M]</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flow-arrow arrow-inference">
+            <svg viewBox="0 0 24 32">
+                <path d="M12 0 L12 20" />
+                <path d="M7 15 L12 28 L17 15" />
+            </svg>
+        </div>
+
+        <div class="loop-container">
+            <div class="loop-label">Entropy-Adaptive Gibbs Sampling (EAGS)</div>
+            
+            <div class="process-block block-inference">
+                <div class="block-title">Entropy Calculation</div>
+                <div class="block-content">
+                    Compute <span class="math-italic">H</span><span class="math-sub">i</span>(<span class="math-italic">X</span><span class="math-sup">(t)</span>) for each token.<br>
+                    Identify high-uncertainty positions.
+                </div>
+            </div>
+
+            <div class="flow-arrow arrow-inference">
+                <svg viewBox="0 0 24 32">
+                    <path d="M12 0 L12 20" />
+                    <path d="M7 15 L12 28 L17 15" />
+                </svg>
+            </div>
+
+            <div class="process-block block-inference">
+                <div class="block-title">Variable Selection</div>
+                <div class="block-content">
+                    Select set <span class="math-italic">M</span><span class="math-sub">t</span> of high-entropy tokens.<br>
+                    <span class="math-italic">M</span><span class="math-sub">t</span> = {<span class="math-italic">i</span> | <span class="math-italic">H</span><span class="math-sub">i</span> ≥ <span class="math-italic">τ</span><span class="math-sub">t</span>}
+                </div>
+            </div>
+
+            <div class="flow-arrow arrow-inference">
+                <svg viewBox="0 0 24 32">
+                    <path d="M12 0 L12 20" />
+                    <path d="M7 15 L12 28 L17 15" />
+                </svg>
+            </div>
+
+            <div class="process-block block-inference">
+                <div class="block-title">Sampling & Update</div>
+                <div class="block-content">
+                    Sample <span class="math-italic">x</span><span class="math-sub">i*</span> from <span class="math-italic">p</span><span class="math-sub">θ</span>(<span class="math-italic">x</span><span class="math-sub">i*</span> | <span class="math-italic">X</span><span class="math-sup">(t)</span>, <span class="math-italic">Y</span>).<br>
+                    Update conditional distributions.
+                </div>
+            </div>
+        </div>
+
+        <div class="flow-arrow arrow-inference">
+            <svg viewBox="0 0 24 32">
+                <path d="M12 0 L12 20" />
+                <path d="M7 15 L12 28 L17 15" />
+            </svg>
+        </div>
+
+        <div class="process-block block-inference">
+            <div class="block-title">Final Text Sequence</div>
+            <div class="block-content">
+                Low-energy reconstructed output.<br>
+                <div class="token-sequence">
+                    <span class="token token-text">I</span>
+                    <span class="token token-text">love</span>
+                    <span class="token token-highlight">writing</span>
+                    <span class="token token-text">to</span>
+                    <span class="token token-highlight">build</span>
+                    <span class="token token-text">code</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

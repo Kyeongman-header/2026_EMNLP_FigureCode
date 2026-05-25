@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KnowAda and DNLI Architecture</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #FFFFFF;
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+  }
+  .architecture-diagram {
+    position: relative;
+    width: 1200px;
+    height: 900px;
+    flex-shrink: 0;
+  }
+  .system-container {
+    position: absolute;
+    left: 50px;
+    width: 1100px;
+    height: 400px;
+    background: #F8F9FA;
+    border: 1px solid #DEE2E6;
+    border-radius: 8px;
+    overflow: visible;
+  }
+  .knowada { top: 20px; }
+  .dnli { top: 480px; }
+  .system-title {
+    height: 36px;
+    background: #E9ECEF;
+    display: flex;
+    align-items: center;
+    padding-left: 16px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #212529;
+    border-radius: 8px 8px 0 0;
+  }
+  .stages-row {
+    display: flex;
+    gap: 40px;
+    padding: 16px;
+    height: calc(100% - 36px);
+  }
+  .stage {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: center;
+    padding-top: 8px;
+  }
+  .stage-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #495057;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  .component-llm, .component-vlm {
+    color: #FFFFFF;
+    border-radius: 4px;
+    padding: 12px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .component-llm { background: #6C757D; }
+  .component-vlm { background: #495057; }
+  .data-box {
+    background: #FFFFFF;
+    border: 1px solid #ADB5BD;
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-size: 11px;
+    color: #495057;
+    text-align: center;
+  }
+  .output-questions {
+    background: #E7F5FF;
+    border-color: #339AF0;
+  }
+  .output-adapted {
+    background: #D3F9D8;
+    border-color: #51CF66;
+    border-width: 2px;
+  }
+  .formula-box {
+    background: #FFF3BF;
+    border-color: #FCC419;
+    font-family: "Times New Roman", serif;
+    font-style: italic;
+  }
+  .unknown-box {
+    background: #FFE066;
+    border-color: #FCC419;
+  }
+  .metric-box {
+    width: 120px;
+    height: 80px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    border-radius: 4px;
+    padding: 8px;
+    font-size: 11px;
+  }
+  .metric-green { background: #D3F9D8; }
+  .metric-yellow { background: #FFE066; }
+  .metric-label { font-weight: 600; color: #212529; font-size: 11px; }
+  .metric-formula { font-size: 10px; color: #868E96; margin-top: 4px; font-family: "Times New Roman", serif; }
+  .substep {
+    background: #FFFFFF;
+    border: 1px solid #ADB5BD;
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: #495057;
+    width: 100%;
+    text-align: center;
+  }
+  .example-text {
+    font-size: 11px;
+    color: #868E96;
+    font-style: italic;
+    text-align: center;
+  }
+  .proposition-list {
+    text-align: left;
+    font-size: 11px;
+    color: #495057;
+    line-height: 1.6;
+  }
+  .entailment-label {
+    font-size: 11px;
+    padding: 4px 0;
+    text-align: center;
+  }
+  .track-box {
+    background: #FFFFFF;
+    border: 1px solid #ADB5BD;
+    border-radius: 4px;
+    padding: 10px;
+    font-size: 11px;
+    color: #495057;
+    text-align: center;
+  }
+  .legend {
+    position: absolute;
+    left: 50px;
+    top: 860px;
+    width: 400px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 10px;
+    color: #868E96;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    border: 1px solid;
+  }
+  svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+</style>
+</head>
+<body>
+<div class="architecture-diagram">
+
+<!-- KnowAda System -->
+<div class="system-container knowada">
+  <div class="system-title">KnowAda: Caption Adaptation</div>
+  <div class="stages-row">
+    <!-- Stage 1 -->
+    <div class="stage" style="width: 300px;">
+      <div class="stage-title">Stage 1: Generate Questions</div>
+      <div class="data-box" style="width: 280px; height: 60px; display: flex; align-items: center; justify-content: center;">
+        <span>Dense Caption <span style="font-family: 'Times New Roman', serif; font-style: italic;">d</span> ∈ <span style="font-family: 'Times New Roman', serif; font-style: italic;">D</span></span>
+      </div>
+      <div style="width: 2px; height: 20px; background: #ADB5BD;"></div>
+      <div class="component-llm" style="width: 180px; height: 48px; display: flex; align-items: center; justify-content: center;">
+        LLM (Gemini)
+      </div>
+      <div style="width: 2px; height: 20px; background: #ADB5BD;"></div>
+      <div class="data-box output-questions" style="width: 280px; height: 80px; display: flex; align-items: center; justify-content: center;">
+        <span>Visual Questions <span style="font-family: 'Times New Roman', serif; font-style: italic;">Q</span> = {<span style="font-family: 'Times New Roman', serif; font-style: italic;">q</span><sub>1</sub>...<span style="font-family: 'Times New Roman', serif; font-style: italic;">q</span><sub><span style="font-family: 'Times New Roman', serif; font-style: italic;">n</span></sub>}</span>
+      </div>
+    </div>
+
+    <!-- Stage 2 -->
+    <div class="stage" style="width: 360px;">
+      <div class="stage-title">Stage 2: Probe VLM Knowledge</div>
+      <div class="component-vlm" style="width: 80px; height: 48px; display: flex; align-items: center; justify-content: center;">
+        VLM
+      </div>
+      <div style="width: 2px; height: 20px; background: #ADB5BD;"></div>
+      <div class="substep" style="width: 320px; height: 32px; display: flex; align-items: center; justify-content: center;">
+        1. Generate <span style="font-family: 'Times New Roman', serif; font-style: italic;">n</span> questions per caption
+      </div>
+      <div class="substep" style="width: 320px; height: 32px; display: flex; align-items: center; justify-content: center;">
+        2. Sample <span style="font-family: 'Times New Roman', serif; font-style: italic;">m</span> answers <span style="font-family: 'Times New Roman', serif; font-style: italic;">A</span><sub><span style="font-family: 'Times New Roman', serif; font-style: italic;">i</span></sub> per question
+      </div>
+      <div class="substep" style="width: 320px; height: 32px; display: flex; align-items: center; justify-content: center;">
+        3. Evaluate: correct <span style="font-family: 'Times New Roman', serif; font-style: italic;">C</span><sub><span style="font-family: 'Times New Roman', serif; font-style: italic;">i</span></sub> vs incorrect <span style="font-family: 'Times New Roman', serif; font-style: italic;">I</span><sub><span style="font-family: 'Times New Roman', serif; font-style: italic;">i</span></sub>
+      </div>
+      <div class="substep formula-box" style="width: 320px; height: 56px; display: flex; align-items: center; justify-content: center;">
+        4. <span style="font-family: 'Times New Roman', serif; font-style: italic;">df</span><sub><span style="font-family: 'Times New Roman', serif; font-style: italic;">i</span></sub> = |<span style="font-family: 'Times New Roman', serif; font-style: italic;">I</span><sub><span style="font-family: 'Times New Roman', serif; font-style: italic;">i</span></sub>|/(|<span style="font-family: 'Times New Roman', serif; font-style: italic;">C</span><sub><span style="font-family: 'Times New Roman', serif; font-style: italic;">i</span></sub>|+|<span style="font-family: 'Times New Roman', serif; font-style: italic;">I</span><sub><span style="font-family: 'Times New Roman', serif; font-style: italic;">i</span></sub>|), unknown if <span style="font-family: 'Times New Roman', serif; font-style: italic;">df</span><sub><span style="font-family: 'Times New Roman', serif; font-style: italic;">i</span></sub> &gt; <span style="font-family: 'Times New Roman', serif; font-style: italic;">T</span>
+      </div>
+      <div class="data-box unknown-box" style="width: 320px; height: 40px; display: flex; align-items: center; justify-content: center;">
+        <span>Unknown Questions <span style="font-family: 'Times New Roman', serif; font-style: italic;">Q̄</span><sub><span style="font-family: 'Times New Roman', serif; font-style: italic;">i</span></sub></span>
+      </div>
+    </div>
+
+    <!-- Stage 3 -->
+    <div class="stage" style="width: 300px;">
+      <div class="stage-title">Stage 3: Rewrite Description</div>
+      <div class="component-llm" style="width: 220px; height: 64px; display: flex; align-items: center; justify-content: center; line-height: 1.4;">
+        LLM (Gemini)<br>+ In-context Examples
+      </div>
+      <div style="width: 2px; height: 20px; background: #ADB5BD;"></div>
+      <div class="data-box output-adapted" style="width: 220px; height: 60px; display: flex; align-items: center; justify-content: center;">
+        <span>Adapted Caption <span style="font-family: 'Times New Roman', serif; font-style: italic;">d'</span><sub><span style="font-family: 'Times New Roman', serif; font-style: italic;">i</span></sub></span>
+      </div>
+      <div class="example-text" style="width: 220px; height: 40px; display: flex; align-items: center; justify-content: center;">
+        "three limousines" → "vehicles"
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DNLI System -->
+<div class="system-container dnli">
+  <div class="system-title">DNLI: Decomposed NLI Evaluation</div>
+  <div class="stages-row">
+    <!-- Stage 1 -->
+    <div class="stage" style="width: 300px;">
+      <div class="stage-title">Stage 1: Propositional Decomposition</div>
+      <div class="data-box" style="width: 280px; height: 48px; display: flex; align-items: center; justify-content: center;">
+        Generated Description
+      </div>
+      <div style="width: 2px; height: 16px; background: #ADB5BD;"></div>
+      <div class="component-llm" style="width: 180px; height: 48px; display: flex; align-items: center; justify-content: center;">
+        Gemini
+      </div>
+      <div style="width: 2px; height: 16px; background: #ADB5BD;"></div>
+      <div class="data-box output-questions" style="width: 280px; height: 120px; display: flex; align-items: center; justify-content: center;">
+        <div class="proposition-list">
+          • A person is standing<br>
+          • The sky is blue<br>
+          • Two cars are parked
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 2 -->
+    <div class="stage" style="width: 360px;">
+      <div class="stage-title">Stage 2: NLI Analysis</div>
+      <div style="display: flex; gap: 16px; align-items: center;">
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <div class="track-box" style="width: 160px; height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;">
+            <div style="font-weight: 600;">Automatic Textual Entailment</div>
+            <div style="font-size: 10px;">Gemini NLI</div>
+            <div style="font-size: 10px; color: #868E96;">Premise: GT Description<br>Hypothesis: Proposition</div>
+          </div>
+          <div class="track-box" style="width: 160px; height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;">
+            <div style="font-weight: 600;">Human Visual Entailment</div>
+            <div style="font-size: 10px;">AMT Annotators (3)</div>
+            <div style="font-size: 10px; color: #868E96;">Majority Vote</div>
+          </div>
+        </div>
+        <div style="width: 2px; height: 256px; background: #ADB5BD;"></div>
+        <div class="data-box formula-box" style="width: 120px; height: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;">
+          <div class="entailment-label" style="font-weight: 600;">Entailment Labels</div>
+          <div class="entailment-label">Entailed</div>
+          <div class="entailment-label">Contradicted</div>
+          <div class="entailment-label">Neutral</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 3 -->
+    <div class="stage" style="width: 300px;">
+      <div class="stage-title">Stage 3: Metrics</div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div class="metric-box metric-green">
+          <div class="metric-label">Descriptiveness<br>Precision</div>
+          <div class="metric-formula">|E ∩ R|/|E|</div>
+        </div>
+        <div class="metric-box metric-green">
+          <div class="metric-label">Descriptiveness<br>Recall</div>
+          <div class="metric-formula">|E ∩ R|/|R|</div>
+        </div>
+        <div class="metric-box metric-yellow">
+          <div class="metric-label">Contradiction<br>Precision</div>
+          <div class="metric-formula">|C ∩ P|/|P|</div>
+        </div>
+        <div class="metric-box metric-yellow">
+          <div class="metric-label">Contradiction<br>Recall</div>
+          <div class="metric-formula">|C ∩ P|/|C|</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Legend -->
+<div class="legend">
+  <div class="legend-item">
+    <div class="legend-swatch" style="background: #6C757D; border-color: #495057;"></div>
+    <span>LLM/VLM</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-swatch" style="background: #E7F5FF; border-color: #339AF0;"></div>
+    <span>Data</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-swatch" style="background: #D3F9D8; border-color: #51CF66;"></div>
+    <span>Positive</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-swatch" style="background: #FFE066; border-color: #FCC419;"></div>
+    <span>Threshold/Unknown</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-swatch" style="background: #FFF3BF; border-color: #FCC419;"></div>
+    <span>Formula</span>
+  </div>
+</div>
+
+<!-- SVG Arrows -->
+<svg>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#343A40"/>
+    </marker>
+    <marker id="arrowhead-dashed" markerWidth="6" markerHeight="5" refX="5" refY="2.5" orient="auto">
+      <polygon points="0 0, 6 2.5, 0 5" fill="#868E96"/>
+    </marker>
+  </defs>
+
+  <!-- KnowAda Stage 1 to Stage 2 -->
+  <path d="M 370 288 L 420 124" stroke="#343A40" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+
+  <!-- KnowAda Stage 2 to Stage 3 -->
+  <path d="M 760 380 L 820 172" stroke="#343A40" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+
+  <!-- Cross-system: KnowAda output to DNLI input -->
+  <path d="M 970 300 C 970 420, 230 420, 230 536" stroke="#868E96" stroke-width="1.5" fill="none" stroke-dasharray="5,5" marker-end="url(#arrowhead-dashed)"/>
+  <rect x="540" y="410" width="120" height="20" fill="#FFFFFF" rx="2"/>
+  <text x="600" y="424" text-anchor="middle" font-size="10" fill="#495057">Adapted captions evaluated</text>
+</svg>
+
+</div>
+</body>
+</html>

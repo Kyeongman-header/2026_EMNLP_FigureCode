@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>LLM fine-tuning pipeline for persona-condition-outcome mapping</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #F9FAFB;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+    .architecture-diagram {
+      width: 1200px;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #FFFFFF;
+      border-radius: 24px;
+      padding: 48px 32px 40px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .tier {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      margin-bottom: 48px;
+    }
+    .tier:last-child {
+      margin-bottom: 0;
+    }
+    .tier-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #111827;
+      margin-bottom: 20px;
+      letter-spacing: -0.01em;
+      text-align: center;
+    }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: box-shadow 0.15s ease;
+    }
+    .card h4 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #111827;
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+    .card p, .card li {
+      font-size: 14px;
+      font-weight: 400;
+      color: #4B5563;
+      line-height: 1.5;
+    }
+    .card ul {
+      list-style: none;
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+    }
+    .card li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .connector-svg {
+      width: 100%;
+      height: 60px;
+      overflow: visible;
+      display: flex;
+      justify-content: center;
+    }
+    .connector-svg svg {
+      display: block;
+      overflow: visible;
+    }
+    .construction-flow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+    }
+    .methods-row, .eval-row {
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 40px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+    .method-card {
+      width: 320px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      border-left: 4px solid;
+    }
+    .method-card .formula-box {
+      margin-top: 12px;
+      background: #F9FAFB;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-family: 'Inter', monospace;
+      color: #374151;
+      border: 1px solid #F3F4F6;
+      word-break: break-word;
+    }
+    .eval-card {
+      width: 400px;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+    }
+    .eval-card .metric-formula {
+      margin-top: 12px;
+      background: #F3F4F6;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #1F2937;
+      border: 1px solid #E5E7EB;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .data-source-card {
+      width: 340px;
+      height: 90px;
+      text-align: center;
+    }
+    .agent-card {
+      width: 420px;
+      height: 110px;
+    }
+    .socsci210-card {
+      width: 640px;
+      height: 130px;
+    }
+    .accent-blue { border-left-color: #3B82F6; background: #EFF6FF; }
+    .accent-purple { border-left-color: #8B5CF6; background: #F5F3FF; }
+    .accent-amber { border-left-color: #D97706; background: #FFFBEB; }
+    .text-blue { color: #2563EB; }
+    .text-purple { color: #7C3AED; }
+    .text-amber { color: #B45309; }
+    hr {
+      border: none;
+      border-top: 1px dashed #D1D5DB;
+      margin: 8px 0 12px;
+    }
+  </style>
+</head>
+<body>
+<div class="architecture-diagram">
+
+  <!-- Tier 1: Data Source -->
+  <div class="tier tier-data-source">
+    <div class="tier-title">📂 Data Source</div>
+    <div class="card data-source-card" style="align-items: center;">
+      <h4 style="margin-bottom: 4px;">TESS Project Repository</h4>
+      <p style="color:#6B7280;">Time-sharing Experiments for the Social Sciences</p>
+    </div>
+  </div>
+
+  <!-- Connector Tier1 -> Tier2 -->
+  <div class="connector-svg">
+    <svg width="40" height="60" viewBox="0 0 40 60">
+      <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#9CA3AF" />
+        </marker>
+      </defs>
+      <line x1="20" y1="4" x2="20" y2="52" stroke="#9CA3AF" stroke-width="2.5" marker-end="url(#arrowhead)" />
+    </svg>
+  </div>
+
+  <!-- Tier 2: Dataset Construction -->
+  <div class="tier tier-dataset-construction">
+    <div class="tier-title">⚙️ Dataset Construction</div>
+    <div class="construction-flow">
+      <div class="card agent-card" style="flex-direction: row; align-items: center; gap: 20px;">
+        <div style="background:#EEF2FF; border-radius:12px; padding:10px; display:flex;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="1.8">
+            <path d="M12 2a4 4 0 0 1 4 4v1h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2V6a4 4 0 0 1 4-4z"/>
+            <circle cx="12" cy="14" r="2"/>
+          </svg>
+        </div>
+        <div>
+          <h4 style="margin-bottom:4px;">Data-Construction Agent</h4>
+          <p>Powered by OpenAI o4-mini-high · Extracts structured tuples (P, c, o, r)</p>
+        </div>
+      </div>
+      <!-- internal arrow -->
+      <svg width="30" height="36" viewBox="0 0 30 36">
+        <line x1="15" y1="2" x2="15" y2="30" stroke="#9CA3AF" stroke-width="2.5" marker-end="url(#arrowhead)"/>
+      </svg>
+      <div class="card socsci210-card">
+        <h4 style="display: flex; align-items: center; gap: 8px;">🗃️ SOCSCI210 Dataset</h4>
+        <ul>
+          <li><span style="font-weight:600; color:#111827;">210</span> studies</li>
+          <li><span style="font-weight:600; color:#111827;">400K</span> participants</li>
+          <li><span style="font-weight:600; color:#111827;">2.9M</span> responses</li>
+        </ul>
+        <p style="margin-top: 6px; color:#6B7280; font-size:13px;">Structured tuples: Persona (P), Condition (c), Outcome question (o), Response (r)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connector Tier2 -> Tier3 (branching) -->
+  <div class="connector-svg" style="height:70px;">
+    <svg width="800" height="70" viewBox="0 0 800 70">
+      <path d="M400 4 L400 30 L160 30 L160 58" stroke="#9CA3AF" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)"/>
+      <path d="M400 4 L400 58" stroke="#9CA3AF" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)"/>
+      <path d="M400 4 L400 30 L640 30 L640 58" stroke="#9CA3AF" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)"/>
+    </svg>
+  </div>
+
+  <!-- Tier 3: Finetuning Methods -->
+  <div class="tier tier-finetuning-methods">
+    <div class="tier-title">🧠 Finetuning Methods</div>
+    <div class="methods-row">
+      <!-- SFT -->
+      <div class="card method-card accent-blue">
+        <h4 class="text-blue">📘 Supervised Fine‑Tuning (SFT)</h4>
+        <p>Minimizes cross‑entropy loss on response tokens.</p>
+        <div class="formula-box">
+          ℒ<sub>SFT</sub> = − Σ log P(r | P, c, o)
+        </div>
+        <p style="margin-top:10px; font-size:13px; color:#4B5563;">Direct mapping from input to response.</p>
+      </div>
+      <!-- SFT + Oracle Reasoning -->
+      <div class="card method-card accent-purple">
+        <h4 class="text-purple">💡 SFT + Oracle Reasoning</h4>
+        <p>Augments training with reasoning traces generated by GPT‑4o‑mini.</p>
+        <div class="formula-box">
+          ℒ<sub>reason</sub> = − Σ log P(r, trace | P, c, o)
+        </div>
+        <p style="margin-top:10px; font-size:13px; color:#4B5563;">Chain‑of‑thought before final answer.</p>
+      </div>
+      <!-- Contrastive DPO -->
+      <div class="card method-card accent-amber">
+        <h4 class="text-amber">⚖️ Contrastive Fine‑Tuning (DPO)</h4>
+        <p>Uses demographic contrastive pairs with Direct Preference Optimization.</p>
+        <div class="formula-box">
+          ℒ<sub>DPO</sub> = − log σ(β log π<sub>θ</sub>(r⁺|·) − β log π<sub>θ</sub>(r⁻|·))
+        </div>
+        <p style="margin-top:10px; font-size:13px; color:#4B5563;">Rafailov et al. objective · pairwise preference.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connector Tier3 -> Tier4 (converging) -->
+  <div class="connector-svg" style="height:70px;">
+    <svg width="800" height="70" viewBox="0 0 800 70">
+      <path d="M160 4 L160 30 L400 30 L400 58" stroke="#9CA3AF" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)"/>
+      <path d="M400 4 L400 58" stroke="#9CA3AF" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)"/>
+      <path d="M640 4 L640 30 L400 30 L400 58" stroke="#9CA3AF" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)"/>
+    </svg>
+  </div>
+
+  <!-- Tier 4: Evaluation -->
+  <div class="tier tier-evaluation">
+    <div class="tier-title">📊 Evaluation</div>
+    <div class="eval-row">
+      <!-- Individual Response Accuracy -->
+      <div class="card eval-card" style="border-top: 4px solid #10B981;">
+        <h4 style="display: flex; align-items: center; gap: 8px;">🎯 Individual Response Accuracy</h4>
+        <p>Measures exact match between predicted and true response.</p>
+        <div class="metric-formula">
+          <span style="font-weight:600;">Acc =</span> 
+          <span style="font-style:italic;">(1/N) Σ <sub>i</sub> 𝟙[ r̂<sub>i</sub> = r<sub>i</sub> ]</span>
+        </div>
+        <p style="margin-top:8px; font-size:13px; color:#6B7280;">Normalized accuracy across all test tuples.</p>
+      </div>
+      <!-- Distribution Alignment -->
+      <div class="card eval-card" style="border-top: 4px solid #F59E0B;">
+        <h4 style="display: flex; align-items: center; gap: 8px;">📈 Distribution Alignment</h4>
+        <p>Compares predicted response distribution with ground truth.</p>
+        <div class="metric-formula">
+          <span style="font-weight:600;">W<sub>1</sub>(P<sub>pred</sub>, P<sub>true</sub>)</span>
+          <span style="margin-left:6px; color:#4B5563;">Wasserstein distance</span>
+        </div>
+        <p style="margin-top:8px; font-size:13px; color:#6B7280;">Captures demographic distribution shifts.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

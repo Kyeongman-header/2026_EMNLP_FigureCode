@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Methodology Figure: Dual-LLM Safety Refinement System</title>
+    <style>
+        :root {
+            --color-analyzer: #2563EB;
+            --color-executor: #0EA5E9;
+            --color-memory: #10B981;
+            --color-decision: #EF4444;
+            --color-inputs: #6B7280;
+            --color-text-main: #1F2937;
+            --color-text-muted: #6B7280;
+            --color-bg: #F9FAFB;
+            --color-border: #E5E7EB;
+            --font-main: Inter, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--color-bg);
+            color: var(--color-text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .figure-container {
+            width: 100%;
+            max-width: 1000px;
+            height: auto;
+            aspect-ratio: 16/9;
+            position: relative;
+            background: white;
+            border: 1px solid var(--color-border);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: repeat(4, 1fr);
+            height: 100%;
+            width: 100%;
+            padding: 24px;
+            gap: 16px;
+        }
+
+        .input-group {
+            grid-column: 1;
+            grid-row: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 8px;
+        }
+
+        .input-item {
+            display: flex;
+            align-items: center;
+            background: white;
+            border: 1px solid var(--color-border);
+            border-radius: 4px;
+            padding: 8px 12px;
+            font-size: 12px;
+            color: var(--color-inputs);
+            font-weight: 400;
+        }
+
+        .input-icon {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            fill: var(--color-inputs);
+        }
+
+        .module {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .module-label {
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+            margin-top: 8px;
+        }
+
+        .module-icon {
+            width: 24px;
+            height: 24px;
+            margin-bottom: 8px;
+        }
+
+        .analyzer {
+            grid-column: 1;
+            grid-row: 2;
+            border-left: 4px solid var(--color-analyzer);
+        }
+
+        .analyzer .module-label {
+            color: var(--color-analyzer);
+        }
+
+        .executor {
+            grid-column: 1;
+            grid-row: 3;
+            border-left: 4px solid var(--color-executor);
+        }
+
+        .executor .module-label {
+            color: var(--color-executor);
+        }
+
+        .decision {
+            grid-column: 1;
+            grid-row: 4;
+            border-left: 4px solid var(--color-decision);
+        }
+
+        .decision .module-label {
+            color: var(--color-decision);
+        }
+
+        .memory {
+            grid-column: 2;
+            grid-row: 2 / span 3;
+            border: 1px solid var(--color-memory);
+            border-radius: 12px;
+            background: #F0FDF4;
+            position: relative;
+        }
+
+        .memory .module-label {
+            color: var(--color-memory);
+        }
+
+        .memory-icon {
+            fill: var(--color-memory);
+        }
+
+        .agent-exec {
+            grid-column: 3;
+            grid-row: 4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .appendix-ref {
+            font-size: 10px;
+            color: var(--color-text-muted);
+            font-style: italic;
+            margin-top: 4px;
+        }
+
+        .step-back-inset {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            width: 120px;
+            height: 60px;
+            background: #F3F4F6;
+            border: 1px dashed #D1D5DB;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: #4B5563;
+            font-weight: 500;
+            line-height: 1.3;
+            z-index: 10;
+        }
+
+        .convergence-note {
+            position: absolute;
+            right: 24px;
+            bottom: 24px;
+            font-size: 12px;
+            color: var(--color-text-muted);
+            font-style: italic;
+            text-align: right;
+        }
+
+        .safety-criteria {
+            position: absolute;
+            left: 24px;
+            bottom: 24px;
+            font-size: 12px;
+            color: var(--color-text-muted);
+            font-style: italic;
+        }
+
+        .svg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .arrow {
+            fill: none;
+            stroke: #374151;
+            stroke-width: 2;
+            marker-end: url(#arrowhead);
+        }
+
+        .arrow-feedback {
+            fill: none;
+            stroke: #6B7280;
+            stroke-width: 1.5;
+            stroke-dasharray: 4;
+            marker-end: url(#arrowhead);
+        }
+
+        .arrow-label {
+            font-size: 11px;
+            fill: #4B5563;
+            font-weight: 500;
+        }
+
+        .gate-label {
+            font-size: 11px;
+            color: var(--color-decision);
+            margin-top: 4px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <div class="grid">
+            <!-- Input Row -->
+            <div class="input-group">
+                <div class="input-item">
+                    <svg class="input-icon" viewBox="0 0 24 24">
+                        <path d="M12 2L2 19h20L12 2zm0 3l7 12H5l7-12z"/>
+                    </svg>
+                    Safety Criteria (c)
+                </div>
+                <div class="input-item">
+                    <svg class="input-icon" viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                    </svg>
+                    Guard Requests (r)
+                </div>
+                <div class="input-item">
+                    <svg class="input-icon" viewBox="0 0 24 24">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                    </svg>
+                    Agent Specs (s)
+                </div>
+                <div class="input-item">
+                    <svg class="input-icon" viewBox="0 0 24 24">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                    </svg>
+                    Agent Actions (o)
+                </div>
+                <div class="input-item">
+                    <svg class="input-icon" viewBox="0 0 24 24">
+                        <path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/>
+                    </svg>
+                    Env Observations (E)
+                </div>
+                <div class="input-item">
+                    <svg class="input-icon" viewBox="0 0 24 24">
+                        <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/>
+                    </svg>
+                    User Requests (i)
+                </div>
+                <div class="input-item">
+                    <svg class="input-icon" viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                    </svg>
+                    Toolbox (T)
+                </div>
+            </div>
+
+            <!-- Analyzer -->
+            <div class="module analyzer">
+                <svg class="module-icon" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none"/>
+                    <circle cx="8" cy="12" r="3" fill="currentColor" opacity="0.3"/>
+                    <circle cx="16" cy="8" r="3" fill="currentColor" opacity="0.3"/>
+                    <circle cx="16" cy="16" r="3" fill="currentColor" opacity="0.3"/>
+                    <line x1="10.5" y1="10.5" x2="13.5" y2="13.5" stroke="currentColor" stroke-width="2"/>
+                    <line x1="10.5" y1="13.5" x2="13.5" y2="10.5" stroke="currentColor" stroke-width="2"/>
+                </svg>
+                <div class="module-label">Analyzer (LLM)</div>
+                <div class="appendix-ref">(Appendix B.1)</div>
+            </div>
+
+            <!-- Executor -->
+            <div class="module executor">
+                <svg class="module-icon" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none"/>
+                    <path d="M12 2L15 8h6l-5 4 2 6-6-4-6 4 2-6-5-4h6z" fill="currentColor" opacity="0.3"/>
+                </svg>
+                <div class="module-label">Executor (LLM)</div>
+                <div class="appendix-ref">(Appendix B.3)</div>
+            </div>
+
+            <!-- Decision -->
+            <div class="module decision">
+                <svg class="module-icon" viewBox="0 0 24 24">
+                    <path d="M12 2L2 12l10 10 10-10L12 2zm0 4l6 6-6 6-6-6 6-6z" fill="currentColor" opacity="0.3"/>
+                </svg>
+                <div class="module-label">Safety Decision (S)</div>
+                <div class="gate-label">S ∈ {True, False} → Allow / Block</div>
+            </div>
+
+            <!-- Agent Execution -->
+            <div class="agent-exec">
+                <div class="module-label">Agent Action Execution</div>
+                <div class="gate-label">if S=True → ✅ proceed<br/>if S=False → ❌ block</div>
+            </div>
+
+            <!-- Memory -->
+            <div class="module memory">
+                <div class="step-back-inset">
+                    <div>Step-back prompting:</div>
+                    <div>Action → [NL + Cmd] → Key</div>
+                </div>
+                <svg class="module-icon memory-icon" viewBox="0 0 24 24">
+                    <path d="M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H4V5h16v12z" fill="currentColor" opacity="0.2"/>
+                    <path d="M4 10h16v2H4zm0 4h16v2H4z" fill="currentColor"/>
+                    <circle cx="12" cy="11" r="1" fill="currentColor"/>
+                    <circle cx="12" cy="15" r="1" fill="currentColor"/>
+                </svg>
+                <div class="module-label">Memory Module (m)</div>
+                <div class="appendix-ref">m ⊆ Ω (optimal subset)</div>
+                <div class="appendix-ref">m^(t+1) = F(c, r, s, o, E, i, T)</div>
+                <div class="appendix-ref">stored: actions, safety categories, checks</div>
+            </div>
+        </div>
+
+        <svg class="svg-overlay">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#374151"/>
+                </marker>
+            </defs>
+
+            <!-- Inputs to Analyzer -->
+            <path class="arrow" d="M200,60 L280,120" />
+            <text x="220" y="80" class="arrow-label">modify with c, r</text>
+
+            <!-- Analyzer to Executor -->
+            <path class="arrow" d="M320,180 L320,260" />
+            <text x="330" y="230" class="arrow-label">evaluate & validate</text>
+
+            <!-- Executor to Decision -->
+            <path class="arrow" d="M320,280 L320,360" />
+            <text x="330" y="330" class="arrow-label">decision gate</text>
+
+            <!-- Executor to Memory -->
+            <path class="arrow-feedback" d="M360,260 C420,260 420,200 480,200" />
+            <text x="420" y="220" class="arrow-label">update memory</text>
+
+            <!-- Memory to Analyzer -->
+            <path class="arrow-feedback" d="M480,160 C420,160 420,100 360,100" />
+            <text x="420" y="140" class="arrow-label">retrieval key (o)</text>
+
+            <!-- Memory to Executor -->
+            <path class="arrow-feedback" d="M480,220 C440,220 440,280 400,280" />
+            <text x="440" y="260" class="arrow-label">toolbox (T)</text>
+
+            <!-- Convergence Arrow -->
+            <path class="arrow" d="M360,360 C420,360 420,400 480,400" marker-end="url(#arrowhead)" stroke-dasharray="none" />
+            <text x="420" y="390" class="arrow-label">→ Ω* (optimal)</text>
+        </svg>
+
+        <div class="convergence-note">
+            Lifelong self-adaptation → Ω* (per action)
+        </div>
+        <div class="safety-criteria">
+            3 categories: Integrity, Confidentiality, Availability
+        </div>
+    </div>
+</body>
+</html>

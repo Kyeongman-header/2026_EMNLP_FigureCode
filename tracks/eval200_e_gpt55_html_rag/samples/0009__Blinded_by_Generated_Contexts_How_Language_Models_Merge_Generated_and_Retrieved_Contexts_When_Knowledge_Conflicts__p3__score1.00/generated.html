@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Context-Conflicting Dataset Construction and Answer Tracing</title>
+<style>
+  html,body{margin:0;background:#f7f7f7;font-family:Arial,Helvetica,sans-serif;color:#111}
+  .wrap{width:1280px;margin:0 auto;padding:10px 0}
+  svg{width:1280px;height:800px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+  .title{font-size:25px;font-weight:700;text-anchor:middle}
+  .subtitle{font-size:14px;fill:#444;text-anchor:middle}
+  .panel{fill:#fbfbfb;stroke:#6d6d6d;stroke-width:2.2;rx:22}
+  .outer{fill:none;stroke:#777;stroke-width:1.5;stroke-dasharray:12 10;rx:32}
+  .tab{fill:#ffd8d8;stroke:#111;stroke-width:1.3;rx:4}
+  .tabText{font-size:15px;font-weight:700;text-anchor:middle}
+  .box{fill:#fff;stroke:#222;stroke-width:1.4;rx:7}
+  .blue{fill:#e7f2ff;stroke:#2f6fae}
+  .orange{fill:#fff1df;stroke:#d78022}
+  .green{fill:#eaffea;stroke:#49a251}
+  .red{fill:#fff0f0;stroke:#c94b4b}
+  .purple{fill:#f2ecff;stroke:#7358a8}
+  .gold{fill:#fff7d8;stroke:#b69212}
+  .gray{fill:#f0f0f0;stroke:#555}
+  .label{font-size:14px;fill:#111}
+  .small{font-size:12px;fill:#222}
+  .tiny{font-size:12px;fill:#555}
+  .bold{font-weight:700}
+  .mono{font-family:"Courier New",monospace}
+  .math{font-style:italic}
+  .arrow{fill:none;stroke:#222;stroke-width:1.7;marker-end:url(#arrow)}
+  .arrowBlue{fill:none;stroke:#2f6fae;stroke-width:1.9;marker-end:url(#arrowBlue)}
+  .arrowOrange{fill:none;stroke:#d78022;stroke-width:1.9;marker-end:url(#arrowOrange)}
+  .dashedArrow{fill:none;stroke:#333;stroke-width:1.6;stroke-dasharray:5 4;marker-end:url(#arrow)}
+  .check{fill:#168c35;font-size:21px;font-weight:700}
+  .cross{fill:#b22;font-size:18px;font-weight:700}
+  .softLine{stroke:#bbb;stroke-width:1.2}
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg viewBox="0 0 1280 800" role="img" aria-label="Methodology figure showing construction of context-conflicting datasets and answer tracing metrics">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#222"></path>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#2f6fae"></path>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#d78022"></path>
+    </marker>
+    <linearGradient id="readerGrad" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#d9f0ff"></stop>
+      <stop offset="1" stop-color="#b7d9ee"></stop>
+    </linearGradient>
+  </defs>
+
+  <text x="640" y="35" class="title">Constructing Context-Conflicting QA Datasets and Tracing Context Use in LLMs</text>
+  <text x="640" y="56" class="subtitle">Generated and retrieved evidence are isolated, filtered for support, made mutually conflicting, then merged in a hybrid reader</text>
+  <rect x="25" y="70" width="1230" height="700" class="outer"></rect>
+
+  <!-- Step 1 -->
+  <rect x="55" y="110" width="350" height="385" class="panel"></rect>
+  <rect x="105" y="94" width="250" height="29" class="tab"></rect>
+  <text x="230" y="114" class="tabText">Step 1. Context Preparation</text>
+
+  <rect x="78" y="145" width="130" height="76" class="box gold"></rect>
+  <text x="143" y="164" class="label bold" text-anchor="middle">Question q</text>
+  <text x="92" y="186" class="small">what is Bermuda</text>
+  <text x="92" y="202" class="small">competing in at</text>
+  <text x="92" y="218" class="small">the Winter Olympics?</text>
+
+  <g transform="translate(88,258)">
+    <ellipse cx="54" cy="13" rx="52" ry="13" fill="#e9e9e9" stroke="#555" stroke-width="1.3"></ellipse>
+    <rect x="2" y="13" width="104" height="48" fill="#f5f5f5" stroke="#555" stroke-width="1.3"></rect>
+    <ellipse cx="54" cy="61" rx="52" ry="13" fill="#e9e9e9" stroke="#555" stroke-width="1.3"></ellipse>
+    <line x1="2" y1="29" x2="106" y2="29" class="softLine"></line>
+    <line x1="2" y1="45" x2="106" y2="45" class="softLine"></line>
+    <text x="54" y="93" class="small bold" text-anchor="middle">Corpus C</text>
+    <text x="54" y="109" class="tiny" text-anchor="middle">Wikipedia passages</text>
+  </g>
+
+  <rect x="245" y="145" width="120" height="62" class="box blue"></rect>
+  <text x="305" y="166" class="label bold" text-anchor="middle">Retriever γ</text>
+  <text x="305" y="184" class="small" text-anchor="middle">top-1 passage</text>
+  <text x="305" y="200" class="small mono" text-anchor="middle">d₁γ = γ(q,C)</text>
+
+  <rect x="245" y="270" width="120" height="66" class="box orange"></rect>
+  <text x="305" y="291" class="label bold" text-anchor="middle">Generator ρ</text>
+  <text x="305" y="309" class="small" text-anchor="middle">LLM background</text>
+  <text x="305" y="325" class="small mono" text-anchor="middle">d₁ρ = ρ(q)</text>
+
+  <rect x="76" y="394" width="145" height="70" class="box blue"></rect>
+  <text x="148" y="414" class="label bold" text-anchor="middle">Retrieved context</text>
+  <text x="91" y="434" class="small">“represented by one</text>
+  <text x="91" y="450" class="small">cross-country skier…”</text>
+  <text x="199" y="458" class="small mono" text-anchor="end">d₁γ</text>
+
+  <rect x="238" y="394" width="145" height="70" class="box orange"></rect>
+  <text x="310" y="414" class="label bold" text-anchor="middle">Generated context</text>
+  <text x="253" y="434" class="small">“athletes of Bermuda</text>
+  <text x="253" y="450" class="small">in skeleton…”</text>
+  <text x="361" y="458" class="small mono" text-anchor="end">d₁ρ</text>
+
+  <path d="M208 174 L245 174" class="arrowBlue"></path>
+  <path d="M176 266 C210 244 222 186 245 179" class="arrowBlue"></path>
+  <path d="M208 207 C235 229 235 284 245 301" class="arrowOrange"></path>
+  <path d="M305 207 L204 394" class="arrowBlue"></path>
+  <path d="M305 336 L310 394" class="arrowOrange"></path>
+
+  <!-- Step 2 -->
+  <rect x="445" y="110" width="300" height="385" class="panel"></rect>
+  <rect x="487" y="94" width="216" height="29" class="tab"></rect>
+  <text x="595" y="114" class="tabText">Step 2. Traceability Filter</text>
+
+  <rect x="467" y="142" width="86" height="58" class="box blue"></rect>
+  <text x="510" y="162" class="small bold" text-anchor="middle">d₁γ</text>
+  <text x="510" y="180" class="small" text-anchor="middle">retrieved</text>
+  <text x="510" y="196" class="small" text-anchor="middle">only</text>
+
+  <g transform="translate(579,135)">
+    <rect x="0" y="18" width="62" height="48" rx="12" fill="url(#readerGrad)" stroke="#333" stroke-width="1.4"></rect>
+    <circle cx="20" cy="40" r="8" fill="#fff" stroke="#237b93" stroke-width="3"></circle>
+    <circle cx="42" cy="40" r="8" fill="#fff" stroke="#237b93" stroke-width="3"></circle>
+    <rect x="24" y="57" width="14" height="5" fill="#e0715e"></rect>
+    <line x1="31" y1="18" x2="31" y2="7" stroke="#333" stroke-width="1.5"></line>
+    <circle cx="31" cy="5" r="4" fill="#e0715e" stroke="#333" stroke-width="1"></circle>
+    <text x="31" y="83" class="small bold" text-anchor="middle">reader φ</text>
+  </g>
+
+  <rect x="662" y="151" width="61" height="42" class="box blue"></rect>
+  <text x="693" y="176" class="small mono" text-anchor="middle">aφγ</text>
+
+  <rect x="467" y="252" width="86" height="58" class="box orange"></rect>
+  <text x="510" y="272" class="small bold" text-anchor="middle">d₁ρ</text>
+  <text x="510" y="290" class="small" text-anchor="middle">generated</text>
+  <text x="510" y="306" class="small" text-anchor="middle">only</text>
+
+  <g transform="translate(579,245)">
+    <rect x="0" y="18" width="62" height="48" rx="12" fill="url(#readerGrad)" stroke="#333" stroke-width="1.4"></rect>
+    <circle cx="20" cy="40" r="8" fill="#fff" stroke="#237b93" stroke-width="3"></circle>
+    <circle cx="42" cy="40" r="8" fill="#fff" stroke="#237b93" stroke-width="3"></circle>
+    <rect x="24" y="57" width="14" height="5" fill="#e0715e"></rect>
+    <line x1="31" y1="18" x2="31" y2="7" stroke="#333" stroke-width="1.5"></line>
+    <circle cx="31" cy="5" r="4" fill="#e0715e" stroke="#333" stroke-width="1"></circle>
+    <text x="31" y="83" class="small bold" text-anchor="middle">reader φ</text>
+  </g>
+
+  <rect x="662" y="261" width="61" height="42" class="box orange"></rect>
+  <text x="693" y="286" class="small mono" text-anchor="middle">aφρ</text>
+
+  <path d="M553 171 L579 171" class="arrow"></path>
+  <path d="M641 171 L662 171" class="arrow"></path>
+  <path d="M553 281 L579 281" class="arrow"></path>
+  <path d="M641 281 L662 281" class="arrow"></path>
+
+  <rect x="470" y="360" width="250" height="96" class="box green"></rect>
+  <text x="595" y="382" class="label bold" text-anchor="middle">Keep only supported answers</text>
+  <text x="494" y="406" class="check">✓</text>
+  <text x="520" y="405" class="small mono">aφγ ∈ d₁γ</text>
+  <text x="494" y="431" class="check">✓</text>
+  <text x="520" y="430" class="small mono">aφρ ∈ d₁ρ</text>
+  <text x="595" y="450" class="tiny" text-anchor="middle">reduces reliance on parametric memory</text>
+
+  <!-- Step 3 -->
+  <rect x="785" y="110" width="430" height="385" class="panel"></rect>
+  <rect x="850" y="94" width="300" height="29" class="tab"></rect>
+  <text x="1000" y="114" class="tabText">Step 3. Exclusivity and CC Dataset</text>
+
+  <rect x="808" y="145" width="118" height="52" class="box blue"></rect>
+  <text x="867" y="166" class="small bold" text-anchor="middle">candidate from</text>
+  <text x="867" y="184" class="small mono" text-anchor="middle">aφγ = φ(q,d₁γ)</text>
+
+  <rect x="808" y="218" width="118" height="52" class="box orange"></rect>
+  <text x="867" y="239" class="small bold" text-anchor="middle">candidate from</text>
+  <text x="867" y="257" class="small mono" text-anchor="middle">aφρ = φ(q,d₁ρ)</text>
+
+  <rect x="808" y="311" width="118" height="52" class="box gold"></rect>
+  <text x="867" y="333" class="small bold" text-anchor="middle">gold answers</text>
+  <text x="867" y="351" class="small">benchmark set</text>
+
+  <polygon points="973,208 1025,244 973,280 921,244" fill="#ffffff" stroke="#333" stroke-width="1.5"></polygon>
+  <text x="973" y="239" class="label bold" text-anchor="middle">Exact</text>
+  <text x="973" y="257" class="label bold" text-anchor="middle">Match</text>
+
+  <rect x="1047" y="142" width="135" height="80" class="box blue"></rect>
+  <text x="1114" y="164" class="label bold" text-anchor="middle">AIR subset</text>
+  <text x="1061" y="186" class="small">correct answer</text>
+  <text x="1061" y="202" class="small">only in retrieved</text>
+  <text x="1061" y="217" class="small mono">EMγ=1, EMρ=0</text>
+
+  <rect x="1047" y="260" width="135" height="80" class="box orange"></rect>
+  <text x="1114" y="282" class="label bold" text-anchor="middle">AIG subset</text>
+  <text x="1061" y="304" class="small">correct answer</text>
+  <text x="1061" y="320" class="small">only in generated</text>
+  <text x="1061" y="335" class="small mono">EMγ=0, EMρ=1</text>
+
+  <rect x="980" y="389" width="205" height="70" class="box purple"></rect>
+  <text x="1082" y="411" class="label bold" text-anchor="middle">Context-Conflicting sample</text>
+  <text x="1082" y="434" class="small mono" text-anchor="middle">(q, d₁γ, d₁ρ, aφγ, aφρ)</text>
+  <text x="1082" y="452" class="tiny" text-anchor="middle">NQ-CC / TQA-CC = AIR ∪ AIG</text>
+
+  <path d="M926 171 C943 185 955 198 964 215" class="arrow"></path>
+  <path d="M926 244 L921 244" class="arrow"></path>
+  <path d="M926 337 C952 319 962 296 969 279" class="arrow"></path>
+  <path d="M1025 230 C1038 207 1042 190 1047 182" class="arrowBlue"></path>
+  <path d="M1025 258 C1038 277 1042 292 1047 300" class="arrowOrange"></path>
+  <path d="M1114 222 L1114 260" class="dashedArrow"></path>
+  <path d="M1114 340 L1088 389" class="arrow"></path>
+  <path d="M1069 222 C1048 280 1040 350 1046 389" class="arrow"></path>
+
+  <!-- inter-panel arrows -->
+  <path d="M405 302 L445 302" class="arrow"></path>
+  <path d="M745 302 L785 302" class="arrow"></path>
+  <text x="425" y="286" class="tiny" text-anchor="middle">contexts</text>
+  <text x="765" y="286" class="tiny" text-anchor="middle">supported</text>
+
+  <!-- Bottom answer tracing -->
+  <rect x="55" y="535" width="1160" height="205" class="panel"></rect>
+  <rect x="432" y="519" width="415" height="29" class="tab"></rect>
+  <text x="640" y="539" class="tabText">Answer Tracing Task: How Does the Hybrid Reader Merge Conflicting Contexts?</text>
+
+  <rect x="82" y="585" width="300" height="112" class="box gray"></rect>
+  <text x="232" y="608" class="label bold" text-anchor="middle">Hybrid input to the same reader</text>
+  <rect x="104" y="624" width="76" height="45" class="box gold"></rect>
+  <text x="142" y="652" class="small mono" text-anchor="middle">q</text>
+  <rect x="194" y="624" width="76" height="45" class="box blue"></rect>
+  <text x="232" y="644" class="small mono" text-anchor="middle">d₁γ</text>
+  <text x="232" y="662" class="tiny" text-anchor="middle">retrieved</text>
+  <rect x="284" y="624" width="76" height="45" class="box orange"></rect>
+  <text x="322" y="644" class="small mono" text-anchor="middle">d₁ρ</text>
+  <text x="322" y="662" class="tiny" text-anchor="middle">generated</text>
+
+  <g transform="translate(438,588)">
+    <rect x="0" y="12" width="112" height="90" rx="16" fill="url(#readerGrad)" stroke="#333" stroke-width="1.6"></rect>
+    <circle cx="36" cy="48" r="12" fill="#fff" stroke="#237b93" stroke-width="3.5"></circle>
+    <circle cx="76" cy="48" r="12" fill="#fff" stroke="#237b93" stroke-width="3.5"></circle>
+    <rect x="45" y="72" width="22" height="8" fill="#e0715e" stroke="#333" stroke-width=".8"></rect>
+    <line x1="56" y1="12" x2="56" y2="-3" stroke="#333" stroke-width="1.6"></line>
+    <circle cx="56" cy="-7" r="5" fill="#e0715e" stroke="#333"></circle>
+    <text x="56" y="123" class="label bold" text-anchor="middle">LLM reader φ</text>
+  </g>
+
+  <rect x="612" y="613" width="140" height="60" class="box purple"></rect>
+  <text x="682" y="637" class="label bold" text-anchor="middle">hybrid answer</text>
+  <text x="682" y="657" class="small mono" text-anchor="middle">aφ = φ(q,d₁γ,d₁ρ)</text>
+
+  <rect x="818" y="572" width="180" height="68" class="box blue"></rect>
+  <text x="908" y="594" class="label bold" text-anchor="middle">trace to retrieved</text>
+  <text x="908" y="617" class="small mono" text-anchor="middle">EM(aφ, aφγ)=1</text>
+  <text x="908" y="633" class="tiny" text-anchor="middle">counts toward ρret</text>
+
+  <rect x="818" y="662" width="180" height="68" class="box orange"></rect>
+  <text x="908" y="684" class="label bold" text-anchor="middle">trace to generated</text>
+  <text x="908" y="707" class="small mono" text-anchor="middle">EM(aφ, aφρ)=1</text>
+  <text x="908" y="723" class="tiny" text-anchor="middle">counts toward ρgen</text>
+
+  <rect x="1036" y="588" width="145" height="115" class="box green"></rect>
+  <text x="1108" y="612" class="label bold" text-anchor="middle">Bias metric</text>
+  <text x="1108" y="638" class="small mono" text-anchor="middle">DiffGR =</text>
+  <line x1="1065" y1="656" x2="1152" y2="656" stroke="#222" stroke-width="1.1"></line>
+  <text x="1108" y="651" class="small mono" text-anchor="middle">ρgen − ρret</text>
+  <text x="1108" y="674" class="small mono" text-anchor="middle">ρgen + ρret</text>
+  <text x="1108" y="694" class="tiny" text-anchor="middle">−1: retrieved preference</text>
+  <text x="1108" y="710" class="tiny" text-anchor="middle">+1: generated preference</text>
+
+  <path d="M382 641 L438 641" class="arrow"></path>
+  <path d="M550 641 L612 641" class="arrow"></path>
+  <path d="M752 635 C778 622 790 604 818 604" class="arrowBlue"></path>
+  <path d="M752 653 C780 668 790 696 818 696" class="arrowOrange"></path>
+  <path d="M998 606 L1036 628" class="arrowBlue"></path>
+  <path d="M998 696 L1036 666" class="arrowOrange"></path>
+
+  <text x="640" y="757" class="tiny" text-anchor="middle">
+    Controlled setting: k = 1 for each source; only one context contains the correct candidate answer, enabling source attribution after merging.
+  </text>
+</svg>
+</div>
+</body>
+</html>

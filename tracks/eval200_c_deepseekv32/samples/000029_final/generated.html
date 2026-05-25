@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pipeline for Fine-tuning LLM for Social-Science Experiments</title>
+    <style>
+        * {
+            margin: 0;
+            padding: -1;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #fafafa;
+            padding: 20px;
+        }
+        .figure-container {
+            width: 1200px;
+            height: 600px;
+            background-color: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            box-shadow: 0 4px -1 rgba(0, 0, 0, 0.05);
+            padding: 20px;
+            position: relative;
+        }
+        .pipeline-grid {
+            display: grid;
+            grid-template-columns: 200px 200px 200px 220px 200px;
+            grid-template-rows: auto 40px;
+            gap: 10px;
+            height: 100%;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+        .grid-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            position: relative;
+        }
+        .module-box {
+            border: 2px solid;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 10px;
+            margin-bottom: 5px;
+        }
+        .data-theme {
+            border-color: #4A90E2;
+            background-color: #4A90E2;
+            color: white;
+        }
+        .data-secondary {
+            border-color: #A0C8F5;
+            background-color: #A0C8F5;
+            color: #333;
+        }
+        .finetune-theme {
+            border-color: #FFB74D;
+            background-color: #FFB74D;
+            color: #333;
+        }
+        .finetune-secondary {
+            border-color: #FFD699;
+            background-color: #FFD699;
+            color: #333;
+        }
+        .eval-theme {
+            border-color: #66BB6A;
+            background-color: #66BB6A;
+            color: white;
+        }
+        .eval-secondary {
+            border-color: #C8E6C9;
+            background-color: #C8E6C9;
+            color: #333;
+        }
+        .module-title {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        .sub-label {
+            font-weight: 400;
+            font-size: 11px;
+            color: #444;
+        }
+        .cpu-icon {
+            display: grid;
+            grid-template-columns: repeat(3, 8px);
+            grid-template-rows: repeat(3, 8px);
+            gap: 2px;
+            margin-top: 8px;
+        }
+        .cpu-square {
+            width: 8px;
+            height: 8px;
+            background-color: #4A90E2;
+        }
+        .dataset-internal {
+            width: 160px;
+            height: 30px;
+            border: 1px solid #333;
+            background-color: #F5F5F5;
+            margin: 5px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: -1px;
+            color: #222;
+        }
+        .llm-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 2px solid #FFB74D;
+            background-color: #FFB74D;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+            color: #333;
+            box-shadow: 2px 2px 3px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+        }
+        .method-container {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            gap: 5px;
+        }
+        .method-box {
+            width: 60px;
+            height: 40px;
+            border: 2px solid #FFD699;
+            background-color: #FFD699;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 400;
+            color: #333;
+        }
+        .eval-split {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .eval-compartment {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 8px;
+        }
+        .formula-box {
+            font-family: monospace;
+            font-size: 9px;
+            color: #222;
+            background-color: #FAFAFA;
+            padding: 4px;
+            border-radius: 3px;
+            margin-top: 5px;
+            width: 70px;
+            text-align: center;
+        }
+        .curve-svg {
+            margin-top: 5px;
+        }
+        .arrow-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .arrow-label {
+            position: absolute;
+            font-size: 10px;
+            color: #666;
+            background-color: rgba(255,255,255,0.8);
+            padding: 1px 3px;
+            border-radius: 2px;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <div class="pipeline-grid">
+            <!-- Column 1: Data Source -->
+            <div class="grid-column">
+                <div class="module-box data-theme" style="width: 180px; height: 100px;">
+                    <div class="module-title">Data Source</div>
+                    <div class="sub-label">TESS Repository</div>
+                </div>
+                <div class="module-box data-secondary" style="width: 60px; height: 30px; margin-top: 5px;">
+                    <div class="sub-label">NSF TESS Project</div>
+                </div>
+            </div>
+            <!-- Column 2: Reconstruction Agent -->
+            <div class="grid-column">
+                <div class="module-box data-theme" style="width: 200px; height: 120px; border-radius: 12px;">
+                    <div class="module-title">Reconstruction Agent</div>
+                    <div class="sub-label">o4-mini-high</div>
+                    <div class="cpu-icon">
+                        <div class="cpu-square"></div><div class="cpu-square"></div><div class="cpu-square"></div>
+                        <div class="cpu-square"></div><div class="cpu-square"></div><div class="cpu-square"></div>
+                        <div class="cpu-square"></div><div class="cpu-square"></div><div class="cpu-square"></div>
+                    </div>
+                </div>
+            </div>
+            <!-- Column 3: SOCSCI210 Dataset -->
+            <div class="grid-column">
+                <div class="module-box data-theme" style="width: 190px; height: 140px;">
+                    <div class="module-title">SOCSCI210 Dataset</div>
+                    <div class="dataset-internal">Persona P</div>
+                    <div class="dataset-internal">Stimuli (c, o)</div>
+                    <div class="dataset-internal">Response r</div>
+                </div>
+            </div>
+            <!-- Column 4: Finetuning Process -->
+            <div class="grid-column">
+                <div class="llm-circle">LLM F′</div>
+                <div class="method-container">
+                    <div class="method-box">SFT</div>
+                    <div class="method-box">SFT+Oracle</div>
+                    <div class="method-box">DPO</div>
+                </div>
+            </div>
+            <!-- Column 5: Evaluation -->
+            <div class="grid-column">
+                <div class="module-box eval-theme" style="width: 200px; height: 130px; padding: 0;">
+                    <div class="eval-split">
+                        <div class="eval-compartment eval-secondary">
+                            <div class="module-title" style="font-size: 12px;">Individual Accuracy</div>
+                            <div class="formula-box">norm. accuracy formula</div>
+                        </div>
+                        <div class="eval-compartment eval-secondary">
+                            <div class="module-title" style="font-size: 12px;">Distribution Alignment</div>
+                            <svg class="curve-svg" width="40" height="20" viewBox="0 0 40 20">
+                                <path d="M 2 18 Q 10 2 20 2 Q 30 2 38 18" stroke="#66BB6A" stroke-width="1.5" fill="none"/>
+                            </svg>
+                            <div class="sub-label" style="margin-top: 3px;">Wasserstein Distance</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SVG Arrow Layer -->
+        <svg class="arrow-layer" width="1200" height="600" viewBox="0 0 1200 600">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#666"/>
+                </marker>
+                <marker id="dotted-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#666"/>
+                </marker>
+            </defs>
+            <!-- Arrow 1: Data Source -> Reconstruction Agent -->
+            <path d="M 200 150 Q 250 150 300 150" stroke="#666" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <!-- Arrow 2: Reconstruction Agent -> Dataset -->
+            <path d="M -1 150 Q 450 150 500 150" stroke="#666" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <!-- Arrow 3: Dataset -> LLM -->
+            <path d="M 590 150 Q 650 150 710 110" stroke="#666" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+            <!-- Dotted Arrows from Methods to LLM -->
+            <path d="M 710 220 Q 710 200 710 180" stroke="#666" stroke-width="2" stroke-dasharray="4,2" fill="none" marker-end="url(#dotted-arrowhead)"/>
+            <path d="M 770 220 Q 770 200 770 180" stroke="#666" stroke-width="2" stroke-dasharray="4,2" fill="none" marker-end="url(#dotted-arrowhead)"/>
+            <path d="M 830 220 Q 830 200 830 180" stroke="#666" stroke-width="2" stroke-dasharray="4,2" fill="none" marker-end="url(#dotted-arrowhead)"/>
+            <!-- Arrow 5: LLM -> Evaluation -->
+            <path d="M 790 110 Q 850 150 900 150" stroke="#666" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+        </svg>
+
+        <!-- Arrow Labels -->
+        <div class="arrow-label" style="top: 130px; left: 250px;">Raw Studies</div>
+        <div class="arrow-label" style="top: 130px; left: 450px;">Constructed Tuples</div>
+        <div class="arrow-label" style="top: 130px; left: 650px;">Prompt q</div>
+        <div class="arrow-label" style="top: 130px; left: 850px;">Predicted r</div>
+    </div>
+</body>
+</html>

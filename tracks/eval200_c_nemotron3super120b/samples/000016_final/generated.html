@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Transformer Architecture with Attention Modification</title>
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --prompt-fill: #F0F8FF;
+    --embed-fill: #E6F3FF;
+    --ln-fill: #FFF8DC;
+    --attn-fill: #FFEFD5;
+    --add-fill: #DCDCDC;
+    --res-fill: #D3D3D3;
+    --logit-fill: #FFFAF0;
+    --mod-fill: #FFE4B5;
+    --mod-border: #FF8C00;
+    --arrow-normal: #4682B4;
+    --arrow-mod: #FF8C00;
+    --text-label: #2F4F4F;
+    --text-token: #000000;
+    --token-fact: #006400;
+    --token-counter: #8B0000;
+    --highlight: #FF8C00;
+    --font-sans: "Helvetica Neue", Arial, sans-serif;
+    --radius: 6px;
+    --stroke-width: 2px;
+    --arrowhead-len: 8px;
+    --arrowhead-wid: 6px;
+    --shadow: 0px 2px 4px rgba(0,0,0,0.1);
+  }
+  .box { 
+    fill: var(--bg); 
+    stroke: #CCCCCC; 
+    stroke-width: 1px; 
+    rx: var(--radius); 
+    ry: var(--radius); 
+    filter: drop-shadow(var(--shadow));
+  }
+  .label { 
+    font-family: var(--font-sans); 
+    font-size: 14px; 
+    fill: var(--text-label); 
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .token-label { 
+    font-family: var(--font-sans); 
+    font-size: 12px; 
+    fill: var(--text-token);
+  }
+  .arrow { 
+    stroke-width: var(--stroke-width); 
+    fill: none;
+  }
+  .arrow.normal { stroke: var(--arrow-normal); }
+  .arrow.mod { stroke: var(--arrow-mod); }
+  .callout { 
+    fill: var(--mod-fill); 
+    stroke: var(--mod-border); 
+    stroke-width: 2px; 
+    rx: var(--radius); 
+    ry: var(--radius);
+  }
+  .highlight-entry { 
+    fill: var(--highlight); 
+  }
+</style>
+</head>
+<body>
+  <svg width="1400" height="900" viewBox="0 0 1400 900" xmlns="http://www.w3.org/2000/svg">
+    <!-- Prompt Input -->
+    <g id="prompt-input" class="box" style="fill: var(--prompt-fill);">
+      <rect x="80" y="80" width="200" height="30"/>
+      <text x="180" y="95" class="label">Prompt</text>
+    </g>
+
+    <!-- Embedding Box -->
+    <g id="embedding-box" class="box" style="fill: var(--embed-fill);">
+      <rect x="360" y="100" width="120" height="40"/>
+      <text x="420" y="120" class="label">Embedding (W_E)</text>
+    </g>
+
+    <!-- Residual Stream l=0 -->
+    <g id="residual-stream-l-0" class="box" style="fill: var(--res-fill);">
+      <rect x="500" y="120" width="120" height="20"/>
+      <text x="560" y="130" class="label">x[0]</text>
+    </g>
+
+    <!-- Layer Stack (L=6) -->
+    <g id="layer-stack">
+      <!-- Layer 1 -->
+      <g id="layer-1" transform="translate(0,140)">
+        <!-- Pre-LayerNorm -->
+        <g id="layernorm-l-1-pre" class="box" style="fill: var(--ln-fill);">
+          <rect x="560" y="0" width="300" height="30"/>
+          <text x="710" y="15" class="label">LayerNorm</text>
+        </g>
+        <!-- Attention Box -->
+        <g id="attention-box-l-1" class="box" style="fill: var(--attn-fill);">
+          <rect x="560" y="40" width="300" height="50"/>
+          <text x="710" y="65" class="label">Attention (l=1)</text>
+          <!-- Highlighted entry for modification (example at i=12,j=5) -->
+          <rect class="highlight-entry" x="660" y="50" width="6" height="6"/>
+        </g>
+        <!-- Post-Attention Add -->
+        <g id="add-box-l-1-post-attn" class="box" style="fill: var(--add-fill);">
+          <rect x="560" y="100" width="300" height="20"/>
+          <text x="710" y="110" class="label">Add</text>
+        </g>
+        <!-- Post-LayerNorm -->
+        <g id="layernorm-l-1-post" class="box" style="fill: var(--ln-fill);">
+          <rect x="560" y="130" width="300" height="30"/>
+          <text x="710" y="145" class="label">LayerNorm</text>
+        </g>
+        <!-- MLP Box -->
+        <g id="mlp-box-l-1" class="box" style="fill: var(--attn-fill);">
+          <rect x="560" y="170" width="300" height="50"/>
+          <text x="710" y="195" class="label">MLP</text>
+        </g>
+        <!-- Post-MLP Add -->
+        <g id="add-box-l-1-post-mlp" class="box" style="fill: var(--add-fill);">
+          <rect x="560" y="230" width="300" height="20"/>
+          <text x="710" y="240" class="label">Add</text>
+        </g>
+      </g>
+
+      <!-- Layer 2 -->
+      <g id="layer-2" transform="translate(0,370)">
+        <g id="layernorm-l-2-pre" class="box" style="fill: var(--ln-fill);">
+          <rect x="560" y="0" width="300" height="30"/>
+          <text x="710" y="15" class="label">LayerNorm</text>
+        </g>
+        <g id="attention-box-l-2" class="box" style="fill: var(--attn-fill);">
+          <rect x="560" y="40" width="300" height="50"/>
+          <text x="710" y="65" class="label">Attention (l=2)</text>
+        </g>
+        <g id="add-box-l-2-post-attn" class="box" style="fill: var(--add-fill);">
+          <rect x="560" y="100" width="300" height="20"/>
+          <text x="710" y="110" class="label">Add</text>
+        </g>
+        <g id="layernorm-l-2-post" class="box" style="fill: var(--ln-fill);">
+          <rect x="560" y="130" width="300" height="30"/>
+          <text x="710" y="145" class="label">LayerNorm</text>
+        </g>
+        <g id="mlp-box-l-2" class="box" style="fill: var(--attn-fill);">
+          <rect x="560" y="170" width="300" height="50"/>
+          <text x="710" y="195" class="label">MLP</text>
+        </g>
+        <g id="add-box-l-2-post-mlp" class="box" style="fill: var(--add-fill);">
+          <rect x="560" y="230" width="300" height="20"/>
+          <text x="710" y="240" class="label">Add</text>
+        </g>
+      </g>
+
+      <!-- Layer 3 -->
+      <g id="layer-3" transform="translate(0,600)">
+        <g id="layernorm-l-3-pre" class="box" style="fill: var(--ln-fill);">
+          <rect x="560" y="0" width="300" height="30"/>
+          <text x="710" y="15" class="label">LayerNorm</text>
+        </g>
+        <g id="attention-box-l-3" class="box" style="fill: var(--attn-fill);">
+          <rect x="560" y="40" width="300" height="50"/>
+          <text x="710" y="65" class="label">Attention (l=3)</text>
+          <!-- Highlighted entry for modification (example at i=10,j=4) -->
+          <rect class="highlight-entry" x="660" y="50" width="6" height="6"/>
+        </g>
+        <g id="add-box-l-3-post-attn" class="box" style="fill: var(--add-fill);">
+          <rect x="560" y="100" width="300" height="20"/>
+          <text x="710" y="110" class="label">Add</text>
+        </g>
+        <g id="layernorm-l-3-post" class="box" style="fill: var(--ln-fill);">
+          <rect x="560" y="130" width="300" height="30"/>
+          <text x="710" y="145" class="label">LayerNorm</text>
+        </g>
+        <g id="mlp-box-l-3" class="box" style="fill: var(--attn-fill);">
+          <rect x="560" y="170" width="300" height="50"/>
+          <text x="710" y="195" class="label">MLP</text>
+        </g>
+        <g id="add-box-l-3-post-mlp" class="box" style="fill: var(--add-fill);">
+          <rect x="560" y="230" width="300" height="20"/>
+          <text x="710" y="240" class="label">Add</text>
+        </g>
+      </g>
+
+      <!-- Layer 4 -->
+      <g id="layer-4" transform="translate(0,830)">
+        <g id="layernorm-l-4-pre" class="box" style="fill: var(--ln-fill);">
+          <rect x="560" y="0" width="300" height="30"/>
+          <text x="710" y="15" class="label">LayerNorm</text>
+        </g>
+        <g id="attention-box-l-4" class="box" style="fill: var(--attn-fill);">
+          <rect x="560" y="40" width="300" height="50"/>
+          <text x="710" y="65" class="label">Attention (l=4)</text>
+        </g>
+        <g id="add-box-l-4-post-attn" class="box" style="fill: var(--add-fill);">
+          <rect x="560" y="100" width="300" height="20"/>
+          <text x="710" y="110" class="label">Add</text>
+        </g>
+        <g id="layernorm-l-4-post" class="box" style="fill: var(--ln-fill);">
+          <rect x="560" y="130" width="300" height="30"/>
+          <text x="710" y="145" class="label">LayerNorm</text>
+        </g>
+        <g id="mlp-box-l-4" class="box" style="fill: var(--attn-fill);">
+          <rect x="560" y="170" width="300" height="50"/>
+          <text x="710" y="195" class="label">MLP</text>
+        </g>
+        <g id="add-box-l-4-post-mlp" class="box" style="fill: var(--add-fill);">
+          <rect x="560" y="230" width="300" height="20"/>
+          <text x="710" y="240" class="label">Add</text>
+        </g>
+      </g>
+    </g>
+
+    <!-- Residual Streams between layers -->
+    <!-- x[1] -->
+    <g id="residual-stream-l-1" class="box" style="fill: var(--res-fill);">
+      <rect x="500" y="260" width="120" height="20"/>
+      <text x="560" y="270" class="label">x[1]</text>
+    </g>
+    <!-- x[2] -->
+    <g id="residual-stream-l-2" class="box" style="fill: var(--res-fill);">
+      <rect x="500" y="490" width="120" height="20"/>
+      <text x="560" y="500" class="label">x[2]</text>
+    </g>
+    <!-- x[3] -->
+    <g id="residual-stream-l-3" class="box" style="fill: var(--res-fill);">
+      <rect x="500" y="720" width="120" height="20"/>
+      <text x="560" y="730" class="label">x[3]</text>
+    </g>
+    <!-- x[4] -->
+    <g id="residual-stream-l-4" class="box" style="fill: var(--res-fill);">
+      <rect x="920" y="260" width="120" height="20"/>
+      <text x="980" y="270" class="label">x[4]</text>
+    </g>
+    <!-- x[5] -->
+    <g id="residual-stream-l-5" class="box" style="fill: var(--res-fill);">
+      <rect x="920" y="490" width="120" height="20"/>
+      <text x="980" y="500" class="label">x[5]</text>
+    </g>
+    <!-- x[6] -->
+    <g id="residual-stream-l-6" class="box" style="fill: var(--res-fill);">
+      <rect x="920" y="720" width="120" height="20"/>
+      <text x="980" y="730" class="label">x[6]</text>
+    </g>
+
+    <!-- Unembedding Box -->
+    <g id="unembedding-box" class="box" style="fill: var(--embed-fill);">
+      <rect x="940" y="380" width="120" height="40"/>
+      <text x="1000" y="400" class="label">Unembedding (W_U)</text>
+    </g>
+
+    <!-- Logit Output -->
+    <g id="logit-output" class="box" style="fill: var(--logit-fill);">
+      <rect x="1140" y="360" width="160" height="50"/>
+      <text x="1220" y="385" class="label">Logits</text>
+    </g>
+
+    <!-- Token Labels -->
+    <text x="1320" y="380" class="token-label" style="fill: var(--token-fact);">t_fact</text>
+    <text x="1320" y="400" class="token-label" style="fill: var(--token-counter);">t_cofa</text>
+
+    <!-- Attention Modification Callout -->
+    <g id="attention-mod-callout" class="callout">
+      <rect x="750" y="30" width="80" height="30"/>
+      <text x="790" y="45" class="label" text-anchor="middle">×α</text>
+    </g>
+
+    <!-- Arrows -->
+    <!-- Prompt -> Embedding -->
+    <line class="arrow normal" x1="280" y1="95" x2="360" y2="120"/>
+    <!-- Embedding -> Residual[0] -->
+    <line class="arrow normal" x1="480" y1="120" x2="500" y2="130"/>
+    <!-- Residual[0] -> LayerNorm[1] pre -->
+    <line class="arrow normal" x1="620" y1="130" x2="560" y2="15"/>
+    <!-- LayerNorm[1] pre -> Attention[1] -->
+    <line class="arrow normal" x1="710" y1="30" x2="560" y2="40"/>
+    <!-- Attention[1] -> Add[1] post-attn -->
+    <line class="arrow normal" x1="710" y1="90" x2="560" y2="100"/>
+    <!-- Add[1] post-attn -> LayerNorm[1] post -->
+    <line class="arrow normal" x1="710" y1="110" x2="560" y2="130"/>
+    <!-- LayerNorm[1] post -> MLP[1] -->
+    <line class="arrow normal" x1="710" y1="160" x2="560" y2="170"/>
+    <!-- MLP[1] -> Add[1] post-mlp -->
+    <line class="arrow normal" x1="710" y1="220" x2="560" y2="230"/>
+    <!-- Add[1] post-mlp -> Residual[1] -->
+    <line class="arrow normal" x1="710" y1="240" x2="500" y2="260"/>
+    <!-- Residual[1] -> LayerNorm[2] pre -->
+    <line class="arrow normal" x1="620" y1="270" x2="560" y2="15"/> <!-- y adjusted for layer 2 transform -->
+    <!-- ... similar pattern for layers 2-5 omitted for brevity, but implied in structure -->
+    <!-- Residual[3] -> LayerNorm[4] pre (cross) -->
+    <line class="arrow normal" x1="620" y1="730" x2="560" y2="15"/> <!-- y adjusted for layer 4 transform -->
+    <!-- LayerNorm[4] post -> MLP[4] -->
+    <line class="arrow normal" x1="710" y1="160" x2="560" y2="170"/> <!-- inside layer 4 -->
+    <!-- MLP[4] -> Add[4] post-mlp -->
+    <line class="arrow normal" x1="710" y1="220" x2="560" y2="230"/> <!-- inside layer 4 -->
+    <!-- Add[4] post-mlp -> Residual[4] -->
+    <line class="arrow normal" x1="710" y1="240" x2="920" y2="260"/>
+    <!-- Residual[4] -> LayerNorm[5] pre -->
+    <line class="arrow normal" x1="1040" y1="270" x2="560" y2="15"/> <!-- y adjusted for layer 5 -->
+    <!-- ... layer 5 similar -->
+    <!-- Residual[5] -> LayerNorm[6] pre -->
+    <line class="arrow normal" x1="1040" y1="500" x2="560" y2="15"/> <!-- y adjusted for layer 6 -->
+    <!-- ... layer 6 similar -->
+    <!-- Add[6] post-mlp -> Residual[6] -->
+    <line class="arrow normal" x1="710" y1="240" x2="920" y2="720"/> <!-- inside layer 6 -->
+    <!-- Residual[6] -> Unembedding -->
+    <line class="arrow normal" x1="1040" y1="730" x2="940" y2="400"/>
+    <!-- Unembedding -> LogitOutput -->
+    <line class="arrow normal" x1="1000" y1="400" x2="1140" y2="385"/>
+    <!-- LogitOutput -> t_fact -->
+    <line class="arrow normal" x1="1220" y1="385" x2="1300" y2="380"/>
+    <!-- LogitOutput -> t_cofa -->
+    <line class="arrow normal" x1="1220" y1="385" x2="1300" y2="400"/>
+    <!-- Attention Modification Arrow (from callout to highlighted entry) -->
+    <line class="arrow mod" x1="790" y1="45" x2="660" y2="50"/>
+    <!-- Arrowheads (simplified as lines; in practice would be polygons) -->
+    <!-- For brevity, arrowheads omitted but implied by stroke-end markers in full implementation -->
+  </svg>
+</body>
+</html>

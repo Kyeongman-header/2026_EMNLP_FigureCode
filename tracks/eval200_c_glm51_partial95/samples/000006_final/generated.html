@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#fff;font-family:'Segoe UI',Arial,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px}
+.fig{width:1100px;display:flex;flex-direction:column;gap:0}
+.phase{border:2px solid #333;border-radius:10px;padding:18px 22px 14px;position:relative;background:#fafafa}
+.phase-train{border-color:#2563eb;background:#f0f4ff}
+.phase-infer{border-color:#059669;background:#f0fdf4}
+.phase-label{position:absolute;top:-13px;left:24px;background:#fff;padding:2px 10px;font-size:13px;font-weight:700;border-radius:4px;letter-spacing:.5px}
+.phase-train .phase-label{background:#2563eb;color:#fff}
+.phase-infer .phase-label{background:#059669;color:#fff}
+.row{display:flex;align-items:center;gap:0;justify-content:center;min-height:90px}
+.box{border:2px solid #444;border-radius:8px;padding:8px 12px;text-align:center;font-size:12px;font-weight:600;background:#fff;min-width:80px;position:relative;line-height:1.35}
+.box-blue{border-color:#2563eb;background:#dbeafe;color:#1e40af}
+.box-green{border-color:#059669;background:#d1fae5;color:#065f46}
+.box-amber{border-color:#d97706;background:#fef3c7;color:#92400e}
+.box-purple{border-color:#7c3aed;background:#ede9fe;color:#5b21b6}
+.box-rose{border-color:#e11d48;background:#ffe4e6;color:#9f1239}
+.box-gray{border-color:#6b7280;background:#f3f4f6;color:#374151}
+.box-lg{min-width:110px;padding:10px 14px;font-size:13px}
+.box-sm{min-width:70px;padding:6px 10px;font-size:11px}
+.sub{font-size:10px;font-weight:400;opacity:.75;display:block;margin-top:2px}
+.arrow-r{width:36px;height:2px;background:#555;position:relative;flex-shrink:0}
+.arrow-r::after{content:'';position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:7px solid #555}
+.arrow-d{width:2px;height:24px;background:#555;position:relative;flex-shrink:0}
+.arrow-d::after{content:'';position:absolute;bottom:-1px;left:-4px;border:5px solid transparent;border-top:7px solid #555}
+.arrow-d-b{width:2px;height:18px;background:#555;position:relative;flex-shrink:0}
+.arrow-d-b::after{content:'';position:absolute;bottom:-1px;left:-4px;border:5px solid transparent;border-top:7px solid #555}
+.col{display:flex;flex-direction:column;align-items:center;gap:0}
+.eq{font-size:11px;font-style:italic;color:#555;text-align:center;margin-top:2px}
+.vs{font-size:11px;color:#888;font-weight:700;padding:0 4px}
+.fuse{display:flex;align-items:center;gap:4px}
+.sep{height:28px;display:flex;align-items:center;justify-content:center}
+.sep-line{width:80%;height:2px;background:linear-gradient(90deg,transparent,#999,transparent);border-radius:1px}
+.connector-svg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.content-layer{position:relative;z-index:1}
+</style>
+</head>
+<body>
+<div class="fig">
+
+<!-- Training Phase -->
+<div class="phase phase-train" style="position:relative">
+<div class="phase-label">Training Phase (§3.1)</div>
+<div class="content-layer">
+
+<!-- Row 1: Input → LLM → Candidates -->
+<div class="row" style="margin-top:6px">
+  <div class="box box-blue box-lg">
+    {q, H}
+    <span class="sub">Conversational Session</span>
+  </div>
+  <div class="arrow-r"></div>
+  <div class="box box-amber box-lg">
+    Vanilla LLM
+    <span class="sub">+ Instructions I, Few-shot D</span>
+  </div>
+  <div class="arrow-r"></div>
+  <div class="box box-purple box-lg">
+    Candidates
+    <span class="sub">S⁽¹⁾, S⁽²⁾, …, S⁽ⁿ⁾</span>
+  </div>
+</div>
+
+<!-- Arrow down from candidates -->
+<div style="display:flex;justify-content:center">
+  <div class="arrow-d"></div>
+</div>
+
+<!-- Row 2: Dense + Sparse Retrieval → Fusion Score → Ranking -->
+<div class="row">
+  <div class="col" style="gap:6px">
+    <div class="box box-gray box-sm">
+      Dense Retriever
+      <span class="sub">rank rₛ(S⁽ⁱ⁾, p)</span>
+    </div>
+    <div class="box box-gray box-sm">
+      Sparse Retriever
+      <span class="sub">rank rₐ(S⁽ⁱ⁾, p)</span>
+    </div>
+  </div>
+  <div class="arrow-r"></div>
+  <div class="box box-green box-lg">
+    Ranking Assessment
+    <span class="sub">Fusion Score M(S⁽ⁱ⁾)</span>
+    <span class="eq">M = 1/rₛ + 1/rₐ</span>
+  </div>
+  <div class="arrow-r"></div>
+  <div class="box box-rose box-lg">
+    Ranked Candidates
+    <span class="sub">Assign rank j by M(·)</span>
+  </div>
+  <div class="arrow-r"></div>
+  <div class="box box-rose box-lg">
+    Contrastive Ranking Loss
+    <span class="sub">L = Σ max(0, rⱼ−rᵢ+(j−i)λ)</span>
+  </div>
+  <div class="arrow-r"></div>
+  <div class="box box-blue box-lg" style="border-width:3px">
+    Reward Model g<sub>θ</sub>
+    <span class="sub">BERT-sized</span>
+  </div>
+</div>
+
+</div>
+</div>
+
+<!-- Separator -->
+<div class="sep"><div class="sep-line"></div></div>
+
+<!-- Inference Phase -->
+<div class="phase phase-infer" style="position:relative">
+<div class="phase-label">Inference Phase — Best-of-N (§3.2)</div>
+<div class="content-layer">
+
+<div class="row" style="margin-top:6px">
+  <div class="box box-blue box-lg">
+    {q, H}
+    <span class="sub">Conversational Session</span>
+  </div>
+  <div class="arrow-r"></div>
+  <div class="box box-amber box-lg">
+    LLM
+    <span class="sub">Generate N Candidates</span>
+  </div>
+  <div class="arrow-r"></div>
+  <div class="box box-purple box-lg">
+    S⁽¹⁾, S⁽²⁾, …, S⁽ᴺ⁾
+    <span class="sub">Reformulation Candidates</span>
+  </div>
+  <div class="arrow-r"></div>
+  <div class="box box-blue box-lg" style="border-width:3px">
+    Reward Model g<sub>θ</sub>
+    <span class="sub">Score each candidate</span>
+  </div>
+  <div class="arrow-r"></div>
+  <div class="box box-green box-lg">
+    argmax Selection
+    <span class="sub">k = argmax g<sub>θ</sub>(S⁽ʲ⁾, {q,H})</span>
+  </div>
+  <div class="arrow-r"></div>
+  <div class="box box-green box-lg" style="border-width:3px">
+    Best Reformulation S
+    <span class="sub">Refined User Intent</span>
+  </div>
+  <div class="arrow-r"></div>
+  <div class="box box-gray box-lg">
+    Retrieval System
+    <span class="sub">Relevant Passages</span>
+  </div>
+</div>
+
+</div>
+</div>
+
+<!-- Caption -->
+<div style="text-align:center;margin-top:14px;font-size:12px;color:#555;font-style:italic;line-height:1.5">
+  Figure 2: Overview of <b>AdaRewriter</b>. <b>Left (Training):</b> Vanilla LLM generates candidates; end-to-end ranking assessment with dense &amp; sparse retrieval provides supervision via contrastive ranking loss to train reward model g<sub>θ</sub>. <b>Right (Inference):</b> Best-of-N paradigm — LLM generates N candidates, reward model scores and selects the best reformulation for retrieval.
+</div>
+
+</div>
+</body>
+</html>

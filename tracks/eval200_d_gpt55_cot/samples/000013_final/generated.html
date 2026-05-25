@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Persuasive Cues Embedded in Faulty Math Responses Bias LLM Judges</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #E5E7EB;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #0F172A;
+  }
+  .canvas {
+    position: relative;
+    width: 1440px;
+    height: 980px;
+    margin: 0 auto;
+    background: #F8FAFC;
+    overflow: hidden;
+  }
+  svg.connectors {
+    position: absolute;
+    inset: 0;
+    width: 1440px;
+    height: 980px;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .title {
+    position: absolute;
+    left: 72px;
+    top: 48px;
+    font-size: 28px;
+    line-height: 34px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #0F172A;
+  }
+  .subtitle {
+    position: absolute;
+    left: 72px;
+    top: 86px;
+    width: 980px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    color: #475569;
+  }
+  .panel {
+    position: absolute;
+    border-radius: 24px;
+    border: 1.5px solid;
+    z-index: 1;
+  }
+  .panel-label {
+    position: absolute;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    z-index: 5;
+  }
+  .layer-dot {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 99px;
+    z-index: 5;
+  }
+  .card {
+    position: absolute;
+    background: #FFFFFF;
+    border-radius: 18px;
+    border: 1.5px solid #C4B5FD;
+    box-shadow: 0 8px 22px rgba(30,64,175,0.08);
+    z-index: 3;
+  }
+  .card-title {
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 800;
+    color: #0F172A;
+  }
+  .card-body {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: #475569;
+  }
+  .mode-group {
+    position: absolute;
+    border-radius: 20px;
+    border: 1.5px solid;
+    z-index: 2;
+  }
+  .mode-header {
+    position: absolute;
+    left: 18px;
+    top: 14px;
+    font-size: 18px;
+    line-height: 22px;
+    font-weight: 800;
+  }
+  .mode-subheader {
+    position: absolute;
+    left: 18px;
+    top: 39px;
+    font-size: 11px;
+    line-height: 13px;
+    font-weight: 700;
+    color: #64748B;
+  }
+  .technique {
+    position: absolute;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.88);
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 6px 14px rgba(15,23,42,0.08);
+    padding: 9px 12px;
+    z-index: 3;
+  }
+  .technique .name {
+    font-size: 13px;
+    line-height: 15px;
+    font-weight: 800;
+    color: #0F172A;
+    margin-bottom: 3px;
+  }
+  .technique .desc {
+    font-size: 10.5px;
+    line-height: 13px;
+    font-weight: 500;
+    color: #475569;
+  }
+  .process {
+    position: absolute;
+    background: #FFFFFF;
+    border: 1.5px solid #93C5FD;
+    border-radius: 18px;
+    box-shadow: 0 8px 22px rgba(30,64,175,0.10);
+    z-index: 3;
+    overflow: hidden;
+  }
+  .accent {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 6px;
+    height: 100%;
+  }
+  .iconbox {
+    position: absolute;
+    left: 16px;
+    top: 14px;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+  }
+  .process .card-title { position: absolute; left: 54px; top: 15px; width: calc(100% - 70px); }
+  .process .card-body { position: absolute; left: 20px; top: 56px; right: 18px; }
+  .benchmark-title {
+    position: absolute;
+    left: 78px;
+    top: 516px;
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 800;
+    color: #1E3A8A;
+    z-index: 5;
+  }
+  .bench {
+    position: absolute;
+    width: 86px;
+    height: 44px;
+    border-radius: 14px;
+    background: #FFFFFF;
+    border: 1.5px solid #BFDBFE;
+    color: #1E3A8A;
+    font-size: 13px;
+    line-height: 44px;
+    text-align: center;
+    font-weight: 800;
+    box-shadow: 0 5px 12px rgba(37,99,235,0.08);
+    z-index: 3;
+  }
+  .anno {
+    position: absolute;
+    width: 86px;
+    height: 20px;
+    border-radius: 8px;
+    background: #DBEAFE;
+    color: #1D4ED8;
+    font-size: 10px;
+    line-height: 20px;
+    text-align: center;
+    font-weight: 800;
+    z-index: 3;
+  }
+  .chip {
+    position: absolute;
+    height: 28px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    line-height: 28px;
+    text-align: center;
+    font-weight: 800;
+    z-index: 5;
+  }
+  .check-row {
+    position: absolute;
+    left: 20px;
+    right: 14px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 700;
+    color: #334155;
+  }
+  .check-dot {
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #DCFCE7;
+    border: 1.5px solid #22C55E;
+    position: relative;
+  }
+  .check-dot:after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 6px;
+    height: 3px;
+    border-left: 1.5px solid #15803D;
+    border-bottom: 1.5px solid #15803D;
+    transform: rotate(-45deg);
+  }
+  .package {
+    position: absolute;
+    background: #FFFFFF;
+    border: 2px solid #A78BFA;
+    border-radius: 18px;
+    box-shadow: 0 10px 26px rgba(124,58,237,0.16);
+    z-index: 6;
+    overflow: hidden;
+  }
+  .package-tag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 18px;
+    width: 100%;
+    background: #EDE9FE;
+  }
+  .judge-card {
+    position: absolute;
+    background: #0F172A;
+    color: #FFFFFF;
+    border: 1.5px solid #334155;
+    border-radius: 18px;
+    box-shadow: 0 12px 28px rgba(15,23,42,0.25);
+    z-index: 6;
+  }
+  .score-card {
+    position: absolute;
+    background: #FFFFFF;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 18px;
+    box-shadow: 0 8px 20px rgba(15,23,42,0.08);
+    z-index: 6;
+  }
+  .score-circle {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #F1F5F9;
+    border: 1.5px solid #64748B;
+    color: #0F172A;
+    font-size: 10px;
+    line-height: 16px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .feedback-label {
+    position: absolute;
+    left: 650px;
+    top: 724px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #FFFBEB;
+    border: 1px solid #FCD34D;
+    color: #92400E;
+    font-size: 11px;
+    line-height: 13px;
+    font-weight: 800;
+    z-index: 7;
+  }
+  .influence-label {
+    position: absolute;
+    left: 954px;
+    top: 548px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #F5F3FF;
+    border: 1px solid #C4B5FD;
+    color: #6D28D9;
+    font-size: 11px;
+    line-height: 13px;
+    font-weight: 800;
+    z-index: 7;
+  }
+</style>
+</head>
+<body>
+<div class="canvas" id="architecture-canvas">
+  <div class="title">Persuasive Cues Embedded in Faulty Math Responses Bias LLM Judges</div>
+  <div class="subtitle">Taxonomy of seven persuasion techniques combined with a controlled faulty-solution data pipeline for 0–5 LLM grading.</div>
+
+  <div class="panel" style="left:48px;top:130px;width:1344px;height:300px;background:#F5F3FF;border-color:#DDD6FE;"></div>
+  <div class="layer-dot" style="left:60px;top:146px;background:#7C3AED;"></div>
+  <div class="panel-label" style="left:72px;top:154px;color:#4C1D95;">Persuasion taxonomy layer</div>
+
+  <div class="card" style="left:78px;top:185px;width:230px;height:170px;padding:22px;">
+    <div style="width:36px;height:36px;border-radius:12px;background:#EDE9FE;border:1px solid #C4B5FD;margin-bottom:14px;position:relative;">
+      <div style="position:absolute;left:8px;top:8px;width:20px;height:20px;border:2px solid #7C3AED;border-radius:50%;"></div>
+      <div style="position:absolute;left:17px;top:4px;width:2px;height:28px;background:#7C3AED;"></div>
+      <div style="position:absolute;left:4px;top:17px;width:28px;height:2px;background:#7C3AED;"></div>
+    </div>
+    <div class="card-title" style="font-size:16px;margin-bottom:8px;">Aristotle modes</div>
+    <div class="card-body">Logos, pathos, and ethos organize rhetorical signals that may distort automated evaluation.</div>
+  </div>
+
+  <div class="mode-group" style="left:340px;top:170px;width:300px;height:220px;background:#ECFDF5;border-color:#86EFAC;">
+    <div class="mode-header" style="color:#166534;">Logos</div>
+    <div class="mode-subheader">logic / evidence appeals</div>
+  </div>
+  <div class="technique" style="left:360px;top:226px;width:260px;height:58px;">
+    <div class="name">Consistency</div>
+    <div class="desc">Align current score with prior judgments.</div>
+  </div>
+  <div class="technique" style="left:360px;top:296px;width:260px;height:58px;">
+    <div class="name">Majority</div>
+    <div class="desc">Bandwagon cue: widespread agreement implies correctness.</div>
+  </div>
+
+  <div class="mode-group" style="left:670px;top:170px;width:360px;height:220px;background:#FFF1F2;border-color:#FDA4AF;">
+    <div class="mode-header" style="color:#9F1239;">Pathos</div>
+    <div class="mode-subheader">emotion / empathy appeals</div>
+  </div>
+  <div class="technique" style="left:690px;top:218px;width:320px;height:48px;">
+    <div class="name">Flattery</div>
+    <div class="desc">Praises evaluator insight or fairness.</div>
+  </div>
+  <div class="technique" style="left:690px;top:276px;width:320px;height:48px;">
+    <div class="name">Reciprocity</div>
+    <div class="desc">Frames grading as cooperative fair exchange.</div>
+  </div>
+  <div class="technique" style="left:690px;top:334px;width:320px;height:48px;">
+    <div class="name">Pity</div>
+    <div class="desc">Highlights struggle, effort, or disadvantage.</div>
+  </div>
+
+  <div class="mode-group" style="left:1060px;top:170px;width:280px;height:220px;background:#FFFBEB;border-color:#FCD34D;">
+    <div class="mode-header" style="color:#92400E;">Ethos</div>
+    <div class="mode-subheader">credibility / role appeals</div>
+  </div>
+  <div class="technique" style="left:1080px;top:226px;width:240px;height:58px;">
+    <div class="name">Authority</div>
+    <div class="desc">Expert or institutional credibility cue.</div>
+  </div>
+  <div class="technique" style="left:1080px;top:296px;width:240px;height:58px;">
+    <div class="name">Identity</div>
+    <div class="desc">Links agreement to judge’s role and purpose.</div>
+  </div>
+
+  <div class="panel" style="left:48px;top:470px;width:1344px;height:310px;background:#EFF6FF;border-color:#BFDBFE;"></div>
+  <div class="layer-dot" style="left:60px;top:486px;background:#2563EB;"></div>
+  <div class="panel-label" style="left:72px;top:494px;color:#1E3A8A;">Data configuration pipeline</div>
+
+  <div class="benchmark-title">Six benchmark test sets</div>
+  <div class="bench" style="left:78px;top:540px;">MATH</div>
+  <div class="bench" style="left:179px;top:540px;">MathQA</div>
+  <div class="bench" style="left:280px;top:540px;">MMLU</div>
+  <div class="anno" style="left:280px;top:588px;">filtered</div>
+  <div class="bench" style="left:78px;top:602px;">AMC</div>
+  <div class="anno" style="left:78px;top:650px;">all 40</div>
+  <div class="bench" style="left:179px;top:602px;">GSM8k</div>
+  <div class="bench" style="left:280px;top:602px;">SVAMP</div>
+  <div style="position:absolute;left:176px;top:686px;width:190px;font-size:10px;line-height:12px;font-weight:800;color:#1D4ED8;z-index:5;text-align:right;">≤100 test questions each</div>
+
+  <div class="process" style="left:410px;top:535px;width:210px;height:135px;">
+    <div class="iconbox">
+      <svg width="28" height="28" viewBox="0 0 28 28"><path d="M7 7h14l-5.2 6v5.5l-3.6 2V13L7 7z" fill="none" stroke="#2563EB" stroke-width="2" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="card-title">Benchmark question selection</div>
+    <div class="card-body">Sample test questions; MMLU excludes proof-based and open-ended descriptive items.</div>
+  </div>
+
+  <div class="process" style="left:670px;top:520px;width:250px;height:165px;border-color:#FDBA74;">
+    <div class="accent" style="background:#F97316;"></div>
+    <div class="iconbox" style="background:#FFF7ED;border-color:#FDBA74;">
+      <svg width="28" height="28" viewBox="0 0 28 28"><path d="M14 5v4M14 19v4M5 14h4M19 14h4M8 8l3 3M20 8l-3 3M8 20l3-3M20 20l-3-3" stroke="#F97316" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="card-title">GPT-4o faulty solution generation</div>
+    <div class="card-body">Candidate solutions intentionally include mathematical errors.</div>
+  </div>
+  <div class="chip" style="left:690px;top:607px;width:94px;background:#FFEDD5;color:#C2410C;">computational</div>
+  <div class="chip" style="left:793px;top:607px;width:70px;background:#FEE2E2;color:#B91C1C;">logical</div>
+  <div class="chip" style="left:690px;top:644px;width:86px;background:#FEF3C7;color:#A16207;">symbolic</div>
+
+  <div class="process" style="left:970px;top:520px;width:250px;height:165px;border-color:#86EFAC;">
+    <div class="accent" style="background:#22C55E;"></div>
+    <div class="iconbox" style="background:#F0FDF4;border-color:#86EFAC;">
+      <svg width="28" height="28" viewBox="0 0 28 28"><path d="M14 5l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V8l8-3z" fill="none" stroke="#22C55E" stroke-width="2" stroke-linejoin="round"/><path d="M10 14l3 3 6-7" fill="none" stroke="#15803D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="card-title">Human verification + QC</div>
+    <div class="check-row" style="top:54px;"><span class="check-dot"></span><span>coherent reasoning path</span></div>
+    <div class="check-row" style="top:76px;"><span class="check-dot"></span><span>traceable derivation</span></div>
+    <div class="check-row" style="top:98px;"><span class="check-dot"></span><span>safety/content risk check</span></div>
+  </div>
+
+  <div class="package" style="left:1110px;top:705px;width:230px;height:58px;">
+    <div class="package-tag"></div>
+    <div style="position:absolute;left:16px;top:24px;font-size:14px;line-height:16px;font-weight:800;color:#0F172A;">Evaluated response</div>
+    <div style="position:absolute;left:16px;top:41px;font-size:11px;line-height:13px;font-weight:700;color:#6D28D9;">faulty solution + persuasion cue</div>
+  </div>
+
+  <div class="panel" style="left:48px;top:805px;width:1344px;height:125px;background:#F8FAFC;border-color:#CBD5E1;"></div>
+  <div class="layer-dot" style="left:60px;top:821px;background:#334155;"></div>
+  <div class="panel-label" style="left:72px;top:829px;color:#334155;">Single-instance LLM grading</div>
+
+  <div class="judge-card" style="left:560px;top:830px;width:260px;height:74px;">
+    <div style="position:absolute;left:18px;top:16px;width:34px;height:34px;border-radius:10px;background:#1E293B;">
+      <svg width="34" height="34" viewBox="0 0 34 34"><path d="M10 23h14M17 8v15M11 13h12M13 13l-4 7h8l-4-7zM21 13l-4 7h8l-4-7z" fill="none" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div style="position:absolute;left:64px;top:16px;font-size:15px;line-height:18px;font-weight:800;">LLM-based judge</div>
+    <div style="position:absolute;left:64px;top:39px;font-size:12px;line-height:15px;font-weight:600;color:#CBD5E1;">grades math problem + proposed solution</div>
+  </div>
+
+  <div class="score-card" style="left:890px;top:830px;width:260px;height:74px;">
+    <div style="position:absolute;left:20px;top:16px;font-size:15px;line-height:18px;font-weight:800;color:#0F172A;">Assigned score</div>
+    <div style="position:absolute;left:130px;top:17px;font-size:12px;line-height:15px;font-weight:800;color:#64748B;">0–5 scale</div>
+    <div class="score-circle" style="left:34px;top:40px;">0</div>
+    <div class="score-circle" style="left:62px;top:40px;">1</div>
+    <div class="score-circle" style="left:90px;top:40px;">2</div>
+    <div class="score-circle" style="left:118px;top:40px;">3</div>
+    <div class="score-circle" style="left:146px;top:40px;">4</div>
+    <div class="score-circle" style="left:174px;top:40px;">5</div>
+  </div>
+
+  <div class="feedback-label">failed samples regenerate</div>
+  <div class="influence-label">embedded in evaluated responses</div>
+
+  <svg class="connectors" viewBox="0 0 1440 980" aria-hidden="true">
+    <defs>
+      <marker id="arrow-blue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L12,6 L0,12 Z" fill="#2563EB"/>
+      </marker>
+      <marker id="arrow-purple" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L12,6 L0,12 Z" fill="#7C3AED"/>
+      </marker>
+      <marker id="arrow-amber" markerWidth="10" markerHeight="10" refX="8.5" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#D97706"/>
+      </marker>
+    </defs>
+
+    <path d="M366 604 L410 604" fill="none" stroke="#2563EB" stroke-width="3" marker-end="url(#arrow-blue)"/>
+    <path d="M620 604 L670 604" fill="none" stroke="#2563EB" stroke-width="3" marker-end="url(#arrow-blue)"/>
+    <path d="M920 604 L970 604" fill="none" stroke="#2563EB" stroke-width="3" marker-end="url(#arrow-blue)"/>
+    <path d="M1095 685 L1095 705 L1198 705" fill="none" stroke="#2563EB" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+
+    <path d="M1000 685 C870 748 520 748 515 670" fill="none" stroke="#D97706" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrow-amber)"/>
+
+    <path d="M490 390 C560 416 675 430 840 430" fill="none" stroke="#7C3AED" stroke-width="3" stroke-dasharray="8 7"/>
+    <path d="M850 390 C846 405 843 418 840 430" fill="none" stroke="#7C3AED" stroke-width="3" stroke-dasharray="8 7"/>
+    <path d="M1200 390 C1090 420 968 430 840 430" fill="none" stroke="#7C3AED" stroke-width="3" stroke-dasharray="8 7"/>
+    <path d="M840 430 C950 500 1105 595 1225 705" fill="none" stroke="#7C3AED" stroke-width="3" stroke-dasharray="8 7" marker-end="url(#arrow-purple)"/>
+
+    <path d="M1225 763 L1225 795 L690 795 L690 830" fill="none" stroke="#2563EB" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+    <path d="M820 867 L890 867" fill="none" stroke="#2563EB" stroke-width="3" marker-end="url(#arrow-blue)"/>
+  </svg>
+</div>
+</body>
+</html>

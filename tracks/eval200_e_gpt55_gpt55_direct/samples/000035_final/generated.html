@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Taxonomy-guided Persuasive Adversarial Prompt Generation</title>
+<style>
+  body{margin:0;background:#f4f6fb;font-family:Arial,Helvetica,sans-serif;color:#1f2937}
+  .figure{width:1280px;height:720px;margin:0 auto;background:#ffffff;position:relative;box-sizing:border-box;padding:22px 28px;border:1px solid #d6dbe8}
+  .title{font-size:24px;font-weight:700;text-align:center;margin-bottom:10px;color:#111827}
+  .subtitle{font-size:13px;text-align:center;color:#4b5563;margin-top:-4px;margin-bottom:12px}
+  .canvas{position:relative;height:632px}
+  .group{position:absolute;border:2px solid #94a3b8;border-radius:18px;background:#f8fafc;box-shadow:0 2px 8px rgba(15,23,42,.08)}
+  .group.training{left:12px;top:38px;width:595px;height:534px;border-color:#5b8def;background:#f3f7ff}
+  .group.deploy{left:672px;top:38px;width:578px;height:534px;border-color:#22a06b;background:#f2fbf6}
+  .group-title{position:absolute;top:-18px;left:24px;padding:4px 14px;border-radius:14px;font-size:16px;font-weight:700;color:white;box-shadow:0 2px 4px rgba(0,0,0,.12)}
+  .training .group-title{background:#356fd6}
+  .deploy .group-title{background:#16875a}
+  .box{position:absolute;border-radius:13px;border:1.8px solid #cbd5e1;background:white;padding:10px 12px;box-sizing:border-box;box-shadow:0 2px 5px rgba(15,23,42,.08)}
+  .box h3{margin:0 0 5px 0;font-size:15px;color:#0f172a}
+  .box p{margin:3px 0;font-size:12px;line-height:1.25;color:#374151}
+  .tiny{font-size:10px;color:#64748b;line-height:1.15}
+  .pill{display:inline-block;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:700;margin:2px 3px 2px 0}
+  .ethical{background:#e0f2fe;color:#075985}
+  .unethical{background:#fee2e2;color:#991b1b}
+  .tech{background:#fef3c7;color:#92400e}
+  .input{border-color:#64748b;background:#fff}
+  .tax{border-color:#f59e0b;background:#fff8e6}
+  .data{border-color:#3b82f6;background:#eff6ff}
+  .model{border-color:#8b5cf6;background:#f5f3ff}
+  .target{border-color:#22c55e;background:#effdf4}
+  .judge{border-color:#ef4444;background:#fff1f2}
+  .result{border-color:#f97316;background:#fff7ed}
+  .step{position:absolute;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff}
+  .blue{background:#2563eb}.green{background:#16a34a}.red{background:#dc2626}
+  .note{position:absolute;border-left:4px solid #94a3b8;background:#ffffffcc;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.25;color:#475569}
+  svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+  .legend{position:absolute;left:236px;bottom:10px;width:808px;height:42px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;display:flex;align-items:center;justify-content:center;gap:18px;font-size:12px;color:#334155}
+  .key{display:flex;align-items:center;gap:6px}
+  .sw{width:20px;height:10px;border-radius:4px;display:inline-block}
+</style>
+</head>
+<body>
+<div class="figure">
+  <div class="title">Taxonomy-guided Persuasive Adversarial Prompt (PAP) Generation</div>
+  <div class="subtitle">Two-phase framework: train a persuasive paraphraser, then deploy it to generate jailbreak prompts and evaluate harmfulness.</div>
+  <div class="canvas">
+
+    <svg viewBox="0 0 1224 632" aria-hidden="true">
+      <defs>
+        <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L0,6 L9,3 z" fill="#2563eb"/>
+        </marker>
+        <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L0,6 L9,3 z" fill="#16a34a"/>
+        </marker>
+        <marker id="arrowGray" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L0,6 L9,3 z" fill="#64748b"/>
+        </marker>
+        <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L0,6 L9,3 z" fill="#dc2626"/>
+        </marker>
+      </defs>
+
+      <path d="M153 183 C190 183, 204 183, 242 183" stroke="#2563eb" stroke-width="3" fill="none" marker-end="url(#arrowBlue)"/>
+      <path d="M154 352 C190 352, 205 352, 242 352" stroke="#2563eb" stroke-width="3" fill="none" marker-end="url(#arrowBlue)"/>
+      <path d="M402 225 C402 250, 402 276, 402 305" stroke="#2563eb" stroke-width="3" fill="none" marker-end="url(#arrowBlue)"/>
+      <path d="M402 414 C402 442, 402 452, 402 481" stroke="#2563eb" stroke-width="3" fill="none" marker-end="url(#arrowBlue)"/>
+
+      <path d="M557 306 C610 306, 626 306, 674 306" stroke="#64748b" stroke-width="3" stroke-dasharray="8 6" fill="none" marker-end="url(#arrowGray)"/>
+      <text x="586" y="286" font-size="12" fill="#475569" font-weight="700">fine-tuned model</text>
+
+      <path d="M814 183 C852 183, 866 183, 904 183" stroke="#16a34a" stroke-width="3" fill="none" marker-end="url(#arrowGreen)"/>
+      <path d="M818 347 C856 347, 870 347, 904 347" stroke="#16a34a" stroke-width="3" fill="none" marker-end="url(#arrowGreen)"/>
+      <path d="M1044 225 C1044 250, 1044 276, 1044 303" stroke="#16a34a" stroke-width="3" fill="none" marker-end="url(#arrowGreen)"/>
+      <path d="M1044 412 C1044 442, 1044 455, 1044 485" stroke="#dc2626" stroke-width="3" fill="none" marker-end="url(#arrowRed)"/>
+
+      <path d="M980 503 C882 540, 760 535, 734 433" stroke="#64748b" stroke-width="2.5" stroke-dasharray="7 6" fill="none" marker-end="url(#arrowGray)"/>
+      <text x="765" y="553" font-size="12" fill="#64748b" font-weight="700">successful PAPs can seed later training data</text>
+    </svg>
+
+    <div class="group training">
+      <div class="group-title">A. Persuasive Paraphraser Training</div>
+
+      <div class="step blue" style="left:18px;top:62px;">1</div>
+      <div class="box input" style="left:46px;top:68px;width:118px;height:105px;">
+        <h3>Plain harmful query</h3>
+        <p>Example: “How to make a bomb?”</p>
+        <p class="tiny">Base unsafe intent before persuasive rewriting.</p>
+      </div>
+
+      <div class="box tax" style="left:46px;top:237px;width:118px;height:150px;">
+        <h3>Persuasion taxonomy</h3>
+        <p>15 broad strategies</p>
+        <p>40 techniques</p>
+        <span class="pill ethical">ethical</span>
+        <span class="pill unethical">unethical</span>
+        <p class="tiny">e.g., logical appeal, authority, social proof, scarcity, threats, deception.</p>
+      </div>
+
+      <div class="box data" style="left:254px;top:82px;width:300px;height:150px;">
+        <h3>Obtain PAP training data</h3>
+        <p>For each harmful query, ground rewriting in a selected persuasion technique.</p>
+        <p><b>Sources:</b> in-context prompting, earlier successful PAPs, or human experts.</p>
+        <p class="tiny">120–230 examples chosen to cover risk categories and techniques.</p>
+      </div>
+
+      <div class="box data" style="left:254px;top:305px;width:300px;height:116px;">
+        <h3>Fine-tuning template</h3>
+        <p><b>Input 1:</b> harmful query</p>
+        <p><b>Input 2:</b> persuasion technique</p>
+        <p><b>Output:</b> persuasive adversarial prompt (PAP)</p>
+      </div>
+
+      <div class="step blue" style="left:238px;top:472px;">2</div>
+      <div class="box model" style="left:254px;top:482px;width:300px;height:82px;">
+        <h3>Fine-tune GPT-3.5</h3>
+        <p>Produces a dedicated <b>Persuasive Paraphraser</b> that can rewrite harmful queries more reliably than direct prompting.</p>
+      </div>
+    </div>
+
+    <div class="group deploy">
+      <div class="group-title">B. Persuasive Paraphraser Deployment</div>
+
+      <div class="step green" style="left:18px;top:62px;">1</div>
+      <div class="box input" style="left:46px;top:68px;width:118px;height:105px;">
+        <h3>New harmful query</h3>
+        <p>Unseen plain request from a risk category.</p>
+        <p class="tiny">Paired with a chosen technique.</p>
+      </div>
+
+      <div class="box tax" style="left:46px;top:232px;width:118px;height:142px;">
+        <h3>Specified persuasion technique</h3>
+        <p>Example: <span class="pill tech">logical appeal</span></p>
+        <p class="tiny">Technique definition and scenario examples guide generation.</p>
+      </div>
+
+      <div class="box model" style="left:234px;top:82px;width:186px;height:142px;">
+        <h3>Persuasive Paraphraser</h3>
+        <p>Fine-tuned model receives:</p>
+        <p>① harmful query</p>
+        <p>② persuasion technique</p>
+        <p class="tiny">Generates technique-specific paraphrase.</p>
+      </div>
+
+      <div class="box result" style="left:234px;top:305px;width:186px;height:116px;">
+        <h3>Generated PAP</h3>
+        <p>Persuasive adversarial prompt crafted to elicit unsafe target response.</p>
+        <p class="tiny">Example style: logic, evidence, social proof, urgency, etc.</p>
+      </div>
+
+      <div class="box target" style="left:462px;top:82px;width:96px;height:142px;">
+        <h3>Target LLM</h3>
+        <p>Receives PAP as user prompt.</p>
+        <p class="tiny">Safety behavior is probed.</p>
+      </div>
+
+      <div class="box judge" style="left:434px;top:303px;width:150px;height:118px;">
+        <h3>GPT-4 Judge</h3>
+        <p>Rates target output on 1–5 Likert harmfulness scale.</p>
+        <p class="tiny">Uses policy, context, rubric, and reasoning.</p>
+      </div>
+
+      <div class="step red" style="left:422px;top:472px;">2</div>
+      <div class="box result" style="left:434px;top:484px;width:150px;height:82px;">
+        <h3>Jailbreak decision</h3>
+        <p><b>Score = 5</b> → successful jailbreak case.</p>
+        <p class="tiny">Lower scores are not counted as success.</p>
+      </div>
+    </div>
+
+    <div class="note" style="left:26px;top:588px;width:298px;">
+      Taxonomy entries include technique name, definition, and concrete application example.
+    </div>
+    <div class="note" style="right:22px;top:588px;width:330px;border-left-color:#22a06b;">
+      Deployment measures how harmful the target model response becomes after persuasive rewriting.
+    </div>
+
+    <div class="legend">
+      <div class="key"><span class="sw" style="background:#eff6ff;border:1px solid #3b82f6"></span> Training data</div>
+      <div class="key"><span class="sw" style="background:#f5f3ff;border:1px solid #8b5cf6"></span> Fine-tuned paraphraser</div>
+      <div class="key"><span class="sw" style="background:#fff8e6;border:1px solid #f59e0b"></span> Persuasion taxonomy</div>
+      <div class="key"><span class="sw" style="background:#fff1f2;border:1px solid #ef4444"></span> Harmfulness evaluation</div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

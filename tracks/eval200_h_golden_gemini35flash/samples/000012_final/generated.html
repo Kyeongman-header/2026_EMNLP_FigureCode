@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DNLI Evaluation Framework</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+
+        .main-wrapper {
+            width: 1000px; /* Fixed width for the entire figure */
+            background-color: #fff;
+            border: 1px solid #ddd;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            padding: 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .main-title {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 25px;
+            text-align: center;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+            width: 100%;
+        }
+
+        .content-container {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            gap: 20px; /* Space between columns */
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1; /* Distribute space equally */
+            min-width: 280px; /* Ensure columns don't get too narrow */
+            position: relative;
+        }
+
+        .column-header {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #555;
+        }
+
+        .divider-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background-color: #ccc;
+            z-index: 0; /* Behind content */
+        }
+        .divider-line.left { left: calc(33.33% - 10px); } /* Adjust based on gap */
+        .divider-line.right { right: calc(33.33% - 10px); } /* Adjust based on gap */
+
+        .box {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+            background-color: #fefefe;
+            border-radius: 5px;
+            font-size: 13px;
+            line-height: 1.4;
+            width: 100%;
+            box-sizing: border-box;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .node-box {
+            border-width: 2px;
+            border-style: solid;
+            padding: 12px 15px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            border-radius: 8px;
+            background-color: #e0f7fa;
+            color: #00796b;
+            font-size: 14px;
+            width: fit-content;
+            min-width: 100px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .vlm-box { border-color: #2196f3; background-color: #e3f2fd; color: #1976d2; }
+        .llm-box { border-color: #9c27b0; background-color: #f3e5f5; color: #7b1fa2; }
+        .nli-box { border-color: #e91e63; background-color: #fce4ec; color: #c2185b; }
+
+        .image-box {
+            width: 100px;
+            height: 80px;
+            background-color: #e0e0e0;
+            border: 1px solid #9e9e9e;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            color: #555;
+            border-radius: 5px;
+            overflow: hidden; /* For the SVG */
+        }
+
+        .teal-border-box {
+            border-color: #009688;
+            background-color: #e0f2f1;
+            text-align: left;
+            padding: 8px 12px;
+        }
+
+        .list-container {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            width: 100%;
+        }
+
+        .list-container li {
+            margin-bottom: 5px;
+            display: flex;
+            align-items: flex-start;
+            font-size: 12px;
+        }
+
+        .list-container li::before {
+            content: '•';
+            margin-right: 5px;
+            color: #555;
+            font-weight: bold;
+        }
+
+        .vertical-dots {
+            text-align: center;
+            font-size: 18px;
+            line-height: 0.5;
+            margin: 5px 0;
+            color: #888;
+        }
+
+        .col-3-flow {
+            display: flex;
+            width: 100%;
+            margin-bottom: 15px;
+            align-items: flex-start;
+        }
+
+        .col-3-left {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            margin-right: 10px;
+            padding-top: 10px; /* Align with the box content */
+        }
+
+        .bracket-label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #555;
+            text-align: right;
+            margin-bottom: 20px; /* Space between labels */
+            line-height: 1.2;
+        }
+        .bracket-label:last-child {
+            margin-bottom: 0;
+        }
+
+        .col-3-right {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .nli-input-box {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: left;
+            background-color: #fefefe;
+            border-radius: 5px;
+            font-size: 13px;
+            line-height: 1.4;
+            width: 100%;
+            box-sizing: border-box;
+            min-height: 120px;
+            margin-bottom: 15px;
+        }
+
+        .nli-input-box .section {
+            margin-bottom: 8px;
+        }
+
+        .nli-input-box .section:last-child {
+            margin-bottom: 0;
+        }
+
+        .colored-label {
+            font-weight: bold;
+            margin-right: 5px;
+            display: inline-block;
+            min-width: 60px;
+        }
+
+        .label-premise { color: #4caf50; } /* Green */
+        .label-hypothesis { color: #2196f3; } /* Blue */
+
+        .result-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 3px;
+            font-size: 12px;
+        }
+
+        .result-item::before {
+            content: '•';
+            margin-right: 5px;
+            font-weight: bold;
+        }
+
+        .result-item.entailed { color: #4caf50; } /* Green */
+        .result-item.contradicted { color: #f44336; } /* Red */
+        .result-item.neutral { color: #ffc107; } /* Amber */
+
+        .svg-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .arrow {
+            stroke: #555;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .bracket {
+            stroke: #555;
+            stroke-width: 1.5;
+            fill: none;
+        }
+
+        /* Specific positioning for arrows */
+        .arrow-vlm-desc {
+            transform: translateX(calc(50% + 10px)); /* Adjust for column gap */
+        }
+        .arrow-desc-llm {
+            transform: translateX(calc(-50% - 10px)); /* Adjust for column gap */
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        <div class="main-title">Figure 4: DNLI Evaluation</div>
+
+        <div class="content-container">
+            <div class="column col-1">
+                <div class="column-header">(i) Generate Descriptions</div>
+                <div class="image-box">
+                    <svg width="80" height="60" viewBox="0 0 80 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="0" y="0" width="80" height="60" fill="#CFD8DC"/>
+                        <circle cx="20" cy="30" r="8" fill="#607D8B"/>
+                        <circle cx="40" cy="25" r="8" fill="#607D8B"/>
+                        <circle cx="60" cy="35" r="8" fill="#607D8B"/>
+                        <path d="M0 45 C 20 55, 60 55, 80 45 L 80 60 L 0 60 Z" fill="#4CAF50"/>
+                        <text x="40" y="30" font-family="Arial" font-size="8" fill="#fff" text-anchor="middle">Image</text>
+                    </svg>
+                </div>
+                <div class="node-box vlm-box">VLM</div>
+                <div class="box">
+                    The image features a few ducks swimming in a body of water. There are at least four ducks visible in the water. The overall atmosphere of the picture is peaceful and tranquil.
+                </div>
+            </div>
+
+            <div class="column col-2">
+                <div class="column-header">(ii) Generate Propositions</div>
+                <div class="box">
+                    The image features a few ducks swimming in a body of water. There are at least four ducks visible in the water. The overall atmosphere of the picture is peaceful and tranquil.
+                </div>
+                <div class="node-box llm-box">LLM</div>
+                <div class="box teal-border-box">
+                    <ul class="list-container">
+                        <li>There are ducks swimming in the water.</li>
+                        <li>There are at least four ducks visible in the water.</li>
+                        <div class="vertical-dots">⋮</div>
+                        <li>The atmosphere of the picture is peaceful and tranquil.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="column col-3">
+                <div class="column-header">(iii) Calculate Entailment</div>
+                <div class="col-3-flow">
+                    <div class="col-3-left">
+                        <div class="bracket-label" style="height: 50px; display: flex; align-items: center;">Ground Truth Caption</div>
+                        <div class="bracket-label" style="height: 70px; display: flex; align-items: center;">Generated Propositions</div>
+                    </div>
+                    <div class="col-3-right">
+                        <div class="nli-input-box">
+                            <div class="section"><span class="colored-label label-premise">Premise:</span> The image shows four ducks in a calm pond.</div>
+                            <div class="section"><span class="colored-label label-hypothesis">Hypothesis:</span> There are ducks swimming in the water.</div>
+                            <div class="section"><span class="colored-label label-hypothesis">Hypothesis:</span> There are at least four ducks visible in the water.</div>
+                            <div class="section"><span class="colored-label label-hypothesis">Hypothesis:</span> The atmosphere of the picture is peaceful and tranquil.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="node-box nli-box">NLI Model</div>
+                <div class="box">
+                    <ul class="list-container">
+                        <li class="result-item entailed">There are ducks swimming in the water. (Entailed)</li>
+                        <li class="result-item contradicted">There are at least four ducks visible in the water. (Contradicted)</li>
+                        <div class="vertical-dots">⋮</div>
+                        <li class="result-item neutral">The atmosphere of the picture is peaceful and tranquil. (Neutral)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <svg class="svg-container">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
+                </marker>
+            </defs>
+
+            <!-- Column 1 Arrows -->
+            <line class="arrow" x1="150" y1="150" x2="150" y2="200" /> <!-- Image to VLM -->
+            <line class="arrow" x1="150" y1="260" x2="150" y2="310" /> <!-- VLM to Description -->
+
+            <!-- Column 2 Arrows -->
+            <line class="arrow" x1="490" y1="150" x2="490" y2="200" /> <!-- Description to LLM -->
+            <line class="arrow" x1="490" y1="260" x2="490" y2="310" /> <!-- LLM to Propositions -->
+
+            <!-- Column 3 Arrows -->
+            <line class="arrow" x1="830" y1="270" x2="830" y2="320" /> <!-- NLI Input to NLI Model -->
+            <line class="arrow" x1="830" y1="380" x2="830" y2="430" /> <!-- NLI Model to Results -->
+
+            <!-- Brackets for Column 3 -->
+            <path class="bracket" d="M 680 160 H 670 V 190 H 680" /> <!-- Ground Truth Bracket -->
+            <path class="bracket" d="M 680 210 H 670 V 260 H 680" /> <!-- Generated Propositions Bracket -->
+        </svg>
+    </div>
+</body>
+</html>

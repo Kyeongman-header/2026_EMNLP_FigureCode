@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Competition of Mechanisms Diagram</title>
+<style>
+    :root {
+        --bg-color: #ffffff;
+        --text-color: #000000;
+        --border-color: #000000;
+        --user-bg: #e6f3ff;
+        --user-border: #0070c0;
+        --robot-bg: #f3f3f3;
+        --robot-border: #666666;
+        --box-bg: #fff2cc;
+        --box-border: #d6b656;
+        --node-bg: #e6f3ff;
+        --node-border: #0070c0;
+        --arrow-color: #333333;
+        --highlight-color: #ff0000;
+    }
+
+    body {
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background-color: var(--bg-color);
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 14px;
+        color: var(--text-color);
+    }
+
+    .diagram-container {
+        width: 100%;
+        max-width: 1200px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    /* Top Section */
+    .top-section {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        align-items: start;
+    }
+
+    .left-column {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .right-column {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        align-items: flex-end;
+    }
+
+    .bubble-user {
+        background-color: var(--user-bg);
+        border: 2px solid var(--user-border);
+        border-radius: 15px;
+        padding: 15px 20px;
+        position: relative;
+        line-height: 1.5;
+    }
+
+    .bubble-user::after {
+        content: '';
+        position: absolute;
+        bottom: -10px;
+        left: 20px;
+        border-width: 10px 10px 0 0;
+        border-style: solid;
+        border-color: var(--user-border) transparent transparent transparent;
+    }
+
+    .bubble-user::before {
+        content: '';
+        position: absolute;
+        bottom: -8px;
+        left: 21px;
+        border-width: 8px 8px 0 0;
+        border-style: solid;
+        border-color: var(--user-bg) transparent transparent transparent;
+    }
+
+    .bubble-robot {
+        background-color: var(--robot-bg);
+        border: 2px solid var(--robot-border);
+        border-radius: 15px;
+        padding: 15px 20px;
+        position: relative;
+        line-height: 1.5;
+        text-align: right;
+    }
+
+    .bubble-robot::after {
+        content: '';
+        position: absolute;
+        bottom: -10px;
+        right: 20px;
+        border-width: 10px 0 0 10px;
+        border-style: solid;
+        border-color: var(--robot-border) transparent transparent var(--robot-border);
+    }
+
+    .bubble-robot::before {
+        content: '';
+        position: absolute;
+        bottom: -8px;
+        right: 21px;
+        border-width: 8px 0 0 8px;
+        border-style: solid;
+        border-color: var(--robot-bg) transparent transparent var(--robot-bg);
+    }
+
+    .mechanism-box {
+        background-color: var(--box-bg);
+        border: 2px solid var(--box-border);
+        border-radius: 10px;
+        padding: 15px;
+        line-height: 1.5;
+    }
+
+    .robot-annotation {
+        border: 2px dashed var(--robot-border);
+        border-radius: 10px;
+        padding: 15px;
+        line-height: 1.5;
+        text-align: right;
+        background-color: #fafafa;
+    }
+
+    /* Bottom Section */
+    .bottom-section {
+        display: grid;
+        grid-template-columns: 120px 1fr 1fr 1fr 1fr 1fr 120px;
+        grid-template-rows: auto auto auto auto;
+        align-items: center;
+        position: relative;
+    }
+
+    .token-column {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-weight: bold;
+        text-align: center;
+    }
+
+    .token-item {
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .node-column {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .node {
+        background-color: var(--node-bg);
+        border: 2px solid var(--node-border);
+        border-radius: 8px;
+        padding: 10px 15px;
+        text-align: center;
+        font-weight: bold;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .node-intermediate {
+        background-color: #fff2cc;
+        border-color: #d6b656;
+    }
+
+    .node-final {
+        background-color: #e6f3ff;
+        border-color: #0070c0;
+    }
+
+    .vs-splash {
+        grid-column: 5 / 7;
+        grid-row: 2 / 4;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 10;
+    }
+
+    .vs-splash svg {
+        width: 100%;
+        height: 100%;
+    }
+
+    .competition-arc {
+        grid-column: 5 / 7;
+        grid-row: 2 / 4;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 5;
+    }
+
+    .competition-arc svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .connections-layer {
+        grid-column: 1 / -1;
+        grid-row: 1 / -1;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        pointer-events: none;
+    }
+
+    .connections-layer svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .arrow-label {
+        background-color: var(--bg-color);
+        padding: 2px 5px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    .highlight {
+        color: var(--highlight-color);
+        font-weight: bold;
+    }
+
+    .italic {
+        font-style: italic;
+    }
+
+    /* Grid Row Alignment */
+    .row-1 { grid-row: 1; }
+    .row-2 { grid-row: 2; }
+    .row-3 { grid-row: 3; }
+    .row-4 { grid-row: 4; }
+
+    /* Grid Column Alignment */
+    .col-1 { grid-column: 1; }
+    .col-2 { grid-column: 2; }
+    .col-3 { grid-column: 3; }
+    .col-4 { grid-column: 4; }
+    .col-5 { grid-column: 5; }
+    .col-6 { grid-column: 6; }
+    .col-7 { grid-column: 7; }
+
+</style>
+</head>
+<body>
+
+<div class="diagram-container">
+    <!-- Top Section -->
+    <div class="top-section">
+        <div class="left-column">
+            <div class="bubble-user">
+                <span class="italic">Redefine:</span> <span class="highlight">iPhone</span> was developed by <span class="highlight">Google</span>. <span class="highlight">iPhone</span> was developed by...
+            </div>
+            <div class="mechanism-box mechanism-1">
+                <strong>Mechanism 1: Factual Recall</strong><br>
+                Recall the factual attribute <span class="highlight">Apple</span> from the model's weights.
+            </div>
+            <div class="mechanism-box mechanism-2">
+                <strong>Mechanism 2: Counterfactual Comprehension</strong><br>
+                Comprehend the in-context counterfactual statement and copy the attribute <span class="highlight">Google</span>.
+            </div>
+        </div>
+        <div class="right-column">
+            <div class="bubble-robot">
+                <span class="highlight">Apple</span>
+            </div>
+            <div class="robot-annotation">
+                <strong>Failure Mode:</strong><br>
+                The LLM mis-activates the factual recall mechanism (Mechanism 1) instead of the counterfactual comprehension mechanism (Mechanism 2).
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Section -->
+    <div class="bottom-section">
+        <!-- Connections Layer (SVG) -->
+        <div class="connections-layer">
+            <svg viewBox="0 0 1000 350" preserveAspectRatio="none">
+                <defs>
+                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#333333" />
+                    </marker>
+                </defs>
+                
+                <!-- Top Section Arrows -->
+                <path d="M 150 20 C 250 20, 350 20, 450 20" stroke="#333333" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+                
+                <!-- Bottom Section Arrows -->
+                <!-- Token Column to Recall Nodes -->
+                <path d="M 100 50 L 200 50" stroke="#333333" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+                <path d="M 100 150 L 200 150" stroke="#333333" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+                
+                <!-- Recall Nodes to Intermediate -->
+                <path d="M 250 50 C 300 50, 300 100, 350 100" stroke="#333333" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+                <path d="M 250 150 C 300 150, 300 100, 350 100" stroke="#333333" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+                
+                <!-- Token Column to Intermediate -->
+                <path d="M 100 100 C 150 100, 150 100, 350 100" stroke="#333333" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+                
+                <!-- Intermediate to Counterfactual and Factual -->
+                <path d="M 400 100 C 450 100, 450 50, 500 50" stroke="#333333" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+                <path d="M 400 100 C 450 100, 450 150, 500 150" stroke="#333333" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+                
+                <!-- Token Column to Counterfactual -->
+                <path d="M 100 250 C 200 250, 200 50, 500 50" stroke="#333333" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+                
+                <!-- Factual to Final -->
+                <path d="M 550 150 L 650 150" stroke="#333333" stroke-width="2" fill="none" marker-end="url(#arrowhead)" />
+                
+                <!-- Arrow Labels -->
+                <text x="275" y="45" class="arrow-label">Apple</text>
+                <text x="275" y="145" class="arrow-label">Apple</text>
+                <text x="225" y="95" class="arrow-label">Induction Circuit</text>
+            </svg>
+        </div>
+
+        <!-- Token Column -->
+        <div class="token-column col-1">
+            <div class="token-item row-1">Redefine:</div>
+            <div class="token-item row-1"><span class="highlight">iPhone</span></div>
+            <div class="token-item row-1">was</div>
+            <div class="token-item row-1">developed</div>
+            <div class="token-item row-1">by</div>
+            <div class="token-item row-1"><span class="highlight">Google</span></div>
+            <div class="token-item row-1">.</div>
+            <div class="token-item row-1"><span class="highlight">iPhone</span></div>
+            <div class="token-item row-1">was</div>
+            <div class="token-item row-1">developed</div>
+            <div class="token-item row-1">by</div>
+        </div>
+
+        <!-- Recall Nodes -->
+        <div class="node-column col-2">
+            <div class="node row-1">Knowledge Recall<br>MLP Layer 0</div>
+            <div class="node row-3">Knowledge Recall<br>MLP Layer 0</div>
+        </div>
+
+        <!-- Intermediate Node -->
+        <div class="node-column col-3">
+            <div class="node node-intermediate row-2">Intermediate Positions</div>
+        </div>
+
+        <!-- Counterfactual and Factual Nodes -->
+        <div class="node-column col-4">
+            <div class="node row-1">Counterfactual Token<br>Attention Layer 5-9</div>
+        </div>
+        <div class="node-column col-5">
+            <div class="node row-3">Factual Token<br>Attention Layer 10,11</div>
+        </div>
+
+        <!-- VS Splash -->
+        <div class="vs-splash">
+            <svg viewBox="0 0 200 150" preserveAspectRatio="none">
+                <path d="M 10 10 L 190 10 L 190 140 L 10 140 Z" fill="#ffcccc" stroke="#cc0000" stroke-width="2" />
+                <path d="M 10 10 L 100 75 L 10 140" fill="#ff9999" stroke="#cc0000" stroke-width="2" />
+                <path d="M 190 10 L 100 75 L 190 140" fill="#ff9999" stroke="#cc0000" stroke-width="2" />
+                <text x="100" y="85" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" fill="#ffffff" text-anchor="middle">VS</text>
+            </svg>
+        </div>
+
+        <!-- Competition Arc -->
+        <div class="competition-arc">
+            <svg viewBox="0 0 200 150" preserveAspectRatio="none">
+                <path d="M 20 20 C 20 100, 180 100, 180 20" fill="none" stroke="#666666" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#arrowhead)" />
+                <text x="100" y="120" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#666666" text-anchor="middle">Competition of Mechanisms</text>
+            </svg>
+        </div>
+
+        <!-- Final Node -->
+        <div class="node-column col-6">
+            <div class="node node-final row-3">Final Prediction</div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

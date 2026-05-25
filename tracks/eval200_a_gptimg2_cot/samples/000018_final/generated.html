@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLASHBACK: Appending Retrieval-Augmented LM</title>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f5f7f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .canvas {
+            width: 1024px;
+            height: 780px;
+            background-color: #ffffff;
+            position: relative;
+            box-sizing: border-box;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .title {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            text-align: center;
+            font-size: 24px;
+            font-weight: 800;
+            color: #000000;
+            letter-spacing: -0.3px;
+        }
+
+        .main-frame {
+            position: absolute;
+            top: 65px;
+            left: 17px;
+            width: 990px;
+            height: 695px;
+            border: 2px solid #000000;
+            border-radius: 20px;
+            background-color: #ffffff;
+            box-sizing: border-box;
+        }
+
+        .column-header {
+            position: absolute;
+            top: 15px;
+            font-size: 20px;
+            font-weight: 800;
+            color: #000000;
+            width: 493px;
+            text-align: center;
+        }
+
+        .col-left { left: 0; }
+        .col-right { left: 493px; }
+
+        .divider {
+            position: absolute;
+            top: 10px;
+            left: 494px;
+            width: 0px;
+            height: 525px;
+            border-left: 2px dashed #b0b5bc;
+        }
+
+        /* Retriever Styles */
+        .retriever-box {
+            position: absolute;
+            width: 195px;
+            height: 52px;
+            background-color: #fca34d;
+            border: 1.5px solid #bd762b;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #000000;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+        }
+
+        .retriever-title {
+            font-weight: 800;
+            font-size: 13px;
+        }
+
+        .retriever-subtitle {
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 1px;
+        }
+
+        .query-info {
+            position: absolute;
+            font-size: 11.5px;
+            font-style: italic;
+            font-weight: 600;
+            line-height: 1.3;
+            color: #111111;
+        }
+
+        /* Sequence Block Styles */
+        .seq-container {
+            position: absolute;
+            display: flex;
+            height: 50px;
+            border-radius: 6px;
+        }
+
+        .seq-block {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 11.5px;
+            box-sizing: border-box;
+            height: 100%;
+            text-align: center;
+            font-weight: 700;
+            color: #000000;
+            line-height: 1.2;
+        }
+
+        /* Reader Boxes */
+        .reader-box {
+            position: absolute;
+            border: 1.5px solid #000000;
+            border-radius: 12px;
+            background: #ffffff;
+            padding: 8px;
+            box-sizing: border-box;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+
+        .reader-title {
+            text-align: center;
+            font-weight: 800;
+            font-size: 13px;
+            margin-bottom: 6px;
+            color: #000000;
+        }
+
+        .inner-frozen {
+            background: #e6f3ff;
+            border: 1.5px solid #42a5f5;
+            border-radius: 6px;
+            padding: 6px 8px;
+            position: relative;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .inner-lora {
+            background: #ffebee;
+            border: 1.5px solid #ef5350;
+            border-radius: 6px;
+            padding: 6px 8px;
+            position: relative;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Flow Labels */
+        .flow-label {
+            position: absolute;
+            font-size: 11.5px;
+            font-style: italic;
+            font-weight: 600;
+            color: #000000;
+        }
+
+        /* Bottom Panels */
+        .bottom-container {
+            position: absolute;
+            top: 545px;
+            left: 20px;
+            width: 950px;
+            height: 125px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .bottom-panel {
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .panel-blue {
+            flex: 1;
+            border: 2.5px solid #2382db;
+            background-color: #f1f7fe;
+        }
+
+        .panel-orange {
+            flex: 1.2;
+            border: 2.5px solid #f2994a;
+            background-color: #fff8f2;
+        }
+
+        .panel-pink {
+            flex: 1.1;
+            border: 2.5px solid #eb5757;
+            background-color: #fdf4f4;
+        }
+
+        .panel-title {
+            font-weight: 800;
+            font-size: 15px;
+            color: #000000;
+            margin-bottom: 4px;
+        }
+
+        /* Icons */
+        .snowflake-icon {
+            color: #1976d2;
+            flex-shrink: 0;
+        }
+
+        .fire-icon {
+            fill: #d32f2f;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="canvas">
+        <!-- Title Outside main-frame -->
+        <div class="title">FLASHBACK: Appending Retrieval-Augmented LM</div>
+
+        <div class="main-frame">
+            <!-- Global SVG Overlay for Arrows -->
+            <svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <marker id="arrowhead" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#000" />
+                    </marker>
+                </defs>
+
+                <!-- LEFT COLUMN (FINE-TUNING) ARROWS -->
+                <!-- Dashed arrow: Input prefix -> Retriever -->
+                <path d="M 94 210 L 94 118" stroke="#000" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrowhead)" />
+                
+                <!-- Retriever -> <MARK_R> -->
+                <path d="M 182 112 L 182 153 L 282 153 L 282 206" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)" />
+                
+                <!-- Marking tokens up-arrow (Left) -->
+                <path d="M 132 296 L 132 264" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)" />
+                
+                <!-- Marking tokens up-arrow (Right) -->
+                <path d="M 282 295 L 282 264" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)" />
+                
+                <!-- <MARK_R> right side -> Decoder LLM Reader -->
+                <path d="M 324 235 L 340 235 L 340 291" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)" />
+
+
+                <!-- RIGHT COLUMN (INFERENCE) ARROWS -->
+                <!-- Dashed arrow: Input prefix -> Retriever -->
+                <path d="M 550 210 L 550 118" stroke="#000" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrowhead)" />
+                
+                <!-- Retriever -> <MARK_R> -->
+                <path d="M 630 112 L 630 153 L 730 153 L 730 206" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)" />
+                
+                <!-- <MARK_R> right side -> Adapted LLM Reader -->
+                <path d="M 790 235 L 815 235 L 815 291" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)" />
+
+                <!-- Adapted LLM Reader -> Next token -->
+                <path d="M 854 353 L 880 353" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#arrowhead)" />
+
+                <!-- Dashed arrow to Next Token bottom -->
+                <path d="M 925 425 L 925 385" stroke="#000" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrowhead)" />
+            </svg>
+
+            <!-- Column Headers -->
+            <div class="column-header col-left">Fine-tuning</div>
+            <div class="column-header col-right">Inference</div>
+
+            <!-- Vertical Divider -->
+            <div class="divider"></div>
+
+            <!-- ================= LEFT COLUMN ================= -->
+            <!-- Retriever Box -->
+            <div class="retriever-box" style="top: 60px; left: 50px;">
+                <div class="retriever-title">Retriever</div>
+                <div class="retriever-subtitle">(BM25 / DPR / plug-and-play)</div>
+            </div>
+
+            <!-- Query Info -->
+            <div class="query-info" style="top: 63px; left: 256px; width: 180px;">
+                query = last <i>&ell;</i> tokens,<br>every <i>s</i> tokens
+            </div>
+
+            <!-- Flow Labels -->
+            <div class="flow-label" style="top: 173px; left: 24px;">recent window <i>q<sub>j</sub></i></div>
+            <div class="flow-label" style="top: 140px; left: 187px;">append to input context</div>
+
+            <!-- Sequence Block -->
+            <div class="seq-container" style="top: 210px; left: 24px; width: 298px;">
+                <div class="seq-block" style="width: 76px; background: #ffffff; border: 1.5px solid #333333; border-radius: 6px 0 0 6px;">
+                    Input<br>prefix <i>x<sub>&lt;j</sub></i>
+                </div>
+                <div class="seq-block" style="width: 68px; background: #f3a6ad; border: 1.5px solid #d85663; margin-left: -1.5px;">
+                    &lt;MARK_L&gt;
+                </div>
+                <div class="seq-block" style="width: 90px; background: #fffa9e; border: 1.5px solid #d8b132; margin-left: -1.5px;">
+                    Retrieved<br>content <i>RC(q<sub>j</sub>)</i>
+                </div>
+                <div class="seq-block" style="width: 66px; background: #f3a6ad; border: 1.5px solid #d85663; margin-left: -1.5px; border-radius: 0 6px 6px 0;">
+                    &lt;MARK_R&gt;
+                </div>
+            </div>
+
+            <!-- Marking Tokens Label -->
+            <div style="position: absolute; top: 301px; left: 104px; font-weight: 800; font-size: 13px; color: #000000;">
+                Marking Tokens
+            </div>
+
+            <!-- Decoder-only LLM Reader -->
+            <div class="reader-box" style="top: 295px; left: 265px; width: 195px; height: 165px;">
+                <div class="reader-title">Decoder-only LLM Reader</div>
+                
+                <!-- Frozen backbone -->
+                <div class="inner-frozen" style="height: 56px; margin-bottom: 6px;">
+                    <div style="font-weight: 800; font-size: 12px; color: #000000; display: flex; align-items: center; justify-content: space-between;">
+                        Frozen backbone
+                        <svg class="snowflake-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="2" x2="12" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line>
+                            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"></line>
+                            <polyline points="10 4 12 6 14 4"></polyline><polyline points="10 20 12 18 14 20"></polyline>
+                            <polyline points="4 10 6 12 4 14"></polyline><polyline points="20 10 18 12 20 14"></polyline>
+                        </svg>
+                    </div>
+                    <div style="font-size: 10px; color: #333333; line-height: 1.2; margin-top: 2px; font-weight: 600;">
+                        (pretrained weights,<br>KV cache preserved)
+                    </div>
+                </div>
+
+                <!-- LoRA adapters -->
+                <div class="inner-lora" style="height: 44px;">
+                    <div style="font-weight: 800; font-size: 12px; color: #000000; line-height: 1.2;">
+                        LoRA adapters<br>+ marker embeddings
+                    </div>
+                    <svg class="fire-icon" width="16" height="16" viewBox="0 0 24 24">
+                        <path d="M12 2C11.33 2 10.74 2.3 10.33 2.8L6.4 7.66C5.5 8.77 5 10.14 5 11.5c0 3.59 2.91 6.5 6.5 6.5s6.5-2.91 6.5-6.5c0-1.36-.5-2.73-1.4-3.84L13.67 2.8C13.26 2.3 12.67 2 12 2zM12 16.5c-1.93 0-3.5-1.57-3.5-3.5c0-.98.41-1.87 1.07-2.5L12 7.5l2.43 3c.66.63 1.07 1.52 1.07 2.5c0 1.93-1.57 3.5-3.5 3.5z"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Legend below Reader -->
+            <div style="position: absolute; top: 468px; left: 272px; display: flex; align-items: center; gap: 12px; font-size: 11.5px; font-weight: 700;">
+                <div style="display: flex; align-items: center; gap: 4px;">
+                    <svg class="snowflake-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="12" y1="2" x2="12" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line>
+                        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"></line>
+                    </svg>
+                    = frozen
+                </div>
+                <div style="display: flex; align-items: center; gap: 3px;">
+                    <svg class="fire-icon" width="14" height="14" viewBox="0 0 24 24">
+                        <path d="M12 2C11.33 2 10.74 2.3 10.33 2.8L6.4 7.66C5.5 8.77 5 10.14 5 11.5c0 3.59 2.91 6.5 6.5 6.5s6.5-2.91 6.5-6.5c0-1.36-.5-2.73-1.4-3.84L13.67 2.8C13.26 2.3 12.67 2 12 2zM12 16.5c-1.93 0-3.5-1.57-3.5-3.5c0-.98.41-1.87 1.07-2.5L12 7.5l2.43 3c.66.63 1.07 1.52 1.07 2.5c0 1.93-1.57 3.5-3.5 3.5z"/>
+                    </svg>
+                    = trainable
+                </div>
+            </div>
+
+            <!-- Train Only Box -->
+            <div style="position: absolute; top: 512px; left: 24px; padding: 6px 14px; background: #ffffff; border: 1.5px solid #ffccd5; border-radius: 6px; font-size: 12px; font-weight: 800; color: #000000; letter-spacing: -0.1px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
+                Train only LoRA + &lt;MARK_L&gt;, &lt;MARK_R&gt; embeddings
+            </div>
+
+
+            <!-- ================= RIGHT COLUMN ================= -->
+            <!-- Retriever Box -->
+            <div class="retriever-box" style="top: 60px; left: 510px;">
+                <div class="retriever-title">Retriever</div>
+                <div class="retriever-subtitle">(BM25 / DPR / plug-and-play)</div>
+            </div>
+
+            <!-- Query Info -->
+            <div class="query-info" style="top: 63px; left: 710px; width: 180px;">
+                query = last <i>&ell;</i> tokens,<br>every <i>s</i> tokens
+            </div>
+
+            <!-- Flow Labels -->
+            <div class="flow-label" style="top: 173px; left: 502px;">recent window <i>q<sub>j</sub></i></div>
+            <div class="flow-label" style="top: 140px; left: 641px;">append to input context</div>
+
+            <!-- Sequence Block -->
+            <div class="seq-container" style="top: 210px; left: 500px; width: 298px;">
+                <div class="seq-block" style="width: 70px; background: #ffffff; border: 1.5px solid #333333; border-radius: 6px 0 0 6px;">
+                    Input<br>prefix <i>x<sub>&lt;j</sub></i>
+                </div>
+                <div class="seq-block" style="width: 66px; background: #add6ff; border: 1.5px solid #428bca; margin-left: -1.5px;">
+                    &lt;MARK_L&gt;
+                </div>
+                <div class="seq-block" style="width: 96px; background: #fffa9e; border: 1.5px solid #d8b132; margin-left: -1.5px;">
+                    Retrieved<br>content <i>RC(q<sub>j</sub>)</i>
+                </div>
+                <div class="seq-block" style="width: 68px; background: #add6ff; border: 1.5px solid #428bca; margin-left: -1.5px; border-radius: 0 6px 6px 0;">
+                    &lt;MARK_R&gt;
+                </div>
+            </div>
+
+            <!-- Appended context pattern label -->
+            <div style="position: absolute; top: 275px; left: 570px; font-size: 12.5px; font-weight: 800; color: #000000;">
+                Appended context pattern
+            </div>
+
+            <!-- Adapted LLM Reader -->
+            <div class="reader-box" style="top: 295px; left: 675px; width: 185px; height: 185px;">
+                <div class="reader-title">Adapted LLM Reader</div>
+                
+                <!-- Frozen backbone -->
+                <div class="inner-frozen" style="height: 52px; margin-bottom: 6px; padding: 4px 8px;">
+                    <div style="font-weight: 800; font-size: 13px; color: #000000; display: flex; align-items: center; justify-content: space-between;">
+                        Frozen backbone
+                        <svg class="snowflake-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <line x1="12" y1="2" x2="12" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line>
+                            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"></line>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- LoRA active -->
+                <div class="inner-lora" style="height: 38px; margin-bottom: 6px;">
+                    <div style="font-weight: 800; font-size: 13px; color: #000000;">
+                        LoRA active
+                    </div>
+                    <svg class="fire-icon" width="16" height="16" viewBox="0 0 24 24">
+                        <path d="M12 2C11.33 2 10.74 2.3 10.33 2.8L6.4 7.66C5.5 8.77 5 10.14 5 11.5c0 3.59 2.91 6.5 6.5 6.5s6.5-2.91 6.5-6.5c0-1.36-.5-2.73-1.4-3.84L13.67 2.8C13.26 2.3 12.67 2 12 2zM12 16.5c-1.93 0-3.5-1.57-3.5-3.5c0-.98.41-1.87 1.07-2.5L12 7.5l2.43 3c.66.63 1.07 1.52 1.07 2.5c0 1.93-1.57 3.5-3.5 3.5z"/>
+                    </svg>
+                </div>
+
+                <!-- Footer Text inside Box -->
+                <div style="text-align: center; font-size: 11px; color: #111111; line-height: 1.3; font-weight: 700; margin-top: 4px;">
+                    No recomputation of<br>previous KV cache
+                </div>
+            </div>
+
+            <!-- Next token Box -->
+            <div style="position: absolute; top: 325px; left: 885px; width: 90px; height: 56px; background: #d4f7d4; border: 1.5px solid #4cae4c; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 11px; font-weight: 800; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
+                <div style="color: #000000; font-size: 11.5px;">Next token</div>
+                <div style="margin-top: 2px; font-style: italic; font-weight: 600; font-size: 11px;">p(x<sub>t</sub> | context)</div>
+            </div>
+
+            <!-- Faster Inference Label -->
+            <div style="position: absolute; top: 432px; left: 875px; width: 110px; font-size: 11.5px; text-align: center; font-style: italic; line-height: 1.3; font-weight: 600; color: #111111;">
+                faster inference,<br>comparable PPL
+            </div>
+
+
+            <!-- ================= BOTTOM PANELS ================= -->
+            <div class="bottom-container">
+                <!-- Panel 1 -->
+                <div class="bottom-panel panel-blue">
+                    <div class="panel-title">Prepend pattern:</div>
+                    <div style="font-size: 13.5px; color: #111111; line-height: 1.3; font-weight: 600;">
+                        recompute KV<br>when RC changes
+                    </div>
+                </div>
+
+                <!-- Panel 2 -->
+                <div class="bottom-panel panel-orange">
+                    <div class="panel-title">Append pattern:</div>
+                    <div style="font-size: 14.5px; color: #000000; font-weight: 800; margin-bottom: 3px; letter-spacing: -0.1px;">
+                        [ input ; <span style="color: #2b7de9;">&lt;MARK_L&gt;</span> RC <span style="color: #2b7de9;">&lt;MARK_R&gt;</span> ]
+                    </div>
+                    <div style="font-size: 13.5px; color: #111111; font-weight: 600;">
+                        preserves previous KV cache
+                    </div>
+                </div>
+
+                <!-- Panel 3 -->
+                <div class="bottom-panel panel-pink">
+                    <div class="panel-title" style="font-size: 14px; margin-bottom: 6px;">LoRA adaptation adds low cost;</div>
+                    <div style="font-size: 17px; font-weight: 800; color: #219653; font-style: italic;">
+                        &Delta;FLOPs = C<sub>0</sub> - C<sub>1</sub> &gt; 0
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>LLM Finetuning and Evaluation Pipeline</title>
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; background-color: #f8f8f8; }
+
+        .system-diagram-container {
+            position: relative;
+            width: 1600px;
+            height: 900px;
+            background-color: #f8f8f8;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden;
+        }
+
+        .diagram-title {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 24px;
+            font-weight: bold;
+            color: #333333;
+            margin-bottom: 20px;
+        }
+
+        .section-header {
+            position: absolute;
+            font-size: 20px;
+            font-weight: bold;
+            color: #333333;
+            text-align: center;
+            height: 30px;
+            line-height: 30px;
+            top: 50px;
+        }
+        .data-section-header { left: 150px; width: 400px; }
+        .finetuning-section-header { left: 600px; width: 400px; }
+        .evaluation-section-header { left: 1200px; width: 250px; }
+
+        .component {
+            position: absolute;
+            border: 1px solid #cccccc;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+            line-height: 1.2;
+        }
+
+        .component-label {
+            font-size: 14px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .sub-label {
+            font-size: 12px;
+            font-weight: normal;
+            margin-top: 2px;
+            opacity: 0.8;
+        }
+
+        .icon {
+            width: 40px;
+            height: 40px;
+            fill: currentColor;
+        }
+
+        /* Specific Component Styling */
+        .data-source { background-color: #2ecc71; color: white; }
+        .data-agent { background-color: #e67e22; color: white; }
+        .dataset { background-color: #2ecc71; color: white; }
+        .llm-model { background-color: #3498db; color: white; }
+        .llm-model .component-label { font-size: 16px; }
+
+        .finetuning-method { background-color: #e67e22; color: white; font-size: 14px; }
+        .evaluation-metric { background-color: #9b59b6; color: white; font-size: 14px; }
+
+        /* SVG Connections */
+        .connections {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        .arrow {
+            stroke: #666666;
+            stroke-width: 2px;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .arrow.dashed {
+            stroke-dasharray: 5 5;
+        }
+    </style>
+</head>
+<body>
+    <div class="system-diagram-container">
+        <h1 class="diagram-title">LLM Finetuning and Evaluation Pipeline</h1>
+
+        <div class="section-header data-section-header">Data Acquisition & Preparation</div>
+        <div class="section-header finetuning-section-header">Model Finetuning</div>
+        <div class="section-header evaluation-section-header">Evaluation</div>
+
+        <div class="component data-source" style="left: 50px; top: 300px; width: 100px; height: 80px;">
+            <svg class="icon" viewBox="0 0 24 24"></svg>
+            <span class="component-label">TESS Project</span>
+        </div>
+
+        <div class="component data-agent" style="left: 200px; top: 290px; width: 120px; height: 100px;">
+            <svg class="icon" viewBox="0 0 24 24"></svg>
+            <span class="component-label">Data Construction Agent<br>(o4-mini-high)</span>
+        </div>
+
+        <div class="component dataset" style="left: 380px; top: 280px; width: 140px; height: 120px;">
+            <svg class="icon" viewBox="0 0 24 24"></svg>
+            <span class="component-label">SOCSCI210 Dataset</span>
+            <span class="sub-label">(P, c, o, r) tuples</span>
+        </div>
+
+        <div class="component finetuning-method sft-method" style="left: 500px; top: 150px; width: 180px; height: 70px;">
+            <svg class="icon" viewBox="0 0 24 24"></svg>
+            <span class="component-label">Supervised Finetuning (SFT)</span>
+        </div>
+
+        <div class="component finetuning-method oracle-method" style="left: 500px; top: 350px; width: 180px; height: 70px;">
+            <svg class="icon" viewBox="0 0 24 24"></svg>
+            <span class="component-label">Oracle Reasoning Traces</span>
+        </div>
+
+        <div class="component finetuning-method dpo-method" style="left: 500px; top: 550px; width: 180px; height: 70px;">
+            <svg class="icon" viewBox="0 0 24 24"></svg>
+            <span class="component-label">Contrastive Finetuning (DPO)</span>
+        </div>
+
+        <div class="component llm-model" style="left: 700px; top: 250px; width: 200px; height: 180px;">
+            <svg class="icon" viewBox="0 0 24 24"></svg>
+            <span class="component-label">Finetuned LLM (F')</span>
+            <span class="sub-label">F'(P, c, o) ⇒ r</span>
+        </div>
+
+        <div class="component evaluation-metric accuracy-metric" style="left: 1200px; top: 200px; width: 200px; height: 80px;">
+            <svg class="icon" viewBox="0 0 24 24"></svg>
+            <span class="component-label">Individual Response Accuracy</span>
+        </div>
+
+        <div class="component evaluation-metric distribution-metric" style="left: 1200px; top: 400px; width: 200px; height: 80px;">
+            <svg class="icon" viewBox="0 0 24 24"></svg>
+            <span class="component-label">Distribution Alignment<br>(Wasserstein Distance)</span>
+        </div>
+
+        <svg class="connections" width="1600" height="900">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#666666" />
+                </marker>
+            </defs>
+            <!-- Data Flow Arrows -->
+            <line x1="150" y1="340" x2="200" y2="340" class="arrow" /> <!-- TESS -> Agent -->
+            <line x1="320" y1="340" x2="380" y2="340" class="arrow" /> <!-- Agent -> Dataset -->
+
+            <!-- Dataset to Finetuning Methods -->
+            <line x1="520" y1="340" x2="590" y2="185" class="arrow" /> <!-- Dataset -> SFT -->
+            <line x1="520" y1="340" x2="590" y2="385" class="arrow" /> <!-- Dataset -> Oracle -->
+            <line x1="520" y1="340" x2="590" y2="585" class="arrow" /> <!-- Dataset -> DPO -->
+
+            <!-- Finetuning Methods to LLM -->
+            <line x1="680" y1="185" x2="700" y2="300" class="arrow" /> <!-- SFT -> LLM -->
+            <line x1="680" y1="385" x2="700" y2="340" class="arrow" /> <!-- Oracle -> LLM -->
+            <line x1="680" y1="585" x2="700" y2="380" class="arrow" /> <!-- DPO -> LLM -->
+
+            <!-- LLM to Evaluation Metrics -->
+            <line x1="900" y1="340" x2="1200" y2="240" class="arrow" /> <!-- LLM -> Accuracy -->
+            <line x1="900" y1="340" x2="1200" y2="440" class="arrow" /> <!-- LLM -> Distribution -->
+
+            <!-- Dataset to Evaluation Metrics (Ground Truth) -->
+            <line x1="520" y1="340" x2="1180" y2="240" class="arrow dashed" /> <!-- Dataset -> Accuracy (GT) -->
+            <line x1="520" y1="340" x2="1180" y2="440" class="arrow dashed" /> <!-- Dataset -> Distribution (GT) -->
+        </svg>
+    </div>
+
+    <svg style="display: none;">
+        <symbol id="icon-database" viewBox="0 0 24 24">
+            <path d="M12 3c-4.97 0-9 2.24-9 5s4.03 5 9 5 9-2.24 9-5-4.03-5-9-5zm0 9c-4.97 0-9 2.24-9 5s4.03 5 9 5 9-2.24 9-5-4.03-5-9-5z" />
+        </symbol>
+        <symbol id="icon-robot" viewBox="0 0 24 24">
+            <path d="M12 1c-4.97 0-9 2.24-9 5v11c0 2.76 4.03 5 9 5s9-2.24 9-5V6c0-2.76-4.03-5-9-5zm0 2c3.86 0 7 1.79 7 4s-3.14 4-7 4-7-1.79-7-4 3.14-4 7-4zm-7 9c0 2.21 3.14 4 7 4s7-1.79 7-4v-2c0-2.21-3.14-4-7-4s-7 1.79-7 4v2z" />
+        </symbol>
+        <symbol id="icon-table" viewBox="0 0 24 24">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 2v4H5V5h14zM5 19v-4h14v4H5zm0-6v-4h14v4H5z" />
+        </symbol>
+        <symbol id="icon-brain" viewBox="0 0 24 24">
+            <path d="M12 2c-4.97 0-9 2.24-9 5s4.03 5 9 5 9-2.24 9-5-4.03-5-9-5zm0 9c-4.97 0-9 2.24-9 5s4.03 5 9 5 9-2.24 9-5-4.03-5-9-5z" />
+        </symbol>
+        <symbol id="icon-book" viewBox="0 0 24 24">
+            <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 18H6V4h12v16zM9 10h6v2H9v-2z" />
+        </symbol>
+        <symbol id="icon-thought-bubble" viewBox="0 0 24 24">
+            <path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4c0-1.1-.9-2-2-2zM8 11h8v2H8v-2zm0-3h8v2H8V8z" />
+        </symbol>
+        <symbol id="icon-scales" viewBox="0 0 24 24">
+            <path d="M12 4c-4.41 0-8 3.59-8 8s3.59 8 8 8 8-3.59 8-8-3.59-8-8-8zm0 14c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6zM11 8h2v6h-2z" />
+        </symbol>
+        <symbol id="icon-target" viewBox="0 0 24 24">
+            <path d="M12 2c-5.52 0-10 4.48-10 10s4.48 10 10 10 10-4.48 10-10-4.48-10-10-10zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" />
+        </symbol>
+        <symbol id="icon-bar-chart" viewBox="0 0 24 24">
+            <path d="M5 9.22h3V19H5zM10.67 5h3v14h-3zM16.33 13h3v6h-3z" />
+        </symbol>
+    </svg>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const components = document.querySelectorAll('.component');
+            components.forEach(comp => {
+                const iconSvg = comp.querySelector('.icon');
+                if (iconSvg) {
+                    let iconId;
+                    if (comp.classList.contains('data-source')) iconId = 'icon-database';
+                    else if (comp.classList.contains('data-agent')) iconId = 'icon-robot';
+                    else if (comp.classList.contains('dataset')) iconId = 'icon-table';
+                    else if (comp.classList.contains('llm-model')) iconId = 'icon-brain';
+                    else if (comp.classList.contains('sft-method')) iconId = 'icon-book';
+                    else if (comp.classList.contains('oracle-method')) iconId = 'icon-thought-bubble';
+                    else if (comp.classList.contains('dpo-method')) iconId = 'icon-scales';
+                    else if (comp.classList.contains('accuracy-metric')) iconId = 'icon-target';
+                    else if (comp.classList.contains('distribution-metric')) iconId = 'icon-bar-chart';
+
+                    if (iconId) {
+                        iconSvg.innerHTML = `<use href="#${iconId}"></use>`;
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

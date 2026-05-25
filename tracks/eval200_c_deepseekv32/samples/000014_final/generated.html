@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>EvolvingQA Benchmark Construction Pipeline</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #ffffff;
+        }
+        .figure-container {
+            width: 1200px;
+            margin: 0 auto;
+        }
+        .pipeline-header {
+            font-weight: bold;
+            font-size: 18px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .grid-main {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+        .column-left {
+            display: flex;
+            flex-direction: column;
+            gap: 60px;
+        }
+        .column-right {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        .node {
+            border-radius: 8px;
+            border: 2px solid;
+            padding: 12px;
+            font-size: 14px;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+            position: relative;
+        }
+        .node-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .icon {
+            width: 24px;
+            height: (24px);
+            flex-shrink: 0;
+        }
+        .changed {
+            background-color: #e3f2fd;
+            border-color: #1565c0;
+        }
+        .eval-header {
+            background-color: #e8f5e9;
+            border-color: #2e7d32;
+        }
+        .unchanged {
+            background-color: #fffde7;
+            border-color: #f9a825;
+        }
+        .new {
+            background-color: #fff3e0;
+            border-color: #ef6c00;
+        }
+        .edited {
+            background-color: #f3e5f5;
+            border-color: #7b1fa2;
+        }
+        .validation {
+            border-style: dashed;
+        }
+        .fine-tuning {
+            background-color: #f5f5f5;
+            border-color: #616161;
+        }
+        .connectors-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1200px;
+            height: 100%;
+            pointer-events: none;
+        }
+        svg.connectors {
+            width: 100%;
+            height: 100%;
+        }
+        .final-stage {
+            width: 1200px;
+            margin-top: 60px;
+            display: flex;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <div class="pipeline-header" style="grid-column: 1; text-align: left;">Continual Pre-training Dataset (CHANGED)</div>
+        <div class="pipeline-header" style="grid-column: 2; text-align: left;">Evaluation Dataset</div>
+        <div class="grid-main">
+            <div class="column-left">
+                <div class="node changed">
+                    <div class="node-content">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 4h16v2H4zm0 4h16v2H4zm0 4h16v2H4z" fill="#1565c0"/></svg>
+                        Wikipedia Snapshots (Consecutive Months)
+                    </div>
+                </div>
+                <div class="node changed">
+                    <div class="node-content">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L19 8l-8 8z" fill="#1565c0"/></svg>
+                        difflib (Extract Changes)
+                    </div>
+                </div>
+                <div class="node changed">
+                    <div class="node-content">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z" fill="#1565c0"/></svg>
+                        Filter (>500 characters)
+                    </div>
+                </div>
+                <div class="node changed">
+                    <div class="node-content">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L19 8l-8 8z" fill="#1565c0"/></svg>
+                        spaCy NER (Extract Entities/Dates)
+                    </div>
+                </div>
+                <div class="node changed">
+                    <div class="node-content">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14h-2v-2h2v2zm0-4h-2V7h2v6z" fill="#1565c0"/></svg>
+                        Apply Salient Span Masking
+                    </div>
+                </div>
+                <div class="node changed">
+                    <div class="node-content">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v2h10v-2z" fill="#1565c0"/></svg>
+                        Output: CHANGED Set
+                    </div>
+                </div>
+            </div>
+            <div class="column-right">
+                <div class="unchanged-branch">
+                    <div class="node eval-header">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 4h16v2H4zm0 4h16v2H4zm0 4h16v2H4z" fill="#2e7d32"/></svg>
+                            Wikipedia Snapshot (Feb 2023)
+                        </div>
+                    </div>
+                    <div class="node unchanged">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L19 8l-8 8z" fill="#f9a825"/></svg>
+                            Extract Unchanged Text
+                        </div>
+                    </div>
+                    <div class="node unchanged">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L19 8l-8 8z" fill="#f9a825"/></svg>
+                            GPT-3.5 QA Generation
+                        </div>
+                    </div>
+                    <div class="node unchanged">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z" fill="#f9a825"/></svg>
+                            Filter (No Hallucination)
+                        </div>
+                    </div>
+                    <div class="node unchanged">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v2h10v-2z" fill="#f9a825"/></svg>
+                            Output: UNCHANGED Set
+                        </div>
+                    </div>
+                </div>
+                <div class="new-branch">
+                    <div class="node eval-header">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 4h16v2H4zm0 4h16v2H4zm0 4h16v2H4z" fill="#2e7d32"/></svg>
+                            Wikipedia Snapshots (Feb + Subsequent)
+                        </div>
+                    </div>
+                    <div class="node new">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L19 8l-8 8z" fill="#ef6c00"/></svg>
+                            Extract "New" Text (from CHANGED)
+                        </div>
+                    </2.    </div>
+                    <div class="node new">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L19 8l-8 8z" fill="#ef6c00"/></svg>
+                            GPT-3.5 QA Generation
+                        </div>
+                    </div>
+                    <div class="node new">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z" fill="#ef6c00"/></svg>
+                            Filter (No Hallucination)
+                        </div>
+                    </div>
+                    <div class="node new">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v2h10v-2z" fill="#ef6c00"/></svg>
+                            Output: NEW Set
+                        </div>
+                    </div>
+                </div>
+                <div class="edited-branch">
+                    <div class="node eval-header">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 4h16v2H4zm0 4h16v2H4zm0 4h16v2H4z" fill="#2e7d32"/></svg>
+                            Wikipedia Snapshots (Consecutive)
+                        </div>
+                    </div>
+                    <div class="node edited">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L19 8l-8 8z" fill="#7b1fa2"/></svg>
+                            Extract Edited Text (Original + Revised)
+                        </div>
+                    </div>
+                    <div class="node edited">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L19 8l-8 8z" fill="#7b1fa2"/></svg>
+                            GPT-3.5 QA Generation
+                        </div>
+                    </div>
+                    <div class="node edited validation">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z" fill="#7b1fa2"/></svg>
+                            Factual Update & Hallucination Filter
+                        </div>
+                    </div>
+                    <div class="node edited">
+                        <div class="node-content">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v2h10v-2z" fill="#7b1fa2"/></svg>
+                            Output: EDITED Set
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="final-stage">
+            <div class="node fine-tuning" style="width: 800px; min-height: 100px;">
+                <div class="node-content">
+                    Fine-tuning & Evaluation<br>
+                    (Fine-tune on 80K Unchanged QA Pairs, Evaluate on UNCHANGED, NEW, EDITED Sets)
+                </div>
+            </div>
+        </div>
+        <div class="connectors-container">
+            <svg class="connectors">
+                <defs>
+                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="#424242"/>
+                    </marker>
+                </defs>
+                <!-- CHANGED pipeline vertical arrows -->
+                <line x1="180" y1="50" x2="180" y2="150" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="180" y1="210" x2="180" y2="310" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="180" y1="370" x2="180" y2="470" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="180" y1="530" x2="180" y2="630" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="180" y1="690" x2="180" y2="790" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <!-- UNCHANGED branch vertical arrows -->
+                <line x1="440" y1="50" x2="440" y2="150" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="440" y1="210" x2="440" y2="310" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="440" y1="370" x2="440" y2="470" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="440" y1="530" x2="440" y2="630" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <!-- NEW branch vertical arrows -->
+                <line x1="660" y1="50" x2="660" y2="150" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="660" y1="210" x2="660" y2="310" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="660" y1="370" x2="660" y2="470" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="660" y1="530" x2="660" y2="630" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <!-- EDITED branch vertical arrows -->
+                <line x1="880" y1="50" x2="880" y2="150" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="880" y1="210" x2="880" y2="310" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="880" y1="370" x2="880" y2="470" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="880" y1="530" x2="880" y2="630" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="880" y1="690" x2="880" y2="790" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <!-- Cross-pipeline arrow: CHANGED Output → NEW branch Extract -->
+                <path d="M 300 790 Q 500 790 660 150" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+                <!-- Arrows from evaluation sets to final stage -->
+                <line x1="440" y1="790" x2="600" y2="950" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="660" y1="790" x2="600" y2="950" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <line x1="880" y1="790" x2="600" y2="950" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+                <!-- Arrow from fine-tuning data to final stage -->
+                <line x1="360" y1="950" x2="600" y2="950" stroke="#424242" stroke-width="2" marker-end="url(#arrowhead)"/>
+            </svg>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SOCSCI210 Methodology Pipeline</title>
+  <style>
+    :root {
+      --bg-main: #f8fafc;
+      --border-color: #e2e8f0;
+      --text-dark: #0f172a;
+      --text-muted: #475569;
+      
+      /* Stage Colors */
+      --color-data-primary: #6d28d9;
+      --color-data-bg: #f5f3ff;
+      --color-data-border: #ddd6fe;
+      
+      --color-train-primary: #0369a1;
+      --color-train-bg: #f0f9ff;
+      --color-train-border: #bae6fd;
+      
+      --color-eval-primary: #047857;
+      --color-eval-bg: #ecfdf5;
+      --color-eval-border: #a7f3d0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .figure-card {
+      width: 1000px;
+      height: 580px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Header */
+    .figure-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border-color);
+      background: #ffffff;
+    }
+
+    .figure-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .figure-title span.tag {
+      background: #e2e8f0;
+      color: var(--text-muted);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+
+    .figure-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Pipeline Canvas */
+    .pipeline-canvas {
+      flex: 1;
+      display: flex;
+      padding: 20px 24px;
+      gap: 12px;
+      background-color: var(--bg-main);
+      align-items: stretch;
+    }
+
+    /* Columns */
+    .pipeline-col {
+      flex: 1;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      position: relative;
+    }
+
+    /* Column 1: Data */
+    .col-data {
+      background-color: var(--color-data-bg);
+      border-color: var(--color-data-border);
+      flex: 1.1;
+    }
+
+    /* Column 2: Finetuning */
+    .col-train {
+      background-color: var(--color-train-bg);
+      border-color: var(--color-train-border);
+      flex: 1.2;
+    }
+
+    /* Column 3: Evaluation */
+    .col-eval {
+      background-color: var(--color-eval-bg);
+      border-color: var(--color-eval-border);
+      flex: 1.1;
+    }
+
+    /* Column Headers */
+    .col-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed rgba(0,0,0,0.08);
+    }
+
+    .col-header-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+    }
+
+    .col-header-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    /* Connectors between columns */
+    .pipeline-connector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+    }
+
+    .pipeline-connector svg {
+      width: 24px;
+      height: 24px;
+      color: #94a3b8;
+    }
+
+    /* Inner Cards / Blocks */
+    .block-card {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .block-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .block-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dark);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .block-desc {
+      font-size: 10px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    /* Specific Components */
+    /* Stage 1: Data Flow */
+    .tess-source {
+      border-left: 3px solid var(--color-data-primary);
+    }
+    
+    .agent-box {
+      background: #faf5ff;
+      border: 1px solid #e9d5ff;
+      border-radius: 6px;
+      padding: 6px;
+      text-align: center;
+      margin: 6px 0;
+      font-size: 10px;
+      font-weight: 600;
+      color: #581c87;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .dataset-box {
+      border-left: 3px solid var(--color-data-primary);
+      background: #fff;
+    }
+
+    .dataset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .dataset-tag {
+      background: #f3f4f6;
+      padding: 2px 4px;
+      border-radius: 3px;
+      font-size: 9px;
+      font-family: monospace;
+      color: #374151;
+      text-align: center;
+    }
+
+    .dataset-stats {
+      margin-top: 6px;
+      padding-top: 4px;
+      border-top: 1px solid #f3f4f6;
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--color-data-primary);
+    }
+
+    /* Stage 2: Finetuning Methods */
+    .method-container {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .method-card {
+      border-left: 3px solid var(--color-train-primary);
+      padding: 6px 8px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .method-badge {
+      align-self: flex-start;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 3px;
+      margin-bottom: 3px;
+    }
+
+    .badge-sft { background: #e0f2fe; color: #0369a1; }
+    .badge-oracle { background: #fae8ff; color: #86198f; }
+    .badge-dpo { background: #ffedd5; color: #c2410c; }
+
+    .formula-text {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 9px;
+      background: #f8fafc;
+      padding: 2px 4px;
+      border-radius: 3px;
+      margin-top: 3px;
+      color: #0f172a;
+      word-break: break-all;
+    }
+
+    /* Stage 3: Evaluation */
+    .eval-card {
+      border-left: 3px solid var(--color-eval-primary);
+      margin-bottom: 10px;
+    }
+
+    .eval-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .eval-metric-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 4px;
+      padding: 6px;
+      margin-top: 6px;
+    }
+
+    .eval-formula {
+      font-size: 10px;
+      font-family: "Times New Roman", Times, serif;
+      font-style: italic;
+      text-align: center;
+      margin: 4px 0;
+      font-weight: bold;
+      color: #064e3b;
+    }
+
+    /* Distribution Alignment Visual */
+    .dist-visual {
+      height: 45px;
+      width: 100%;
+      margin-top: 6px;
+      position: relative;
+      background: #fafafa;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    /* Flow Arrows inside columns */
+    .flow-arrow-down {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 14px;
+      color: #cbd5e1;
+    }
+
+    .flow-arrow-down svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* Footer / Caption */
+    .figure-footer {
+      background: #f8fafc;
+      padding: 10px 24px;
+      border-top: 1px solid var(--border-color);
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      text-align: justify;
+    }
+
+    .highlight-text {
+      font-weight: 600;
+      color: var(--text-dark);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="figure-card">
+    <!-- Header -->
+    <div class="figure-header">
+      <div class="figure-title">
+        SOCSCI210: End-to-End Human Behavior Simulation &amp; Evaluation Pipeline
+        <span class="tag">Methodology Overview</span>
+      </div>
+      <div class="figure-subtitle">
+        From raw representative social science experiments to multi-strategy LLM alignment and dual-level distribution evaluation.
+      </div>
+    </div>
+
+    <!-- Pipeline Canvas -->
+    <div class="pipeline-canvas">
+      
+      <!-- COLUMN 1: DATA CONSTRUCTION -->
+      <div class="pipeline-col col-data">
+        <div class="col-header">
+          <div class="col-header-icon" style="background-color: var(--color-data-primary);">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path>
+            </svg>
+          </div>
+          <div class="col-header-title">1. Dataset Construction</div>
+        </div>
+
+        <!-- Source TESS -->
+        <div class="block-card tess-source">
+          <div class="block-title">TESS Repository (NSF)</div>
+          <div class="block-desc">Nationally representative, high-powered peer-reviewed social science experiments.</div>
+        </div>
+
+        <!-- Flow Arrow -->
+        <div class="flow-arrow-down">
+          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 13l-7 7-7-7m14-6l-7 7-7-7"></path>
+          </svg>
+        </div>
+
+        <!-- Agent Box -->
+        <div class="agent-box">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+          </svg>
+          Data-Construction Agent (o4-mini-high)
+        </div>
+
+        <!-- Flow Arrow -->
+        <div class="flow-arrow-down">
+          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 13l-7 7-7-7m14-6l-7 7-7-7"></path>
+          </svg>
+        </div>
+
+        <!-- SOCSCI210 Dataset -->
+        <div class="block-card dataset-box" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div class="block-title" style="color: var(--color-data-primary);">SOCSCI210 Dataset</div>
+            <div class="block-desc">Structured tuples mapping personas to experimental stimuli and responses.</div>
+            <div class="dataset-grid">
+              <div class="dataset-tag">Persona (P)</div>
+              <div class="dataset-tag">Condition (c)</div>
+              <div class="dataset-tag">Outcome (o)</div>
+              <div class="dataset-tag">Response (r)</div>
+            </div>
+          </div>
+          
+          <div class="dataset-stats">
+            <span>2.9M Responses</span>
+            <span>400k Participants</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONNECTOR 1 -> 2 -->
+      <div class="pipeline-connector">
+        <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path>
+        </svg>
+      </div>
+
+      <!-- COLUMN 2: FINETUNING METHODS -->
+      <div class="pipeline-col col-train">
+        <div class="col-header">
+          <div class="col-header-icon" style="background-color: var(--color-train-primary);">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+            </svg>
+          </div>
+          <div class="col-header-title">2. Finetuning Strategies</div>
+        </div>
+
+        <div class="method-container">
+          <!-- SFT -->
+          <div class="block-card method-card">
+            <div class="method-badge badge-sft">Supervised Finetuning (SFT)</div>
+            <div class="block-desc">Minimizes negative log-likelihood of ground-truth response given prompt.</div>
+            <div class="formula-text">L_SFT = -E [ log F'(r | q(P, c, o)) ]</div>
+          </div>
+
+          <!-- Oracle SFT -->
+          <div class="block-card method-card">
+            <div class="method-badge badge-oracle">Oracle Reasoning SFT</div>
+            <div class="block-desc">Augments target output with social science rationales generated by GPT-4o-mini.</div>
+            <div class="formula-text">Target: [Rationale] + [Response r]</div>
+          </div>
+
+          <!-- DPO -->
+          <div class="block-card method-card">
+            <div class="method-badge badge-dpo">Contrastive Tuning (DPO)</div>
+            <div class="block-desc">Contrasts preferred persona response against randomly sampled negative persona.</div>
+            <div class="formula-text">Prefers (P_pos, c, o, r_pos) over (P_pos, c, o, r_neg)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONNECTOR 2 -> 3 -->
+      <div class="pipeline-connector">
+        <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path>
+        </svg>
+      </div>
+
+      <!-- COLUMN 3: EVALUATION -->
+      <div class="pipeline-col col-eval">
+        <div class="col-header">
+          <div class="col-header-icon" style="background-color: var(--color-eval-primary);">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2"></path>
+            </svg>
+          </div>
+          <div class="col-header-title">3. Dual-Level Evaluation</div>
+        </div>
+
+        <!-- Individual Accuracy -->
+        <div class="block-card eval-card" style="flex: 1; display: flex; flex-direction: column; justify-content: center;">
+          <div class="block-title" style="color: var(--color-eval-primary);">Individual Response Accuracy</div>
+          <div class="block-desc">Measures normalized absolute error between predicted and actual responses.</div>
+          <div class="eval-metric-box">
+            <div class="eval-formula">
+              Acc = 1 - [ |F'(P,c,o) - r| / (r_max - r_min) ]
+            </div>
+          </div>
+        </div>
+
+        <!-- Distribution Alignment -->
+        <div class="block-card eval-card" style="flex: 1.2; display: flex; flex-direction: column; justify-content: center;">
+          <div class="block-title" style="color: var(--color-eval-primary);">Distribution Alignment</div>
+          <div class="block-desc">Compares predicted response distribution against empirical human distribution using Wasserstein Distance.</div>
+          
+          <!-- Mini Distribution Chart Visual -->
+          <div class="dist-visual">
+            <svg width="100%" height="100%" viewBox="0 0 180 45" style="position: absolute; top: 0; left: 0;">
+              <!-- Human Distribution (Green) -->
+              <path d="M 10 40 Q 45 5, 90 25 T 170 40" fill="rgba(16, 185, 129, 0.15)" stroke="#10b981" stroke-width="1.5" />
+              <!-- Model Distribution (Blue/Purple dashed) -->
+              <path d="M 10 40 Q 50 15, 95 15 T 170 40" fill="rgba(99, 102, 241, 0.1)" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="3,2" />
+              
+              <!-- Labels -->
+              <text x="15" y="15" fill="#047857" font-size="8" font-weight="bold">Human</text>
+              <text x="125" y="15" fill="#4f46e5" font-size="8" font-weight="bold">Model F'</text>
+            </svg>
+          </div>
+          <div style="font-size: 9px; text-align: center; margin-top: 4px; font-weight: 600; color: var(--text-muted);">
+            Wasserstein Distance (WD) Alignment
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer / Caption -->
+    <div class="figure-footer">
+      <span class="highlight-text">Figure 3: System Architecture &amp; Evaluation Framework.</span> 
+      We construct the large-scale <span class="highlight-text">SOCSCI210</span> dataset from representative TESS experiments using an LLM agent. 
+      We then finetune models using three distinct paradigms (SFT, Oracle Reasoning SFT, and Contrastive DPO) and evaluate performance at both the 
+      <span class="highlight-text">individual response level</span> (Accuracy) and the <span class="highlight-text">population distribution level</span> (Wasserstein Distance alignment).
+    </div>
+  </div>
+
+</body>
+</html>
+```

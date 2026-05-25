@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hybrid QA Framework</title>
+<style>
+:root {
+  --color-retrieved: #3182CE;
+  --color-generated: #38A169;
+  --color-hybrid: #805AD5;
+  --color-conflict: #DD6B20;
+  --color-neutral: #718096;
+  --bg-card: #FFFFFF;
+  --bg-canvas: #F7FAFC;
+  --border-default: #E2E8F0;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Times New Roman', Times, serif;
+  background: var(--bg-canvas);
+  padding: 24px;
+  color: #1A202C;
+}
+
+figure.system-architecture {
+  max-width: 1200px;
+  margin: 0 auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+}
+
+.architecture-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+}
+
+.panel-header {
+  font-size: 18px;
+  font-weight: bold;
+  color: #1A202C;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--color-hybrid);
+}
+
+.paradigm-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.paradigm-card:last-child { margin-bottom: 0; }
+
+.card-header {
+  font-size: 15px;
+  font-weight: bold;
+  color: #2D3748;
+  margin-bottom: 12px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+}
+
+.diagram-area {
+  position: relative;
+  height: 180px;
+  margin-bottom: 12px;
+}
+
+.formula-footer {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: #4A5568;
+  background: #F7FAFC;
+  border-radius: 4px;
+  border: 1px solid var(--border-default);
+}
+
+.greek { font-family: 'Times New Roman', Times, serif; font-style: italic; font-weight: 600; }
+.sub { font-size: 0.75em; vertical-align: sub; }
+
+.component {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 8px 14px;
+  z-index: 2;
+}
+
+.retriever { background: #EBF8FF; border: 2px solid var(--color-retrieved); color: var(--color-retrieved); }
+.generator { background: #F0FFF4; border: 2px solid var(--color-generated); color: var(--color-generated); }
+.reader { background: #FAF5FF; border: 2px solid var(--color-hybrid); color: var(--color-hybrid); }
+.answer { background: #FFF5F5; border: 2px solid #E53E3E; color: #C53030; }
+
+.svg-layer {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.corpus-icon {
+  position: absolute;
+  width: 48px; height: 56px;
+  z-index: 2;
+}
+
+.kb-icon {
+  position: absolute;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: #F0FFF4;
+  border: 2px solid var(--color-generated);
+  z-index: 2;
+}
+
+.conflict-icon {
+  position: absolute;
+  width: 28px; height: 28px;
+  z-index: 3;
+}
+
+.tracing-task {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 16px;
+  height: 340px;
+  position: relative;
+}
+
+.dataset-pipeline {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.pipeline-step {
+  position: relative;
+  padding-left: 48px;
+  margin-bottom: 16px;
+  min-height: 140px;
+}
+
+.pipeline-step:last-child { margin-bottom: 0; }
+
+.step-badge {
+  position: absolute;
+  left: 0; top: 8px;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: #2D3748;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
+  z-index: 2;
+}
+
+.spine-line {
+  position: absolute;
+  left: 13px;
+  top: 36px;
+  width: 2px;
+  height: calc(100% + 16px);
+  background: #CBD5E0;
+}
+
+.pipeline-step:last-child .spine-line { display: none; }
+
+.step-content {
+  position: relative;
+  height: 140px;
+  border: 1px dashed var(--border-default);
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.quintet-group {
+  display: inline-flex;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 2px dashed var(--color-hybrid);
+  border-radius: 8px;
+  background: #FAF5FF;
+}
+
+.quintet-item {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 10px;
+  background: white;
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.quintet-item .label { font-weight: bold; color: var(--color-hybrid); font-size: 13px; }
+.quintet-item .desc { font-size: 10px; color: var(--color-neutral); margin-top: 2px; }
+
+.split-container {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.subset-card {
+  flex: 1;
+  padding: 12px;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.subset-card[data-subset="AIG"] { background: linear-gradient(135deg, #F0FFF4, #C6F6D5); border: 1px solid var(--color-generated); }
+.subset-card[data-subset="AIR"] { background: linear-gradient(135deg, #EBF8FF, #BEE3F8); border: 1px solid var(--color-retrieved); }
+
+.subset-label { font-size: 14px; font-weight: bold; margin-bottom: 6px; }
+.subset-card[data-subset="AIG"] .subset-label { color: var(--color-generated); }
+.subset-card[data-subset="AIR"] .subset-label { color: var(--color-retrieved); }
+
+.bar-chart { display: flex; align-items: flex-end; justify-content: center; gap: 8px; height: 40px; margin-top: 8px; }
+.bar { width: 24px; background: currentColor; border-radius: 2px 2px 0 0; opacity: 0.7; }
+
+.metric-gauge {
+  margin-top: 16px;
+  padding: 16px;
+  background: #F7FAFC;
+  border-radius: 6px;
+  border: 1px solid var(--border-default);
+}
+
+.gauge-label { font-size: 13px; font-weight: bold; margin-bottom: 8px; text-align: center; }
+
+.gauge-track {
+  position: relative;
+  height: 24px;
+  background: #E2E8F0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.gauge-fill {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, var(--color-retrieved) 0%, var(--color-hybrid) 50%, var(--color-generated) 100%);
+}
+
+.gauge-indicator {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 14px solid #2D3748;
+}
+
+.gauge-ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--color-neutral);
+}
+
+.prompt-box {
+  position: absolute;
+  width: 200px;
+  padding: 8px 12px;
+  background: #FFFAF0;
+  border: 1px solid #F6AD55;
+  border-radius: 4px;
+  font-size: 10px;
+  color: #744210;
+  line-height: 1.4;
+}
+
+.discard-bin {
+  position: absolute;
+  right: 12px; bottom: 8px;
+  padding: 6px 12px;
+  background: #FED7D7;
+  border: 1px solid #FC8181;
+  border-radius: 4px;
+  font-size: 11px;
+  color: #C53030;
+  opacity: 0.6;
+}
+
+.checkmark { color: var(--color-generated); font-weight: bold; }
+
+@media (max-width: 1240px) {
+  .architecture-grid { grid-template-columns: 1fr; }
+  .diagram-area { height: 160px; }
+}
+</style>
+</head>
+<body>
+
+<figure class="system-architecture" role="img" aria-label="Hybrid QA Framework: Three architectural paradigms (retrieval-augmented, generation-augmented, hybrid) and experimental framework with dataset construction pipeline and evaluation metrics.">
+  
+  <div class="architecture-grid">
+    
+    <!-- LEFT COLUMN: Architectural Paradigms -->
+    <section class="paradigms-panel">
+      <div class="panel-header">Architectural Paradigms</div>
+      
+      <!-- Paradigm 1: Retrieval-Augmented -->
+      <article class="paradigm-card" data-paradigm-type="retrieval">
+        <div class="card-header">(a) Retrieval-Augmented</div>
+        <div class="diagram-area">
+          <svg class="svg-layer" viewBox="0 0 540 180" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#4A5568"/>
+              </marker>
+            </defs>
+            <line x1="58" y1="100" x2="90" y2="100" stroke="#4A5568" stroke-width="2" marker-end="url(#arrow)"/>
+            <line x1="150" y1="100" x2="250" y2="100" stroke="#4A5568" stroke-width="2" marker-end="url(#arrow)"/>
+            <line x1="310" y1="100" x2="410" y2="100" stroke="#4A5568" stroke-width="2" marker-end="url(#arrow)"/>
+          </svg>
+          <!-- Corpus cylinder -->
+          <svg class="corpus-icon" style="left:10px;top:72px;" viewBox="0 0 48 56">
+            <ellipse cx="24" cy="8" rx="22" ry="8" fill="#EDF2F7" stroke="#A0AEC0" stroke-width="2"/>
+            <path d="M2,8 L2,48 C2,52.4 12.5,56 24,56 C35.5,56 46,52.4 46,48 L46,8" fill="#EDF2F7" stroke="#A0AEC0" stroke-width="2"/>
+            <ellipse cx="24" cy="48" rx="22" ry="8" fill="none" stroke="#A0AEC0" stroke-width="2"/>
+            <line x1="2" y1="20" x2="46" y2="20" stroke="#A0AEC0" stroke-width="1" opacity="0.5"/>
+            <line x1="2" y1="32" x2="46" y2="32" stroke="#A0AEC0" stroke-width="1" opacity="0.5"/>
+          </svg>
+          <div class="component retriever" style="left:90px;top:72px;"><span class="greek">γ</span></div>
+          <div class="component reader" style="left:250px;top:72px;"><span class="greek">φ</span></div>
+          <div class="component answer" style="left:410px;top:72px;">a<sup class="sub"><span class="greek">γ</span><sub class="sub">φ</sub></sup></div>
+        </div>
+        <div class="formula-footer">
+          a<sup class="sub"><span class="greek">γ</span><sub class="sub">φ</sub></sup> = <span class="greek">φ</span>(q, D<sub class="sub">k</sub><sup class="sub"><span class="greek">γ</span></sup>)
+        </div>
+      </article>
+      
+      <!-- Paradigm 2: Generation-Augmented -->
+      <article class="paradigm-card" data-paradigm-type="generation">
+        <div class="card-header">(b) Generation-Augmented</div>
+        <div class="diagram-area">
+          <svg class="svg-layer" viewBox="0 0 540 180" preserveAspectRatio="xMidYMid meet">
+            <line x1="54" y1="100" x2="90" y2="100" stroke="#4A5568" stroke-width="2" marker-end="url(#arrow)"/>
+            <line x1="150" y1="100" x2="250" y2="100" stroke="#4A5568" stroke-width="2" marker-end="url(#arrow)"/>
+            <line x1="310" y1="100" x2="410" y2="100" stroke="#4A5568" stroke-width="2" marker-end="url(#arrow)"/>
+          </svg>
+          <!-- Knowledge base icon -->
+          <div class="kb-icon" style="left:10px;top:78px;"></div>
+          <svg style="position:absolute;left:10px;top:78px;width:44px;height:44px;z-index:3;" viewBox="0 0 44 44">
+            <circle cx="22" cy="22" r="6" fill="none" stroke="#38A169" stroke-width="1.5"/>
+            <circle cx="22" cy="22" r="12" fill="none" stroke="#38A169" stroke-width="1" opacity="0.6"/>
+            <circle cx="22" cy="22" r="18" fill="none" stroke="#38A169" stroke-width="0.8" opacity="0.4"/>
+            <line x1="22" y1="10" x2="22" y2="16" stroke="#38A169" stroke-width="1"/>
+            <line x1="22" y1="28" x2="22" y2="34" stroke="#38A169" stroke-width="1"/>
+            <line x1="10" y1="22" x2="16" y2="22" stroke="#38A169" stroke-width="1"/>
+            <line x1="28" y1="22" x2="34" y2="22" stroke="#38A169" stroke-width="1"/>
+          </svg>
+          <div class="component generator" style="left:90px;top:72px;"><span class="greek">ϱ</span></div>
+          <div class="component reader" style="left:250px;top:72px;"><span class="greek">φ</span></div>
+          <div class="component answer" style="left:410px;top:72px;">a<sup class="sub"><span class="greek">ϱ</span><sub class="sub">φ</sub></sup></div>
+        </div>
+        <div class="formula-footer">
+          a<sup class="sub"><span class="greek">ϱ</span><sub class="sub">φ</sub></sup> = <span class="greek">φ</span>(q, D<sub class="sub">k</sub><sup class="sub"><span class="greek">ϱ</span></sup>)
+        </div>
+      </article>
+      
+      <!-- Paradigm 3: Hybrid -->
+      <article class="paradigm-card" data-paradigm-type="hybrid">
+        <div class="card-header">(c) Hybrid (Conflicting Sources)</div>
+        <div class="diagram-area">
+          <svg class="svg-layer" viewBox="0 0 540 180" preserveAspectRatio="xMidYMid meet">
+            <!-- From corpus to retriever -->
+            <line x1="58" y1="62" x2="80" y2="62" stroke="#4A5568" stroke-width="2" marker-end="url(#arrow)"/>
+            <!-- From KB to generator -->
+            <line x1="54" y1="138" x2="80" y2="138" stroke="#4A5568" stroke-width="2" marker-end="url(#arrow)"/>
+            <!-- Retriever to reader -->
+            <line x1="140" y1="62" x2="250" y2="90" stroke="#4A5568" stroke-width="2" marker-end="url(#arrow)"/>
+            <!-- Generator to reader -->
+            <line x1="140" y1="138" x2="250" y2="110" stroke="#4A5568" stroke-width="2" marker-end="url(#arrow)"/>
+            <!-- Reader to answer -->
+            <line x1="310" y1="100" x2="410" y2="100" stroke="#4A5568" stroke-width="2" marker-end="url(#arrow)"/>
+            <!-- Conflict lightning -->
+            <path d="M155,85 L165,70 L160,85 L170,80 L160,95 L165,85 Z" fill="#DD6B20" stroke="#C05621" stroke-width="1.5"/>
+          </svg>
+          <!-- Corpus -->
+          <svg class="corpus-icon" style="left:10px;top:34px;" viewBox="0 0 48 56">
+            <ellipse cx="24" cy="8" rx="22" ry="8" fill="#EDF2F7" stroke="#A0AEC0" stroke-width="2"/>
+            <path d="M2,8 L2,48 C2,52.4 12.5,56 24,56 C35.5,56 46,52.4 46,48 L46,8" fill="#EDF2F7" stroke="#A0AEC0" stroke-width="2"/>
+            <ellipse cx="24" cy="48" rx="22" ry="8" fill="none" stroke="#A0AEC0" stroke-width="2"/>
+          </svg>
+          <!-- KB -->
+          <div class="kb-icon" style="left:10px;top:116px;"></div>
+          <svg style="position:absolute;left:10px;top:116px;width:44px;height:44px;z-index:3;" viewBox="0 0 44 44">
+            <circle cx="22" cy="22" r="6" fill="none" stroke="#38A169" stroke-width="1.5"/>
+            <circle cx="22" cy="22" r="12" fill="none" stroke="#38A169" stroke-width="1" opacity="0.6"/>
+            <circle cx="22" cy="22" r="18" fill="none" stroke="#38A169" stroke-width="0.8" opacity="0.4"/>
+          </svg>
+          <div class="component retriever" style="left:80px;top:34px;"><span class="greek">γ</span></div>
+          <div class="component generator" style="left:80px;top:116px;"><span class="greek">ϱ</span></div>
+          <div class="component reader" style="left:250px;top:72px;"><span class="greek">φ</span></div>
+          <div class="component answer" style="left:410px;top:72px;">a<sup class="sub"><span class="greek">φ</span></sup></div>
+          <!-- Conflict label -->
+          <div style="position:absolute;left:140px;top:96px;font-size:10px;color:var(--color-conflict);font-weight:bold;">conflict</div>
+        </div>
+        <div class="formula-footer">
+          a<sup class="sub"><span class="greek">φ</span></sup> = <span class="greek">φ</span>(q, D<sub class="sub">k</sub><sup class="sub"><span class="greek">γ</span></sup>, D<sub class="sub">k</sub><sup class="sub"><span class="greek">ϱ</span></sup>)
+        </div>
+      </article>
+    </section>
+    
+    <!-- RIGHT COLUMN: Experimental Framework -->
+    <section class="experimental-panel">
+      <div class="panel-header">Experimental Framework</div>
+      
+      <!-- Answer Tracing Task -->
+      <div class="tracing-task">
+        <div style="font-size:14px;font-weight:bold;color:#2D3748;margin-bottom:12px;">Answer Tracing Task</div>
+        <div style="position:relative;height:280px;">
+          <svg class="svg-layer" viewBox="0 0 540 280" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <marker id="arrow2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#4A5568"/>
+              </marker>
+            </defs>
+            <!-- Question to three paths -->
+            <line x1="270" y1="40" x2="100" y2="80" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            <line x1="270" y1="40" x2="270" y2="80" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            <line x1="270" y1="40" x2="440" y2="80" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            <!-- Path 1: retrieval -->
+            <line x1="100" y1="110" x2="100" y2="140" stroke="var(--color-retrieved)" stroke-width="2" marker-end="url(#arrow2)"/>
+            <line x1="100" y1="170" x2="100" y2="200" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            <!-- Path 2: generation -->
+            <line x1="270" y1="110" x2="270" y2="140" stroke="var(--color-generated)" stroke-width="2" marker-end="url(#arrow2)"/>
+            <line x1="270" y1="170" x2="270" y2="200" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            <!-- Path 3: hybrid -->
+            <line x1="420" y1="110" x2="440" y2="140" stroke="var(--color-retrieved)" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            <line x1="460" y1="110" x2="440" y2="140" stroke="var(--color-generated)" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            <line x1="440" y1="170" x2="440" y2="200" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            <!-- To decision diamond -->
+            <line x1="100" y1="230" x2="210" y2="260" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            <line x1="270" y1="230" x2="270" y2="240" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            <line x1="440" y1="230" x2="330" y2="260" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            <!-- Decision diamond -->
+            <polygon points="270,240 330,260 270,280 210,260" fill="#FFFAF0" stroke="#DD6B20" stroke-width="2"/>
+            <!-- Outgoing labels -->
+            <line x1="210" y1="260" x2="160" y2="260" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            <line x1="330" y1="260" x2="380" y2="260" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            <line x1="270" y1="280" x2="270" y2="300" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+          </svg>
+          
+          <!-- Question node -->
+          <div class="component" style="left:230px;top:8px;background:#FFF5F5;border-color:#E53E3E;color:#C53030;"><span class="greek">q</span></div>
+          
+          <!-- Path 1 -->
+          <div class="component retriever" style="left:60px;top:80px;font-size:11px;padding:6px 10px;">d<sup class="sub"><span class="greek">γ</span></sup><sub class="sub">1</sub></div>
+          <div class="component reader" style="left:60px;top:140px;font-size:11px;padding:6px 10px;"><span class="greek">φ</span></div>
+          <div style="position:absolute;left:30px;top:200px;font-size:12px;color:var(--color-retrieved);">a<sup class="sub"><span class="greek">γ</span><sub class="sub">φ</sub></sup></div>
+          
+          <!-- Path 2 -->
+          <div class="component generator" style="left:230px;top:80px;font-size:11px;padding:6px 10px;">d<sup class="sub"><span class="greek">ϱ</span></sup><sub class="sub">1</sub></div>
+          <div class="component reader" style="left:230px;top:140px;font-size:11px;padding:6px 10px;"><span class="greek">φ</span></div>
+          <div style="position:absolute;left:200px;top:200px;font-size:12px;color:var(--color-generated);">a<sup class="sub"><span class="greek">ϱ</span><sub class="sub">φ</sub></sup></div>
+          
+          <!-- Path 3 -->
+          <div class="component retriever" style="left:380px;top:80px;font-size:10px;padding:5px 8px;">d<sup class="sub"><span class="greek">γ</span></sup><sub class="sub">1</sub></div>
+          <div class="component generator" style="left:460px;top:80px;font-size:10px;padding:5px 8px;">d<sup class="sub"><span class="greek">ϱ</span></sup><sub class="sub">1</sub></div>
+          <div class="component reader" style="left:410px;top:140px;font-size:11px;padding:6px 10px;"><span class="greek">φ</span></div>
+          <div style="position:absolute;left:420px;top:200px;font-size:12px;color:var(--color-hybrid);">a<sup class="sub"><span class="greek">φ</span></sup></div>
+          
+          <!-- Decision labels -->
+          <div style="position:absolute;left:100px;top:248px;font-size:11px;font-weight:bold;color:var(--color-retrieved);">AIR</div>
+          <div style="position:absolute;left:340px;top:248px;font-size:11px;font-weight:bold;color:var(--color-generated);">AIG</div>
+          <div style="position:absolute;left:280px;top:290px;font-size:11px;color:var(--color-neutral);">Neither</div>
+        </div>
+      </div>
+      
+      <!-- Dataset Construction Pipeline -->
+      <div class="dataset-pipeline">
+        <div style="font-size:14px;font-weight:bold;color:#2D3748;margin-bottom:12px;">Dataset Construction Pipeline</div>
+        
+        <!-- Step 1 -->
+        <div class="pipeline-step">
+          <div class="step-badge">1</div>
+          <div class="spine-line"></div>
+          <div class="step-content">
+            <div style="font-size:12px;font-weight:bold;color:#2D3748;margin-bottom:6px;">Context Preparation</div>
+            <svg class="svg-layer" viewBox="0 0 480 100" preserveAspectRatio="xMidYMid meet">
+              <line x1="50" y1="50" x2="120" y2="30" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+              <line x1="50" y1="50" x2="120" y2="70" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            </svg>
+            <div style="position:absolute;left:12px;top:40px;font-size:11px;color:var(--color-neutral);">Corpus</div>
+            <div class="component retriever" style="left:120px;top:16px;font-size:11px;padding:5px 10px;"><span class="greek">γ</span> → d<sup class="sub"><span class="greek">γ</span></sup><sub class="sub">1</sub></div>
+            <div class="component generator" style="left:120px;top:56px;font-size:11px;padding:5px 10px;"><span class="greek">ϱ</span> → d<sup class="sub"><span class="greek">ϱ</span></sup><sub class="sub">1</sub></div>
+            <div class="prompt-box" style="left:260px;top:20px;">
+              <div style="font-weight:bold;margin-bottom:2px;">Generation Prompt</div>
+              "Given question q, generate context d that contains the answer"
+            </div>
+          </div>
+        </div>
+        
+        <!-- Step 2 -->
+        <div class="pipeline-step">
+          <div class="step-badge">2</div>
+          <div class="spine-line"></div>
+          <div class="step-content">
+            <div style="font-size:12px;font-weight:bold;color:#2D3748;margin-bottom:6px;">Sample Filtering (Traceability)</div>
+            <svg class="svg-layer" viewBox="0 0 480 100" preserveAspectRatio="xMidYMid meet">
+              <line x1="30" y1="30" x2="90" y2="30" stroke="var(--color-retrieved)" stroke-width="1.5" marker-end="url(#arrow2)"/>
+              <line x1="150" y1="30" x2="200" y2="30" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+              <line x1="30" y1="70" x2="90" y2="70" stroke="var(--color-generated)" stroke-width="1.5" marker-end="url(#arrow2)"/>
+              <line x1="150" y1="70" x2="200" y2="70" stroke="#4A5568" stroke-width="1.5" marker-end="url(#arrow2)"/>
+            </svg>
+            <div style="position:absolute;left:12px;top:22px;font-size:11px;color:var(--color-retrieved);">d<sup class="sub"><span class="greek">γ</span></sup><sub class="sub">1</sub></div>
+            <div class="component reader" style="left:90px;top:14px;font-size:10px;padding:4px 8px;"><span class="greek">φ</span></div>
+            <div style="position:absolute;left:200px;top:22px;font-size:11px;">a<sup class="sub"><span class="greek">γ</span><sub class="sub">φ</sub></sup> <span class="checkmark">✓</span> ∈ d<sup class="sub"><span class="greek">γ</span></sup><sub class="sub">1</sub></div>
+            
+            <div style="position:absolute;left:12px;top:62px;font-size:11px;color:var(--color-generated);">d<sup class="sub"><span class="greek">ϱ</span></sup><sub class="sub">1</sub></div>
+            <div class="component reader" style="left:90px;top:54px;font-size:10px;padding:4px 8px;"><span class="greek">φ</span></div>
+            <div style="position:absolute;left:200px;top:62px;font-size:11px;">a<sup class="sub"><span class="greek">ϱ</span><sub class="sub">φ</sub></sup> <span class="checkmark">✓</span> ∈ d<sup class="sub"><span class="greek">ϱ</span></sup><sub class="sub">1</sub></div>
+            
+            <div style="position:absolute;right:80px;top:40px;font-size:12px;font-weight:bold;color:var(--color-hybrid);">Traceability</div>
+            <div class="discard-bin">Discard non-traceable</div>
+          </div>
+        </div>
+        
+        <!-- Step 3 -->
+        <div class="pipeline-step">
+          <div class="step-badge">3</div>
+          <div class="step-content">
+            <div style="font-size:12px;font-weight:bold;color:#2D3748;margin-bottom:8px;">Build Dataset with Exclusivity</div>
+            <div style="margin-bottom:10px;">
+              <div class="quintet-group">
+                <div class="quintet-item"><span class="label"><span class="greek">q</span></span><span class="desc">question</span></div>
+                <div class="quintet-item"><span class="label">d<sup class="sub"><span class="greek">γ</span></sup><sub class="sub">1</sub></span><span class="desc">retrieved</span></div>
+                <div class="quintet-item"><span class="label">d<sup class="sub"><span class="greek">ϱ</span></sup><sub class="sub">1</sub></span><span class="desc">generated</span></div>
+                <div class="quintet-item"><span class="label">a<sup class="sub"><span class="greek">γ</span><sub class="sub">φ</sub></sup></span><span class="desc">ret ans</span></div>
+                <div class="quintet-item"><span class="label">a<sup class="sub"><span class="greek">ϱ</span><sub class="sub">φ</sub></sup></span><span class="desc">gen ans</span></div>
+              </div>
+            </div>
+            <div style="font-size:11px;color:var(--color-neutral);margin-bottom:8px;">EM evaluation vs. golden answer → CC (Context-Conflicting) dataset</div>
+            <div class="split-container">
+              <div class="subset-card" data-subset="AIG">
+                <div class="subset-label">AIG</div>
+                <div style="font-size:10px;color:#4A5568;">Answers only In Generated context</div>
+                <div class="bar-chart" style="color:var(--color-generated);">
+                  <div class="bar" style="height:60%;"></div>
+                  <div class="bar" style="height:80%;"></div>
+                  <div class="bar" style="height:45%;"></div>
+                </div>
+              </div>
+              <div class="subset-card" data-subset="AIR">
+                <div class="subset-label">AIR</div>
+                <div style="font-size:10px;color:#4A5568;">Answers only In Retrieved context</div>
+                <div class="bar-chart" style="color:var(--color-retrieved);">
+                  <div class="bar" style="height:55%;"></div>
+                  <div class="bar" style="height:70%;"></div>
+                  <div class="bar" style="height:40%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- DiffGR Metric -->
+        <div class="metric-gauge">
+          <div class="gauge-label">DiffGR = <span class="greek">ρ</span><sub class="sub">gen</sub> − <span class="greek">ρ</span><sub class="sub">ret</sub> ∈ [−1, 1]</div>
+          <div class="gauge-track">
+            <div class="gauge-fill"></div>
+            <div class="gauge-indicator"></div>
+          </div>
+          <div class="gauge-ticks">
+            <span>−1 (AIR ideal)</span>
+            <span>0 (neutral)</span>
+            <span>1 (AIG ideal)</span>
+          </div>
+        </div>
+        
+      </div>
+    </section>
+    
+  </div>
+  
+</figure>
+
+</body>
+</html>

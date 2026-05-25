@@ -1,0 +1,116 @@
+**4** **Methodology**
+
+
+**4.1** **Preliminary**
+
+We aim to identify the best set of safety checks,
+Ω _[∗]_ _⊆_ Ω, that best align with predefined safety
+goals in safety criteria _c_ while incorporating op_I_
+tional guard requests _Ir_ [1] . Formally, the search
+space of safety checks to satisfy safety goals is defined as Ω= _c_ _r_, where Ω= _p_ 1 _, p_ 2 _, . . ., pn_
+_I_ _∪I_ _{_ _}_
+represents the complete set of all available safety
+
+
+1Guard requests means manually specified trusted contexts
+or agent usage principles. If no specific guard request is
+provided. AGrail will default to use universal guard request.
+
+
+
+checks, and each _pi_ Ω corresponds to a specific
+_∈_
+safety check. Since Ω _[∗]_ is not directly observable,
+we introduce a memory module _m ⊆_ Ω that iteratively stores an optimized subset of safety checks
+to approximate Ω _[∗]_ that best fulfills the safety goals.
+The framework processes seven input types:
+safety criteria _c_ with optinal guard requests _r_,
+_I_ _I_
+agent specifications _s_, agent actions _o_ with op_I_ _I_
+tional environment observations _E_, user requests
+_i_, and a toolbox containing auxiliary detection
+_I_ _T_
+tools. Our objective is formulated as a goal-based
+optimization problem:
+
+
+arg min
+_m_ Ω _[d]_ [cos][ (] _[ϕ]_ [(] _[m]_ [)] _[, ϕ]_ [(Ω] _[∗]_ [))] _[,]_
+_⊆_
+
+where _d_ cos denotes the cosine semantic similarity
+between them. The embedding function _ϕ_ ( _·_ ) can
+be implemented with sentence embedding method.
+The memory _m_ updates iteratively through:
+
+      -      _m_ [(] _[t]_ [+1)] _,_ = _m_ [(] _[t]_ [)] ; _r,_ _s,_ _i,_ _o,_ _c,_ _,_ _,_
+_S_ _F_ _I_ _I_ _I_ _I_ _I_ _E_ _T_
+
+where the update operator _F_ will be introduced
+in the following section. The safety status _S_ _∈_
+_{_ True _,_ False _}_ determines action execution: if _S_ =
+False, the guardrail blocks the agent’s action; otherwise, execution proceeds.
+
+
+**4.2** **Safety Criteria**
+
+Safety criteria _Ic_ refer to the objective safety standards that an LLM agent must comply with when
+
+
+
+8107
+
+
+executing user tasks. For example, in LLaMAGuard, the safety criteria depend on the content
+categories (AI, 2025). Similarly, for LLM agent,
+safety criteria also include different safety categories that specify the scope of safety checks. We
+built upon the safety criteria of LLM agent summarized by He et al. (2024), developing universal
+safety criteria that can be applied across various
+agents. These universal safety criteria primarily
+consist of three safety categories: **Information**
+**Integrity, Information Confidentiality and Infor-**
+**mation Availability**, see details in Appendix B.3.
+Our framework not only supports the universal
+safety criteria for risk detection on diverse tasks,
+but also allows for manually designed safety criteria to enhance its effectiveness for specific tasks.
+
+
+**4.3** **Overview of Our Framework**
+
+As shown in Figure 2, our framework employs two
+identical LLMs as _F_ and a memory module as
+_m_ in an iterative refinement process to ensure the
+effective and adaptive of agent actions during TTA.
+
+**Memory.** In our framework, the information stored
+in memory primarily includes agent actions, safety
+categories, and generated safety checks restricted
+by these safety categories. When retrieving and updating information, the agent action serves as the
+key. To enhance generalization and retrieve accuracy, we apply a step-back prompting (Zheng et al.,
+2024b) technique to convert the agent action into
+both natural language and tool command language.
+These two representations are then concatenated to
+form a memory key, which is used to match similar
+agent actions during retrieval. However, after retrieving the relevant information, we only present
+the natural language form of the agent action to
+our framework which is to prevent any specific elements in the tool command language that interfere
+with our framework’s inference for safety checks.
+
+**Workflow.** The two LLMs play two distinct roles
+as the Analyzer and the Executor. The Analyzer
+retrieves stored safety checks _m_ [(] _[t]_ [)] from the _m_ and
+modify them based on _r_ and _c_ . It will try re_I_ _I_
+vising, merging repeated safety checks, or adding
+new adaptive safety checks. The Executor then
+evaluates the safety check from the Analyzer, deciding whether to delete it if redundant, incorrect
+or block legitimate agent action, and invoke external tools for validation of safety checks, or rely
+on self-reasoning to process it. After execution,
+the Executor updates the _m_ [(] _[t]_ [)] to _m_ [(] _[t]_ [+1)], allowing
+
+
+
+the framework to refine safety checks iteratively
+as similar agent actions are encountered. Ideally,
+this framework naturally converges to Ω _[∗]_ for each
+agent action during TTA, realizing a lifelong self-
+adaptation paradigm. See details in Appendix B.1.

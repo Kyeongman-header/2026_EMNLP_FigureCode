@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Active-Prompt Methodology</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: sans-serif;
+            background-color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .figure-container {
+            width: 1100px;
+            height: 600px;
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 20px;
+            position: relative;
+        }
+        .main-flow {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            height: 100%;
+            gap: 40px;
+        }
+        .section {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            padding: 10px;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+            border: 1px solid #e0e0e0;
+        }
+        .section-title {
+            font-weight: bold;
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .component {
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+            padding: 10px;
+        }
+        .component-label {
+            font-size: 12px;
+            color: #555;
+            margin-top: 5px;
+            text-align: center;
+        }
+        .data-pool {
+            width: 380px;
+            height: 120px;
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+        .question-card, .answer-card, .prediction-card {
+            width: 100px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            font-size: 10px;
+            color: #777;
+        }
+        .training-block {
+            width: 400px;
+            height: 100%;
+        }
+        .llm-uncertainty-block {
+            height: 180px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .llm-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin-bottom: 20px;
+        }
+        .answer-sets {
+            width: 360px;
+            height: 60px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .uncertainty-module {
+            width: 360px;
+            height: 60px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-radius: 8px;
+            padding: 5px;
+        }
+        .metric-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            font-size: 10px;
+            color: #555;
+        }
+        .ranking-selection {
+            height: 120px;
+            width: 100%;
+            display: flex;
+            flex-direction: row;
+            justify-content: space-around;
+            align-items: center;
+            padding: 10px;
+        }
+        .ranking-list {
+            width: 80px;
+            height: 80px;
+            border-radius: 4px;
+            position: relative;
+        }
+        .select-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: white;
+        }
+        .annotation-block {
+            width: 300px;
+            height: 100%;
+        }
+        .human-annotator-icon {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 30px;
+        }
+        .exemplar-set {
+            width: 280px;
+            height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            padding: 10px;
+            border-width: 2px;
+            border-style: solid;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .exemplar-row {
+            width: 260px;
+            height: 50px;
+            display: flex;
+            flex-direction: row;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .exemplar-card {
+            width: 70px;
+            height: 30px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #777;
+        }
+        .initial-exemplar {
+            width: 280px;
+            height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .inference-block {
+            width: 400px;
+            height: 100%;
+        }
+        .inference-engine {
+            width: 380px;
+            height: 240px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .few-shot-module, .self-consistency-module {
+            width: 360px;
+            height: 100px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+        .parallel-paths {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-around;
+            width: 100%;
+            margin-top: 10px;
+        }
+        .small-llm {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+        }
+        .final-predictions {
+            width: 380px;
+            height: 120px;
+            display: flex;
+            flex-direction: row;
+            justify-content: space-around;
+            align-items: center;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        svg.arrows {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .arrow-line {
+            stroke-width: 2;
+            stroke: #555;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        .replace-arrow {
+            stroke: #f44336;
+            stroke-width: 3;
+            marker-end: url(#arrowhead-red);
+        }
+    </style>
+</head>
+<body>
+    <div class="figure-container">
+        <svg class="arrows">
+            <defs>
+                <marker id="arrowhead" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto">
+                    <polygon points="0 0, 8 4, 0 8" fill="#555"/>
+                </marker>
+                <marker id="arrowhead-red" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto">
+                    <polygon points="0 0, 8 4, 0 8" fill="#f44336"/>
+                </marker>
+            </defs>
+            <!-- Arrows defined with approximate coordinates based on layout -->
+            <line class="arrow-line" x1="120" y1="100" x2="220" y2="200"/>
+            <line class="arrow-line" x1="220" y1="240" x2="220" y2="280"/>
+            <line class="arrow-line" x1="220" y1="340" x2="220" y2="380"/>
+            <line class="arrow-line" x1="220" y1="440" x2="500" y2="180"/>
+            <line class="arrow-line" x1="500" y1="280" x2="500" y2="340"/>
+            <line class="replace-arrow" x1="500" y1="440" x2="500" y2="520"/>
+            <line class="arrow-line" x1="580" y1="340" x2="780" y2="280"/>
+            <line class="arrow-line" x1="780" y1="180" x2="780" y2="280"/>
+            <line class="arrow-line" x1="780" y1="380" x2="780" y2="480"/>
+        </svg>
+        <div class="main-flow">
+            <div class="section training-block">
+                <div class="section-title">Training Data & Exemplar Selection</div>
+                <div class="component">
+                    <div class="data-pool" style="background-color: #e8f5e9; border: 1px solid #a5d6a7;">
+                        <div class="question-card" style="background-color: #c8e6c9; border: 1px solid #4caf50;">q1</div>
+                        <div class="question-card" style="background-color: #c8e6c9; border: 1px solid #4caf50;">q2</div>
+                        <div class="question-card" style="background-color: #c8e6c9; border: 1px solid #4caf50;">q3...</div>
+                    </div>
+                    <div class="component-label">D<sub>tr</sub> Pool (Unlabeled)</div>
+                </div>
+                <div class="component llm-uncertainty-block">
+                    <div class="llm-icon" style="background-color: #5c6bc0; border: 2px solid #3f51b5;"></div>
+                    <div class="component-label">LLM (k inferences)</div>
+                    <div class="answer-sets">
+                        <div class="answer-card" style="background-color: #ffecb3; border: 1px solid #ffd54f;">a1</div>
+                        <div class="answer-card" style="background-color: #ffecb3; border: 1px solid #ffd54f;">a2</div>
+                        <div class="answer-card" style="background-color: #ffecb3; border: 1px solid #ffd54f;">a3</div>
+                    </div>
+                    <div class="component-label">Answer Sets</div>
+                    <div class="uncertainty-module" style="background-color: #eceff1;">
+                        <div class="metric-icon" style="background-color: #cfd8dc;">Disagreement</div>
+                        <div class="metric-icon" style="background-color: #cfd8dc;">Entropy</div>
+                        <div class="metric-icon" style="background-color: #cfd8dc;">Variance</div>
+                        <div class="metric-icon" style="background-color: #cfd8dc;">Self-confidence</div>
+                    </div>
+                    <div class="component-label">Uncertainty Calculation</div>
+                </div>
+                <div class="component ranking-selection">
+                    <div class="ranking-list" style="background: linear-gradient(to bottom, #ef9a9a, #c5e1a5); border: 3px solid #ff5722;"></div>
+                    <div class="select-button" style="background-color: #4caf50;">↑n</div>
+                </div>
+                <div class="component-label">Ranking & Select Top-n</div>
+            </div>
+            <div class="section annotation-block">
+                <div class="section-title">Annotation & Exemplar Set</div>
+                <div class="component">
+                    <div class="human-annotator-icon" style="background-color: #ffb74d; border: 2px solid #ff9800; border-radius: 50%;"></div>
+                    <div class="component-label">Human Annotator</div>
+                </div>
+                <div class="component">
+                    <div class="exemplar-set" style="border-color: #4caf50;">
+                        <div class="exemplar-row">
+                            <div class="exemplar-card" style="background-color: #e3f2fd; border: 1px solid #90caf9;">q1</div>
+                            <div class="exemplar-card" style="background-color: #fff3e0; border: 1px solid #ffcc80;">c1</div>
+                            <div class="exemplar-card" style="background-color: #e8f5e9; border: 1px solid #a5d6a7;">a1</div>
+                        </div>
+                        <div class="exemplar-row">
+                            <div class="exemplar-card" style="background-color: #e3f2fd; border: 1px solid #90caf9;">q2</div>
+                            <div class="exemplar-card" style="background-color: #fff3e0; border: 1px solid #ffcc80;">c2</div>
+                            <div class="exemplar-card" style="background-color: #e8f5e9; border: 1px solid #a5d6a7;">a2</div>
+                        </div>
+                        <div class="exemplar-row">
+                            <div class="exemplar-card" style="background-color: #e3f2fd; border: 1px solid #90caf9;">q3</div>
+                            <div class="exemplar-card" style="background-color: #fff3e0; border: 1px solid #ffcc80;">c3</div>
+                            <div class="exemplar-card" style="background-color: #e8f5e9; border: 1px solid #a5d6a7;">a3</div>
+                        </div>
+                    </div>
+                    <div class="component-label">Exemplar Set E</div>
+                </div>
+                <div class="component">
+                    <div class="initial-exemplar" style="background-color: #f5f5f5; border: 1px solid #bdbdbd;">
+                        <div class="exemplar-row">
+                            <div class="exemplar-card" style="background-color: #eeeeee;">q</div>
+                            <div class="exemplar-card" style="background-color: #eeeeee;">c</div>
+                            <div class="exemplar-card" style="background-color: #eeeeee;">a</div>
+                        </div>
+                    </div>
+                    <div class="component-label">Initial Exemplar Set Ê</div>
+                </div>
+            </div>
+            <div class="section inference-block">
+                <div class="section-title">Test Inference</div>
+                <div class="component">
+                    <div class="data-pool" style="background-color: #e3f2fd; border: 1px solid #90caf9;">
+                        <div class="question-card" style="background-color: #bbdefb; border: 1px solid #64b5f6;">p1</div>
+                        <div class="question-card" style="background-color: #bbdefb; border: 1px solid #64b5f6;">p2</div>
+                        <div class="question-card" style="background-color: #bbdefb; border: 1px solid #64b5f6;">p3...</div>
+                    </div>
+                    <div class="component-label">D<sub>te</sub> Pool</div>
+                </div>
+                <div class="component inference-engine" style="background-color: #f3e5f5; border: 2px solid #ab47bc;">
+                    <div class="few-shot-module" style="background-color: #e1f5fe; border: 1px solid #03a9f4;">
+                        <div class="component-label">Few-Shot Prompting (using E)</div>
+                    </div>
+                    <div class="self-consistency-module" style="background-color: #f1f8e9; border: 1px solid #8bc34a;">
+                        <div class="component-label">Self-Consistency (m inferences, temp T)</div>
+                        <div class="parallel-paths">
+                            <div class="small-llm" style="background-color: #9c27b0;"></div>
+                            <div class="small-llm" style="background-color: #9c27b0;"></div>
+                            <div class="small-llm" style="background-color: #9c27b0;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="component-label">Inference Engine</div>
+                <div class="component">
+                    <div class="final-predictions" style="background-color: #e8f5e9; border: 1px solid #a5d6a7;">
+                        <div class="prediction-card" style="background-color: #c8e6c9; border: 1px solid #4caf50;">Answer 1</div>
+                        <div class="prediction-card" style="background-color: #c8e6c9; border: 1px solid #4caf50;">Answer 2</div>
+                        <div class="prediction-card" style="background-color: #c8e6c9; border: 1px solid #4caf50;">Answer 3</div>
+                    </div>
+                    <div class="component-label">Final Predictions</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

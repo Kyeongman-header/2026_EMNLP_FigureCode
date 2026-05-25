@@ -1,0 +1,202 @@
+**3** **Method**
+
+In this section, we investigate the performance of
+CTC-based non-autoregressive translation models
+in S2ST. We develop our model based on S2UT,
+named CTC-S2UT, where _X_ represents the source
+speech, and _Y_ represents the sequence of discrete
+units corresponding to the target speech. Section
+3.1 will introduce the model architecture, and Section 3.2 will introduce the training approach.
+
+
+**3.1** **Model Architecture**
+
+CTC-S2UT comprises a speech encoder and a nonautoregressive unit decoder. The speech encoder
+encodes the source speech, while the unit decoder
+generates the target discrete units in parallel.
+
+
+**Speech Encoder** The speech encoder comprises
+a subsampling module and _Le_ Conformer layers (Gulati et al., 2020). The subsampling module
+consists of two 1D convolutional layers, responsible for a 4 _×_ subsampling of the input speech
+features. Conformer layers employ both attention
+mechanisms and convolutional layers to concurrently model global and local features of the speech.
+Relative positional encoding (Dai et al., 2019) is
+employed in the multi-head attention. The output
+representations of the speech encoder are denoted
+as **H** = ( **h** 1 _, ...,_ **h** _N_ _′_ ), where _N_ _[′]_ = _N/_ 4 .
+_⌊_ _⌋_
+
+**Unit** **Decoder** The unit decoder consists of _Ld_
+non-autoregressive Transformer decoder layers (Gu
+et al., 2018), each comprising a bidirectional selfattention layer, a cross-attention layer, and a feedforward layer. The input to the decoder is obtained
+by uniformly upsampling the encoder output representations by _λ_ times: **E** = ( **e** 1 _, ...,_ **e** _T_ ), where
+_T_ = _λ · N_ _[′]_ and **e** _i_ = **h** _⌊i/λ⌋_ . We add learnable positional encodings to **E** and feed it into the decoder.
+The decoder generates the alignment _A_ in parallel,
+and finally obtains the sequence of target discrete
+units _Y_ = _β_ ( _A_ ).
+
+
+**3.2** **Training**
+
+
+In theory, we can calculate the conditional probability _P_ ( _Y |X_ ) using Eq. (1) and train the model by
+minimizing _−_ log _P_ ( _Y |X_ ). However, due to the
+complexity of the speech-to-unit translation task,
+training from scratch using a simple CTC objective
+often faces challenges. Therefore, we adopt several
+techniques to facilitate training, including encoder
+pretraining, knowledge distillation, glancing training and non-monotonic latent alignments.
+
+
+**Encoder Pretraining** We initialize the encoder
+of CTC-S2UT using the encoder from a pretrained
+autoregressive S2UT model to provide the encoder
+with a good initial state.
+
+
+**Knowledge Distillation** We perform sequencelevel knowledge distillation (KD; Kim and Rush,
+2016) with the autoregressive S2UT model, which
+is a widely used approach in non-autoregressive
+translation to reduce data multimodality (Zhou
+et al., 2020; Shao et al., 2022).
+
+
+**Glancing** **Training** Glancing training (GLAT;
+Qian et al., 2021) has been proven to significantly enhance the translation quality of NAR
+translation models. It first selects the alignment
+with the highest posterior probability: _A_ _[∗]_ =
+arg max _A∈β−_ 1( _Y_ ) _P_ ( _A|X_ ), and then randomly
+chooses some positions in the decoder input **E** to
+replace with the corresponding token embeddings
+from the alignment _A_ _[∗]_ .
+
+
+**Non-monotonic Latent Alignments** Shao and
+Feng (2022) introduces non-monotonic latent alignments (NMLA) to enhance CTC-based NAR models. It maximizes the F1 score of expected bigram
+matching between alignments and the target. More
+details can be found in the original paper.
+
+[Existing Figure Reconstruction CoT / Design Plan]
+## phase1_topology
+
+Module families: source speech representation, speech encoder, length-expanded decoder input, non-autoregressive unit decoder, alignment/output units, and optional speech synthesis back-end form the major functional families. [Paper-grounded]
+
+Primary flow: source speech X passes through subsampling and stacked Conformer encoding to H, then uniform upsampling with positional encoding produces E, stacked non-autoregressive decoder layers predict alignment A, and CTC collapse yields target units Y, optionally followed by vocoding to speech. [Paper-grounded]
+
+Secondary flow: encoder states condition the decoder through cross-attention, and the encoder output is also reused through a direct length-expansion path to form decoder inputs; training-only aids such as encoder pretraining, knowledge distillation, glancing, and non-monotonic latent alignments are auxiliary rather than core inference stages. [Paper-grounded]
+
+Merge/split structure: the main split occurs when encoder representations both continue as semantic encoder output and are uniformly replicated into decoder-time inputs, while convergence occurs inside each decoder layer where self-attended decoder states merge with encoder context before producing alignment symbols. [Design inference]
+
+Grouping principle: units are grouped by representation level and repeated-layer families, so front-end feature reduction, contextual acoustic encoding, parallel target-length preparation, and repeated decoder sublayers each form coherent stages; the layout must preserve a monotonic stage order and repeated-token regularity, satisfied by compact stage blocks and evenly spaced token rows using widths/heights such as 220×40 for input, 220×45 for subsampling, 140×80 for encoder stack, 455×110 for decoder stack, 445×25 for alignment, and 105×25 for output. [Implementation choice]
+
+Emphasis point: the non-autoregressive decoding path centered on uniform upsampling to E and parallel alignment prediction A is the likely focal mechanism because it distinguishes CTC-S2UT from autoregressive S2UT baselines. [Design inference]
+
+## phase2_layout
+
+Canvas direction: The canvas follows a bottom-to-top progression within each stage and a left-to-right handoff from encoder to decoder/output, matching the paper’s pipeline from source speech through encoding, length expansion, parallel decoding, and optional synthesis. [Paper-grounded]
+
+Macro hierarchy: The outer structure should separate an encoder column, an inter-stage routing band, and a decoder/output column so that the core speech encoder remains visually distinct from the non-autoregressive unit decoder and post-decoding outputs; this is satisfied by a three-part container with widths about 250 px, 143 px, and 530 px respectively. [Design inference]
+
+Branch arrangement: Repeated layers are stacked as single family blocks with multiplicity labels, while sequence-like representations are shown as horizontal token rows that can expand from a short encoder row to a longer decoder-input/alignment row to express uniform upsampling and parallel prediction; this is realized with a compact top encoder token strip of about 142×30 px and wider repeated rows around 435–445×25–30 px. [Design inference]
+
+Alignment law: Major processing blocks obey centered vertical axes within their own stage columns, and corresponding token rows share evenly distributed item spacing so cross-stage correspondences read as regular replication rather than arbitrary placement; this is enforced by centered module widths such as 140×80 px for the encoder stack and 455×110 px for the decoder stack, plus equalized internal spans around 408 px and 422 px for repeated subelements. [Implementation choice]
+
+Spacing law: Inter-phase spacing must be larger where the architecture changes representation family or crosses columns, while intra-phase spacing stays tight to bind submodules into a single stage; this is implemented with small vertical gaps of roughly 5–20 px inside columns, larger routing offsets around 29–50 px near cross-column transitions, and slight negative horizontal offsets of about −43 px and −65 px to visually tighten the encoder-to-decoder dependency. [Implementation choice]
+
+Layout mechanism: A mixed layout is most appropriate because stage columns benefit from grid-like row registration for labels, modules, and arrows, while repeated token families and internal layer stacks require flex-like equal distribution and centering; the realized structure combines fixed-column grids for macro placement with flex distribution for token rows and stacked decoder internals. [Implementation choice]
+
+## phase3_styling
+
+Size families: Major stage containers must dominate repeated-token rows and output capsules so the encoder/decoder read as process blocks while H/E/A/Y read as sequence states; this is satisfied by large blocks at about 140×80 px and 455×110 px, medium sequence bands at about 142×30 px, 435×30 px, and 445×25 px, and small endpoint labels/modules at about 105×25 px and 85×25 px with text tiers of 18 px, 15 px, and 14 px. [Implementation choice]
+
+Color mapping: Warm peach/yellow fills mark core learnable architecture stages, pale green marks alignment/unit sequences associated with CTC-style outputs, cyan marks the optional speech synthesis back-end, and multicolor token circles encode repeated time-step families rather than distinct module types; these roles are implemented with fills around #fae4d6, #fdf2cd, #f0faf0, #ccffff, and token accents such as #80ffff, #98ff98, #ffff80, and #ffcca1. [Design inference]
+
+Border system: Solid dark borders should denote committed computational modules, while dashed colored borders should denote sequence-like or alignment-like symbolic states that are expanded/collapsed rather than transformed by a single layer family; this is realized with 1.5 px solid black strokes and 3–5 px corner radii for main blocks, versus 1.5 px dashed strokes using patterns like 8,4 and softer semantic colors for H/A/Y-style bands. [Implementation choice]
+
+Typography hierarchy: Mathematical state symbols and stage identifiers should be the most prominent, module names should be regular-weight readable labels, and inline token/alignment annotations should be smaller or muted to avoid competing with stage names; this is implemented with bold 18 px for symbols like X/H/E/A/Y, regular 15 px for module labels, 14 px for minor text, italic styling for variables, and a subdued gray around #666666 for low-salience alignment marks. [Design inference]
+
+Connector style: Primary dataflow should use thin solid black arrows with consistent heads, while non-primary correspondence or expansion relations should switch to dashed arrows to distinguish structural replication from direct computation; this is satisfied by 1.2 px black lines with a common arrow marker, and dashed variants using a 4,3 pattern for the weaker relation type. [Implementation choice]
+
+Highlight token: The key non-autoregressive contribution is best emphasized by a token set that repeats encoder states into a longer decoder-input sequence and then maps densely to alignment positions, making parallel generation visually explicit; this is encoded by reusing the same colored circular tokens across H and E, enclosing them in dashed sequence bands, and pairing them with fan-out dashed links plus dense vertical arrows into the decoder/alignment rows. [Design inference]
+
+## phase4_structural_ir
+
+Groups:
+- g1: encoder stage | parent=ROOT | role=source-speech encoding | order=1; it must stack input, subsampling, encoder layers, and encoder-state output on one centered stage axis, satisfied by a two-column stage frame of 250 px total width with a 30 px label strip and 220 px content strip. [Design inference]
+- g2: transfer stage | parent=ROOT | role=encoder-to-decoder carry-over and length expansion routing | order=2; it must sit between encoder and decoder as a narrow connector band that can host one direct carry-over path and one branch into expanded decoder inputs, satisfied by a 143 px inter-stage band offset left by 43 px and top-padded by 50 px. [Implementation choice]
+- g3: decoder/output stage | parent=ROOT | role=parallel unit generation and optional synthesis | order=3; it must vertically order expanded inputs, repeated decoder block, alignment, collapsed units, and optional vocoder/output while preserving one shared token grid, satisfied by a 530 px stage frame with 45 px left label strip, 455 px main content strip, and 30 px right label strip shifted left by 65 px. [Design inference]
+
+Rendered subgroups:
+- sg1: encoder-state family | parent=g1 | role=compact rendered exemplar of H before expansion | border=dashed | emphasis=orange; it is a symbolic sequence container rather than a transform block, using a short band sized to hold 4 displayed exemplars in 142×30 px with 18 px horizontal padding. [Implementation choice]
+- sg2: expanded-input family | parent=g3 | role=uniformly upsampled decoder input E | border=none | emphasis=mixed; it must show repeated copies grouped by source-state identity, satisfied by 12 displayed circles arranged as four 3-token subgroups across a 422 px row. [Design inference]
+- sg3: alignment family | parent=g3 | role=parallel alignment A over decoder time steps | border=dashed | emphasis=blue; it is a long symbolic band aligned to the E grid and decoder outputs, satisfied by a 445×25 px rounded rectangle with 4 local 3-slot subgroups. [Implementation choice]
+
+Nodes:
+- n1: X | parent=g1 | type=data | role=source speech features. [Paper-grounded]
+- n2: Subsampling | parent=g1 | type=module | role=4× temporal reduction front-end. [Paper-grounded]
+- n3: Conformer Layers | parent=g1 | type=family | role=Le repeated speech encoder. [Paper-grounded]
+- n4: H_top | parent=sg1 | type=family | role=displayed encoder-state exemplars; semantic count is N′ though only 4 exemplars are shown. [Design inference]
+- n5: H_bottom | parent=g3 | type=family | role=carried-over encoder-state exemplars reused as expansion source. [Design inference]
+- n6: E | parent=sg2 | type=family | role=upsampled decoder inputs with positional encoding; semantic count is T=λN′ though only 12 exemplars are shown. [Paper-grounded]
+- n7: Decoder | parent=g3 | type=family | role=Ld repeated non-autoregressive decoder with self-attention, cross-attention, and feed-forward sublayers. [Paper-grounded]
+- n8: A | parent=sg3 | type=data | role=parallel alignment sequence before collapse. [Paper-grounded]
+- n9: Y | parent=g3 | type=data | role=collapsed target discrete units. [Paper-grounded]
+- n10: Vocoder | parent=g3 | type=module | role=optional unit-to-speech synthesis back-end. [Paper-grounded]
+
+Edges:
+- e1: n1 -> n2 | kind=primary-flow. [Paper-grounded]
+- e2: n2 -> n3 | kind=primary-flow. [Paper-grounded]
+- e3: n3 -> n4 | kind=primary-flow. [Paper-grounded]
+- e4: n4 -> n5 | kind=carry-over; the encoder-state family must be repeated across stages through an inter-stage route rather than redrawn as a new semantic source. [Design inference]
+- e5: n5 -> n6 | kind=fan-out; one displayed H exemplar expands into a 3-token local E subgroup, preserving color identity across the family. [Design inference]
+- e6: n6 -> n7 | kind=primary-flow; each displayed E token position feeds vertically into the decoder’s shared block. [Paper-grounded]
+- e7: n3 -> n7 | kind=auxiliary-flow; encoder output also conditions decoder layers through cross-attention via a separate routed connection. [Paper-grounded]
+- e8: n7 -> n8 | kind=primary-flow. [Paper-grounded]
+- e9: n8 -> n9 | kind=merge; this encodes CTC collapse β(A)=Y. [Paper-grounded]
+- e10: n9 -> n10 | kind=primary-flow. [Paper-grounded]
+
+Containment:
+- g1 contains n4, n3, n2, n1 in top-to-bottom order; the stage must read as encoded states above the encoder stack and raw input below it. [Design inference]
+- g3 contains n9, n10, n8, n7, n6, n5 as direct ordered content families, with n10 placed inline to the right of n9 rather than as a separate lower stage. [Implementation choice]
+- n7 contains three ordered direct children: feed-forward, cross-attention, self-attention; these are rendered as one representative decoder layer interior while the outer family label carries multiplicity Ld×. [Paper-grounded]
+
+Global layout:
+- Stages arranged left-to-right as encoder stage, transfer stage, decoder/output stage. [Design inference]
+- g1 paired_with g3 as none; they are sequential stages linked by a narrow transfer band rather than mirrored panels. [Design inference]
+- n5 sits between g2 and g3 as transfer marker; it anchors the visible source of the expansion into E at the bottom of the decoder/output stage. [Implementation choice]
+
+Internal arrangement:
+- g1 | top=H_top | middle=Conformer Layers and Subsampling | bottom=X. [Design inference]
+- g3 | top=Y with inline Vocoder | middle=A above Decoder above E | bottom=H_bottom. [Design inference]
+- sg2 arranged_as=single row; its 12 exemplars are partitioned into four 3-token subgroups with equal intra-subgroup spacing of 13 px gaps and subgroup width 92 px. [Implementation choice]
+- n7 arranged_as=stacked column; the repeated-layer family is shown as one 455×110 px outer block containing three centered 408×22 px inner strips. [Implementation choice]
+
+Alignment rules:
+- n5, n6, n7, and n8 aligned_by=shared vertical token grid; the expansion source, decoder inputs, decoder output positions, and alignment slots must register columnwise, satisfied by a common usable span of about 422 px across the row families. [Design inference]
+- n4 and n5 matched_by=same exemplar order; the four displayed H exemplars preserve left-to-right identity before and after carry-over. [Design inference]
+
+Rendered exemplars:
+- encoder-state family H | semantic_count=N′ | shown_as=4 | pattern=single row. [Paper-grounded]
+- decoder-input family E | semantic_count=T=λN′ | shown_as=12 | pattern=4 grouped triplets, one triplet per displayed H exemplar. [Design inference]
+- alignment family A | semantic_count=T | shown_as=12 slots with sparse symbols | pattern=4 grouped triplets aligned to E. [Design inference]
+
+Label placement:
+- state-symbol labels | attached_to=X,H,E,A,Y | position=left for stage-entry/sequence rows and right for terminal carry-over rows where needed. [Implementation choice]
+- multiplicity captions | attached_to=Conformer Layers and Decoder | position=left. [Design inference]
+- module names | attached_to=Subsampling, Conformer Layers, decoder internals, Vocoder | position=inside-center. [Implementation choice]
+
+Connector families:
+- primary connectors | color=black | stroke=solid | typical_role=main computation and collapse flow. [Design inference]
+- expansion connectors | color=black | stroke=dashed | typical_role=uniform upsampling from H to E. [Design inference]
+- primary connectors | source_anchor=top/bottom/left/right according to stage progression | target_anchor=opposite side or vertical counterpart; the H→E fan-out specifically uses bottom-to-top local anchors within each triplet. [Implementation choice]
+
+Panel structure:
+- main panel | role=main panel | caption=none | caption_position=none. [Implementation choice]
+
+Abstraction policy:
+- Kept explicit: the three major stages, the two uses of H, the E/A/Y sequence states, the optional vocoder, and the decoder’s three internal sublayers; collapsed into families: full time-step cardinalities and full layer counts; preserved as essential rendered patterns: 4 H exemplars, 12 E/A positions in 4 triplets, and one representative decoder-layer interior under an Ld× family label. [Design inference]
+
+## phase5_js_compaction_strategy
+
+Repeated visual families should be generated by bounded inline JavaScript from explicit data arrays. The 4-token H rows are generated from a fixed four-color array and reused for both top and bottom H. The 12-token E row is generated as four bounded triplets, one triplet per H color, preserving the uniform-upsampling identit

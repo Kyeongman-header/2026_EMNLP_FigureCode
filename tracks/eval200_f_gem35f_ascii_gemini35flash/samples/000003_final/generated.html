@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MeLLo: Memory-based Editing for Large Language Models</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;       /* Deep Navy */
+            --primary-light: #eff6ff; /* Soft Blue BG */
+            --accent: #3b82f6;        /* Vibrant Blue */
+            --accent-dark: #1d4ed8;   /* Darker Blue */
+            --success: #059669;       /* Emerald Green */
+            --success-light: #ecfdf5; /* Soft Green BG */
+            --warning: #d97706;       /* Amber */
+            --warning-light: #fffbeb; /* Soft Amber BG */
+            --danger: #dc2626;        /* Red */
+            --danger-light: #fef2f2;  /* Soft Red BG */
+            --neutral-dark: #1e293b;  /* Slate 800 */
+            --neutral-medium: #64748b;/* Slate 500 */
+            --neutral-light: #f8fafc; /* Slate 50 */
+            --border: #cbd5e1;        /* Slate 300 */
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+        }
+
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f1f5f9;
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .figure-container {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 850px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        /* Header / Title Styling */
+        .figure-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .figure-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 0 0 8px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .figure-subtitle {
+            font-size: 14px;
+            color: var(--neutral-medium);
+            margin: 0;
+        }
+
+        /* Main Flow Layout */
+        .flow-wrapper {
+            position: relative;
+            margin-left: 60px; /* Space for the loop-back line */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Loop Back Line (CSS-based) */
+        .loop-back-line {
+            position: absolute;
+            left: -40px;
+            top: 145px; /* Aligns with the top of the MeLLo Loop Box */
+            bottom: 65px; /* Aligns with the "Yes" decision branch */
+            width: 40px;
+            border: 2px dashed var(--accent);
+            border-right: none;
+            border-radius: 12px 0 0 12px;
+            pointer-events: none;
+        }
+
+        .loop-back-line::before {
+            content: '';
+            position: absolute;
+            right: -8px;
+            top: -6px;
+            width: 0;
+            height: 0;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            border-left: 10px solid var(--accent);
+        }
+
+        /* Input Node */
+        .input-node {
+            background-color: var(--neutral-light);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 20px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 500px;
+            box-sizing: border-box;
+        }
+
+        .node-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--neutral-medium);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .node-value {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--neutral-dark);
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+        }
+
+        /* Connectors */
+        .connector-v {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 30px;
+            justify-content: center;
+            color: var(--neutral-medium);
+        }
+
+        .connector-v svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: var(--neutral-medium);
+            stroke-width: 2;
+        }
+
+        /* MeLLo Loop Box */
+        .loop-box {
+            border: 2px solid var(--accent);
+            background-color: var(--primary-light);
+            border-radius: 12px;
+            width: 100%;
+            box-shadow: var(--shadow);
+            box-sizing: border-box;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .loop-box-header {
+            background-color: var(--accent);
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 8px 16px;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .loop-box-header .badge {
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+        }
+
+        .loop-box-content {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Step Rows */
+        .step-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: #ffffff;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .step-badge {
+            font-size: 11px;
+            font-weight: 700;
+            color: #ffffff;
+            background-color: var(--primary);
+            padding: 4px 8px;
+            border-radius: 4px;
+            white-space: nowrap;
+            min-width: 90px;
+            text-align: center;
+        }
+
+        .step-body {
+            font-size: 13px;
+            color: var(--neutral-dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+
+        .highlight-q {
+            font-weight: 600;
+            color: var(--accent-dark);
+            font-family: monospace;
+            background-color: #eff6ff;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .highlight-a {
+            font-weight: 600;
+            color: var(--warning);
+            font-family: monospace;
+            background-color: var(--warning-light);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        /* Step 2 Specifics */
+        .llm-badge {
+            background-color: #f1f5f9;
+            border: 1px solid var(--border);
+            color: var(--neutral-medium);
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* Step 3 Split Layout */
+        .step-3-container {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 16px;
+            align-items: stretch;
+        }
+
+        .step-3-left {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .memory-card {
+            background-color: var(--warning-light);
+            border: 2px solid var(--warning);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-shadow: var(--shadow);
+        }
+
+        .memory-header {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--warning);
+            text-transform: uppercase;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .memory-body {
+            font-size: 12px;
+            font-style: italic;
+            color: var(--neutral-dark);
+            font-weight: 500;
+        }
+
+        /* Step 4 & Branches */
+        .branches-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 4px;
+        }
+
+        .branch-card {
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .branch-card.yes {
+            background-color: var(--success-light);
+            border: 1.5px solid var(--success);
+            color: var(--success);
+        }
+
+        .branch-card.no {
+            background-color: var(--neutral-light);
+            border: 1.5px solid var(--neutral-medium);
+            color: var(--neutral-dark);
+        }
+
+        .branch-tag {
+            position: absolute;
+            top: -10px;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 10px;
+            color: #ffffff;
+        }
+
+        .branch-tag.yes {
+            background-color: var(--success);
+        }
+
+        .branch-tag.no {
+            background-color: var(--neutral-medium);
+        }
+
+        /* Resolved Sub-Answer */
+        .resolved-box {
+            background-color: var(--primary);
+            color: #ffffff;
+            border-radius: 8px;
+            padding: 10px 20px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            align-self: center;
+            box-shadow: var(--shadow);
+            letter-spacing: 0.5px;
+        }
+
+        /* Loop Decision Row */
+        .decision-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 600px;
+            background-color: #ffffff;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            box-sizing: border-box;
+            box-shadow: var(--shadow);
+            position: relative;
+        }
+
+        .decision-box {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--neutral-dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .decision-paths {
+            display: flex;
+            gap: 12px;
+        }
+
+        .path-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: none;
+        }
+
+        .path-btn.yes {
+            background-color: var(--primary-light);
+            color: var(--accent-dark);
+            border: 1px solid var(--accent);
+        }
+
+        .path-btn.no {
+            background-color: var(--success);
+            color: #ffffff;
+            box-shadow: 0 2px 4px rgba(5, 150, 105, 0.2);
+        }
+
+        /* Inline Utility Icons */
+        .icon {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            vertical-align: middle;
+            fill: currentColor;
+        }
+
+        /* Caption */
+        .figure-caption {
+            margin-top: 25px;
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--neutral-medium);
+            border-top: 1px solid #e2e8f0;
+            padding-top: 15px;
+        }
+
+        .caption-bold {
+            font-weight: 700;
+            color: var(--neutral-dark);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="figure-container">
+        <!-- Header -->
+        <div class="figure-header">
+            <h1 class="figure-title">MeLLo Framework</h1>
+            <p class="figure-subtitle">Memory-based Editing for Large Language Models</p>
+        </div>
+
+        <!-- Main Flow -->
+        <div class="flow-wrapper">
+            
+            <!-- Loop Back Line -->
+            <div class="loop-back-line"></div>
+
+            <!-- Input Question -->
+            <div class="input-node">
+                <div class="node-label">Input Question</div>
+                <div class="node-value">"Who is Ivanka Trump's spouse's father?"</div>
+            </div>
+
+            <!-- Connector -->
+            <div class="connector-v">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 5v14M19 12l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+
+            <!-- MeLLo Iterative Loop Box -->
+            <div class="loop-box">
+                <div class="loop-box-header">
+                    <span class="badge">LOOP</span>
+                    <span>MeLLo ITERATIVE LOOP</span>
+                </div>
+                
+                <div class="loop-box-content">
+                    
+                    <!-- Step 1 -->
+                    <div class="step-row">
+                        <div class="step-badge">1. DECOMPOSE</div>
+                        <div class="step-body">
+                            <span>Subquestion:</span>
+                            <span class="highlight-q">"Who is Ivanka Trump's spouse?"</span>
+                        </div>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div class="step-row">
+                        <div class="step-badge">2. GENERATE</div>
+                        <div class="step-body">
+                            <span class="llm-badge">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                </svg>
+                                Base LLM (Frozen)
+                            </span>
+                            <span style="color: var(--neutral-medium);">➔</span>
+                            <span>Tentative Answer:</span>
+                            <span class="highlight-a">"Jared Kushner"</span>
+                        </div>
+                    </div>
+
+                    <!-- Step 3 (Split Layout with Memory) -->
+                    <div class="step-3-container">
+                        <div class="step-3-left">
+                            <div class="step-row" style="height: 100%; box-sizing: border-box;">
+                                <div class="step-badge">3. RETRIEVE</div>
+                                <div class="step-body">
+                                    <span>Query:</span>
+                                    <span class="highlight-q">"Ivanka Trump's spouse"</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="memory-card">
+                            <div class="memory-header">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                                    <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                                    <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path>
+                                </svg>
+                                Edited Fact Memory (Index)
+                            </div>
+                            <div class="memory-body">
+                                e.g., "Ivanka is married to X"
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 4 -->
+                    <div class="step-row">
+                        <div class="step-badge">4. SELF-CHECK</div>
+                        <div class="step-body">
+                            <span style="font-weight: 600;">Does retrieved fact contradict tentative answer?</span>
+                        </div>
+                    </div>
+
+                    <!-- Branches -->
+                    <div class="branches-container">
+                        <div class="branch-card yes">
+                            <span class="branch-tag yes">Yes</span>
+                            <span>Update Answer with Edited Fact</span>
+                        </div>
+                        <div class="branch-card no">
+                            <span class="branch-tag no">No</span>
+                            <span>Keep Tentative Answer</span>
+                        </div>
+                    </div>
+
+                    <!-- Resolved Sub-Answer -->
+                    <div class="resolved-box">
+                        Resolved Sub-Answer
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Connector -->
+            <div class="connector-v">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 5v14M19 12l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+
+            <!-- Loop Decision Row -->
+            <div class="decision-row">
+                <div class="decision-box">
+                    <svg class="icon" style="color: var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span>More Subquestions?</span>
+                </div>
+                <div class="decision-paths">
+                    <div class="path-btn yes">
+                        <span>Yes</span>
+                        <span style="font-size: 10px;">(Loop Back)</span>
+                    </div>
+                    <div class="path-btn no">
+                        <span>No</span>
+                        <span>➔</span>
+                        <span>FINAL ANSWER</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Caption -->
+        <div class="figure-caption">
+            <span class="caption-bold">Figure 3: The illustration of our proposed method MeLLo.</span> 
+            MeLLo decomposes a multi-hop question into subquestions iteratively. When a subquestion is generated, the base model generates a tentative answer. Then, the subquestion is used to retrieve the most relevant fact from the edited fact memory. The model checks if the retrieved fact contradicts the generated answer and updates the prediction accordingly.
+        </div>
+    </div>
+
+</body>
+</html>

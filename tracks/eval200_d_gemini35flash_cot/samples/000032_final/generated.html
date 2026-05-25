@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mixture of Concepts (MoC) Framework</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background-color: #F8F8F8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .moc-framework {
+            width: 1200px; /* Overall canvas width */
+            height: 700px; /* Overall canvas height */
+            margin: 20px auto;
+            padding: 20px;
+            border: 2px dashed #A0A0A0;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: transparent;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .moc-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #333333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .stages-wrapper {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            height: calc(100% - 60px); /* Adjust for title height */
+            padding: 0 10px; /* Small padding to keep stages within dashed border */
+            box-sizing: border-box;
+        }
+
+        .stage-container {
+            background-color: #FFFFFF;
+            border: 1px solid #A0A0A0;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            position: relative; /* For absolute positioning of internal components */
+        }
+
+        .concept-proposal-stage {
+            width: calc(50% - 10px); /* Half width minus gap */
+            height: 100%;
+        }
+
+        .hypothesis-generation-stage {
+            width: calc(50% - 10px); /* Half width minus gap */
+            height: 100%;
+        }
+
+        .stage-header {
+            font-size: 20px;
+            font-weight: 700;
+            color: #333333;
+            margin-bottom: 20px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .component {
+            width: 200px;
+            height: 80px;
+            border: 1px solid #606060;
+            border-radius: 5px;
+            text-align: center;
+            padding: 10px;
+            font-size: 14px;
+            color: #333333;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: absolute; /* Positioned within their stage container */
+            box-sizing: border-box;
+            line-height: 1.2;
+        }
+
+        .llm-model {
+            background-color: #E0F2F7;
+            width: 250px;
+            height: 100px;
+            font-weight: 700;
+        }
+
+        .data-input, .data-output, .data-flow-intermediate {
+            background-color: #FFF3E0;
+        }
+
+        .process-box {
+            background-color: #E0F2F7;
+        }
+
+        .output-group {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            position: absolute;
+            top: 380px; /* Position relative to stage */
+            left: 0;
+            padding: 0 20px;
+            box-sizing: border-box;
+        }
+
+        .output-group .component {
+            width: 180px;
+            height: 60px;
+            position: static; /* Allow flexbox to position them */
+            margin: 0;
+        }
+
+        .component .icon {
+            font-size: 16px;
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            color: #666666;
+        }
+
+        /* Specific positioning for components within stages */
+        /* Concept Proposal Stage */
+        #input-observations { top: 80px; left: calc(50% - 100px); }
+        #llm-concept-generation { top: 220px; left: calc(50% - 125px); }
+        #k-elementary-concepts { top: 400px; left: calc(50% - 100px); }
+
+        /* Hypothesis Generation Stage */
+        #parsed-concepts { top: 80px; left: calc(50% - 100px); }
+        #llm-hypothesis-generation { top: 220px; left: calc(50% - 125px); }
+        /* output-group handles natural-language-hypothesis and python-code-implementation */
+        #train-examples { top: 500px; left: calc(50% - 100px); }
+        #final-hypothesis-code { top: 580px; left: calc(50% - 100px); }
+        #test-examples { top: 660px; left: calc(50% - 100px); }
+        #correctness-check { top: 740px; left: calc(50% - 100px); } /* This will be outside the stage, needs adjustment */
+
+        /* Adjusting for Correctness Check to fit within the stage */
+        .hypothesis-generation-stage #correctness-check {
+            top: 600px; /* Adjusted to fit */
+            left: calc(50% - 100px);
+        }
+        .hypothesis-generation-stage #test-examples {
+            top: 520px; /* Adjusted to fit */
+            left: calc(50% - 100px);
+        }
+        .hypothesis-generation-stage #final-hypothesis-code {
+            top: 440px; /* Adjusted to fit */
+            left: calc(50% - 100px);
+        }
+        .hypothesis-generation-stage #train-examples {
+            top: 360px; /* Adjusted to fit */
+            left: calc(50% - 100px);
+        }
+        .hypothesis-generation-stage .output-group {
+            top: 280px; /* Adjusted to fit */
+        }
+
+
+        /* SVG for arrows */
+        .data-flow-arrows {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Allow clicks through SVG */
+            overflow: visible; /* Ensure arrows are not clipped */
+        }
+
+        .arrow {
+            stroke: #3F51B5;
+            stroke-width: 2px;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+    </style>
+</head>
+<body>
+    <div class="moc-framework">
+        <h1 class="moc-title">Mixture of Concepts (MoC) Framework</h1>
+
+        <div class="stages-wrapper">
+            <div class="stage-container concept-proposal-stage">
+                <h2 class="stage-header">Concept Proposal Stage</h2>
+                <div class="component data-input" id="input-observations">
+                    <span class="icon">📄</span>
+                    <p class="component-label">Input Observations/<br>Examples</p>
+                </div>
+                <div class="component llm-model" id="llm-concept-generation">
+                    <span class="icon">🧠</span>
+                    <p class="component-label">LLM (Concept Generation)</p>
+                </div>
+                <div class="component data-output" id="k-elementary-concepts">
+                    <span class="icon">{}</span>
+                    <p class="component-label">K Elementary Concepts (JSON)</p>
+                </div>
+            </div>
+
+            <div class="stage-container hypothesis-generation-stage">
+                <h2 class="stage-header">Hypothesis Generation Stage</h2>
+                <div class="component data-flow-intermediate" id="parsed-concepts">
+                    <span class="icon">{}</span>
+                    <p class="component-label">Parsed Concepts</p>
+                </div>
+                <div class="component llm-model" id="llm-hypothesis-generation">
+                    <span class="icon">🧠</span>
+                    <p class="component-label">LLM (Hypothesis/Code Generation)</p>
+                </div>
+                <div class="output-group">
+                    <div class="component data-output" id="natural-language-hypothesis">
+                        <span class="icon">💬</span>
+                        <p class="component-label">Natural Language Hypothesis</p>
+                    </div>
+                    <div class="component data-output" id="python-code-implementation">
+                        <span class="icon">&lt;/&gt;</span>
+                        <p class="component-label">Python Code Implementation</p>
+                    </div>
+                </div>
+                <div class="component data-input" id="train-examples">
+                    <span class="icon">🧪</span>
+                    <p class="component-label">Train Examples</p>
+                </div>
+                <div class="component data-output" id="final-hypothesis-code">
+                    <span class="icon">✅</span>
+                    <p class="component-label">Final Hypothesis (Code)</p>
+                </div>
+                <div class="component data-input" id="test-examples">
+                    <span class="icon">🔬</span>
+                    <p class="component-label">Test Examples</p>
+                </div>
+                <div class="component process-box" id="correctness-check">
+                    <span class="icon">✔️</span>
+                    <p class="component-label">Correctness Check</p>
+                </div>
+            </div>
+        </div>
+
+        <svg class="data-flow-arrows">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#3F51B5" />
+                </marker>
+            </defs>
+
+            <!-- Concept Proposal Stage Flows -->
+            <!-- Input Observations -> LLM (Concept Gen) -->
+            <line class="arrow" x1="250" y1="180" x2="250" y2="220"></line>
+            <!-- LLM (Concept Gen) -> K Elementary Concepts -->
+            <line class="arrow" x1="250" y1="320" x2="250" y2="400"></line>
+
+            <!-- Stage Boundary Flow: K Elementary Concepts -> Parsed Concepts -->
+            <line class="arrow" x1="350" y1="440" x2="650" y2="120"></line>
+
+            <!-- Hypothesis Generation Stage Flows -->
+            <!-- Parsed Concepts -> LLM (Hypothesis Gen) -->
+            <line class="arrow" x1="750" y1="160" x2="750" y2="220"></line>
+
+            <!-- Input Observations -> LLM (Hypothesis Gen) -->
+            <polyline class="arrow" points="
+                250,120
+                250,60
+                750,60
+                750,220
+            "></polyline>
+
+            <!-- LLM (Hypothesis Gen) -> Natural Language Hypothesis -->
+            <line class="arrow" x1="875" y1="280" x2="875" y2="300"></line>
+            <!-- LLM (Hypothesis Gen) -> Python Code Implementation -->
+            <line class="arrow" x1="625" y1="320" x2="625" y2="360"></line>
+
+            <!-- Python Code Implementation -> Train Examples -->
+            <line class="arrow" x1="750" y1="340" x2="750" y2="360"></line>
+            <!-- Train Examples -> Final Hypothesis -->
+            <line class="arrow" x1="750" y1="440" x2="750" y2="440"></line>
+            <!-- Final Hypothesis -> Test Examples -->
+            <line class="arrow" x1="750" y1="520" x2="750" y2="520"></line>
+            <!-- Test Examples -> Correctness Check -->
+            <line class="arrow" x1="750" y1="600" x2="750" y2="600"></line>
+        </svg>
+    </div>
+
+    <script>
+        // Function to get the absolute center coordinates of an element relative to the SVG container
+        function getElementCenter(elementId) {
+            const element = document.getElementById(elementId);
+            const rect = element.getBoundingClientRect();
+            const svgRect = document.querySelector('.data-flow-arrows').getBoundingClientRect();
+
+            return {
+                x: rect.left + rect.width / 2 - svgRect.left,
+                y: rect.top + rect.height / 2 - svgRect.top
+            };
+        }
+
+        // Function to get a specific point on an element's border
+        function getElementPoint(elementId, side, offset = 0) {
+            const element = document.getElementById(elementId);
+            const rect = element.getBoundingClientRect();
+            const svgRect = document.querySelector('.data-flow-arrows').getBoundingClientRect();
+
+            let x, y;
+            switch (side) {
+                case 'top':
+                    x = rect.left + rect.width / 2;
+                    y = rect.top;
+                    break;
+                case 'bottom':
+                    x = rect.left + rect.width / 2;
+                    y = rect.bottom;
+                    break;
+                case 'left':
+                    x = rect.left;
+                    y = rect.top + rect.height / 2;
+                    break;
+                case 'right':
+                    x = rect.right;
+                    y = rect.top + rect.height / 2;
+                    break;
+                case 'top-right':
+                    x = rect.right;
+                    y = rect.top;
+                    break;
+                case 'bottom-right':
+                    x = rect.right;
+                    y = rect.bottom;
+                    break;
+                case 'top-left':
+                    x = rect.left;
+                    y = rect.top;
+                    break;
+                case 'bottom-left':
+                    x = rect.left;
+                    y = rect.bottom;
+                    break;
+                default:
+                    return getElementCenter(elementId);
+            }
+            return {
+                x: x - svgRect.left + offset,
+                y: y - svgRect.top + offset
+            };
+        }
+
+        function updateArrows() {
+            // Concept Proposal Stage Flows
+            const inputObsBottom = getElementPoint('input-observations', 'bottom');
+            const llmConceptTop = getElementPoint('llm-concept-generation', 'top');
+            document.querySelector('.data-flow-arrows line:nth-child(2)').setAttribute('x1', inputObsBottom.x);
+            document.querySelector('.data-flow-arrows line:nth-child(2)').setAttribute('y1', inputObsBottom.y);
+            document.querySelector('.data-flow-arrows line:nth-child(2)').setAttribute('x2', llmConceptTop.x);
+            document.querySelector('.data-flow-arrows line:nth-child(2)').setAttribute('y2', llmConceptTop.y);
+
+            const llmConceptBottom = getElementPoint('llm-concept-generation', 'bottom');
+            const kConceptsTop = getElementPoint('k-elementary-concepts', 'top');
+            document.querySelector('.data-flow-arrows line:nth-child(3)').setAttribute('x1', llmConceptBottom.x);
+            document.querySelector('.data-flow-arrows line:nth-child(3)').setAttribute('y1', llmConceptBottom.y);
+            document.querySelector('.data-flow-arrows line:nth-child(3)').setAttribute('x2', kConceptsTop.x);
+            document.querySelector('.data-flow-arrows line:nth-child(3)').setAttribute('y2', kConceptsTop.y);
+
+            // Stage Boundary Flow: K Elementary Concepts -> Parsed Concepts
+            const kConceptsRight = getElementPoint('k-elementary-concepts', 'right');
+            const parsedConceptsLeft = getElementPoint('parsed-concepts', 'left');
+            document.querySelector('.data-flow-arrows line:nth-child(4)').setAttribute('x1', kConceptsRight.x);
+            document.querySelector('.data-flow-arrows line:nth-child(4)').setAttribute('y1', kConceptsRight.y);
+            document.querySelector('.data-flow-arrows line:nth-child(4)').setAttribute('x2', parsedConceptsLeft.x);
+            document.querySelector('.data-flow-arrows line:nth-child(4)').setAttribute('y2', parsedConceptsLeft.y);
+
+            // Hypothesis Generation Stage Flows
+            const parsedConceptsBottom = getElementPoint('parsed-concepts', 'bottom');
+            const llmHypothesisTop = getElementPoint('llm-hypothesis-generation', 'top');
+            document.querySelector('.data-flow-arrows line:nth-child(5)').setAttribute('x1', parsedConceptsBottom.x);
+            document.querySelector('.data-flow-arrows line:nth-child(5)').setAttribute('y1', parsedConceptsBottom.y);
+            document.querySelector('.data-flow-arrows line:nth-child(5)').setAttribute('x2', llmHypothesisTop.x);
+            document.querySelector('.data-flow-arrows line:nth-child(5)').setAttribute('y2', llmHypothesisTop.y);
+
+            // Input Observations -> LLM (Hypothesis Gen)
+            const inputObsRight = getElementPoint('input-observations', 'right');
+            const llmHypothesisLeft = getElementPoint('llm-hypothesis-generation', 'left');
+            const polyline = document.querySelector('.data-flow-arrows polyline:nth-child(6)');
+            const midY = inputObsRight.y - 60; // Arbitrary point above input observations
+            polyline.setAttribute('points',
+                `${inputObsRight.x},${inputObsRight.y} ` +
+                `${inputObsRight.x + 50},${inputObsRight.y} ` + // Horizontal right
+                `${inputObsRight.x + 50},${llmHypothesisLeft.y} ` + // Vertical down
+                `${llmHypothesisLeft.x},${llmHypothesisLeft.y}` // Horizontal to LLM
+            );
+
+            // LLM (Hypothesis Gen) -> Natural Language Hypothesis
+            const llmHypothesisRight = getElementPoint('llm-hypothesis-generation', 'right');
+            const naturalHypothesisLeft = getElementPoint('natural-language-hypothesis', 'left');
+            document.querySelector('.data-flow-arrows line:nth-child(7)').setAttribute('x1', llmHypothesisRight.x);
+            document.querySelector('.data-flow-arrows line:nth-child(7)').setAttribute('y1', llmHypothesisRight.y - 20); // Slightly above center
+            document.querySelector('.data-flow-arrows line:nth-child(7)').setAttribute('x2', naturalHypothesisLeft.x);
+            document.querySelector('.data-flow-arrows line:nth-child(7)').setAttribute('y2', naturalHypothesisLeft.y);
+
+            // LLM (Hypothesis Gen) -> Python Code Implementation
+            const pythonCodeLeft = getElementPoint('python-code-implementation', 'left');
+            document.querySelector('.data-flow-arrows line:nth-child(8)').setAttribute('x1', llmHypothesisRight.x);
+            document.querySelector('.data-flow-arrows line:nth-child(8)').setAttribute('y1', llmHypothesisRight.y + 20); // Slightly below center
+            document.querySelector('.data-flow-arrows line:nth-child(8)').setAttribute('x2', pythonCodeLeft.x);
+            document.querySelector('.data-flow-arrows line:nth-child(8)').setAttribute('y2', pythonCodeLeft.y);
+
+            // Python Code Implementation -> Train Examples
+            const pythonCodeBottom = getElementPoint('python-code-implementation', 'bottom');
+            const trainExamplesTop = getElementPoint('train-examples', 'top');
+            document.querySelector('.data-flow-arrows line:nth-child(9)').setAttribute('x1', pythonCodeBottom.x);
+            document.querySelector('.data-flow-arrows line:nth-child(9)').setAttribute('y1', pythonCodeBottom.y);
+            document.querySelector('.data-flow-arrows line:nth-child(9)').setAttribute('x2', trainExamplesTop.x);
+            document.querySelector('.data-flow-arrows line:nth-child(9)').setAttribute('y2', trainExamplesTop.y);
+
+            // Train Examples -> Final Hypothesis (Code)
+            const trainExamplesBottom = getElementPoint('train-examples', 'bottom');
+            const finalHypothesisTop = getElementPoint('final-hypothesis-code', 'top');
+            document.querySelector('.data-flow-arrows line:nth-child(10)').setAttribute('x1', trainExamplesBottom.x);
+            document.querySelector('.data-flow-arrows line:nth-child(10)').setAttribute('y1', trainExamplesBottom.y);
+            document.querySelector('.data-flow-arrows line:nth-child(10)').setAttribute('x2', finalHypothesisTop.x);
+            document.querySelector('.data-flow-arrows line:nth-child(10)').setAttribute('y2', finalHypothesisTop.y);
+
+            // Final Hypothesis (Code) -> Test Examples
+            const finalHypothesisBottom = getElementPoint('final-hypothesis-code', 'bottom');
+            const testExamplesTop = getElementPoint('test-examples', 'top');
+            document.querySelector('.data-flow-arrows line:nth-child(11)').setAttribute('x1', finalHypothesisBottom.x);
+            document.querySelector('.data-flow-arrows line:nth-child(11)').setAttribute('y1', finalHypothesisBottom.y);
+            document.querySelector('.data-flow-arrows line:nth-child(11)').setAttribute('x2', testExamplesTop.x);
+            document.querySelector('.data-flow-arrows line:nth-child(11)').setAttribute('y2', testExamplesTop.y);
+
+            // Test Examples -> Correctness Check
+            const testExamplesBottom = getElementPoint('test-examples', 'bottom');
+            const correctnessCheckTop = getElementPoint('correctness-check', 'top');
+            document.querySelector('.data-flow-arrows line:nth-child(12)').setAttribute('x1', testExamplesBottom.x);
+            document.querySelector('.data-flow-arrows line:nth-child(12)').setAttribute('y1', testExamplesBottom.y);
+            document.querySelector('.data-flow-arrows line:nth-child(12)').setAttribute('x2', correctnessCheckTop.x);
+            document.querySelector('.data-flow-arrows line:nth-child(12)').setAttribute('y2', correctnessCheckTop.y);
+        }
+
+        // Update arrows on load and resize
+        window.addEventListener('load', updateArrows);
+        window.addEventListener('resize', updateArrows);
+    </script>
+</body>
+</html>
